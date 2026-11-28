@@ -971,6 +971,14 @@ def setup(actor="?"):
         if cfg["made"] and cfg["made"].get("tunnel"):
             raise TunnelError("The panel already made a tunnel here. Remove it first.")
         account = _account(cfg, {})
+        try:                                   # before installing anything: may the token make tunnels?
+            api("GET", f"/accounts/{account}/cfd_tunnel", token=token, query={"per_page": 1, "is_deleted": "false"})
+        except ApiError as e:
+            if e.status in (401, 403, 200):
+                raise TunnelError("The token can't make tunnels yet, so nothing was installed. Edit it in Cloudflare "
+                                  "(My Profile → API Tokens → Edit): add Account → Cloudflare Tunnel: Edit, and under "
+                                  f"Account Resources include the account your domain is in. ({e})")
+            raise
         made = dict(cfg["made"] or {}, account=account, at=int(time.time()), by=actor)
         done = []
         _log(f"[TUNNEL] {actor} is setting up a Cloudflare Tunnel")

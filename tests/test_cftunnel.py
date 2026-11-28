@@ -52,6 +52,7 @@ class FakeCloudflare:
         self.access_allowed = True
         self.made = None
         self.taken_names = set()
+        self.tunnels_allowed = True
         self.n = 0
 
     def __call__(self, method, path, body=None, token=None, query=None, timeout=20):
@@ -82,6 +83,8 @@ class FakeCloudflare:
             self.made = dict(body, id=TUNNEL)
             self.config = {}
             return {"id": TUNNEL, "name": body["name"]}
+        if path == f"/accounts/{ACCOUNT}/cfd_tunnel" and not self.tunnels_allowed:
+            raise T.ApiError(403, "Cloudflare: Authentication error")
         if path == f"/accounts/{ACCOUNT}/cfd_tunnel":
             if query and query.get("name"):
                 return [{"id": TUNNEL, "name": "home"}] if query["name"] == "home" else []
@@ -466,6 +469,15 @@ class SetUpFromNothing(Base):
             T.setup("alex")
         self.assertIn("no network", str(e.exception))
         self.assertFalse([c for c in self.cf.calls if c[0] != "GET"])
+
+    def test_a_token_without_tunnel_permission_installs_nothing(self):
+        self.cf.tunnels_allowed = False
+        with self.assertRaises(T.TunnelError) as e:
+            T.setup("alex")
+        self.assertIn("Cloudflare Tunnel: Edit", str(e.exception))
+        self.assertIn("nothing was installed", str(e.exception))
+        self.assertEqual(fake.calls, [])
+        self.assertIsNone(T.load()["made"])
 
     def test_a_name_in_use_gets_a_suffix(self):
         self.cf.taken_names.add("redstonepanel-panel-example-org")
