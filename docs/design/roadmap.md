@@ -2528,6 +2528,101 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     card **Open ↗** signs in too. The 1.25 tests called the sign-in API directly; new tests check
     the lists. Only the master needs the update.
 
+### 1.29: web addresses through Cloudflare Tunnel, set up by the panel *(built, not released)*
+
+39. **Cloudflare Tunnel hostnames, set up by the panel.** Asked for by Quentin on 27 Nov 2026, to
+    simplify the many web pages a panel serves. Once cloudflared runs, the admin picks a domain and
+    names (`panel.example.org`, `play.example.org`) and the panel keeps the tunnel's rules and the
+    DNS records in step: through Cloudflare's API for a tunnel managed in Cloudflare, or its own
+    block in `config.yml` (checked, restarted, rolled back on failure) for one managed in a file.
+    In a cluster the master serves every join page, as it already does since 1.21.5, so only the
+    master needs a tunnel and nodes stay private. Gives 1.28's Discord sign-in its public redirect
+    addresses, a real certificate and no router forwards for the web ports; game ports still need
+    port forwarding. In a cluster only the master is on the internet (Quentin's decision). The admin
+    panel is public by default (password protected) with a switch to turn that off; two-factor for
+    admins and Cloudflare Access are recommended. Linux and Windows through `core.platform`. Plan:
+    [cloudflare-tunnel.md](cloudflare-tunnel.md). **Size:** about two weeks.
+
+    **As built.** Quentin's go on 28 Nov 2026. `core/cftunnel.py` holds the settings
+    (`data/cloudflare-tunnel.json`, 0600, with the API token, which is never sent back or logged)
+    and does Apply, Remove, the outside check and the visitor's address. A new platform area,
+    `core.platform.tunnel` (Linux: the `cloudflared*` systemd units; Windows: the `Cloudflared`
+    service), finds cloudflared and its command line, restarts it and runs
+    `cloudflared tunnel ingress validate`. From the command line the panel reads the tunnel and
+    account IDs in the tunnel token and drops its secret; `--token-file` and `--config` (or the
+    default file) are read too. A tunnel managed in Cloudflare gets its routes through the API
+    (`cfd_tunnel/{id}/configurations`): the panel's routes first, every other route and setting
+    kept, the catch-all last; someone else's route for the same name is refused unless it already
+    goes to the panel's port (the 1.21.9 copy box made those, so they're taken over). A tunnel
+    managed in a file gets a block between `# BEGIN RedstonePanel` and `# END RedstonePanel` at the
+    top of its `ingress:` list, written by plain text editing (no YAML library), checked by
+    cloudflared on a copy first, then cloudflared is restarted; when it doesn't come back (its
+    `/ready` page, or the service's own state when it has none) the old file goes back. Files laid
+    out unusually (tabs, `url:`, a one-line list) are left alone with the lines shown to paste.
+    DNS names are proxied CNAMEs to `<tunnel>.cfargotunnel.com` with the comment "Made by
+    RedstonePanel"; a record the panel didn't make is never changed or deleted, and without a
+    token the card shows `cloudflared tunnel route dns` commands. **Public access to the admin
+    panel** is on by default with its switch; **Cloudflare Access** (one click, the admin's email
+    addresses, Cloudflare's emailed code) is offered, off by default, and refused when the join
+    pages share the panel's name. After Apply the join pages' address and proxies follow (only
+    what the panel set is undone by Remove), Discord's panel address follows when none was typed,
+    the sign-in limit and activity log name the visitor from `CF-Connecting-IP` only when the
+    request comes from the local cloudflared (or the named machine), trusted-LAN access also
+    refuses `CF-Connecting-IP`, and the routes follow a new join port or HTTPS setting by
+    themselves (and at every start). A node refuses (Quentin: only the master is on the
+    internet), and a node running cloudflared gets a Needs attention note. Tested:
+    `tests/test_cftunnel.py` (43 tests, Cloudflare's API as a stand-in: merging, taking over,
+    refusals, DNS, Access, Remove leaving the admin's routes and records, a token without
+    permissions, the token never in a reply or the log, config.yml edits and roll back, the
+    visitor's address, clusters, Discord) and `packaging/test/test-cloudflare-tunnel.sh` (42
+    checks in a systemd container with Cloudflare's real cloudflared package: the panel finds the
+    service and its file, the real cloudflared checks it and then routes
+    `play.example.org/join/...` to the join port, `panel.example.org` to the panel and the
+    admin's own route as before; a new join port followed; public access off; a failed restart
+    rolled back; per-visitor sign-in limits through the tunnel and a forged header from elsewhere
+    ignored; Remove leaving `config.yml` byte for byte as it was). Not tested yet: Cloudflare's
+    real API and a real tunnel (api.cloudflare.com isn't reachable from the cloud test machine),
+    and cloudflared as a Windows service.
+    **Set up a tunnel and Remove the tunnel** (added 28 Nov 2026, Quentin: no commands to run on
+    the master). With the API token and the names in place and no cloudflared service on the
+    machine, **Set up a tunnel** installs cloudflared from Cloudflare's own source
+    (`platform.tunnel.install_program`: Linux adds `pkg.cloudflare.com`'s signed apt repository
+    and installs the package, so it updates with the system; Windows installs the latest release's
+    MSI after checking GitHub's SHA-256 and a valid Authenticode signature from Cloudflare), makes
+    a tunnel managed in Cloudflare (`POST cfd_tunnel`, `config_src: cloudflare`, named
+    `redstonepanel-<name>`, a short suffix when the name is taken), gets its token
+    (`cfd_tunnel/{id}/token`) and hands it straight to `cloudflared service install`; the token
+    is never kept, logged or shown. Then Apply runs as before. What the panel made (the program,
+    the service, the tunnel) is remembered as `made`; **Remove the tunnel** takes away the names,
+    the service (and its token file), the tunnel in Cloudflare, and the program when asked and
+    only when the panel installed it. A failed step undoes the later ones (a service that doesn't
+    start is uninstalled again, with cloudflared's own reason shown; the new tunnel is deleted). A
+    tunnel or cloudflared the admin set up is never deleted or uninstalled. Master or standalone
+    only, on its own machine. Tests: 10 more in `tests/test_cftunnel.py`; the end-to-end test also
+    runs the panel's Linux steps against the real cloudflared (`service install` failing without
+    Cloudflare is explained and leaves nothing behind; a service with its token in
+    `/etc/cloudflared/token` is found as a tunnel managed in Cloudflare; `service uninstall` takes
+    it and the token file away). Not tested yet: Cloudflare's apt repository and the MSI
+    (unreachable from the cloud test machine), a real tunnel made by the panel.
+
+    **Server names on Cloudflare** (added to 1.29 on 28 Nov 2026, Quentin). With the tunnel
+    card's API token and domain (Zone · DNS · Edit; no tunnel needed), each game server can get a
+    name. `core/cfnames.py` (`data/cloudflare-names.json`, 0600) keeps a DNS-only A record per name
+    to the public IPv4 address and, for a Java server on a port other than 25565, an SRV record
+    `_minecraft._tcp.<name>` to `<name>:<port>`; Bedrock reads no SRV, so it shows name and port.
+    The public address is asked of Cloudflare (`https://1.1.1.1/cdn-cgi/trace`) or typed, checked
+    every 5 minutes, and the records follow a change (dynamic DNS); shared (CGNAT, 100.64/10) and
+    private (double NAT) addresses are refused with what to do. Names are kept per join-page key, so
+    the master names its nodes' servers too. Only records with the panel's own ids are changed or
+    removed; someone else's record, or a CNAME (a tunnel name) on the name, is shown as that
+    server's error while the others carry on; two Java servers on one name, the domain itself and
+    the tunnel's own names are refused. The join page (and Discord's /start) show the name: the
+    page's own typed address still wins, then the Cloudflare name, then Port forwarding's public
+    address; a Java server whose SRV record is missing shows `name:port`. Forget token waits until
+    the names are removed. Tests: `tests/test_cfnames.py` (19); the end-to-end test checks the
+    installed panel's routes and that the check stays quiet with no names. Not tested yet: real
+    Cloudflare records and a real address change.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

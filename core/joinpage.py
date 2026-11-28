@@ -627,10 +627,19 @@ def _split_address(text):
     return (f"[{text}]" if ":" in text else text), ""
 
 
-def addresses(cfg, s, public_address=None):
+def addresses(cfg, s, public_address=None, key=None):
     """What players type. Java: host, or host:port when it isn't 25565. Bedrock: host and port
-    apart. Empty when no address was typed anywhere."""
+    apart. Empty when no address was typed anywhere. The page's own address wins, then the
+    server's name on Cloudflare (1.29, core/cfnames.py), then Port forwarding's public address."""
     typed = cfg["address"]
+    if not typed and key:
+        try:
+            from core import cfnames
+            named = cfnames.join_address(key, s)
+        except Exception:
+            named = None
+        if named:
+            return named
     if not typed:
         typed = public_address if public_address is not None else portforward.load()["public_address"]
         typed = f"[{typed}]" if typed and ":" in typed and not typed.startswith("[") else typed
@@ -746,7 +755,7 @@ def public_view(cfg, s, public_address=None, key=None, can=None):
         "players": None if not players else {
             "online": players.get("online"), "max": players.get("max"),
             "names": list(players.get("names") or [])[:NAMES_MAX] if cfg["show_players"] else None},
-        "address": addresses(cfg, s, public_address),
+        "address": addresses(cfg, s, public_address, key),
         "geyser": bool(s.get("geyser_port")) and s.get("edition") == "Java",
         "pack": pack_links(cfg, s) if needs == "mods" else None,
         "player_pack": _player_pack_view(cfg, s) if needs == "mods" else None,

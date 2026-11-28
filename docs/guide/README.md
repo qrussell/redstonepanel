@@ -354,7 +354,7 @@ two-factor code or [Windows Hello](#windows-hello-passkeys)) on your own compute
 that browser stays signed in for 30 days instead of 12 hours. Each panel remembers you on its
 own, so tick it on every panel you use. Don't tick it on a shared or borrowed computer.
 
-Your remembered devices are listed under **🔑 Password → Remembered devices**, by browser and
+Your remembered devices are listed under **👤 Account → Remembered devices**, by browser and
 system (for example *Edge on Windows*), with when and from where each was last used. **Forget**
 signs one out at once (use it for a lost phone), and **Forget All Other Devices** signs out
 every one but the device you are using. Signing out on a device forgets it too. A new password,
@@ -369,14 +369,14 @@ Any account, panel or Linux, can ask for a second step after the password: a six
 from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Aegis,
 1Password, Bitwarden and so on).
 
-1. Click **🔑 Password** in the sidebar, then **Set Up Two-Factor**.
+1. Click **👤 Account** in the sidebar, then **Set Up Two-Factor**.
 2. Scan the QR code with the app, or type the key under it.
 3. Type the code the app shows and click **Turn On**.
 4. **Save the ten recovery codes** it shows (Copy, Download, or print them). Each one signs you
    in once if you lose your phone. They aren't shown again.
 
 From then on the sign-in page asks for a code after your password. Turning it on signs out
-your other browsers, which sign in again with a code. Under **🔑 Password** you can also see
+your other browsers, which sign in again with a code. Under **👤 Account** you can also see
 how many recovery codes are left, make new ones, or turn it off (both need a current code).
 
 Lost your phone and your recovery codes? Another admin can click **Reset two-factor** for a
@@ -395,7 +395,7 @@ From 1.24, on a panel installed on **Windows**, any account (Windows or panel) c
 keeps only a public key (a *passkey*); the PIN or fingerprint never leaves Windows. Linux panels
 keep Linux accounts, panel accounts and two-factor codes.
 
-1. Sign in as usual, click **🔑 Password**, and under **Passkeys (Windows Hello)** type your
+1. Sign in as usual, click **👤 Account**, and under **Passkeys (Windows Hello)** type your
    password, give the passkey a name if you like (for example *Desk PC*) and click
    **Add Passkey**. Windows asks for your face, fingerprint or PIN.
 2. Next time, click **Sign in with Windows Hello** on the sign-in page. No user name needed:
@@ -515,7 +515,7 @@ The sidebar on the left holds everything that isn't about one server:
 | **Sort by** | Name A–Z, Z–A, or online servers first. |
 | Server list | Every server, grouped by edition: green dot = running, grey = stopped, with its version and port. Click one to open it. On a cluster master, each node's servers follow under the node's 🌐 name, grouped by edition the same way. Click a heading to fold it; a folded heading shows how many of its servers are online, and the panel remembers what you folded in this browser. |
 | **♻️ N removed servers: restore** | Shown when servers were uninstalled with **Keep World**. |
-| **👥 Users / 🛡️ Settings / 🔑 Password** | Accounts and panel settings (admins), and changing your own password (panel accounts) and two-factor sign-in (all accounts). |
+| **👥 Users / 🛡️ Settings / 👤 Account** | Accounts and panel settings (admins), and changing your own password (panel accounts) and two-factor sign-in (all accounts). |
 
 In the **top right corner** of every page (at the right end of the top bar on a phone) are two
 small buttons, also saved in your browser:
@@ -786,6 +786,145 @@ router to the panel's port 8444, set the **Address players open** to
 **Full**, because the panel's certificate is self-signed.
 
 On a cluster, point the proxy at the master only. It serves the pages of every node's servers.
+
+#### Cloudflare Tunnel, set up by the panel *(1.29)*
+
+With `cloudflared` running, the panel can set up the tunnel itself, for the join pages and for
+the panel: **🛡️ Settings → Cloudflare Tunnel**. You pick a domain and two names, like
+`play.example.org` for the join pages and `panel.example.org` for the panel, and the panel adds
+the tunnel's routes and the DNS names, and keeps them in step when its ports or HTTPS change.
+Players and you then open them from anywhere with a real certificate, and nothing needs
+forwarding on the router for them. Game ports still do (see Port forwarding): a tunnel carries
+web pages only. SFTP stays a forwarded port too.
+
+##### Making the API token
+
+The panel uses a **profile API token** with two permission policies: one for your **account**
+(tunnels and Access belong to the account) and one for your **domain** (DNS names belong to the
+zone). A token with only a zone policy can't make or change tunnels, however many zone
+permissions it has.
+
+1. In the Cloudflare dashboard open **My Profile → API Tokens → Create Token**, and press
+   **Get started** next to **Create Custom Token**. Give it a name, like `RedstonePanel`.
+2. **Account policy.** Under **Permissions**, set the first row to:
+   - **Account** · **Cloudflare One Connector: cloudflared** · **Edit** (older dashboards call it
+     **Cloudflare Tunnel**). The panel uses it to make the tunnel, get its token, change its routes,
+     check its health and delete it.
+   - Only if you'll use Cloudflare Access: press **+ Add more** and add **Account** ·
+     **Access: Apps and Policies** · **Edit**.
+3. **Zone policy.** Press **+ Add more** and add:
+   - **Zone** · **Zone** · **Read**: to find your domain when you save the token;
+   - **Zone** · **DNS** · **Edit**: to add and remove the panel's DNS names.
+4. **Account Resources:** **Include** → your account (the one your domain is in). Without this the
+   account permissions do nothing.
+5. **Zone Resources:** **Include** → **Specific zone** → your domain (for example
+   `example.org`).
+6. Leave **Client IP Address Filtering** empty, or add this machine's public address. Set a **TTL**
+   if you want the token to expire (then paste a new one before it does).
+7. **Continue to summary.** It must show two lines: one starting with your **account** and listing
+   Cloudflare One Connector: cloudflared: Edit (and Access: Apps and Policies: Edit), and one
+   starting with your **domain** listing Zone: Read and DNS: Edit. Press **Create Token** and copy
+   it (Cloudflare shows it once).
+8. Paste it into **🛡️ Settings → Cloudflare Tunnel → Cloudflare API token** and press **Save**. It's
+   kept on this machine only, never shown again.
+
+Nothing else is needed: extra permissions only make the token more powerful if it ever leaks.
+
+**Starting from nothing: Set up a tunnel.** Paste the API token (see *Making the API token* above), choose the domain and the
+names, and press **Set up a tunnel**. With no commands to run, the panel:
+
+1. installs `cloudflared` from Cloudflare's own package source: its signed apt repository
+   (`pkg.cloudflare.com`) on Linux and the Raspberry Pi, so it updates with the rest of the system,
+   or Cloudflare's MSI on Windows, checked against GitHub's SHA-256 and Cloudflare's signature;
+2. makes a tunnel managed in Cloudflare, named after the panel, in your account;
+3. installs and starts cloudflared's service with that tunnel's token, which goes straight to
+   cloudflared and is never shown or kept by the panel;
+4. adds the routes and DNS names (Apply, below).
+
+If cloudflared's service doesn't start (often because the machine can't reach Cloudflare on
+outgoing port 7844), the panel says why, takes the half-made service away and deletes the new
+tunnel. **Remove the tunnel** takes everything away again: the panel's names in DNS and Access,
+cloudflared's service, and the tunnel in Cloudflare. Tick **also uninstall cloudflared** to remove
+the program too when the panel installed it. A tunnel you made yourself is never deleted.
+
+**Already have cloudflared?** Made with Cloudflare's own steps (Cloudflare dashboard → **Zero
+Trust → Networks → Tunnels → Create a tunnel**, then `sudo cloudflared service install <token>` on
+Linux or `cloudflared.exe service install <token>` in an administrator terminal on Windows), the
+panel finds it and adds its names to it with **Apply**. The card says what it found:
+
+- **Tunnel managed in Cloudflare** (what the dashboard makes): the panel changes the tunnel's
+  routes through Cloudflare's API. It needs the **API token** (see *Making the API token* below).
+  cloudflared picks up a change within seconds, without a restart.
+- **Tunnel managed in a file** (`config.yml`, made with `cloudflared tunnel create`): the panel
+  writes its routes between two marked lines at the top of the file's `ingress:` list, has
+  cloudflared check the file, and restarts cloudflared (a few seconds without web pages). If the
+  check or the restart fails, the old file goes back. The token is optional here: with one the
+  panel also adds the DNS names, without one it shows the `cloudflared tunnel route dns` commands
+  to run.
+- **On another machine** (a Pi, a router, a container): choose it, enter that machine's address
+  and this panel's address as it reaches it, and pick the tunnel from **Load my tunnels**. This
+  works for tunnels managed in Cloudflare.
+
+Then **Apply**. The card lists what it will add first. Only what the panel made is ever changed
+or removed: your own routes, DNS records and Access applications stay as they are, and a name that
+already points somewhere else is refused rather than taken over. **Remove** takes the panel's
+names off again. **Check from outside** opens each name the way a visitor does and shows the
+tunnel's health.
+
+- **Public access to the admin panel** is on, since the panel asks everyone to sign in. Turn it
+  off to publish only the join pages; the panel is then reached on your own network as before.
+  While it's on, tick **Require two-factor for admins** under Sign-in.
+- **Cloudflare Access in front of the panel** (recommended, optional): visitors must enter a code
+  Cloudflare emails to one of the addresses you list before they even see the sign-in page.
+  The join pages never get it, so give them their own name.
+- The join pages' address and **The proxy's address** above follow by themselves, and Sign in
+  with Discord's panel address becomes the panel's new name (add its redirect in Discord's
+  Developer Portal). Each visitor keeps their own sign-in limit through the tunnel.
+- Windows passkeys belong to the address they were made at: add one again at the new name.
+- **In a cluster only the master is on the internet.** The master serves every server's join
+  page, so only it needs a tunnel; a node's card says so, and a node that runs `cloudflared`
+  itself shows a Needs attention note.
+- **Node dashboards** (optional, on the master): under **Node dashboards** on the master's card,
+  give a node a name (like `basement.example.org`) and press **Apply changes**. The node's own
+  panel then opens at that name from anywhere, through the master's tunnel: `cloudflared` on the
+  master reaches the node on your network over HTTPS and checks its certificate with the
+  cluster's CA. The node itself is never published, runs no `cloudflared` and keeps no token.
+  **Open dashboard ↗** on the Cluster page uses the name when you're on the master through its
+  tunnel. Leave a name empty to keep that node on your network only. Cloudflare Access, when on,
+  covers the named nodes too. Turn on **Require two-factor for admins** on each node you name.
+  Needs `cloudflared` on the master itself.
+
+#### Server names on Cloudflare *(1.29)*
+
+With the API token saved, the panel can also give each game server a name, like
+`survival.example.org`, that players type instead of your home's public address. Under
+**🛡️ Settings → Players & internet → Server names**, type a name next to each server you want to
+name and press **Save names**. The panel then keeps in Cloudflare:
+
+- an **A record** for the name, pointing at your public address. It is **DNS only** (grey cloud),
+  because Cloudflare can't carry Minecraft's own traffic;
+- for a **Java** server on any port other than 25565, an **SRV record**, so Java players type just
+  the name without a port. That also lets several Java servers share one address. Each Java server
+  needs its own name; a Java and a Bedrock server may share one.
+- **Bedrock** doesn't read SRV records, so Bedrock players type the name and the port. The card,
+  the join page and the Discord bot's /start all show exactly what to type.
+
+The panel finds your public address by asking Cloudflare which address its requests come from,
+and checks again **every 5 minutes**: when your provider gives you a new address, the names follow
+by themselves (a built-in dynamic DNS). Choose **Always use this address** to type it yourself
+instead.
+
+What it can't do:
+
+- **The game ports still need forwarding** on your router. **🔀 Port forwarding** lists them.
+- It doesn't work behind **carrier-grade NAT** (your provider shares one address between homes) or
+  **double NAT** (another router in front of yours). The card says when it sees either.
+
+It uses the same token as the tunnel: **Zone · DNS · Edit** is all it needs, and no tunnel is
+needed for it. As with the tunnel, only records the panel made are ever changed or removed: a
+name that already has another record is refused and shown in red. **Remove all names** takes the
+panel's records away again (needed before **Forget token**). In a cluster the master names every
+node's servers too.
 
 On the right is the selected server. **Start**, **Restart** and **Stop** are always at the top
 (**Stop** is the outlined red one), with six tabs underneath. Admins also get **Files** and, on Fabric, Paper and Bedrock servers,
@@ -1809,7 +1948,7 @@ instead of the browser. SFTP is **off** until an admin turns it on under
 - The first time, your SFTP program shows the server's **host key**. Compare it with the one
   on the Files tab before accepting.
 
-**SSH keys.** Under **🔑 Password → SSH keys**, paste a public key (the `.pub` file) to sign in
+**SSH keys.** Under **👤 Account → SSH keys**, paste a public key (the `.pub` file) to sign in
 without a password. Accounts with [two-factor sign-in](#two-factor-sign-in) **must** use a key,
 because an SFTP program can't ask for the six-digit code.
 
@@ -2401,7 +2540,7 @@ wrongly: reset it again and paste the new one. The panel needs to reach `discord
 Put a **Sign in with Discord** button on the panel's sign-in page and, if you like, on
 [join pages](#who-can-see-a-join-page-128). It is optional: nothing changes until you set it up.
 
-- **Admins and helpers** link their own account: **🔑 Password → Discord → Link Discord**. After
+- **Admins and helpers** link their own account: **👤 Account → Discord → Link Discord**. After
   that, **Sign in with Discord** signs them in as that account, and their two-factor sign-in
   still asks for its code. **Unlink Discord** undoes it.
 - **People without a panel account** can sign in on their Discord roles. Each row under **What
@@ -2710,7 +2849,7 @@ turned on but its certificate can't be used, the panel starts on HTTP by itself 
 admins in the sidebar.
 
 **I lost the phone with my authenticator app.** Sign in with one of your recovery codes
-instead of the app's code, then set two-factor up again under **🔑 Password**. No codes left?
+instead of the app's code, then set two-factor up again under **👤 Account**. No codes left?
 Another admin can **Reset two-factor** under **👥 Users**, or run this on the machine:
 
 ```bash

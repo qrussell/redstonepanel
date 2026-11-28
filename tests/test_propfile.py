@@ -61,7 +61,7 @@ class Page(unittest.TestCase):
         with mock.patch.object(main, "panel_version", lambda: "1.21.7"):
             body = main.index_page().body.decode()
         main._page_cache.clear()
-        self.assertIn('"/static/js/propfile.js?v=1.21.7"', body)
+        self.assertRegex(body, r'"/static/js/propfile\.js\?v=1\.21\.7-[0-9a-f]{10}"')
 
 
 if __name__ == "__main__":

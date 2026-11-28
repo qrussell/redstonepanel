@@ -96,6 +96,21 @@ can), and Windows 10 installs with an end-of-support note. Windows on ARM comes 
   approves them. Trusted invites (your friends' link) skip approval; losing the role takes the
   name off again. Names you add by hand are never touched.
 
+### 1.29: web addresses through Cloudflare Tunnel *(planned)*
+
+- **Cloudflare Tunnel, set up for you.** Paste a Cloudflare API token, pick your domain and names
+  (like `panel.example.org` and `play.example.org`) and press **Set up a tunnel**: the panel
+  installs cloudflared from Cloudflare's own source, makes the tunnel and sets up DNS itself, with
+  no commands to run. No router forwards for the web pages and a real certificate. Already run
+  cloudflared? The panel adds its names to your tunnel instead. **Remove the tunnel** takes it all
+  away again. In a cluster the master
+  serves every join page, so only the master needs a tunnel. Game ports still need port
+  forwarding.
+- **Server names on Cloudflare.** With the same token, give each game server a name like
+  `survival.example.org`: a DNS-only record to your public address (kept up to date when it
+  changes) and, for Java servers on other ports, an SRV record so players type just the name.
+  Game ports are still forwarded on the router.
+
 ## Ideas under consideration
 
 Suggested after 1.15 and not scheduled yet. Each one fits the panel's rules; the ones marked ⭐
