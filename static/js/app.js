@@ -5054,7 +5054,6 @@ const ServerApp = {
                 ${t.type === 'ssh' ? `<p class="${note} mt-1">Host key: ${t.host_key ? `<span class="font-mono break-all">${esc(t.host_key)}</span> <button onclick="ServerApp.forgetHostKey(${this.jsArg(t.id)})" class="underline text-theme">Forget host key</button>` : 'not seen yet (recorded on the first connection)'}</p>` : ''}
             </div>`).join('');
         box.innerHTML = `
-            <p class="${note} mb-2">Copies of the game servers' backups off this machine, so they survive losing its disk. Each server's <b>Backups</b> tab says which storage gets its copies and lets you restore from them. A server can also be brought back on a new machine from here (Import → From backup storage).</p>
             ${rows || `<p class="text-sm text-gray-700 dark:text-gray-300 mb-2">No backup storage yet.</p>`}
             ${message ? `<p class="text-sm mb-2 ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(message)}</p>` : ''}
             ${d.public_key ? `<details class="mb-2"><summary class="text-sm cursor-pointer text-gray-700 dark:text-gray-300">This panel's SSH key</summary>
@@ -6015,9 +6014,8 @@ const ServerApp = {
 		const pv = d.preview || {};
 		const last = d.last || {};
 		const signInNote = !(this.settingsData || {}).require_2fa_admins && d.panel_public && d.panel_host
-			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under Sign-in below.</p>` : '';
+			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under <button onclick="ServerApp.openPanelSettings('signin')" class="underline">Security → Sign-in</button>.</p>` : '';
 		box.innerHTML = `
-			<p class="${note} mb-2">Reach the panel and the join pages from anywhere at your own names, like <span class="font-mono">panel.example.org</span> and <span class="font-mono">play.example.org</span>, with a real certificate and nothing to forward on the router for them. The panel sets up the tunnel's routes and the DNS names itself, and keeps them in step when its ports or HTTPS change. Game ports still need forwarding (Port forwarding): a tunnel carries web pages only.</p>
 			${found}${made}
 			<div class="flex flex-wrap gap-4 mb-2 text-sm">
 				<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="tunnel-where" value="here" ${d.where === 'here' ? 'checked' : ''} onchange="ServerApp.tunnelWhere()"> cloudflared runs on this machine</label>
@@ -6176,7 +6174,9 @@ const ServerApp = {
 		const [st, ses] = await Promise.all([fetch('/api/terminal'), fetch('/api/terminal/sessions')]);
 		if (!st.ok) return;
 		const d = await st.json();
-		document.getElementById('set-terminal-wrap').classList.toggle('hidden', !d.supported);
+		const wrap = document.getElementById('set-terminal-wrap');
+		if (!wrap) return;                     // Settings was closed or opened again meanwhile
+		wrap.classList.toggle('hidden', !d.supported);
 		if (!d.supported) return;
 		const s = this.settingsData || {};
 		const sessions = ses.ok ? (await ses.json()).sessions : [];
@@ -6201,7 +6201,7 @@ const ServerApp = {
 				<button onclick="ServerApp.saveTerminalSettings(this)" class="px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold text-sm">Save terminal</button>
 			</div>
 			<p id="set-term-msg" class="${message ? '' : 'hidden'} text-sm ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mb-1">${esc(message || '')}</p>
-			${d.enabled && !d.secure ? '<p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">The terminal needs HTTPS (Connection, below), so the passwords and everything shown can\'t be read on the network.</p>' : ''}
+			${d.enabled && !d.secure ? '<p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">The terminal needs HTTPS (Connection, above), so the passwords and everything shown can\'t be read on the network.</p>' : ''}
 			<p class="${note}">Every terminal that opens or closes, and every wrong password, is written to the panel log. What is typed is never recorded. Five wrong passwords in 10 minutes block that account and address for 10 minutes.</p>
 			${sessions.length ? `<div class="mt-3"><p class="${note} mb-1">Open now:</p>${sessions.map(x => `
 				<div class="flex items-center justify-between gap-2 text-sm py-1 border-t border-gray-100 dark:border-gray-700">
@@ -6296,110 +6296,186 @@ const ServerApp = {
 		const clusterRole = ((this.currentUser || {}).cluster || {}).role || 'standalone';
 		const ss = d.self_signed;
 
+		// 1.29: Panel Settings in tabs. Each setting sits in its own card (title, one line on what it
+		// is, an expandable "How this works" hint), and the cards are grouped into tabs. Every card
+		// stays in the page while another tab shows, so the one Save below still reads them all.
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const hint = (html, label = 'How this works') => `
+			<details class="rp-hint mt-2 text-xs">
+				<summary class="inline-flex items-center gap-1 cursor-pointer select-none text-theme font-semibold"><span class="rp-hint-caret" aria-hidden="true">▸</span>${label}</summary>
+				<div class="mt-1.5 pl-3 border-l-2 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 space-y-1.5">${html}</div>
+			</details>`;
+		const card = (id, icon, title, lead, hints, body, extra = '') => `
+			<section ${id ? `id="set-section-${id}"` : ''} class="rp-set-card rounded-lg border ${extra.includes('danger') ? 'border-red-300 dark:border-red-900' : 'border-gray-200 dark:border-gray-700'} bg-white dark:bg-gray-800 shadow-sm scroll-mt-28">
+				<header class="flex items-start gap-3 px-4 py-3 rounded-t-lg border-b ${extra.includes('danger') ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900' : 'bg-gray-50 dark:bg-gray-900/60 border-gray-200 dark:border-gray-700'}">
+					<span class="text-lg leading-6 shrink-0" aria-hidden="true">${icon}</span>
+					<div class="min-w-0 flex-1">
+						<h4 class="font-bold text-gray-900 dark:text-white">${title}</h4>
+						<p class="${note}">${lead}</p>
+						${hints ? hint(hints) : ''}
+					</div>
+				</header>
+				<div class="p-4">${body}</div>
+			</section>`;
+		const loading = id => `<div id="${id}"><p class="${note}">Loading...</p></div>`;
+		const tabs = [
+			['general', '⚙️', 'General'],
+			['security', '🔒', 'Security'],
+			['internet', '🌐', 'Internet'],
+			['files', '💾', 'Files & backups'],
+			['discord', '💬', 'Discord'],
+			['cluster', '🖧', 'Cluster'],
+			['remove', '🗑️', 'Remove'],
+		];
+		const tabBar = tabs.map(([id, icon, label]) => `
+			<button id="set-tab-${id}" role="tab" aria-controls="set-panel-${id}" aria-selected="false" tabindex="-1" onclick="ServerApp.settingsTab('${id}')" onkeydown="ServerApp.settingsTabKey(event)"
+				class="rp-set-tab shrink-0 flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border-b-2 border-transparent transition"><span aria-hidden="true">${icon}</span>${label}</button>`).join('');
+		const panel = (id, intro, cards) => `
+			<div id="set-panel-${id}" role="tabpanel" aria-labelledby="set-tab-${id}" class="rp-set-panel hidden space-y-4">
+				<p class="${note}">${intro}</p>
+				${cards}
+			</div>`;
+
 		box.innerHTML = `
-			<div class="flex justify-between items-start mb-4">
-				<div>
-					<h3 class="text-xl font-bold text-gray-900 dark:text-white">Panel Settings</h3>
-					<p class="text-xs text-gray-500 dark:text-gray-400">Currently serving: <b>${esc(now)}</b></p>
+			<div class="sticky -top-4 sm:-top-6 z-10 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-4 sm:pt-6 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+				<div class="flex justify-between items-start mb-2">
+					<div>
+						<h3 class="text-xl font-bold text-gray-900 dark:text-white">Panel Settings</h3>
+						<p class="${note}">Currently serving: <b>${esc(now)}</b></p>
+					</div>
+					<button onclick="ServerApp.closePanelSettings()" class="text-gray-500 hover:text-gray-900 dark:hover:text-white text-xl leading-none" aria-label="Close">✕</button>
 				</div>
-				<button onclick="ServerApp.closePanelSettings()" class="text-gray-500 hover:text-gray-900 dark:hover:text-white text-xl leading-none">✕</button>
+				<nav role="tablist" aria-label="Settings sections" class="flex overflow-x-auto md:flex-wrap -mb-px">${tabBar}</nav>
 			</div>
-			${d.runtime.https_error ? `<p class="text-sm p-2 mb-4 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">⚠️ ${esc(d.runtime.https_error)}</p>` : ''}
+			${d.runtime.https_error ? `<p class="text-sm p-2 mt-4 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">⚠️ ${esc(d.runtime.https_error)}</p>` : ''}
 
-			<h4 class="font-bold text-gray-900 dark:text-white mb-2">Panel name</h4>
-			<input id="set-panel-name" maxlength="40" value="${esc(s.panel_name)}" placeholder="${esc(d.defaults.panel_name)}" class="${field} mb-1">
-			<p class="text-xs text-gray-500 dark:text-gray-400 mb-6">Tells this server's panel apart from others: shown in the sidebar, the browser tab and on the sign-in page (visible before signing in). Leave empty to use the server's host name, <b>${esc(d.defaults.panel_name)}</b>.</p>
+			<div class="mt-4 -mx-2 sm:mx-0 p-2 sm:p-4 rounded-lg bg-gray-100 dark:bg-gray-900">
+			${panel('general', 'What this panel is called, the setup guide, and the alerts it sends.', `
+				${card('name', '🏷️', 'Panel name', 'The name shown in the sidebar, the browser tab and on the sign-in page.',
+					`<p>It tells this server's panel apart from others, and anyone can see it on the sign-in page before signing in.</p>
+					 <p>Leave it empty to use the server's host name, <b>${esc(d.defaults.panel_name)}</b>. Saved with <b>Save</b> at the bottom.</p>`,
+					`<input id="set-panel-name" maxlength="40" value="${esc(s.panel_name)}" placeholder="${esc(d.defaults.panel_name)}" class="${field}" aria-label="Panel name">`)}
+				${card('setup', '🧭', 'Setup guide', 'The checklist on the dashboard that walks through the first steps.',
+					`<p>It shows on the dashboard until every step is done or you hide it. Hiding it never changes a setting.</p>`,
+					this.setupSettingsRow())}
+				${card('notifications', '🔔', 'Notifications', 'Messages to a Discord channel or a web address when something happens to a server.',
+					`<p>Send a message to a Discord channel, or any web address that takes a JSON POST, when something happens to a server. Crashes are reported even while the panel itself is stopped.</p>`,
+					loading('set-notifications'))}`)}
 
-			<h4 class="font-bold text-gray-900 dark:text-white mb-2">Setup guide</h4>
-			${this.setupSettingsRow()}
+			${panel('security', 'How browsers reach the panel and who may use it. Connection and Sign-in are saved with <b>Save</b> at the bottom; the other cards save on their own.', `
+				${card('connection', '🔐', 'Connection', 'HTTP or HTTPS, and the ports the panel listens on.',
+					`<p><b>HTTP</b> is fine on a home network you trust. <b>HTTPS</b> encrypts everything, including passwords; it's needed for the terminal, passkeys and installing the panel as an app.</p>
+					 <p>A self-signed certificate makes browsers warn until each device imports the panel's CA certificate. Your own certificate (for a real domain name) is trusted as it is.</p>
+					 <p>Publishing the panel on the internet? Use <button onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (Internet tab) or a reverse proxy such as Caddy or nginx with a real domain, instead of forwarding the panel's port on your router.</p>
+					 <p>Saving a change here restarts the panel on its new address, and this page follows it there.</p>`,
+					`<div class="space-y-2 mb-3">
+						${clusterRole === 'master'
+							? `${radio('https_mode', 'cluster', s.https_mode, 'HTTPS from the cluster', 'The cluster CA\'s certificate. Browsers warn until each device imports the cluster CA.')}
+						${radio('https_mode', 'custom', s.https_mode, 'HTTPS with my own certificate', 'For a master on the internet: a ' + (this.onWindows() ? 'win-acme' : 'certbot') + ' (Let\'s Encrypt) certificate for its domain name. Browsers trust it as it is; nodes keep their cluster certificates on private addresses, because only the master talks to them.')}`
+							: clusterRole === 'node'
+							? radio('https_mode', s.https_mode, s.https_mode, s.https_mode === 'custom' ? 'HTTPS with my own certificate' : 'HTTPS from the cluster', 'This panel is a cluster node, so its HTTPS settings are fixed. Leave the cluster to change them.')
+							: `${radio('https_mode', 'off', s.https_mode, 'HTTP (simple)', 'Unencrypted. Fine on a home network you trust.')}
+						${radio('https_mode', 'self_signed', s.https_mode, 'HTTPS with a self-signed certificate', 'Encrypted. Browsers warn unless each device imports the panel\'s CA certificate.')}
+						${radio('https_mode', 'custom', s.https_mode, 'HTTPS with my own certificate', 'For a real domain name, e.g. a Let\'s Encrypt certificate from ' + (this.onWindows() ? 'win-acme' : 'certbot') + '.')}`}
+					</div>
+					<div class="grid grid-cols-2 gap-3 mb-3">
+						<label class="${note}">HTTP port<input id="set-http-port" type="number" min="1" max="65535" value="${esc(s.http_port)}" class="${field} mt-1"></label>
+						<label class="${note}" id="set-https-port-wrap">HTTPS port<input id="set-https-port" type="number" min="1" max="65535" value="${esc(s.https_port)}" class="${field} mt-1"></label>
+					</div>
+					<p id="set-redirect-note" class="${note} mb-3">While HTTPS is on, the HTTP port only redirects to HTTPS.</p>
+					<div id="set-custom-cert" class="grid grid-cols-1 gap-2 mb-3">
+						<label class="${note}">Certificate file (full chain, PEM)<input id="set-cert-file" value="${esc(s.cert_file)}" placeholder="${this.onWindows() ? 'C:\\Certificates\\example.com-chain.pem' : '/etc/letsencrypt/live/example.com/fullchain.pem'}" class="${field} mt-1 font-mono"></label>
+						<label class="${note}">Private key file (PEM)<input id="set-key-file" value="${esc(s.key_file)}" placeholder="${this.onWindows() ? 'C:\\Certificates\\example.com-key.pem' : '/etc/letsencrypt/live/example.com/privkey.pem'}" class="${field} mt-1 font-mono"></label>
+						${hint(`<p>When ${this.onWindows() ? 'win-acme' : 'certbot'} renews the certificate, the panel notices within ten minutes and restarts to serve the new one.${this.onWindows() ? ' In win-acme, choose to store the certificate as PEM files and give their paths here.' : ''}</p>`, 'About certificate files')}
+					</div>
+					<div id="set-self-signed-info" class="${note}">
+						${ss ? `CA certificate: expires ${esc(ss.expires || '?')} · SHA-256 <span class="font-mono break-all">${esc(ss.sha256 || '?')}</span> · <a href="/api/settings/ca.crt" class="underline text-theme">Download to import on your devices</a>`
+						     : 'A certificate is created automatically when you save.'}
+					</div>`)}
+				${card('signin', '👤', 'Sign-in', 'Who has to sign in, and whether admins need two-factor.',
+					`<p><b>Always required</b> is the safe choice: everyone signs in with ${this.onWindows() ? 'a Windows' : 'a Linux'} or panel account.</p>
+					 <p><b>Not required on the local network</b> lets devices on your trusted networks manage servers without signing in. Users and these settings still need an admin sign-in.</p>`,
+					`<div class="space-y-2 mb-3">
+						${radio('login_mode', 'required', s.login_mode, 'Always required (recommended)', this.onWindows() ? 'Everyone signs in with a Windows or panel account.' : 'Everyone signs in with a Linux or panel account.')}
+						${radio('login_mode', 'trusted_networks', s.login_mode, 'Not required on the local network', 'Devices on the networks below can manage servers without signing in.')}
+					</div>
+					<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer">
+						<input type="checkbox" id="set-require-2fa" ${s.require_2fa_admins ? 'checked' : ''} class="mt-1">
+						<span><b class="text-gray-900 dark:text-white">Require two-factor for admins</b><br><span class="${note}">Admins without it must set it up before they can do anything else.</span></span>
+					</label>
+					<div class="ml-6 mb-3">${hint(`<p>Admins without two-factor are sent to set it up (🔑 Password) right after signing in. Set it up for your own account first, or you'll be sent there too.</p>`, 'More about two-factor')}</div>
+					<div id="set-trusted" class="mb-1 p-3 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+						<label class="${note}">Trusted networks (private ranges only, one per line)
+							<textarea id="set-trusted-networks" rows="4" class="${field} mt-1 font-mono">${esc(s.trusted_networks.join('\n'))}</textarea></label>
+						<p class="${note} mt-1">Your address right now: <b>${esc(d.your_ip || '?')}</b>.</p>
+						${hint(`<p>Default: all private ranges (${esc(d.defaults.trusted_networks.join(', '))}). Public addresses are never accepted here.</p>`, 'About trusted networks')}
+						<label class="${note} block mt-3">Extra host names for this server (optional, one per line)
+							<textarea id="set-extra-hosts" rows="2" placeholder="minecraft.lan" class="${field} mt-1 font-mono">${esc(s.extra_hosts.join('\n'))}</textarea></label>
+						${hint(`<p>Without signing in, the panel only answers to its own IP addresses and host name. Add any other local name you use to reach it.</p>`, 'About extra host names')}
+						<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-2">⚠️ Don't use this if the panel sits behind a reverse proxy on the same network: everyone coming through the proxy would look local. (Requests carrying proxy headers are never trusted.)</p>
+					</div>`)}
+				${card('api-tokens', '🎟️', 'API tokens', 'Keys for scripts and bots to start servers or make backups.',
+					`<p>A script or bot sends its token with each request and may do, on the servers you choose, only what the ticked permissions allow, like a user account. A token is never an admin.</p>
+					 <p>The token is shown once when it's made. Revoke it here and requests with it are refused at once.</p>`,
+					loading('set-api-tokens'))}
+				<div id="set-terminal-wrap" class="hidden">
+				${card('terminal', '⌨️', 'Terminal', 'A command prompt on this server, in the browser.',
+					`<p>Only admins can open it. It needs HTTPS (Connection, above), so passwords and everything shown can't be read on the network.</p>`,
+					loading('set-terminal'))}
+				</div>`)}
 
-			<h4 id="set-section-notifications" class="font-bold text-gray-900 dark:text-white mb-2">Notifications</h4>
-			<div id="set-notifications" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
+			${panel('internet', 'Reach the panel and the join pages from anywhere, without forwarding ports for them on your router.', `
+				${card('tunnel', '☁️', 'Cloudflare Tunnel', 'Your own names for the panel and the join pages, through Cloudflare, with a real certificate.',
+					`<p>Reach the panel and the join pages from anywhere at your own names, like <span class="font-mono">panel.example.org</span> and <span class="font-mono">play.example.org</span>, with a real certificate and nothing to forward on the router for them. The panel sets up the tunnel's routes and the DNS names itself, and keeps them in step when its ports or HTTPS change.</p>
+					 <p>Game ports still need forwarding (Port forwarding): a tunnel carries web pages only. The panel only ever changes or removes what it made itself.</p>`,
+					loading('set-tunnel'))}`)}
 
-			<h4 id="set-section-storage" class="font-bold text-gray-900 dark:text-white mb-2">Backup storage</h4>
-			<div id="set-storage" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
+			${panel('files', 'Where servers live, where backup copies go, and moving files with SFTP.', `
+				${card('storage', '🗄️', 'Backup storage', 'Another place to copy backups to: an SSH server or S3-compatible storage.',
+					`<p>Copies of the game servers' backups off this machine, so they survive losing its disk. Each server's <b>Backups</b> tab says which storage gets its copies and lets you restore from them.</p>
+					 <p>A server can also be brought back on a new machine from here (Import → From backup storage). In a cluster, each machine copies its own servers' backups.</p>`,
+					loading('set-storage'))}
+				${card('servers-folder', '📁', 'Servers folder', 'Where new game servers are made.',
+					`<p>Changing it only affects new servers. Servers you already have stay where they are and keep working.</p>`,
+					loading('set-servers-folder'))}
+				${card('sftp', '🔄', 'SFTP', 'Move files with FileZilla or WinSCP.',
+					`<p>SFTP has its own switch: turning it on or off never restarts the panel. People outside your home also need its port forwarded on your router.</p>`,
+					loading('set-sftp'))}`)}
 
-			<h4 id="set-section-servers-folder" class="font-bold text-gray-900 dark:text-white mb-2">Servers folder</h4>
-			<div id="set-servers-folder" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
+			${panel('discord', 'Connect the panel to your Discord server: a bot for /start, signing in with Discord, and a whitelist from Discord roles.', `
+				${card('discord', '🤖', 'Discord bot', 'Lets people in your Discord start a server with /start, or wake it from Sleep Mode.',
+					`<p>The panel itself is the bot: it connects out to Discord, so nothing has to be forwarded. It can only start the servers you choose, and everything it does is logged as <span class="font-mono">discord:NAME</span>.</p>
+					 <p>Sign in with Discord and Whitelist by Discord below use the same bot.</p>`,
+					loading('set-discord'))}
+				${card('discord-signin', '🔑', 'Sign in with Discord', 'A Sign in with Discord button on the sign-in page.',
+					`<p>Admins and helpers link their own account to Discord under <b>🔑 Password</b> and sign in with it (their two-factor still applies).</p>
+					 <p>Roles in your Discord server can also give people permissions on chosen servers, like the <b>Users</b> page does; a role never makes anyone an admin. Join pages can use the same sign-in (Join pages, <b>Who can see this page</b>).</p>`,
+					loading('set-discord-signin'))}
+				${card('discord-whitelist', '📜', 'Whitelist by Discord', 'Who may play on each server, from Discord roles.',
+					`<p>People link their Minecraft name in your Discord server (a <b>Link your Minecraft name</b> button, or <code>/minecraft</code>), and the panel adds it to the whitelist of each server they may play on, and takes it off when they lose the role, leave or are blocked.</p>
+					 <p>You choose per server who may play: anyone in your Discord, chosen roles, or only people a moderator approved. Names you add by hand on the Whitelist tab are never touched.</p>`,
+					loading('set-discord-whitelist'))}`)}
 
-			<h4 id="set-section-sftp" class="font-bold text-gray-900 dark:text-white mb-2">SFTP</h4>
-			<div id="set-sftp" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
+			${panel('cluster', 'One panel (the master) sees and controls the game servers of other RedstonePanels (its nodes).', `
+				${card('cluster', '🖧', 'Cluster', 'Create a cluster, join one, or manage its members.',
+					`<p>Cluster panels use HTTPS with certificates from the master, and restart when you create or join one.</p>
+					 <p>The master can run game servers on its nodes, but never changes a node's users, settings or HTTPS. Nodes never call the master.</p>`,
+					loading('set-cluster'))}`)}
 
-			<h4 id="set-section-api-tokens" class="font-bold text-gray-900 dark:text-white mb-2">API tokens</h4>
-			<div id="set-api-tokens" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
-
-			<h4 id="set-section-discord" class="font-bold text-gray-900 dark:text-white mb-2">Discord</h4>
-			<div id="set-discord" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
-			<h4 id="set-section-discord-signin" class="font-bold text-gray-900 dark:text-white mb-2">Sign in with Discord</h4>
-			<div id="set-discord-signin" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
-			<h4 id="set-section-discord-whitelist" class="font-bold text-gray-900 dark:text-white mb-2">Whitelist by Discord</h4>
-			<div id="set-discord-whitelist" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
-
-			<h4 id="set-section-tunnel" class="font-bold text-gray-900 dark:text-white mb-2">Cloudflare Tunnel</h4>
-			<div id="set-tunnel" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
-
-			<div id="set-terminal-wrap" class="hidden">
-			<h4 id="set-section-terminal" class="font-bold text-gray-900 dark:text-white mb-2">Terminal</h4>
-			<div id="set-terminal" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
+			${panel('remove', 'Taking the panel off this machine, safely.', `
+				${card('remove', '🗑️', 'Remove RedstonePanel', 'Back up, decide what happens to each game server, then remove the panel.',
+					`<p>Don't just uninstall the ${this.onWindows() ? 'app' : 'package'}: game servers that are running or start ${this.onWindows() ? 'with Windows' : 'at boot'} ${this.onWindows() ? 'would be left without the panel' : 'would stay on this machine with nothing to manage them'}.</p>
+					 <p>Also from a prompt: <span class="font-mono">${this.onWindows() ? 'redstonepanel uninstall' : 'sudo redstonepanel uninstall'}</span>.</p>`,
+					`<button onclick="ServerApp.openUninstall()" class="px-4 py-2 rounded text-sm font-bold text-white bg-red-600 hover:bg-red-700">Remove RedstonePanel…</button>`, 'danger')}`)}
 			</div>
 
-			<h4 class="font-bold text-gray-900 dark:text-white mb-2">Cluster</h4>
-			<div id="set-cluster" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
-
-			<h4 id="set-section-remove" class="font-bold text-gray-900 dark:text-white mb-2">Remove RedstonePanel</h4>
-			<p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Don't just uninstall the ${this.onWindows() ? 'app' : 'package'}: game servers that are running or start ${this.onWindows() ? 'with Windows' : 'at boot'} ${this.onWindows() ? 'would be left without the panel' : 'would stay on this machine with nothing to manage them'}. This page backs them up, asks what happens to each one, then removes the panel. Also from a prompt: <span class="font-mono">${this.onWindows() ? 'redstonepanel uninstall' : 'sudo redstonepanel uninstall'}</span>.</p>
-			<button onclick="ServerApp.openUninstall()" class="mb-6 px-4 py-2 rounded text-sm font-bold text-white bg-red-600 hover:bg-red-700">Remove RedstonePanel…</button>
-
-			<h4 id="set-section-connection" class="font-bold text-gray-900 dark:text-white mb-2">Connection</h4>
-			<div class="space-y-2 mb-3">
-				${clusterRole === 'master'
-					? `${radio('https_mode', 'cluster', s.https_mode, 'HTTPS from the cluster', 'The cluster CA\'s certificate. Browsers warn until each device imports the cluster CA.')}
-				${radio('https_mode', 'custom', s.https_mode, 'HTTPS with my own certificate', 'For a master on the internet: a ' + (this.onWindows() ? 'win-acme' : 'certbot') + ' (Let\'s Encrypt) certificate for its domain name. Browsers trust it as it is; nodes keep their cluster certificates on private addresses, because only the master talks to them.')}`
-					: clusterRole === 'node'
-					? radio('https_mode', s.https_mode, s.https_mode, s.https_mode === 'custom' ? 'HTTPS with my own certificate' : 'HTTPS from the cluster', 'This panel is a cluster node, so its HTTPS settings are fixed. Leave the cluster to change them.')
-					: `${radio('https_mode', 'off', s.https_mode, 'HTTP (simple)', 'Unencrypted. Fine on a home network you trust.')}
-				${radio('https_mode', 'self_signed', s.https_mode, 'HTTPS with a self-signed certificate', 'Encrypted. Browsers warn unless each device imports the panel\'s CA certificate.')}
-				${radio('https_mode', 'custom', s.https_mode, 'HTTPS with my own certificate', 'For a real domain name, e.g. a Let\'s Encrypt certificate from ' + (this.onWindows() ? 'win-acme' : 'certbot') + '.')}`}
-			</div>
-			<div class="grid grid-cols-2 gap-3 mb-3">
-				<label class="text-xs text-gray-500 dark:text-gray-400">HTTP port<input id="set-http-port" type="number" min="1" max="65535" value="${esc(s.http_port)}" class="${field} mt-1"></label>
-				<label class="text-xs text-gray-500 dark:text-gray-400" id="set-https-port-wrap">HTTPS port<input id="set-https-port" type="number" min="1" max="65535" value="${esc(s.https_port)}" class="${field} mt-1"></label>
-			</div>
-			<p id="set-redirect-note" class="text-xs text-gray-500 dark:text-gray-400 mb-3">While HTTPS is on, the HTTP port only redirects to HTTPS.</p>
-			<div id="set-custom-cert" class="grid grid-cols-1 gap-2 mb-3">
-				<label class="text-xs text-gray-500 dark:text-gray-400">Certificate file (full chain, PEM)<input id="set-cert-file" value="${esc(s.cert_file)}" placeholder="${this.onWindows() ? 'C:\\Certificates\\example.com-chain.pem' : '/etc/letsencrypt/live/example.com/fullchain.pem'}" class="${field} mt-1 font-mono"></label>
-				<label class="text-xs text-gray-500 dark:text-gray-400">Private key file (PEM)<input id="set-key-file" value="${esc(s.key_file)}" placeholder="${this.onWindows() ? 'C:\\Certificates\\example.com-key.pem' : '/etc/letsencrypt/live/example.com/privkey.pem'}" class="${field} mt-1 font-mono"></label>
-				<p class="text-xs text-gray-500 dark:text-gray-400">When ${this.onWindows() ? 'win-acme' : 'certbot'} renews the certificate, the panel notices within ten minutes and restarts to serve the new one.${this.onWindows() ? ' In win-acme, choose to store the certificate as PEM files and give their paths here.' : ''}</p>
-			</div>
-			<div id="set-self-signed-info" class="text-xs text-gray-500 dark:text-gray-400 mb-3">
-				${ss ? `CA certificate: expires ${esc(ss.expires || '?')} · SHA-256 <span class="font-mono break-all">${esc(ss.sha256 || '?')}</span> · <a href="/api/settings/ca.crt" class="underline text-theme">Download to import on your devices</a>`
-				     : 'A certificate is created automatically when you save.'}
-			</div>
-			<p class="text-xs text-gray-500 dark:text-gray-400 mb-6">Publishing the panel on the internet? Use <button onclick="document.getElementById('set-section-tunnel').scrollIntoView({ block: 'start' })" class="underline text-theme">Cloudflare Tunnel</button> above, or put a reverse proxy (e.g. Caddy or nginx with a real domain) in front of it, instead of forwarding the panel's port directly.</p>
-
-			<h4 class="font-bold text-gray-900 dark:text-white mb-2">Sign-in</h4>
-			<div class="space-y-2 mb-3">
-				${radio('login_mode', 'required', s.login_mode, 'Always required (recommended)', this.onWindows() ? 'Everyone signs in with a Windows or panel account.' : 'Everyone signs in with a Linux or panel account.')}
-				${radio('login_mode', 'trusted_networks', s.login_mode, 'Not required on the local network', 'Devices on the networks below can manage servers without signing in. Users and these settings still need an admin sign-in.')}
-			</div>
-			<label class="flex items-start gap-2 mb-3 text-sm cursor-pointer">
-				<input type="checkbox" id="set-require-2fa" ${s.require_2fa_admins ? 'checked' : ''} class="mt-1">
-				<span><b class="text-gray-900 dark:text-white">Require two-factor for admins</b><br><span class="text-xs text-gray-500 dark:text-gray-400">Admins without it are sent to set it up (🔑 Password) right after signing in, before they can do anything else. Set it up for your own account first.</span></span>
-			</label>
-			<div id="set-trusted" class="mb-3">
-				<label class="text-xs text-gray-500 dark:text-gray-400">Trusted networks (private ranges only, one per line)
-					<textarea id="set-trusted-networks" rows="4" class="${field} mt-1 font-mono">${esc(s.trusted_networks.join('\n'))}</textarea></label>
-				<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Your address right now: <b>${esc(d.your_ip || '?')}</b>. Default: all private ranges (${esc(d.defaults.trusted_networks.join(', '))}).</p>
-				<label class="text-xs text-gray-500 dark:text-gray-400 block mt-3">Extra host names for this server (optional, one per line)
-					<textarea id="set-extra-hosts" rows="2" placeholder="minecraft.lan" class="${field} mt-1 font-mono">${esc(s.extra_hosts.join('\n'))}</textarea></label>
-				<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Without signing in, the panel only answers to its own IP addresses and host name. Add any other local name you use to reach it.</p>
-				<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-2">⚠️ Don't use this if the panel sits behind a reverse proxy on the same network: everyone coming through the proxy would look local. (Requests carrying proxy headers are never trusted.)</p>
-			</div>
-
-			<p id="set-error" class="hidden text-sm text-red-500 mb-3"></p>
-			<div class="flex gap-2">
-				<button onclick="ServerApp.closePanelSettings()" class="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Cancel</button>
-				<button id="set-save" onclick="ServerApp.savePanelSettings()" class="flex-1 px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold">Save</button>
+			<div id="set-savebar" class="sticky -bottom-4 sm:-bottom-6 z-10 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 mt-4 px-4 sm:px-6 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+				<p id="set-error" class="hidden text-sm text-red-500 mb-2"></p>
+				<p class="${note} mb-2">Save applies the panel name (General) and Connection and Sign-in (Security).</p>
+				<div class="flex gap-2">
+					<button onclick="ServerApp.closePanelSettings()" class="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Cancel</button>
+					<button id="set-save" onclick="ServerApp.savePanelSettings()" class="flex-1 px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold">Save</button>
+				</div>
 			</div>`;
 		this.updateSettingsForm();
 		document.getElementById('set-https-port').disabled = clusterRole !== 'standalone';
@@ -6414,8 +6490,47 @@ const ServerApp = {
 		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); });   // both use the bot's Discord servers
 		this.loadServersFolder();
 		this.loadTunnelSettings();
+		this.settingsTab(this.settingsTabFor(section) || this.settingsTabLast || 'general', section);
+	},
+
+	// Which tab a card is on (openPanelSettings('tunnel') and the links into Settings)
+	settingsTabFor(section) {
+		const card = section && document.getElementById(`set-section-${section}`);
+		const p = card && card.closest('.rp-set-panel');
+		return p ? p.id.replace('set-panel-', '') : null;
+	},
+
+	settingsTab(id, section) {
+		const panels = document.querySelectorAll('#settings-content .rp-set-panel');
+		if (!panels.length || !document.getElementById(`set-panel-${id}`)) id = 'general';
+		panels.forEach(p => p.classList.toggle('hidden', p.id !== `set-panel-${id}`));
+		document.querySelectorAll('#settings-content .rp-set-tab').forEach(t => {
+			const on = t.id === `set-tab-${id}`;
+			t.classList.toggle('tab-active', on);
+			t.setAttribute('aria-selected', on ? 'true' : 'false');
+			t.tabIndex = on ? 0 : -1;
+			if (on) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		});
+		// Save only covers the panel name and Connection / Sign-in, so it shows on their tabs
+		const bar = document.getElementById('set-savebar');
+		if (bar) bar.classList.toggle('hidden', !['general', 'security'].includes(id));
+		this.settingsTabLast = id;
+		const box = document.getElementById('settings-content');
 		const target = section && document.getElementById(`set-section-${section}`);
 		if (target) target.scrollIntoView({ block: 'start' });
+		else if (box) box.scrollTop = 0;
+	},
+
+	// Arrow keys, Home and End move between the tabs (the usual tab list keys)
+	settingsTabKey(e) {
+		const tabs = [...document.querySelectorAll('#settings-content .rp-set-tab')];
+		const i = tabs.indexOf(e.currentTarget);
+		const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+		if (to === undefined || i < 0) return;
+		e.preventDefault();
+		const t = tabs[(to + tabs.length) % tabs.length];
+		this.settingsTab(t.id.replace('set-tab-', ''));
+		t.focus();
 	},
 
 	// --- 1.25: API tokens. A script or bot sends `Authorization: Bearer rpa_...` and may do on the
@@ -6541,7 +6656,6 @@ const ServerApp = {
 		const roles = guilds.filter(g => d.guilds.includes(g.id)).flatMap(g => (g.roles || []).map(r => ({ ...r, guild: g.name })));
 		const roleIds = new Set(roles.map(r => r.id));
 		box.innerHTML = `
-			<p class="${note} mb-3">Lets people in your Discord start a server with <span class="font-mono">/start</span>, or wake it from Sleep Mode. The panel itself is the bot: it connects out to Discord, so nothing has to be forwarded. It can only start the servers you choose, and everything it does is logged as <span class="font-mono">discord:NAME</span>.</p>
 			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${state}</p>
 			${d.enabled && st.state === 'online' && !d.guilds.some(id => known.has(id)) ? `<p class="text-sm p-2 mb-3 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">⚠️ ${guilds.length ? 'The bot answers /start nowhere yet: tick your Discord server under <b>Answer in these Discord servers</b> and click <b>Save Discord settings</b>.' : 'The bot isn\'t in a Discord server yet: use <b>Add the bot to your Discord server</b>, then click <b>Refresh</b> and tick it.'}</p>` : ''}
 			<details class="rounded border border-gray-200 dark:border-gray-700 p-3 mb-3" ${d.has_token ? '' : 'open'}>
@@ -6639,7 +6753,6 @@ const ServerApp = {
 		const redirect = `${panelUrl}/api/auth/discord/callback`;
 		const joinBase = d.join_url || d.join_base;
 		box.innerHTML = `
-			<p class="${note} mb-3">A <b>Sign in with Discord</b> button on the sign-in page. Admins and helpers link their own account to Discord under <b>🔑 Password</b> and sign in with it (their two-factor still applies). Roles in your Discord server can also give people permissions on chosen servers, like the <b>Users</b> page does; a role never makes anyone an admin. Join pages can use the same sign-in (Join pages, <b>Who can see this page</b>).</p>
 			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On</span>' : d.has_secret ? 'Off.' : 'Not set up.'}${d.bot_checks ? ' Roles are checked again every 10 minutes through the /start bot.' : d.guild ? ' Without the /start bot in your Discord server, roles are read at sign-in and kept for that sign-in (12 hours on the panel, 30 minutes on join pages).' : ''}</p>
 			<details class="rounded border border-gray-200 dark:border-gray-700 p-3 mb-3" ${d.has_secret ? '' : 'open'}>
 				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">How to set it up</summary>
@@ -6792,7 +6905,6 @@ const ServerApp = {
 			: d.bot.state !== 'online' ? `The bot isn't connected (${esc(d.bot.error || d.bot.state)}).`
 			: d.bot.warning ? `<b class="text-amber-600 dark:text-amber-400">${esc(d.bot.warning)}</b>` : '';
 		box.innerHTML = `
-			<p class="${note} mb-3">People link their Minecraft name in your Discord server (a <b>Link your Minecraft name</b> button, or <code>/minecraft</code>), and the panel adds it to the whitelist of each server they may play on, and takes it off when they lose the role, leave or are blocked. You choose per server who may play: anyone in your Discord, chosen roles, or only people a moderator approved. Names you add by hand on the Whitelist tab are never touched.</p>
 			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On</span>' : 'Off.'} ${d.accounts.length} linked account${d.accounts.length === 1 ? '' : 's'}${d.waiting ? `, <b>${d.waiting} waiting for a moderator</b>` : ''}. ${botNote}</p>
 			<details class="rounded border border-gray-200 dark:border-gray-700 p-3 mb-3" ${d.enabled ? '' : 'open'}>
 				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">How to set it up</summary>
@@ -6985,7 +7097,6 @@ const ServerApp = {
 				<input type="checkbox" name="notify-event" value="${esc(id)}" ${d.events.includes(id) ? 'checked' : ''}> ${esc(label)}
 			</label>`).join('');
 		box.innerHTML = `
-			<p class="${note} mb-2">Send a message to a Discord channel, or any web address that takes a JSON POST, when something happens to a server. Crashes are reported even while the panel itself is stopped.</p>
 			<p class="text-sm mb-2 text-gray-700 dark:text-gray-300">${d.configured
 				? `Webhook: <span class="font-mono">${esc(d.url_hint)}</span> (${d.kind === 'discord' ? 'Discord' : 'JSON'})`
 				: 'No webhook set.'}</p>
@@ -7740,7 +7851,7 @@ const ServerApp = {
 	// Panel Settings: reopen (or close) the guide, and take back "keep HTTP"
 	setupSettingsRow() {
 		const g = this.setupData;
-		const note = 'text-xs text-gray-500 dark:text-gray-400 mb-6';
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
 		if (!g) return `<p id="set-setup-guide" class="${note}">Loading...</p>`;
 		const conn = g.steps.find(x => x.id === 'connection') || {};
 		const http = conn.http_ok ? ` You chose to keep plain HTTP: <button onclick="ServerApp.setupAnswer({ http_ok: false })" class="underline text-theme">ask again</button>.` : '';

@@ -211,3 +211,13 @@ body.h-screen { height: 100vh; height: 100dvh; }
 /* The QR code that opens the panel on a phone: always dark on white, whatever the theme */
 .rp-qr { background: #fff; border-radius: 0.5rem; padding: 0.5rem; }
 .rp-qr svg, .rp-qr img { display: block; width: 100%; height: auto; }
+
+/* 1.29: Panel Settings hints. An expandable "How this works" line under each setting; the caret
+   turns when it is open, and the browser's own marker is hidden. */
+.rp-hint > summary { list-style: none; }
+.rp-hint > summary::-webkit-details-marker { display: none; }
+.rp-hint .rp-hint-caret { display: inline-block; transition: transform 0.15s; }
+.rp-hint[open] .rp-hint-caret { transform: rotate(90deg); }
+/* The Panel Settings tab bar scrolls sideways on phones without showing a scroll bar */
+#settings-content [role="tablist"] { scrollbar-width: none; }
+#settings-content [role="tablist"]::-webkit-scrollbar { display: none; }
