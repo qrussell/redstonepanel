@@ -496,6 +496,8 @@ class Shooter:
                                ("servers-folder", "servers-folder"),  # 1.21.1
                                ("connection", "panel-settings-1")):   # Sign-in & security
                 page.evaluate(f"ServerApp.settingsGo('{card}')")
+                # the card scrolls to the top, under the sticky tab bar: show its title too
+                page.evaluate("document.getElementById('settings-content').scrollBy(0, -110)")
                 page.wait_for_timeout(800)
                 shot(name)
             self.close_modals()
@@ -588,7 +590,8 @@ class Shooter:
                      last={"ok": True, "at": at, "done": ["Routes updated in Cloudflare.", "DNS names in place."], "commands": []})
             n = self.ctx.request.get(BASE + "/api/settings/server-names").json()
             servers = n.get("servers") or []
-            for s, label in zip(servers, ("survival", "creative", "bedrock")):
+            for s in servers:
+                label = "creative" if s.get("member_name") else "bedrock" if s.get("edition") == "Bedrock" else "survival"
                 host = f"{label}.example.org"
                 s.update(host=host, label=label, live=True, error="",
                          srv=s.get("edition") == "Java" and str(s.get("port")) != "25565",
@@ -605,7 +608,7 @@ class Shooter:
                 page.evaluate("ServerApp.openPanelSettings('tunnel')")
                 page.wait_for_selector("#set-tunnel #tunnel-token", timeout=20000)
                 page.wait_for_timeout(800)
-                shot("cloudflare-tunnel", element="#set-section-tunnel")
+                self.tall_shot("cloudflare-tunnel", "#set-section-tunnel")
                 page.evaluate("ServerApp.settingsGo('server-names')")
                 page.wait_for_selector("#set-server-names [data-names-key]", timeout=20000)
                 page.wait_for_timeout(800)
@@ -614,6 +617,7 @@ class Shooter:
             finally:
                 for url, _ in routes:
                     page.unroute(url)
+                self.close_modals()
         step("cloudflare", cloudflare)
 
         # 1.26: the Sleep Mode card, turned on for the shot and off again (on, it would stop the
