@@ -33,6 +33,7 @@ import base64
 import html
 import re
 import ipaddress
+import hashlib
 import os
 import threading
 import time
@@ -165,13 +166,14 @@ def _asset_version():
     about the panel's version."""
     now = time.time()
     if now - _asset_v["at"] > 60:
-        stamp = 0
+        h = hashlib.sha256()          # by content: the .deb gives every file the same date
         for name in ASSETS:
             try:
-                stamp = max(stamp, int(os.path.getmtime(os.path.join(ASSET_DIR, name))))
+                with open(os.path.join(ASSET_DIR, name), "rb") as f:
+                    h.update(f.read())
             except OSError:
                 pass
-        _asset_v.update(at=now, v=format(stamp & 0xFFFFFF, "x"))
+        _asset_v.update(at=now, v=h.hexdigest()[:8])
     return _asset_v["v"]
 
 
