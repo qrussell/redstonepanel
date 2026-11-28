@@ -820,8 +820,9 @@ Linux or `cloudflared.exe service install <token>` in an administrator terminal 
 panel finds it and adds its names to it with **Apply**. The card says what it found:
 
 - **Tunnel managed in Cloudflare** (what the dashboard makes): the panel changes the tunnel's
-  routes through Cloudflare's API. It needs an **API token**: Cloudflare → **My Profile → API
-  Tokens → Create Token → Custom token**, with **Account · Cloudflare Tunnel · Edit** and
+  routes through Cloudflare's API. It needs an **API token**: Cloudflare → **Manage Account → Account
+  API Tokens → Create Token → Custom token** (an account token, recommended), or the same under
+  **My Profile → API Tokens** with your account included under **Account Resources**, with **Account · Cloudflare Tunnel · Edit** and
   **Zone · DNS · Edit** for your domain (and **Account · Access: Apps and Policies · Edit** for
   Cloudflare Access below). cloudflared picks up a change within seconds, without a restart.
 - **Tunnel managed in a file** (`config.yml`, made with `cloudflared tunnel create`): the panel
