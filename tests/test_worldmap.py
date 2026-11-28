@@ -148,6 +148,46 @@ class KeepingItLocal(Base):
             W.sync("minecraft-java")
         self.assertIn("accept-download: true", self.text("plugins/BlueMap/core.conf"))
 
+    def add_bluemap(self):
+        with mock.patch("core.catalog.install", lambda *a, **k: {"installed": [], "notes": []}), \
+                mock.patch.object(W, "_site_changed", lambda: None), \
+                mock.patch.object(W, "_bluemap_reload", lambda s: False):
+            return W.add("minecraft-java", "bluemap", accept_download=True)
+
+    def test_adding_bluemap_writes_its_first_settings(self):
+        # BlueMap keeps settings it finds on its first start, so one restart starts the map
+        self.put("plugins/bluemap.jar", b"x")
+        self.add_bluemap()
+        self.assertIn("accept-download: true", self.text("plugins/BlueMap/core.conf"))
+        self.assertIn('ip: "127.0.0.1"', self.text("plugins/BlueMap/webserver.conf"))
+        self.assertTrue(W.detect("minecraft-java")[0]["local"])
+
+    def test_bluemaps_own_settings_are_left_alone(self):
+        self.put("plugins/BlueMap/core.conf", "accept-download: false\nrender-thread-count: 3\n")
+        self.add_bluemap()
+        self.assertEqual(self.text("plugins/BlueMap/core.conf"), "accept-download: false\nrender-thread-count: 3\n")
+        self.assertFalse(os.path.exists(os.path.join(self.server, "plugins/BlueMap/webserver.conf")))
+
+    def test_a_restart_is_asked_for_until_the_server_starts_again(self):
+        self.put("plugins/BlueMap/webserver.conf", BLUEMAP_WEB)
+        W._store("minecraft-java", local_only=True)
+        with mock.patch.object(W, "_running", lambda s: True), \
+                mock.patch.object(W, "_bluemap_reload", lambda s: False):          # no RCON
+            W.sync("minecraft-java")
+            with mock.patch.object(W.services, "started_at", lambda s: int(time.time()) - 600, create=True):
+                self.assertTrue(W.restart_needed("minecraft-java"))
+            with mock.patch.object(W.services, "started_at", lambda s: int(time.time()) + 5, create=True):
+                self.assertFalse(W.restart_needed("minecraft-java"))
+            self.assertFalse(W.restart_needed("minecraft-java"))                   # and it stays cleared
+
+    def test_bluemap_reload_needs_no_restart(self):
+        self.put("plugins/BlueMap/webserver.conf", BLUEMAP_WEB)
+        W._store("minecraft-java", local_only=True)
+        with mock.patch.object(W, "_running", lambda s: True), \
+                mock.patch.object(W, "_bluemap_reload", lambda s: True):
+            W.sync("minecraft-java")
+            self.assertFalse(W.restart_needed("minecraft-java"))
+
     def test_a_local_map_port_is_never_opened(self):
         self.put("plugins/BlueMap/webserver.conf", BLUEMAP_WEB.replace("0.0.0.0", "127.0.0.1"))
         ports = [p for p in MP.server_ports("minecraft-java") if p.get("mod") == "bluemap"]
@@ -354,6 +394,81 @@ class Drawing(Base):
         with mock.patch("core.javaservers.installed_javas", lambda: {21: "/j21/bin/java", 25: "/j25/bin/java"}), \
                 mock.patch.object(M, "_is_java", lambda s: False):
             self.assertEqual(D.choose_java("minecraft-java"), "/j25/bin/java")
+
+    def state_here(self):
+        for name, value in (("STATE_DIR", os.path.join(self.tmp, "map-draw")),):
+            p = mock.patch.object(D, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        W._store("minecraft-java", drawn=True, accept_download=True)
+
+    def test_a_drawing_keeps_its_tile_count_and_output(self):
+        self.state_here()
+        with mock.patch.object(D, "_draw", lambda *a: {"stamp": 5.0, "tiles": 0}):
+            st = D.run("minecraft-java", now=True)
+        self.assertEqual((st["state"], st["tiles"]), ("done", 0))
+        self.assertIn("nothing to show yet", D.describe(st))
+        # The output is the panel's own file: read directly, not as the game account
+        self.assertIn("drawing the map of minecraft-java", st["tail"])
+        self.assertIn("drawing the map of minecraft-java", D.read_log("minecraft-java"))
+
+    def test_a_skipped_check_says_so(self):
+        self.state_here()
+        with mock.patch.object(D, "_draw", lambda *a: {"stamp": 5.0, "tiles": 3}):
+            D.run("minecraft-java", now=True)
+        with mock.patch.object(D, "_draw", lambda *a: {"skipped": True}):
+            st = D.run("minecraft-java")
+        self.assertIn("hasn't changed", D.describe(st))
+        self.assertIn("nothing new to draw", D.read_log("minecraft-java"))
+
+    def test_draw_now_shows_as_drawing_at_once(self):
+        # The Map tab only follows a drawing (polls) when it sees one running
+        self.state_here()
+        ok = mock.Mock(returncode=0, stdout="", stderr="")
+        with mock.patch.object(D.services, "run_detached", lambda *a, **k: ok):
+            D.start("minecraft-java")
+        st = D.status("minecraft-java")
+        self.assertEqual((st["state"], st.get("pid")), ("drawing", None))
+        # A drawing that never wrote its pid doesn't stay "drawing" for ever
+        D._write_state("minecraft-java", started=int(time.time()) - D.START_GRACE - 5)
+        self.assertEqual(D.status("minecraft-java")["state"], "failed")
+
+    def test_draw_now_that_cant_start_leaves_the_status(self):
+        self.state_here()
+        D._write_state("minecraft-java", state="done", finished=7, started=6)
+        bad = mock.Mock(returncode=1, stdout="", stderr="no systemd")
+        with mock.patch.object(D.services, "run_detached", lambda *a, **k: bad):
+            with self.assertRaises(D.DrawError):
+                D.start("minecraft-java")
+        self.assertEqual(D.status("minecraft-java")["state"], "done")
+
+    def test_bluemaps_settings_are_written_with_the_game_accounts_rights(self):
+        # ...but BlueMap itself runs outside that switch (its output goes to the panel's own log)
+        entered, depth = [], [0]
+
+        class Switch:
+            def __enter__(self):
+                entered.append(True)
+                depth[0] += 1
+
+            def __exit__(self, *a):
+                depth[0] -= 1
+                return False
+
+        def first_run(server, argv, cwd, **k):          # BlueMap writes its defaults
+            self.assertEqual(depth[0], 0)
+            self.put(W.DRAWN_DIR + "/config/core.conf", "accept-download: false\nmetrics: true\n")
+            self.put(W.DRAWN_DIR + "/config/webserver.conf", "enabled: true\nwebroot: \"web\"\n")
+            return mock.Mock(returncode=1)
+        with mock.patch.object(D.system, "game_files", lambda *a, **k: Switch()):
+            conf = D.prepare_config("minecraft-java", self.server, {"overworld": "/w"}, "/j/java", "/b.jar",
+                                    ["overworld"], run=first_run)
+        self.assertGreaterEqual(len(entered), 2)
+        core = self.text(W.DRAWN_DIR + "/config/core.conf")
+        self.assertIn("accept-download: true", core)
+        self.assertIn("metrics: false", core)
+        self.assertIn("enabled: false", self.text(W.DRAWN_DIR + "/config/webserver.conf"))
+        self.assertTrue(os.path.isfile(os.path.join(conf, "maps", "overworld.conf")))
 
     def test_pins_are_checked(self):
         for tool in (D.BLUEMAP, D.CHUNKER):

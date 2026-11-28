@@ -352,9 +352,28 @@ def sync(server, actor="panel"):
                         manager.write_log(f"[MAP] Couldn't turn on BlueMap's texture download for {server}: {e}")
     if changed:
         manager.write_log(f"[MAP] {server}: " + "; ".join(changed) + ".")
-        if _running(server) and any("BlueMap" in c for c in changed):
-            _bluemap_reload(server)
+        if _running(server) and not (any("BlueMap" in c for c in changed) and _bluemap_reload(server)):
+            # The running tool still has its old settings (no RCON for `bluemap reload`, or not
+            # BlueMap): the Map tab asks for a restart until the server has started again.
+            _store(server, restart_after=int(time.time()))
     return changed
+
+
+def restart_needed(server):
+    """True while a change the panel made to the map tool waits for the server's next start."""
+    at = (_load().get(server) or {}).get("restart_after")
+    if not at:
+        return False
+    if not _running(server):
+        return True
+    try:
+        started = services.started_at(server)
+    except Exception:
+        started = None
+    if started and started > at:
+        _store(server, restart_after=None)
+        return False
+    return True
 
 
 def _bluemap_reload(server):
@@ -459,7 +478,7 @@ def view(server):
                        for t in ADDABLE if kind in ADD_KINDS[t]],
            "can_draw": kind in ("vanilla", "bedrock"), "machine": _machine(),
            "draw": mapdraw.status(server) if kind in ("vanilla", "bedrock") else None,
-           "size": None, "needs_restart": False, "accept_needed": False}
+           "size": None, "needs_restart": False, "restart_for_settings": False, "accept_needed": False}
     if kind not in ("vanilla", "bedrock"):
         out["found"] = detect(server)
     if cur:
@@ -469,7 +488,8 @@ def view(server):
             except Exception:
                 out["size"] = None
         if not cur["drawn"]:
-            out["needs_restart"] = cur["jar"] and not cur["config"]
+            out["needs_restart"] = bool(cur["jar"] and not cur["config"])
+            out["restart_for_settings"] = restart_needed(server)
             if cur["id"] == "bluemap" and cur["config"]:
                 core = _read(server, _bluemap_core(cur["config"]))
                 out["accept_needed"] = bool(core) and (
@@ -512,9 +532,42 @@ def add(server, tool, accept_download=False, actor="?"):
     res = catalog.install(server, "modrinth", TOOLS[tool]["slug"], actor=actor)
     _store(server, local_only=True, accept_download=bool(accept_download) or settings(server)["accept_download"])
     manager.write_log(f"[MAP] {actor} added {TOOLS[tool]['name']} to {server}.")
+    if tool == "bluemap":
+        _seed_bluemap(server, kind, actor)
     sync(server, actor=actor)
+    if _running(server):
+        _store(server, restart_after=int(time.time()))    # the Map tab asks for the restart
     _site_changed()
     return {"installed": res.get("installed"), "notes": res.get("notes"), "restart": True}
+
+
+def _seed_bluemap(server, kind, actor):
+    """BlueMap writes its settings on its first start, with the texture download refused and its
+    web server open to the network, so the map would need a second restart once the panel had
+    changed them. Before that first start the panel writes just those two settings; BlueMap
+    keeps them and adds the rest (checked with BlueMap 5.29 on Paper)."""
+    from core import files
+    folder = "plugins/BlueMap" if kind in ("paper", "purpur") else "config/bluemap"
+    if any(_read(server, f"{folder}/{n}") is not None for n in ("core.conf", "webserver.conf")):
+        return
+    try:
+        parts = folder.split("/")
+        for i in range(1, len(parts) + 1):
+            try:
+                files.make_dir(server, "/".join(parts[:i]), actor=actor, via="MAP")
+            except files.FileError as e:
+                if e.status != 409:
+                    raise
+        files.write_text(server, f"{folder}/core.conf",
+                         "# Written by RedstonePanel when it added BlueMap (you agreed to the download).\n"
+                         "accept-download: true\n", actor=actor)
+        files.write_text(server, f"{folder}/webserver.conf",
+                         "# Written by RedstonePanel: the map is shown through the panel, so BlueMap's\n"
+                         "# web server only listens on this machine.\n"
+                         'ip: "127.0.0.1"\n', actor=actor)
+    except Exception as e:
+        manager.write_log(f"[MAP] Couldn't write BlueMap's first settings for {server} ({e}); "
+                          "the panel sets them after BlueMap's first start instead.")
 
 
 def update(server, new, actor="?"):

@@ -5964,18 +5964,19 @@ const ServerApp = {
 			const st = d.draw || {};
 			status = st.state === 'drawing' ? `Drawing now (started ${new Date(st.started * 1000).toLocaleTimeString()})…`
 				: st.state === 'failed' ? `<span class="text-red-500">The last drawing failed: ${esc(st.error)}</span>`
-				: st.finished ? `Drawn ${new Date(st.finished * 1000).toLocaleString()}` : 'Not drawn yet';
+				: st.finished ? `Drawn ${new Date(st.finished * 1000).toLocaleString()}` + (st.tiles === 0 ? `, but there's nothing to show yet: the map shows the places players have explored` : '') : 'Not drawn yet';
 			if (st.next) status += ` · next ${new Date(st.next * 1000).toLocaleString()}`;
 			else if (s.schedule === 'backup') status += ' · next after the next scheduled backup';
 		} else {
 			status = d.running ? 'live' : 'server stopped: showing the map as last drawn' + (m.id === 'dynmap' ? ' (Dynmap needs the server running)' : '');
 		}
-		const drawnOnce = !m.drawn || (d.draw && (d.draw.finished || d.draw.state === 'drawing'));
+		const drawnOnce = !m.drawn ? !(d.needs_restart || (d.restart_for_settings && !d.size)) :(d.draw && (d.draw.finished || d.draw.state === 'drawing'));
 		let warn = '';
 		if (d.needs_restart) warn += `<p class="text-sm text-yellow-600 dark:text-yellow-400 mb-2">${esc(m.name)} is installed. Restart the server to start it; the map fills in as it draws.</p>`;
+		else if (d.restart_for_settings && d.running) warn += `<p class="text-sm text-yellow-600 dark:text-yellow-400 mb-2">Restart the server so ${esc(m.name)} starts with the panel's settings (listening on this machine only${m.id === 'bluemap' ? ', textures allowed' : ''}); the map fills in as it draws.</p>`;
 		if (d.accept_needed && !m.drawn && admin) warn += `<div class="rounded border border-yellow-400 p-3 mb-2"><p class="text-sm mb-2">BlueMap is waiting for permission to download Minecraft's textures, so it isn't drawing yet.</p><button onclick="ServerApp.saveMap({accept_download: true}, this)" class="${grey}">Allow it to download them</button></div>`;
 		if (d.java_needed && m.drawn) warn += `<div class="rounded border border-yellow-400 p-3 mb-2"><p class="text-sm ${admin ? 'mb-2' : ''}">Drawing the map needs Java ${esc(d.java_needed)} or newer on this machine, for BlueMap. ${admin ? 'Install it, then press Draw now.' : 'An admin can install it.'}</p>${admin ? `<button onclick="ServerApp.installMapJava(${Number(d.java_needed)})" class="${grey}">Install Java ${esc(d.java_needed)}</button>` : ''}</div>`;
-		const frame = drawnOnce ? `<div class="relative w-full rounded overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-900" style="height: min(70vh, 720px)"><iframe id="world-map-frame" title="World map" class="w-full h-full" referrerpolicy="same-origin" allow="fullscreen"></iframe></div>` : `<p class="${note}">The first drawing hasn't run yet.</p>`;
+		const frame = drawnOnce ? `<div class="relative w-full rounded overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-900" style="height: min(70vh, 720px)"><iframe id="world-map-frame" title="World map" class="w-full h-full" referrerpolicy="same-origin" allow="fullscreen"></iframe></div>` : m.drawn ? `<p class="${note}">The first drawing hasn't run yet.</p>` : '';
 		const worlds = [['overworld', 'Overworld'], ['nether', 'Nether'], ['end', 'The End']];
 		const sched = m.drawn && settings ? `<div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
 				<label class="${small}">When to draw<select id="map-schedule" class="w-full mt-1 p-2 rounded bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-base md:text-sm">${Object.entries(d.schedules).map(([k, v]) => `<option value="${k}" ${s.schedule === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
