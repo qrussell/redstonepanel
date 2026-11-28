@@ -923,7 +923,7 @@ def tunnel_api():
 @app.put("/api/settings/tunnel")
 def set_tunnel_api(request: Request, body: dict = Body(...)):
     keys = ("token", "forget_token", "zone_id", "panel_host", "join_host", "panel_public", "where",
-            "cloudflared_ip", "origin_host", "tunnel_id", "access", "access_emails")
+            "cloudflared_ip", "origin_host", "tunnel_id", "access", "access_emails", "node_hosts")
     new = {k: body[k] for k in keys if k in body}
     if "access" in new:
         new["access"] = bool(new["access"])
@@ -2865,7 +2865,16 @@ def cluster_node_sign_in_api(node_id: str, request: Request):
     if not isinstance(ticket, str) or not ticket or len(ticket) > 2000:
         raise HTTPException(status_code=502, detail=f"{node['name']} didn't give a sign-in link.")
     manager.write_log(f"[CLUSTER] {me['username']} opened {node['name']}'s own panel, signed in")
-    return {"url": f"{node['url']}/api/auth/master-sign-in?ticket={urllib.parse.quote(ticket)}"}
+    return {"url": f"{_node_open_url(request, node)}/api/auth/master-sign-in?ticket={urllib.parse.quote(ticket)}"}
+
+def _node_open_url(request: Request, node):
+    """Where a browser opens a node's own panel: its name on the master's Cloudflare Tunnel (1.29)
+    when this page itself came through the tunnel, else its address on the home network."""
+    public = cftunnel.node_public_url(node["id"])
+    peer = request.client.host if request.client else ""
+    if public and cftunnel.came_through_tunnel(peer, request.headers):
+        return public
+    return str(node.get("url") or "").rstrip("/")
 
 class MasterSignInSetting(BaseModel):
     enabled: bool
@@ -3132,6 +3141,9 @@ def _need_master():
 def cluster_overview_api(request: Request, fresh: bool = False):
     _need_master()
     ov = cluster_client.overview(manager.list_servers, fresh=fresh)
+    nodes = {n["id"]: n for n in cluster.load_nodes()}
+    ov = dict(ov, nodes=[dict(n, open_url=_node_open_url(request, nodes[n["id"]]))
+                         if not n.get("local") and n.get("id") in nodes else n for n in ov["nodes"]])
     user = request.state.user
     if user["role"] != "admin":
         ov = dict(ov, nodes=[dict(n, servers=_visible_servers(user, n.get("servers") or [],
@@ -3932,6 +3944,7 @@ def cluster_remove_node_api(node_id: str, request: Request):
     cluster.forget_node(node_id)
     backup_copies.forget_member(node_id)
     cluster_client.forget_cached(node_id)
+    cftunnel.sync_soon(me)          # 1.29: a node's dashboard name leaves the tunnel with it
     manager.write_log(f"[CLUSTER] {me} removed node '{node['name']}'"
                       + ("" if confirmed else f" (it couldn't be told: {problem}; run 'sudo redstonepanel leave' on it)"))
     return {"status": "success", "node_confirmed": confirmed, "problem": problem}

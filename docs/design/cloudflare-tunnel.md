@@ -234,6 +234,22 @@ its sign-in limit and see the public name as its own; a tunnel managed in a file
 on the master. This keeps Quentin's rule: only the master's tunnel faces the internet, and the
 node is reached through it. Size: about three days. Not in 1.29 unless Quentin asks.
 
+**As built (28 Nov 2026, Quentin asked for it in 1.29):** the master's card has a **Node
+dashboards** list, one optional name per node (`node_hosts` in `cloudflare-tunnel.json`). Each
+named node gets a route `https://<node's cluster URL>` with `originRequest.caPool` = the cluster
+CA (`cluster.ca_crt()`); a node with its own public certificate (`verify: system`) uses the
+system's trust store. Never `noTLSVerify`. Only with `cloudflared` on the master (`where: here`),
+since the CA file must be on the machine that runs it; refused otherwise. DNS names, Remove and
+sync work as for the panel's own names; a node that leaves the cluster loses its route and record
+at the next sync (started by removing it). Cloudflare Access, when on, covers the node names too
+(one application, `self_hosted_domains`). The node counts the master's address (`last_ip`, where
+its cluster calls come from) as the one that may pass `CF-Connecting-IP`, so each visitor keeps
+their own sign-in limit; trusted-LAN access is still never granted through the tunnel. **Open
+dashboard ↗** (signed in or not) uses the node's name when the master's page itself came through
+the tunnel, else the node's address on the network. No new cluster route; a node on an older
+version works, only its sign-in limit counts the master's address. Tests: `tests/test_cftunnel.py`
+(NodeDashboards, NodeVisitors).
+
 ## Not in this plan
 
 - ~~Installing cloudflared or creating the tunnel itself.~~ Added to 1.29 on 28 Nov 2026 (Quentin:

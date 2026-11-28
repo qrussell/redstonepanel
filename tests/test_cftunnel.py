@@ -681,6 +681,105 @@ class Clusters(Base):
             self.assertIsNone(T.node_warning())
 
 
+class NodeDashboards(Base):
+    """1.29 Phase 2: the master puts a node's own dashboard on its tunnel, by choice, per node."""
+    NODES = [{"id": "n1", "name": "Basement PC", "url": "https://10.0.0.21:8443"},
+             {"id": "n2", "name": "Own cert", "url": "https://mc.example.net:8443", "verify": "system"}]
+
+    def setUp(self):
+        super().setUp()
+        self.role = "master"
+        self.nodes = [dict(n) for n in self.NODES]
+        for p in (mock.patch.object(cluster, "load_nodes", lambda: self.nodes),
+                  mock.patch.object(cluster, "ca_crt", lambda: "/var/lib/redstonepanel/cluster/ca.crt")):
+            p.start()
+            self.addCleanup(p.stop)
+        self.remote_service()
+        self.configure()
+
+    def test_a_named_node_gets_a_route_with_the_cluster_ca_and_a_dns_name(self):
+        pub = T.save_settings({"node_hosts": {"n1": "basement", "n2": ""}}, "alex")
+        self.assertEqual(pub["node_hosts"], {"n1": "basement.example.org"})
+        self.assertEqual([n["id"] for n in pub["nodes"]], ["n1", "n2"])
+        T.apply("alex")
+        ing = self.cf.config["ingress"]
+        node = next(r for r in ing if r.get("hostname") == "basement.example.org")
+        self.assertEqual(node, {"hostname": "basement.example.org", "service": "https://10.0.0.21:8443",
+                                "originRequest": {"caPool": "/var/lib/redstonepanel/cluster/ca.crt"}})
+        self.assertNotIn("noTLSVerify", json.dumps(node), "a node's certificate is always checked")
+        made = sorted(r["name"] for r in self.cf.dns.values() if r.get("comment") == T.DNS_COMMENT)
+        self.assertIn("basement.example.org", made)
+        self.assertEqual(T.node_public_url("n1"), "https://basement.example.org")
+        self.assertEqual(T.node_public_url("n2"), "")
+
+    def test_a_node_with_its_own_public_certificate_uses_the_system_store(self):
+        T.save_settings({"node_hosts": {"n2": "owncert"}}, "alex")
+        (rule,) = T.node_rules(T.load())
+        self.assertEqual(rule["service"], "https://mc.example.net:8443")
+        self.assertNotIn("originRequest", rule)
+
+    def test_clearing_a_name_or_a_node_leaving_takes_its_route_and_dns_away(self):
+        T.save_settings({"node_hosts": {"n1": "basement"}}, "alex")
+        T.apply("alex")
+        self.nodes = [n for n in self.nodes if n["id"] != "n1"]
+        self.assertTrue(T.sync())
+        self.assertNotIn("basement.example.org", [r.get("hostname") for r in self.cf.config["ingress"]])
+        self.assertNotIn("basement.example.org", [r["name"] for r in self.cf.dns.values()])
+        self.assertEqual(T.node_public_url("n1"), "")
+
+    def test_names_must_be_unique_in_the_domain_and_on_a_master(self):
+        with self.assertRaisesRegex(T.TunnelError, "already used"):
+            T.save_settings({"node_hosts": {"n1": "panel"}}, "alex")
+        with self.assertRaisesRegex(T.TunnelError, "already used"):
+            T.save_settings({"node_hosts": {"n1": "same", "n2": "same"}}, "alex")
+        with self.assertRaisesRegex(T.TunnelError, "must be in example.org"):
+            T.save_settings({"node_hosts": {"n1": "x.example.com"}}, "alex")
+        self.assertEqual(T.save_settings({"node_hosts": {"gone": "old"}}, "alex")["node_hosts"], {},
+                         "a node that left is dropped")
+        self.role = "standalone"
+        with self.assertRaisesRegex(T.TunnelError, "master"):
+            T.save_settings({"node_hosts": {"n1": "basement"}}, "alex")
+
+    def test_only_with_cloudflared_on_the_master(self):
+        with self.assertRaisesRegex(T.TunnelError, "cloudflared on this machine"):
+            T.save_settings({"node_hosts": {"n1": "basement"}, "where": "elsewhere", "cloudflared_ip": "10.0.0.2",
+                             "origin_host": "10.0.0.5", "tunnel_id": TUNNEL}, "alex")
+
+    def test_access_covers_the_node_dashboards_too(self):
+        self.configure(access_emails="me@example.org")
+        T.save_settings({"node_hosts": {"n1": "basement"}}, "alex")
+        T.set_access(True, "alex")
+        pub = T.public()
+        self.assertTrue(any("basement.example.org" in c for c in pub["preview"]["changes"] if "Access" in c))
+        T.apply("alex")
+        (app,) = self.cf.apps.values()
+        self.assertEqual(app["domain"], "panel.example.org")
+        self.assertEqual(app["self_hosted_domains"], ["panel.example.org", "basement.example.org"])
+
+    def test_a_file_managed_tunnel_gets_the_ca_too(self):
+        lines = T.render_block([{"hostname": "basement.example.org", "service": "https://10.0.0.21:8443",
+                                 "originRequest": {"caPool": "/var/lib/redstonepanel/cluster/ca.crt"}}], "  ")
+        self.assertIn("    originRequest:", lines)
+        self.assertIn("      caPool: '/var/lib/redstonepanel/cluster/ca.crt'", lines)
+        self.assertFalse(any("noTLSVerify" in l for l in lines))
+
+
+class NodeVisitors(Base):
+    """On a node, the master's address is the one that may say who a tunnel visitor is."""
+    def test_only_from_the_masters_address(self):
+        h = {"cf-connecting-ip": "198.51.100.7"}
+        self.role = "node"
+        with mock.patch.object(cluster, "state", lambda: {"role": "node", "last_ip": "10.0.0.20"}):
+            self.assertEqual(T.visitor_ip("10.0.0.20", h), "198.51.100.7")
+            self.assertEqual(T.visitor_ip("::ffff:10.0.0.20", h), "198.51.100.7")
+            self.assertEqual(T.visitor_ip("10.0.0.30", h), "10.0.0.30", "anyone else's header means nothing")
+            self.assertEqual(T.visitor_ip("10.0.0.20", {}), "10.0.0.20")
+        with mock.patch.object(cluster, "state", lambda: {"role": "standalone"}):
+            self.assertEqual(T.visitor_ip("10.0.0.20", h), "10.0.0.20")
+        with mock.patch.object(cluster, "state", lambda: {"role": "node"}):
+            self.assertEqual(T.visitor_ip("10.0.0.20", h), "10.0.0.20", "no master seen yet")
+
+
 class Discord(Base):
     def test_the_panel_name_becomes_discords_panel_address(self):
         self.remote_service()

@@ -6129,7 +6129,16 @@ const ServerApp = {
 			</div>
 			<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-panel-public" ${d.panel_public ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Public access to the admin panel</b><br><span class="${note}">On: the panel opens at its name from anywhere, behind its sign-in. Off: only the join pages are public, and the panel is reached on your own network as today.</span></span></label>
 			${signInNote}
-			<label class="flex items-start gap-2 mt-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-access" ${d.access ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Cloudflare Access in front of the panel</b> (recommended, optional)<br><span class="${note}">Before even seeing the panel's sign-in page, visitors enter a code Cloudflare emails them. Only these addresses get one:</span></span></label>
+			${d.cluster_role === 'master' && (d.nodes || []).length ? `
+			<div class="mt-3 mb-2 p-3 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+				<p class="text-sm font-bold text-gray-900 dark:text-white">Node dashboards (optional)</p>
+				<p class="${note} mb-2">Give a node a name to open its own panel from anywhere, through this master's tunnel. The node isn't published by itself: cloudflared here reaches it on your network over HTTPS and checks its certificate with the cluster's CA. Leave a name empty to keep that node on your network only.${d.where !== 'here' ? ' <b>Needs cloudflared on this machine.</b>' : ''}</p>
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+				${d.nodes.map(n => `<label class="${note}">${esc(n.name)} <span class="font-mono">(${esc(n.url)})</span><input id="tunnel-node-${esc(n.id)}" data-node="${esc(n.id)}" value="${esc((d.node_hosts || {})[n.id] || '')}" placeholder="${esc(String(n.name).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'node')}${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"></label>`).join('')}
+				</div>
+				<p class="${note} mt-2">Turn on <b>Require two-factor for admins</b> on each node you name: its sign-in page will be on the internet.</p>
+			</div>` : ''}
+			<label class="flex items-start gap-2 mt-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-access" ${d.access ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Cloudflare Access in front of the panel</b> (recommended, optional)<br><span class="${note}">Before even seeing the panel's sign-in page${d.cluster_role === 'master' && Object.keys(d.node_hosts || {}).length ? ' (and the named node dashboards)' : ''}, visitors enter a code Cloudflare emails them. Only these addresses get one:</span></span></label>
 			<textarea id="tunnel-emails" rows="2" placeholder="you@example.org" class="${field} font-mono mb-2">${esc((d.access_emails || []).join('\n'))}</textarea>
 			${d.system === 'windows' ? `<p class="${note} mb-2">Passkeys belong to the address they were made at: add one again after signing in at the panel's new name.</p>` : ''}
 			<div class="flex flex-wrap gap-2 mb-2">
@@ -6166,6 +6175,8 @@ const ServerApp = {
 			access_emails: val('tunnel-emails'),
 		};
 		if (body.where === 'elsewhere') Object.assign(body, { cloudflared_ip: val('tunnel-cf-ip').trim(), origin_host: val('tunnel-origin').trim(), tunnel_id: val('tunnel-id') });
+		const nodes = document.querySelectorAll('#set-tunnel input[data-node]');
+		if (nodes.length) body.node_hosts = Object.fromEntries([...nodes].map(i => [i.dataset.node, i.value.trim()]));
 		const token = val('tunnel-token').trim();
 		if (token) body.token = token;
 		const zone = document.getElementById('tunnel-zone');
@@ -8692,7 +8703,7 @@ const ServerApp = {
 						${this.canOpenNodeTerminal(n) ? `<button onclick="ServerApp.openTerminal(${this.jsArg(n.local ? '' : n.id)}, ${this.jsArg(n.name)})" title="A shell on this machine, as a Linux account" class="${btn} bg-gray-500 hover:bg-gray-600">⌨️ Terminal</button>` : ''}
 						${n.local ? '' : this.canSignInToNode(n)
 							? `<button onclick="ServerApp.openNodeSignedIn(${this.jsArg(n.id)}, this)" title="Opens ${esc(n.name)}'s own panel, signed in as you" class="text-sm underline text-theme whitespace-nowrap">Open dashboard ↗</button>`
-							: `<a href="${esc(n.url)}/" target="_blank" rel="noopener" class="text-sm underline text-theme whitespace-nowrap">Open dashboard ↗</a>`}
+							: `<a href="${esc(n.open_url || n.url)}/" target="_blank" rel="noopener" class="text-sm underline text-theme whitespace-nowrap">Open dashboard ↗</a>`}
 						</div>
 					</div>
 					${ok ? '' : `<p class="mx-4 mb-3 text-sm p-2 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">⚠️ ${esc(this.clusterStates[n.state] || n.state)}${n.error ? ` <span class="text-xs">(${esc(n.error)})</span>` : ''}</p>`}

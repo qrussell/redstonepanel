@@ -73,7 +73,7 @@ def _defaults():
     return {"token": "", "zone_id": "", "zone": "", "account": "", "zones": [],
             "panel_host": "", "join_host": "", "panel_public": True,
             "where": "here", "cloudflared_ip": "", "origin_host": "", "tunnel_id": "",
-            "access_emails": [], "access": False, "made": None,
+            "access_emails": [], "access": False, "made": None, "node_hosts": {},
             "applied": None, "last": None, "updated": None, "updated_by": None}
 
 
@@ -104,6 +104,7 @@ def load():
         out["zones"] = [z for z in out["zones"] if isinstance(z, dict)] if isinstance(out["zones"], list) else []
         out["applied"] = out["applied"] if isinstance(out["applied"], dict) else None
         out["made"] = out["made"] if isinstance(out["made"], dict) else None
+        out["node_hosts"] = {str(k): v for k, v in out["node_hosts"].items() if isinstance(v, str) and v}             if isinstance(out["node_hosts"], dict) else {}
         _state_cache.update(mtime=mtime, data=out)
         return json.loads(json.dumps(out))
 
@@ -378,6 +379,34 @@ def _refuse_on_node():
                           "set up Cloudflare Tunnel on the master, which serves the join pages of every server.")
 
 
+def clean_node_hosts(value, cfg):
+    """{node id: name} from the card's Node dashboards list (1.29): names in the domain, one per
+    node, none the same as the panel's or the join pages'. '' drops a node's name."""
+    from core import cluster
+    if not isinstance(value, dict):
+        raise TunnelError("The node names must be a list of nodes.")
+    if value and cluster.role() != "master":
+        raise TunnelError("Node dashboards are for a cluster's master.")
+    known = {n["id"]: n for n in cluster.load_nodes()}
+    out, seen = {}, {h for h in (cfg["panel_host"], cfg["join_host"]) if h}
+    for node_id, raw in value.items():
+        node = known.get(str(node_id))
+        if not node:
+            continue                                  # a node that left: its name is dropped
+        host = clean_host(raw, cfg["zone"], "node dashboard")
+        if not host:
+            continue
+        if host == cfg["zone"]:
+            raise TunnelError(f"Use a name inside {cfg['zone']} for {node.get('name') or node_id}, so the domain itself "
+                              "stays free.")
+        if host in seen:
+            raise TunnelError(f"{host} is already used for the panel, the join pages or another node. Each node needs "
+                              "its own name.")
+        seen.add(host)
+        out[node["id"]] = host
+    return out
+
+
 def save_settings(new, actor="?"):
     """Admin's change from Panel Settings -> Cloudflare Tunnel. Returns public()."""
     _refuse_on_node()
@@ -432,6 +461,13 @@ def save_settings(new, actor="?"):
                 cfg[key] = ""
         if "access_emails" in new:
             cfg["access_emails"] = clean_emails(new["access_emails"])
+        if "node_hosts" in new:
+            cfg["node_hosts"] = clean_node_hosts(new["node_hosts"], cfg)
+        elif cfg["node_hosts"] and cfg["zone"]:
+            cfg["node_hosts"] = {k: h for k, h in cfg["node_hosts"].items() if h.endswith("." + cfg["zone"])}
+        if cfg["node_hosts"] and cfg["where"] != "here":
+            raise TunnelError("Node dashboards need cloudflared on this machine (the master): it checks each node's "
+                              "certificate with the cluster's CA, which is kept here.")
         if cfg["where"] == "elsewhere" and not cfg["cloudflared_ip"] and ("where" in new or "cloudflared_ip" in new):
             raise TunnelError("Enter the address of the machine cloudflared runs on, so the panel knows the visits it "
                               "forwards.")
@@ -501,7 +537,49 @@ def desired(cfg=None, s=None):
         if https:
             rule["originRequest"] = {"noTLSVerify": True}
         out.append(rule)
+    out += node_rules(cfg)
     return out
+
+
+def node_rules(cfg):
+    """1.29 Phase 2: a node's own dashboard at its name on the master's tunnel. cloudflared runs on
+    the master and goes to the node's cluster address over HTTPS, checking the node's certificate
+    with the cluster CA (a node with its own public certificate: the system's trust store). The
+    node is never published by itself; only the master's tunnel reaches it."""
+    if not cfg.get("node_hosts") or cfg["where"] != "here":
+        return []
+    from core import cluster
+    if cluster.role() != "master":
+        return []
+    out = []
+    for node in cluster.load_nodes():
+        host = cfg["node_hosts"].get(node["id"])
+        url = str(node.get("url") or "").rstrip("/")
+        if not host or not url.startswith("https://"):
+            continue
+        rule = {"hostname": host, "service": url, "what": f"node:{node['id']}"}
+        if cluster.node_verify(node) == "cluster":
+            rule["originRequest"] = {"caPool": cluster.ca_crt()}
+        out.append(rule)
+    return out
+
+
+def node_public_url(node_id):
+    """https://<name> of a node's dashboard while it is on the master's tunnel, else ''."""
+    try:
+        applied = load()["applied"] or {}
+    except Exception:
+        return ""
+    host = (applied.get("nodes") or {}).get(node_id)
+    return f"https://{host}" if host else ""
+
+
+def came_through_tunnel(peer, headers):
+    """True when this request reached the panel through its own Cloudflare Tunnel."""
+    try:
+        return bool(headers.get("cf-connecting-ip")) and visitor_ip(peer, headers) != peer
+    except Exception:
+        return False
 
 
 def _bare(rule):
@@ -551,9 +629,13 @@ def render_block(rules, indent):
         if r.get("path"):
             lines.append(f"{indent}  path: {_yaml(r['path'])}")
         lines.append(f"{indent}  service: {r['service']}")
-        if (r.get("originRequest") or {}).get("noTLSVerify"):
+        origin = r.get("originRequest") or {}
+        if origin.get("noTLSVerify") or origin.get("caPool"):
             lines.append(f"{indent}  originRequest:")
+        if origin.get("noTLSVerify"):
             lines.append(f"{indent}    noTLSVerify: true")
+        if origin.get("caPool"):
+            lines.append(f"{indent}    caPool: {_yaml(origin['caPool'])}")
     lines.append(indent + END)
     return lines
 
@@ -695,8 +777,11 @@ def _dns_delete(token, zone_id, rec_id):
 # ---------------------------------------------------------------------------
 # Cloudflare Access in front of the panel
 # ---------------------------------------------------------------------------
-def _access_body(host, emails):
+def _access_body(host, emails, more=()):
+    """One Access application for the panel's name and (1.29) the node dashboards' names."""
+    domains = [host] + [h for h in more if h and h != host]
     return {"name": f"RedstonePanel ({host})", "domain": host, "type": "self_hosted", "session_duration": "24h",
+            "self_hosted_domains": domains,
             "app_launcher_visible": False,
             "policies": [{"name": "RedstonePanel admins", "decision": "allow", "precedence": 1,
                           "include": [{"email": {"email": e}} for e in emails]}]}
@@ -717,7 +802,7 @@ def _access_sync(cfg, applied, token, account):
     if cfg["join_host"] == cfg["panel_host"]:
         raise TunnelError("Cloudflare Access would also stop players at the join pages. Give the join pages their own "
                           "name to put Access in front of the panel.")
-    body = _access_body(cfg["panel_host"], cfg["access_emails"])
+    body = _access_body(cfg["panel_host"], cfg["access_emails"], [r["hostname"] for r in node_rules(cfg)])
     try:
         if app_id:
             api("PUT", f"/accounts/{account}/access/apps/{app_id}", token=token, body=body)
@@ -743,11 +828,15 @@ def plan(cfg=None, s=None):
     cfg, det = cfg or load(), detect()
     rules = desired(cfg, s)
     mode = _mode(cfg, det)
-    lines = [f"Route {r['hostname']}{'/join/...' if r.get('path') else ''} → {r['service']}" for r in rules]
+    lines = [f"Route {r['hostname']}{'/join/...' if r.get('path') else ''} → {r['service']}"
+             + (" (the node's dashboard, certificate checked with the cluster CA)"
+                if r["what"].startswith("node:") and (r.get("originRequest") or {}).get("caPool")
+                else " (the node's dashboard)" if r["what"].startswith("node:") else "") for r in rules]
     if cfg["token"] and cfg["zone_id"]:
         lines += [f"DNS name {r['hostname']} → the tunnel (proxied)" for r in {r["hostname"]: r for r in rules}.values()]
     if cfg["access"] and cfg["panel_public"] and cfg["panel_host"]:
-        lines.append(f"Cloudflare Access in front of {cfg['panel_host']} for {', '.join(cfg['access_emails']) or 'nobody yet'}")
+        hosts = ", ".join([cfg["panel_host"]] + [r["hostname"] for r in rules if r["what"].startswith("node:")])
+        lines.append(f"Cloudflare Access in front of {hosts} for {', '.join(cfg['access_emails']) or 'nobody yet'}")
     was = (cfg["applied"] or {}).get("rules") or []
     gone = [r for r in was if not any(_same_route(r, n) for n in rules)]
     lines += [f"Take away {r['hostname']}{'/join/...' if r.get('path') else ''}" for r in gone]
@@ -826,6 +915,7 @@ def apply(actor="?", cfg=None, s=None):
                 done.append(f"Cloudflare Access in front of {cfg['panel_host']}.")
         old_panel = (cfg["applied"] or {}).get("panel_url", "")
         applied = {"mode": mode, "tunnel": tunnel, "account": account, "rules": [_bare(r) for r in rules],
+                   "nodes": {r["what"][5:]: r["hostname"] for r in rules if r["what"].startswith("node:")},
                    "dns": dns, "access_app": access_app, "config": det.get("config") if mode == "local" else "",
                    "service": det.get("service") or "", "at": int(time.time()), "by": actor,
                    "panel_url": next((f"https://{r['hostname']}" for r in rules if r["what"] == "panel"), ""),
@@ -1193,11 +1283,7 @@ def visitor_ip(peer, headers):
     """The visitor's own address for a request that came through the tunnel (CF-Connecting-IP),
     used for the sign-in limit and the activity log. Only from the local cloudflared (or the machine
     the admin named); from anyone else the header means nothing."""
-    try:
-        cfg = load()
-    except Exception:
-        return peer
-    if not cfg["applied"] or not peer:
+    if not peer:
         return peer
     try:
         ip = ipaddress.ip_address(peer)
@@ -1205,7 +1291,14 @@ def visitor_ip(peer, headers):
             ip = ip.ipv4_mapped
     except ValueError:
         return peer
-    trusted = ip.is_loopback if cfg["where"] == "here" else str(ip) == cfg["cloudflared_ip"]
+    try:
+        cfg = load()
+    except Exception:
+        return peer
+    if cfg["applied"]:
+        trusted = ip.is_loopback if cfg["where"] == "here" else str(ip) == cfg["cloudflared_ip"]
+    else:
+        trusted = _from_master(ip)
     if not trusted:
         return peer
     raw = (headers.get("cf-connecting-ip") or "").strip()
@@ -1213,6 +1306,23 @@ def visitor_ip(peer, headers):
         return str(ipaddress.ip_address(raw)) if raw else peer
     except ValueError:
         return peer
+
+
+def _from_master(ip):
+    """On a cluster node (1.29 Phase 2): the master's tunnel reaches this node's dashboard from the
+    master's own address, the one its cluster calls come from. Only that address may say who the
+    visitor is; for anyone else the header means nothing."""
+    try:
+        from core import cluster
+        st = cluster.state()
+        if st.get("role") != "node" or not st.get("last_ip"):
+            return False
+        master = ipaddress.ip_address(st["last_ip"])
+        if master.version == 6 and master.ipv4_mapped:
+            master = master.ipv4_mapped
+        return ip == master
+    except (ValueError, TypeError, OSError):
+        return False
 
 
 def public_panel_url():
@@ -1266,7 +1376,9 @@ def public():
                | ({"program": True} if (cfg["made"] or {}).get("program") else {}) if cfg["made"] else None,
                can_setup=role != "node" and cfg["where"] == "here" and not (det["installed"] and det["service"])
                and not (cfg["made"] or {}).get("tunnel"),
-               system=platform.name())
+               system=platform.name(), node_hosts=cfg["node_hosts"],
+               nodes=[{"id": n["id"], "name": n.get("name") or n["id"], "url": n.get("url") or ""}
+                      for n in cluster.load_nodes()] if role == "master" else [])
     try:
         out["preview"] = plan(cfg) if role != "node" else None
     except TunnelError as e:
