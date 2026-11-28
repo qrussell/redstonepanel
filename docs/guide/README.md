@@ -884,6 +884,15 @@ tunnel's health.
 - **In a cluster only the master is on the internet.** The master serves every server's join
   page, so only it needs a tunnel; a node's card says so, and a node that runs `cloudflared`
   itself shows a Needs attention note.
+- **Node dashboards** (optional, on the master): under **Node dashboards** on the master's card,
+  give a node a name (like `basement.example.org`) and press **Apply changes**. The node's own
+  panel then opens at that name from anywhere, through the master's tunnel: `cloudflared` on the
+  master reaches the node on your network over HTTPS and checks its certificate with the
+  cluster's CA. The node itself is never published, runs no `cloudflared` and keeps no token.
+  **Open dashboard ↗** on the Cluster page uses the name when you're on the master through its
+  tunnel. Leave a name empty to keep that node on your network only. Cloudflare Access, when on,
+  covers the named nodes too. Turn on **Require two-factor for admins** on each node you name.
+  Needs `cloudflared` on the master itself.
 
 #### Server names on Cloudflare *(1.29)*
 
