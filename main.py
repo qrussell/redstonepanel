@@ -2869,10 +2869,12 @@ def cluster_node_sign_in_api(node_id: str, request: Request):
 
 def _node_open_url(request: Request, node):
     """Where a browser opens a node's own panel: its name on the master's Cloudflare Tunnel (1.29)
-    when this page itself came through the tunnel, else its address on the home network."""
+    when this page itself is open at the master's tunnel name, else its address on the home network.
+    Goes by the name the browser used, not the connection: uvicorn already puts cloudflared's
+    X-Forwarded-For in request.client, so the connection can't tell a tunnel visitor apart."""
     public = cftunnel.node_public_url(node["id"])
-    peer = request.client.host if request.client else ""
-    if public and cftunnel.came_through_tunnel(peer, request.headers):
+    panel = cftunnel.public_panel_url()
+    if public and panel and _same_host(request, panel):
         return public
     return str(node.get("url") or "").rstrip("/")
 

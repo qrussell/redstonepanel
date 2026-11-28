@@ -574,14 +574,6 @@ def node_public_url(node_id):
     return f"https://{host}" if host else ""
 
 
-def came_through_tunnel(peer, headers):
-    """True when this request reached the panel through its own Cloudflare Tunnel."""
-    try:
-        return bool(headers.get("cf-connecting-ip")) and visitor_ip(peer, headers) != peer
-    except Exception:
-        return False
-
-
 def _bare(rule):
     return {k: v for k, v in rule.items() if k != "what"}
 

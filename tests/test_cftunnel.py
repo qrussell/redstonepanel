@@ -764,6 +764,27 @@ class NodeDashboards(Base):
         self.assertFalse(any("noTLSVerify" in l for l in lines))
 
 
+    def test_open_dashboard_uses_the_name_only_when_the_master_is_open_at_its_tunnel_name(self):
+        try:
+            import main
+        except ImportError:
+            self.skipTest("needs fastapi")
+        T.save_settings({"node_hosts": {"n1": "basement"}}, "alex")
+        T.apply("alex")
+        node = self.nodes[0]
+
+        def asked(host, cf=True):
+            # uvicorn has already put cloudflared's X-Forwarded-For in request.client: the
+            # connection looks like the visitor, so only the name the browser used tells.
+            headers = {"host": host, **({"cf-connecting-ip": "198.51.100.7"} if cf else {})}
+            req = mock.Mock(headers=headers, client=mock.Mock(host="198.51.100.7"))
+            return main._node_open_url(req, node)
+        self.assertEqual(asked("panel.example.org"), "https://basement.example.org")
+        self.assertEqual(asked("panel.example.org:443"), "https://basement.example.org")
+        self.assertEqual(asked("10.0.0.20:8443", cf=False), "https://10.0.0.21:8443")
+        self.assertEqual(asked("10.0.0.20:8443"), "https://10.0.0.21:8443")
+
+
 class NodeVisitors(Base):
     """On a node, the master's address is the one that may say who a tunnel visitor is."""
     def test_only_from_the_masters_address(self):
