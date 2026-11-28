@@ -354,7 +354,7 @@ two-factor code or [Windows Hello](#windows-hello-passkeys)) on your own compute
 that browser stays signed in for 30 days instead of 12 hours. Each panel remembers you on its
 own, so tick it on every panel you use. Don't tick it on a shared or borrowed computer.
 
-Your remembered devices are listed under **🔑 Password → Remembered devices**, by browser and
+Your remembered devices are listed under **👤 Account → Remembered devices**, by browser and
 system (for example *Edge on Windows*), with when and from where each was last used. **Forget**
 signs one out at once (use it for a lost phone), and **Forget All Other Devices** signs out
 every one but the device you are using. Signing out on a device forgets it too. A new password,
@@ -369,14 +369,14 @@ Any account, panel or Linux, can ask for a second step after the password: a six
 from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Aegis,
 1Password, Bitwarden and so on).
 
-1. Click **🔑 Password** in the sidebar, then **Set Up Two-Factor**.
+1. Click **👤 Account** in the sidebar, then **Set Up Two-Factor**.
 2. Scan the QR code with the app, or type the key under it.
 3. Type the code the app shows and click **Turn On**.
 4. **Save the ten recovery codes** it shows (Copy, Download, or print them). Each one signs you
    in once if you lose your phone. They aren't shown again.
 
 From then on the sign-in page asks for a code after your password. Turning it on signs out
-your other browsers, which sign in again with a code. Under **🔑 Password** you can also see
+your other browsers, which sign in again with a code. Under **👤 Account** you can also see
 how many recovery codes are left, make new ones, or turn it off (both need a current code).
 
 Lost your phone and your recovery codes? Another admin can click **Reset two-factor** for a
@@ -395,7 +395,7 @@ From 1.24, on a panel installed on **Windows**, any account (Windows or panel) c
 keeps only a public key (a *passkey*); the PIN or fingerprint never leaves Windows. Linux panels
 keep Linux accounts, panel accounts and two-factor codes.
 
-1. Sign in as usual, click **🔑 Password**, and under **Passkeys (Windows Hello)** type your
+1. Sign in as usual, click **👤 Account**, and under **Passkeys (Windows Hello)** type your
    password, give the passkey a name if you like (for example *Desk PC*) and click
    **Add Passkey**. Windows asks for your face, fingerprint or PIN.
 2. Next time, click **Sign in with Windows Hello** on the sign-in page. No user name needed:
@@ -515,7 +515,7 @@ The sidebar on the left holds everything that isn't about one server:
 | **Sort by** | Name A–Z, Z–A, or online servers first. |
 | Server list | Every server, grouped by edition: green dot = running, grey = stopped, with its version and port. Click one to open it. On a cluster master, each node's servers follow under the node's 🌐 name, grouped by edition the same way. Click a heading to fold it; a folded heading shows how many of its servers are online, and the panel remembers what you folded in this browser. |
 | **♻️ N removed servers: restore** | Shown when servers were uninstalled with **Keep World**. |
-| **👥 Users / 🛡️ Settings / 🔑 Password** | Accounts and panel settings (admins), and changing your own password (panel accounts) and two-factor sign-in (all accounts). |
+| **👥 Users / 🛡️ Settings / 👤 Account** | Accounts and panel settings (admins), and changing your own password (panel accounts) and two-factor sign-in (all accounts). |
 
 In the **top right corner** of every page (at the right end of the top bar on a phone) are two
 small buttons, also saved in your browser:
@@ -1948,7 +1948,7 @@ instead of the browser. SFTP is **off** until an admin turns it on under
 - The first time, your SFTP program shows the server's **host key**. Compare it with the one
   on the Files tab before accepting.
 
-**SSH keys.** Under **🔑 Password → SSH keys**, paste a public key (the `.pub` file) to sign in
+**SSH keys.** Under **👤 Account → SSH keys**, paste a public key (the `.pub` file) to sign in
 without a password. Accounts with [two-factor sign-in](#two-factor-sign-in) **must** use a key,
 because an SFTP program can't ask for the six-digit code.
 
@@ -2540,7 +2540,7 @@ wrongly: reset it again and paste the new one. The panel needs to reach `discord
 Put a **Sign in with Discord** button on the panel's sign-in page and, if you like, on
 [join pages](#who-can-see-a-join-page-128). It is optional: nothing changes until you set it up.
 
-- **Admins and helpers** link their own account: **🔑 Password → Discord → Link Discord**. After
+- **Admins and helpers** link their own account: **👤 Account → Discord → Link Discord**. After
   that, **Sign in with Discord** signs them in as that account, and their two-factor sign-in
   still asks for its code. **Unlink Discord** undoes it.
 - **People without a panel account** can sign in on their Discord roles. Each row under **What
@@ -2849,7 +2849,7 @@ turned on but its certificate can't be used, the panel starts on HTTP by itself 
 admins in the sidebar.
 
 **I lost the phone with my authenticator app.** Sign in with one of your recovery codes
-instead of the app's code, then set two-factor up again under **🔑 Password**. No codes left?
+instead of the app's code, then set two-factor up again under **👤 Account**. No codes left?
 Another admin can **Reset two-factor** under **👥 Users**, or run this on the machine:
 
 ```bash

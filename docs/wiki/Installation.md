@@ -96,7 +96,7 @@ command prompt on the PC.
    after you change the port or turn on HTTPS. A Windows account in **Administrators** can also
    sign in, as an admin; so can members of a local group named **RedstonePanel**. Windows
    accounts always sign in as admins; give everyone else a panel account under **Users**. Any
-   account can then add **Windows Hello** (face, fingerprint or PIN) under **🔑 Password** and
+   account can then add **Windows Hello** (face, fingerprint or PIN) under **👤 Account** and
    use **Sign in with Windows Hello**. Forgot the password? In an administrator prompt,
    `redstonepanel reset-password admin`.
 

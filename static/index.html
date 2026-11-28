@@ -63,22 +63,27 @@
             <p id="cluster-badge" class="hidden text-xs text-gray-500 dark:text-gray-400 truncate mt-1"></p>
             <p id="https-error-banner" class="hidden mt-2 text-xs p-2 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700"></p>
             <button id="btn-new-server" onclick="ServerApp.openDeployModal()" class="admin-only mt-4 w-full bg-theme hover-bg-theme text-white py-2 rounded text-sm font-bold transition mb-2">➕ New Server</button>
+            <!-- 1.29: the sidebar's buttons in three groups, so a new admin knows where to look:
+                 Servers (day to day), Players (how players reach them), and Panel (in the footer) -->
+            <p class="rp-nav-head mt-3 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Servers</p>
             <!-- This machine: resources, services, what needs attention (also shown when no server is selected) -->
             <button id="btn-dashboard" onclick="ServerApp.showDashboard()" class="w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">📊 Dashboard</button>
             <!-- On a cluster master: every node's servers on one page -->
             <button id="btn-cluster" onclick="ServerApp.openCluster()" class="hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">🌐 Cluster</button>
+            <div class="flex gap-2 mb-2">
+                <button onclick="ServerApp.toggleConsole(true)" class="flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">🖥️ Console</button>
+                <button onclick="ServerApp.openTemplateManager()" class="admin-only flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">📋 Templates</button>
+            </div>
+            <!-- Admins: how players outside reach the servers -->
+            <p class="rp-nav-head admin-only hidden mt-3 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Players</p>
             <!-- Admins: what to forward on the internet router so players outside can join (1.16.14) -->
             <button id="btn-ports" onclick="ServerApp.openPorts()" class="admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">🔀 Port forwarding</button>
             <!-- Admins: a public page per server that tells players how to join (1.21.5) -->
             <button id="btn-join" onclick="ServerApp.openJoin()" class="admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">🔗 Join pages</button>
             <!-- Desktop only: a QR code that opens this panel on a phone -->
-            <button id="btn-phone" onclick="ServerApp.openPhoneQr()" class="max-md:hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">📱 Open on your phone</button>
-            <div class="flex gap-2 mb-4">
-                <button onclick="ServerApp.toggleConsole(true)" class="flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">🖥️ Console</button>
-                <button onclick="ServerApp.openTemplateManager()" class="admin-only flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">📋 Templates</button>
-            </div>
+            <button id="btn-phone" onclick="ServerApp.openPhoneQr()" class="max-md:hidden mt-3 w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">📱 Open on your phone</button>
             
-            <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            <div class="flex items-center justify-between mt-4 text-xs text-gray-500 dark:text-gray-400">
                 <span>Sort by:</span>
                 <select id="server-sort" onchange="ServerApp.changeSortOrder(this.value)" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-1 text-gray-700 dark:text-gray-300 outline-none cursor-pointer">
                     <option value="name-asc">Name (A-Z)</option>
@@ -100,10 +105,11 @@
                 </div>
                 <button id="btn-sign-out" onclick="ServerApp.logout()" class="text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-3 py-1.5 rounded font-bold transition">Sign out</button>
             </div>
-            <div class="flex gap-2 mt-2">
+            <p class="rp-nav-head mt-2 mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Panel</p>
+            <div class="flex gap-2">
                 <button id="btn-manage-users" onclick="ServerApp.openUsersModal()" class="hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition">👥 Users</button>
                 <button id="btn-panel-settings" onclick="ServerApp.openPanelSettings()" class="hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition">🛡️ Settings</button>
-                <button id="btn-change-password" onclick="ServerApp.openChangePasswordModal()" class="hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition">🔑 Password</button>
+                <button id="btn-change-password" onclick="ServerApp.openChangePasswordModal()" class="hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition">👤 Account</button>
             </div>
         </div>
     </aside>
@@ -480,7 +486,7 @@
     <!-- Panel Settings (admins): wider than the normal modal -->
     <!-- Dialogs fill the screen on phones (rp-dialog) -->
     <div id="settings-overlay" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center z-50 p-0 sm:p-4">
-        <div id="settings-content" class="rp-dialog bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 w-full max-w-2xl max-h-full overflow-y-auto p-4 sm:p-6"></div>
+        <div id="settings-content" class="rp-dialog bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 w-full max-w-4xl max-h-full overflow-y-auto p-4 sm:p-6"></div>
     </div>
 
     <div id="modal-overlay" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center z-50 p-0 sm:p-4">
