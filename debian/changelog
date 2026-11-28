@@ -1,3 +1,37 @@
+redstonepanel (1.29.0) noble; urgency=medium
+
+  * Cloudflare Tunnel, set up by the panel (Panel Settings > Players &
+    internet > Cloudflare Tunnel): paste a Cloudflare API token, choose the
+    domain and two names (the panel's and the join pages') and press Set up
+    a tunnel. The panel installs cloudflared from Cloudflare's own package
+    source, makes a tunnel managed in Cloudflare, adds its routes and DNS
+    names and keeps them in step with its ports and HTTPS. Remove the
+    tunnel takes all of it away again. A tunnel you already run (managed in
+    Cloudflare or in config.yml) gets the panel's names added instead.
+    Public access to the admin panel can be switched off, and Cloudflare
+    Access put in front of it. Each visitor keeps their own sign-in limit.
+    Linux and Windows.
+  * Node dashboards: on a cluster master, each node can get its own name on
+    the master's tunnel, so its panel opens from anywhere; the node itself
+    is never published and cloudflared on the master checks its
+    certificate with the cluster's CA. Open dashboard uses the name when
+    the master is opened through its tunnel.
+  * Server names on Cloudflare: a name per game server (survival.example.org)
+    as a DNS-only record to the public address, kept up to date when it
+    changes, with an SRV record for Java servers on other ports. Join
+    pages and Discord /start show the name.
+  * Panel Settings in tabs: General, Sign-in & security, Players &
+    internet, Files & backups, Discord, Cluster and Remove, each card with
+    its state beside its title and its longer notes as hints to open, and
+    Find a setting to search every tab. The sidebar has headings, and
+    Password is now Account.
+  * Join pages: just the join pages' name opens the list (or says to ask
+    for the link when the list is off).
+  * The panel's own script and stylesheet are linked by their content, so
+    browsers and Cloudflare never keep an old copy after an upgrade.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Sat, 28 Nov 2026 21:30:00 +0000
+
 redstonepanel (1.28.1) noble; urgency=medium
 
   * Cluster: Open dashboard on the master's Cluster page opened a node's

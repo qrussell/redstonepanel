@@ -9,6 +9,25 @@ the dashboard.
 
 ---
 
+## 1.29.0: your own domain through Cloudflare Tunnel *(November 2026)*
+
+- **Cloudflare Tunnel, set up by the panel**: paste a Cloudflare API token, pick your domain and
+  names and press **Set up a tunnel**. The panel installs cloudflared, makes the tunnel and the DNS
+  names, and your panel and join pages open from anywhere with a real certificate, nothing
+  forwarded for them. **Remove the tunnel** takes it all away. A tunnel you already run gets the
+  panel's names added instead.
+- **Node dashboards**: on a cluster master, give a node a name and its own panel opens from
+  anywhere through the master's tunnel. The node itself stays private.
+- **Server names on Cloudflare**: a name like `survival.example.org` per game server, kept
+  pointing at your public address when it changes, with SRV records so Java players type just
+  the name.
+- **Panel Settings in tabs**, grouped by what they're for, with each card's state beside its
+  title, hints to open and **Find a setting** to search them all.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/cloudflare-tunnel.png"><img src="../guide/images/cloudflare-tunnel.png" alt="The Cloudflare Tunnel card in Panel Settings" width="640"></picture>
+
+[Release notes](../../release-notes/v1.29.0.md)
+
 ## 1.28.1: Open dashboard signs in again *(November 2026)*
 
 - **Open dashboard ↗** on the master's Cluster page signs you in to a node again (broken since

@@ -22,6 +22,7 @@ pre-copy (1.16.13) so the picture shows how long it was down, so it runs after e
 import json
 import os
 import sys
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -486,17 +487,17 @@ class Shooter:
         def settings():
             page.reload()
             page.wait_for_timeout(4000)
-            page.evaluate("ServerApp.openPanelSettings()")
+            page.evaluate("ServerApp.openPanelSettings('name')")
             page.wait_for_timeout(3500)
-            shot("panel-settings")
-            self.scroll_to_text("Notifications")
-            shot("notifications")
-            self.scroll_to_text("Backup storage")   # 1.16.11: the demo's SSH storage on Creative Lab
-            shot("backup-storage")
-            self.scroll_to_text("Servers folder")   # 1.21.1
-            shot("servers-folder")
-            self.scroll_to_text("Connection")    # on a master this also shows Nightly backups
-            shot("panel-settings-1")
+            shot("panel-settings")                 # 1.29: the General tab, with the tab bar
+            # Each card is on its tab (1.29): settingsGo opens the tab and scrolls to the card
+            for card, name in (("notifications", "notifications"),
+                               ("storage", "backup-storage"),        # 1.16.11: the demo's SSH storage on Creative Lab
+                               ("servers-folder", "servers-folder"),  # 1.21.1
+                               ("connection", "panel-settings-1")):   # Sign-in & security
+                page.evaluate(f"ServerApp.settingsGo('{card}')")
+                page.wait_for_timeout(800)
+                shot(name)
             self.close_modals()
         step("settings", settings)
 
@@ -506,9 +507,9 @@ class Shooter:
             shot("terminal")
             self.close_terminal()
             page.evaluate("ServerApp.openPanelSettings()")
-            page.wait_for_selector("#set-terminal input", timeout=20000)
+            page.wait_for_selector("#set-terminal input", state="attached", timeout=20000)
+            page.evaluate("ServerApp.settingsGo('terminal')")
             page.wait_for_timeout(1500)
-            page.evaluate("document.getElementById('set-section-terminal').scrollIntoView({block: 'start'})")
             shot("terminal-settings", element="#set-terminal-wrap")
             self.close_modals()
         step("terminal", terminal)
@@ -519,7 +520,8 @@ class Shooter:
             page.wait_for_selector("#boot-card:not(.hidden)", timeout=15000)
             shot("start-at-boot", element="#boot-card")
             page.evaluate("ServerApp.openPanelSettings()")
-            page.wait_for_selector("#set-api-tokens details", timeout=20000)
+            page.wait_for_selector("#set-api-tokens details", state="attached", timeout=20000)
+            page.evaluate("ServerApp.settingsGo('api-tokens')")
             page.evaluate("""fetch('/api/settings/api-tokens', {method: 'POST', headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({name: 'Backup script', grants: {'*': ['view', 'backups']}, days: 90})})
                 .then(r => r.json()).then(made => fetch('/api/settings/api-tokens', {method: 'POST',
@@ -560,6 +562,59 @@ class Shooter:
                 page.unroute(route)
         step("discord", discord_settings)
 
+        # 1.29: the Cloudflare Tunnel card and Server names, on Players & internet. The demo has
+        # no Cloudflare account (or tunnel), so both come from the panel's own answer with a
+        # tunnel the panel set up laid over it: example.org names, and Creative Lab's dashboard
+        # through the master's tunnel.
+        def cloudflare():
+            t = self.ctx.request.get(BASE + "/api/settings/tunnel").json()
+            nodes = t.get("nodes") or []
+            node_hosts = {nodes[0]["id"]: "creative.example.org"} if nodes else {}
+            rules = [{"hostname": "play.example.org", "path": "^/(join(/.*)?)?$", "service": "https://localhost:8444"},
+                     {"hostname": "panel.example.org", "service": "https://localhost:8443"}] +                     [{"hostname": h, "service": next(n["url"] for n in nodes if n["id"] == i)} for i, h in node_hosts.items()]
+            at = int(time.time()) - 3600
+            t.update(has_token=True, token_hint="Qx7a", zone_id="z1", zone="example.org",
+                     zones=[{"id": "z1", "name": "example.org"}], panel_host="panel.example.org",
+                     join_host="play.example.org", panel_public=True, where="here", node_hosts=node_hosts,
+                     access=False, access_emails=[], can_setup=False, preview=None,
+                     found={"installed": True, "service": "cloudflared.service", "running": True, "mode": "remote",
+                            "account": "a1", "tunnel_id": "7ba202b6-f1b2-4300-9c5e-0d77dbf5ef98", "config": "",
+                            "program": "/usr/bin/cloudflared", "error": ""}, mode="remote",
+                     made={"tunnel": "7ba202b6-f1b2-4300-9c5e-0d77dbf5ef98", "name": "redstonepanel-survival-box",
+                           "service": "cloudflared.service", "at": at, "by": "steve", "program": True},
+                     applied={"mode": "remote", "tunnel": "7ba202b6-f1b2-4300-9c5e-0d77dbf5ef98", "rules": rules,
+                              "nodes": node_hosts, "at": at, "by": "steve", "panel_url": "https://panel.example.org",
+                              "join_url": "https://play.example.org"},
+                     last={"ok": True, "at": at, "done": ["Routes updated in Cloudflare.", "DNS names in place."], "commands": []})
+            n = self.ctx.request.get(BASE + "/api/settings/server-names").json()
+            servers = n.get("servers") or []
+            for s, label in zip(servers, ("survival", "creative", "bedrock")):
+                host = f"{label}.example.org"
+                s.update(host=host, label=label, live=True, error="",
+                         srv=s.get("edition") == "Java" and str(s.get("port")) != "25565",
+                         players={"java": host, "bedrock": None}
+                         if s.get("edition") == "Java" else {"java": None, "bedrock": {"host": host, "port": s.get("port")}})
+            n.update(ready=True, zone="example.org", ip_mode="auto", current_ip="203.0.113.24", ip_at=at, ip_error="",
+                     last={"ok": True, "at": at})
+            routes = (("**/api/settings/tunnel", t), ("**/api/settings/server-names", n))
+            for url, body in routes:
+                page.route(url, lambda r, body=body: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+                           if r.request.method == "GET" else r.continue_())
+            try:
+                page.evaluate("ServerApp.openPanelSettings('tunnel')")
+                page.wait_for_selector("#set-tunnel #tunnel-token", timeout=20000)
+                page.wait_for_timeout(800)
+                shot("cloudflare-tunnel", element="#set-section-tunnel")
+                page.evaluate("ServerApp.settingsGo('server-names')")
+                page.wait_for_selector("#set-server-names [data-names-key]", timeout=20000)
+                page.wait_for_timeout(800)
+                shot("server-names", element="#set-section-server-names")
+                self.close_modals()
+            finally:
+                for url, _ in routes:
+                    page.unroute(url)
+        step("cloudflare", cloudflare)
+
         # 1.26: the Sleep Mode card, turned on for the shot and off again (on, it would stop the
         # demo's Paper server once it had sat empty for that long)
         def sleep_mode():
@@ -583,7 +638,7 @@ class Shooter:
         step("offsite copies", offsite)
 
         def find_panels():                               # 1.16.13: Settings > Cluster > Add a node
-            page.evaluate("ServerApp.openPanelSettings()")
+            page.evaluate("ServerApp.openPanelSettings('cluster')")
             page.wait_for_timeout(3500)
             page.click("#cl-find")
             page.wait_for_selector("#cl-found :text('Searched')", timeout=60000)

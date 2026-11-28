@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.28.1 (28 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.29.0 (28 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2528,7 +2528,7 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     card **Open ↗** signs in too. The 1.25 tests called the sign-in API directly; new tests check
     the lists. Only the master needs the update.
 
-### 1.29: web addresses through Cloudflare Tunnel, set up by the panel *(built, not released)*
+### 1.29: web addresses through Cloudflare Tunnel, set up by the panel *(released 28 Nov 2026)*
 
 39. **Cloudflare Tunnel hostnames, set up by the panel.** Asked for by Quentin on 27 Nov 2026, to
     simplify the many web pages a panel serves. Once cloudflared runs, the admin picks a domain and
@@ -2622,6 +2622,39 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     the names are removed. Tests: `tests/test_cfnames.py` (19); the end-to-end test checks the
     installed panel's routes and that the check stays quiet with no names. Not tested yet: real
     Cloudflare records and a real address change.
+
+    **Node dashboards through the master's tunnel** (added 28 Nov 2026, Quentin: the master
+    optionally gives nodes names so they're reachable through its tunnel; design Phase 2). On the
+    master's card, `node_hosts` holds an optional name per node; `desired()` adds a route per named
+    node to its cluster address, with `originRequest.caPool` set to the cluster CA when the node
+    uses the cluster's HTTPS (never `noTLSVerify`), and a DNS name made like the panel's. Only with
+    cloudflared on the master (`where: here`); names must be unique and not the panel's or join
+    pages'. Cloudflare Access covers the named nodes too (`self_hosted_domains`). Removing a node
+    takes its route and name away. On a node, `visitor_ip` trusts `CF-Connecting-IP` only from the
+    master's last address, so each visitor keeps their own sign-in limit. **Open dashboard ↗** and
+    the signed-in link use the node's name when the master's page is open at its own tunnel name
+    (by the Host header: uvicorn already puts cloudflared's X-Forwarded-For in `request.client`,
+    found in the real test). Tests: 9 in `tests/test_cftunnel.py`.
+
+    **Panel Settings in tabs** (added 28 Nov 2026, Quentin: easier to find a setting for someone
+    new). The one long page became tabs by scope (General; Sign-in & security; Players & internet;
+    Files & backups; Discord; Cluster; Remove), each card bordered with its state as a badge,
+    longer notes as `<details>` hints, cards that point to the pages where things are set (Port
+    forwarding, Users), and **Find a setting** across every tab with everyday words. Save shows on
+    the two tabs it covers. `openPanelSettings(section)` opens the card's tab, so every link into
+    Settings still lands on its card. The sidebar got headings and Password became Account. The
+    panel's `app.js` and stylesheet (and the join pages') are linked with a hash of their content,
+    since the .deb's fixed file dates let browsers and Cloudflare revalidate an old copy.
+
+    **Real test** (28 Nov 2026, Quentin's Cloudflare account, Docker on his PC): **Set up a
+    tunnel** on a panel without cloudflared installed it from Cloudflare's apt source, made the
+    tunnel and opened the panel and join pages at their names; the token checks found a token
+    without account access and said so; a master and a node in a cluster, with the node's
+    dashboard at its own name, signed in through the master, each visitor's address on the node;
+    a server name made as a DNS-only record; **Remove the tunnel** took the routes, names, service,
+    tunnel and program away. Still not tried for real: cloudflared as a Windows service (the MSI),
+    Cloudflare Access, a local `config.yml` tunnel, cloudflared on another machine, and an address
+    change for server names.
 
 ## Groundwork (do alongside, before promoting)
 
