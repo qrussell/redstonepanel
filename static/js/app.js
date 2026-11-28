@@ -5093,8 +5093,8 @@ const ServerApp = {
                 <label class="${label}">Delete copies after (days)<input id="st-days" type="number" min="0" max="3650" value="${esc(t.keep_days || '')}" placeholder="never" class="${field}"></label>
                 <label class="${label} sm:col-span-2 flex items-center gap-2"><input type="checkbox" id="st-all" ${t.servers === 'all' ? 'checked' : ''}> Copy every server's backups (or choose on each server's Backups tab)</label>
             </div>
-            <p class="${label} mt-2">${s3 ? 'Give the key read, write, list and delete on the bucket only. The secret is kept on this machine (root only) and never shown again.'
-                : 'The panel signs in with its own SSH key (above) and records the host key on the first connection, as ssh does. The folder is relative to that user\'s home unless it starts with /.' + (this.onWindows() ? ' That machine needs sha256sum (or shasum) to check copies.' : ' That machine needs rsync.')}</p>
+            ${this.setHint(s3 ? 'Give the key read, write, list and delete on the bucket only. The secret is kept on this machine (root only) and never shown again.'
+                : 'The panel signs in with its own SSH key (above) and records the host key on the first connection, as ssh does. The folder is relative to that user\'s home unless it starts with /.' + (this.onWindows() ? ' That machine needs sha256sum (or shasum) to check copies.' : ' That machine needs rsync.'), s3 ? 'Which key to use' : 'How the panel signs in there', 'mt-2')}
             <p id="st-msg" class="hidden text-sm mt-2"></p>
             <div class="flex flex-wrap gap-2 mt-3">
                 <button onclick="ServerApp.saveStorage(this)" class="bg-theme hover-bg-theme text-white px-3 py-1.5 rounded font-bold text-xs">Save</button>
@@ -5954,15 +5954,16 @@ const ServerApp = {
 		box.innerHTML = `
 			<label class="flex items-start gap-2 mb-2 text-sm ${d.available ? 'cursor-pointer' : ''}">
 				<input type="checkbox" id="set-sftp-on" ${d.enabled ? 'checked' : ''} ${d.available ? '' : 'disabled'} class="mt-1">
-				<span><b class="text-gray-900 dark:text-white">Let people move files with FileZilla or WinSCP (SFTP)</b><br><span class="${note}">They sign in as <span class="font-mono">account.server</span> (shown on each server's Files tab) with their panel password or an SSH key, and see only that server's folder. Admins reach every server; other accounts need <b>Files</b> on it (👥 Users). Accounts with two-factor must use a key.</span></span>
+				<span><b class="text-gray-900 dark:text-white">Let people move files with FileZilla or WinSCP (SFTP)</b></span>
 			</label>
+			${this.setHint('They sign in as <span class="font-mono">account.server</span> (shown on each server\'s Files tab) with their panel password or an SSH key, and see only that server\'s folder. Admins reach every server; other accounts need <b>Files</b> on it (👥 Users). Accounts with two-factor must use a key.', 'How people sign in', 'ml-6 mb-3')}
 			<div class="flex flex-wrap items-end gap-2 mb-2">
 				<label class="${note}">Port<br><input id="set-sftp-port" type="number" min="1" max="65535" value="${esc(d.port)}" ${d.available ? '' : 'disabled'} class="${field} w-28 mt-1"></label>
 				<button onclick="ServerApp.saveSftpSettings(this)" ${d.available ? '' : 'disabled'} class="px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold text-sm disabled:opacity-50">Save SFTP</button>
 			</div>
 			${state}
 			<p id="set-sftp-msg" class="${message ? '' : 'hidden'} text-sm ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mb-1">${esc(message || '')}</p>
-			<p class="${note}">The port is opened in this server's firewall (ufw). People outside your home also need it forwarded on your router.</p>`;
+			${this.setHint('The port is opened in this server\'s firewall (ufw). People outside your home also need it forwarded on your router.', 'Reaching it from outside your home')}`;
 	},
 
 	async saveSftpSettings(button) {
@@ -6028,15 +6029,18 @@ const ServerApp = {
 			</div>
 			<label class="${note} block mb-1">Cloudflare API token ${d.has_token ? `(saved, ends <span class="font-mono">${esc(d.token_hint)}</span>)` : ''}
 				<input id="tunnel-token" type="password" autocomplete="off" placeholder="${d.has_token ? 'Paste a new token to replace it' : 'Paste the API token'}" class="${field} mt-1 font-mono"></label>
-			<p class="${note} mb-2">Use a profile token: <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener" class="underline text-theme">Cloudflare → My Profile → API Tokens ↗</a> → Create Token → Custom token, with two policies. <b>Account</b> (Account Resources: include your account): <b>Cloudflare One Connector: cloudflared · Edit</b> (once called Cloudflare Tunnel), and <b>Access: Apps and Policies · Edit</b> only for Cloudflare Access. <b>Zone</b> (Zone Resources: your domain): <b>Zone · Read</b> and <b>DNS · Edit</b>. The summary must show both your account and your domain. ${f.mode === 'local' && d.where === 'here' ? 'For a tunnel managed in a file the token is optional: it only adds the DNS names.' : ''} Kept on this machine, never shown again.${d.has_token ? ` <button onclick="ServerApp.saveTunnel(this, { forget_token: true })" class="underline text-red-600">Forget the token</button>` : ''}</p>
+			<p class="${note} mb-1">Kept on this machine, never shown again.${f.mode === 'local' && d.where === 'here' ? ' For a tunnel managed in a file the token is optional: it only adds the DNS names.' : ''}${d.has_token ? ` <button onclick="ServerApp.saveTunnel(this, { forget_token: true })" class="underline text-red-600">Forget the token</button>` : ''}</p>
+			${this.setHint('Use a profile token: <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener" class="underline text-theme">Cloudflare → My Profile → API Tokens ↗</a> → Create Token → Custom token, with two policies. <b>Account</b> (Account Resources: include your account): <b>Cloudflare One Connector: cloudflared · Edit</b> (once called Cloudflare Tunnel), and <b>Access: Apps and Policies · Edit</b> only for Cloudflare Access. <b>Zone</b> (Zone Resources: your domain): <b>Zone · Read</b> and <b>DNS · Edit</b>. The summary must show both your account and your domain.', 'How to make the API token', 'mb-3')}
 			<label class="${note} block mb-2">Domain<select id="tunnel-zone" class="${field} mt-1" ${d.zones.length ? '' : 'disabled'}>${d.zones.length ? `<option value="">Choose…</option>${zones}` : '<option>Save a token first</option>'}</select></label>
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
 				<label class="${note}">Panel's name<input id="tunnel-panel" value="${esc(d.panel_host)}" placeholder="panel${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"></label>
 				<label class="${note}">Join pages' name<input id="tunnel-join" value="${esc(d.join_host)}" placeholder="play${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"></label>
 			</div>
-			<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-panel-public" ${d.panel_public ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Public access to the admin panel</b><br><span class="${note}">On: the panel opens at its name from anywhere, behind its sign-in. Off: only the join pages are public, and the panel is reached on your own network as today.</span></span></label>
+			<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-panel-public" ${d.panel_public ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Public access to the admin panel</b><br><span class="${note}">Off: only the join pages are public.</span></span></label>
+			${this.setHint('On: the panel opens at its name from anywhere, behind its sign-in. Off: only the join pages are public, and the panel is reached on your own network as today.', 'What\'s this?', 'ml-6 mb-1')}
 			${signInNote}
-			<label class="flex items-start gap-2 mt-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-access" ${d.access ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Cloudflare Access in front of the panel</b> (recommended, optional)<br><span class="${note}">Before even seeing the panel's sign-in page, visitors enter a code Cloudflare emails them. Only these addresses get one:</span></span></label>
+			<label class="flex items-start gap-2 mt-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-access" ${d.access ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Cloudflare Access in front of the panel</b> (recommended, optional)<br><span class="${note}">Only these email addresses get in:</span></span></label>
+			${this.setHint('Before even seeing the panel\'s sign-in page, visitors enter a code Cloudflare emails them. Only the addresses listed here get one.', 'What\'s this?', 'ml-6 mb-1')}
 			<textarea id="tunnel-emails" rows="2" placeholder="you@example.org" class="${field} font-mono mb-2">${esc((d.access_emails || []).join('\n'))}</textarea>
 			${d.system === 'windows' ? `<p class="${note} mb-2">Passkeys belong to the address they were made at: add one again after signing in at the panel's new name.</p>` : ''}
 			<div class="flex flex-wrap gap-2 mb-2">
@@ -6184,25 +6188,26 @@ const ServerApp = {
 		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
 		const node = this.currentUser && this.currentUser.cluster && this.currentUser.cluster.role === 'node';
-		const check = (id, on, title, text) => `
-			<label class="flex items-start gap-2 mb-2 text-sm cursor-pointer">
+		const check = (id, on, title, text, more) => `
+			<label class="flex items-start gap-2 ${more ? '' : 'mb-2'} text-sm cursor-pointer">
 				<input type="checkbox" id="${id}" ${on ? 'checked' : ''} class="mt-1">
 				<span><b class="text-gray-900 dark:text-white">${title}</b><br><span class="${note}">${text}</span></span>
-			</label>`;
+			</label>${more ? this.setHint(more, 'What\'s this?', 'ml-6 mb-2') : ''}`;
 		box.innerHTML = `
 			${check('set-term-on', d.enabled, 'Let admins open a terminal on this machine',
-				'A <b>⌨️ Terminal</b> button on the Dashboard. The shell runs as a Linux account, never as the panel itself: an admin who signed in with their Linux account gets that account; others type a Linux account and its password. Accounts with <span class="font-mono">nologin</span> (like <span class="font-mono">minecraft</span>) can\'t log in. Only over HTTPS. Helpers never get a terminal.')}
+				'Only over HTTPS. Helpers never get a terminal.',
+				'A <b>⌨️ Terminal</b> button on the Dashboard. The shell runs as a Linux account, never as the panel itself: an admin who signed in with their Linux account gets that account; others type a Linux account and its password. Accounts with <span class="font-mono">nologin</span> (like <span class="font-mono">minecraft</span>) can\'t log in.')}
 			${check('set-term-root', s.terminal_allow_root, 'Allow logging in as root', 'Off is safer: log in as yourself and use <span class="font-mono">sudo</span>.')}
 			${node ? check('set-term-master', s.terminal_from_master, 'Allow a terminal from the cluster master',
-				'Admins on the master can open a terminal here. They still need a Linux account and password on this machine; the password passes through the master.') : ''}
+				'Admins on the master can open a terminal here.', 'They still need a Linux account and password on this machine; the password passes through the master.') : ''}
 			<div class="flex flex-wrap items-end gap-2 mb-2">
 				<label class="${note}">Close after (minutes with nothing typed)<br><input id="set-term-idle" type="number" min="5" max="120" value="${esc(s.terminal_idle_minutes ?? 15)}" class="${field} w-28 mt-1"></label>
 				<label class="${note}">Skip the password after a Linux sign-in for (minutes, 0 = always ask)<br><input id="set-term-recent" type="number" min="0" max="60" value="${esc(s.terminal_recent_minutes ?? 15)}" class="${field} w-28 mt-1"></label>
 				<button onclick="ServerApp.saveTerminalSettings(this)" class="px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold text-sm">Save terminal</button>
 			</div>
 			<p id="set-term-msg" class="${message ? '' : 'hidden'} text-sm ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mb-1">${esc(message || '')}</p>
-			${d.enabled && !d.secure ? '<p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">The terminal needs HTTPS (Connection, above), so the passwords and everything shown can\'t be read on the network.</p>' : ''}
-			<p class="${note}">Every terminal that opens or closes, and every wrong password, is written to the panel log. What is typed is never recorded. Five wrong passwords in 10 minutes block that account and address for 10 minutes.</p>
+			${d.enabled && !d.secure ? '<p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">The terminal needs HTTPS (<button type="button" onclick="ServerApp.settingsGo(\'connection\')" class="underline">Connection</button>), so the passwords and everything shown can\'t be read on the network.</p>' : ''}
+			${this.setHint('Every terminal that opens or closes, and every wrong password, is written to the panel log. What is typed is never recorded. Five wrong passwords in 10 minutes block that account and address for 10 minutes.', 'What is logged')}
 			${sessions.length ? `<div class="mt-3"><p class="${note} mb-1">Open now:</p>${sessions.map(x => `
 				<div class="flex items-center justify-between gap-2 text-sm py-1 border-t border-gray-100 dark:border-gray-700">
 					<span class="text-gray-900 dark:text-gray-200 min-w-0 break-words"><b>${esc(x.panel_user)}</b> as <span class="font-mono">${esc(x.account || '(signing in)')}</span> from ${esc(x.ip)}${x.via ? ` ${esc(x.via)}` : ''}, ${esc(this.fmtWhen(x.started))}</span>
@@ -6256,8 +6261,8 @@ const ServerApp = {
 				<button onclick="ServerApp.saveServersFolder(this)" class="px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold text-sm disabled:opacity-50 whitespace-nowrap">Save folder</button>
 			</div>
 			<p id="set-servers-folder-msg" class="${message ? '' : 'hidden'} text-sm ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mb-1">${esc(message || '')}</p>
-			<p class="${note} mb-1">New servers are made in <b class="font-mono">${esc(d.folder)}</b>${d.folders[0] && d.folders[0].free != null ? ` (${gb(d.folders[0].free)} free of ${gb(d.folders[0].total)})` : ''}. ${drives.length ? `Choose a drive and the panel fills in <span class="font-mono">\\Minecraft\\servers</span> on it, the same path whatever the drive letter. You can change the path, or` : 'Give the full path of a folder on the disk you want them on;'} leave it empty for the usual place, <span class="font-mono">${esc(d.default)}</span>. The folder is made if it isn't there.</p>
-			<p class="${note}">Servers you already have stay where they are and keep working.${others.length ? ' Still in use: ' + others.map(f => `<span class="font-mono">${esc(f.folder)}</span> (${f.servers} server${f.servers === 1 ? '' : 's'})`).join(', ') + '.' : ''}</p>`;
+			<p class="${note} mb-1">New servers are made in <b class="font-mono">${esc(d.folder)}</b>${d.folders[0] && d.folders[0].free != null ? ` (${gb(d.folders[0].free)} free of ${gb(d.folders[0].total)})` : ''}.${others.length ? ' Still in use: ' + others.map(f => `<span class="font-mono">${esc(f.folder)}</span> (${f.servers} server${f.servers === 1 ? '' : 's'})`).join(', ') + '.' : ''}</p>
+			${this.setHint(`${drives.length ? `Choose a drive and the panel fills in <span class="font-mono">\\Minecraft\\servers</span> on it, the same path whatever the drive letter. You can change the path, or` : 'Give the full path of a folder on the disk you want them on;'} leave it empty for the usual place, <span class="font-mono">${esc(d.default)}</span>. The folder is made if it isn't there. Servers you already have stay where they are and keep working.`, 'Choosing a folder')}`;
 	},
 
 	pickServersDrive(drive) {
@@ -6303,11 +6308,11 @@ const ServerApp = {
 		const hint = (html, label = 'How this works') => `
 			<details class="rp-hint mt-2 text-xs">
 				<summary class="inline-flex items-center gap-1 cursor-pointer select-none text-theme font-semibold"><span class="rp-hint-caret" aria-hidden="true">▸</span>${label}</summary>
-				<div class="mt-1.5 pl-3 border-l-2 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 space-y-1.5">${html}</div>
+				<div class="rp-hint-body mt-1.5 pl-3 text-gray-600 dark:text-gray-300 space-y-1.5">${html}</div>
 			</details>`;
 		const card = (id, icon, title, lead, hints, body, extra = '') => `
 			<section ${id ? `id="set-section-${id}"` : ''} class="rp-set-card rounded-lg border ${extra.includes('danger') ? 'border-red-300 dark:border-red-900' : 'border-gray-200 dark:border-gray-700'} bg-white dark:bg-gray-800 shadow-sm scroll-mt-28">
-				<header class="flex items-start gap-3 px-4 py-3 rounded-t-lg border-b ${extra.includes('danger') ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900' : 'bg-gray-50 dark:bg-gray-900/60 border-gray-200 dark:border-gray-700'}">
+				<header class="flex items-start gap-3 px-4 py-3 rounded-t-lg border-b ${extra.includes('danger') ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900' : 'rp-set-head'}">
 					<span class="text-lg leading-6 shrink-0" aria-hidden="true">${icon}</span>
 					<div class="min-w-0 flex-1">
 						<h4 class="font-bold text-gray-900 dark:text-white">${title}</h4>
@@ -6328,10 +6333,11 @@ const ServerApp = {
 			['remove', '🗑️', 'Remove'],
 		];
 		const tabBar = tabs.map(([id, icon, label]) => `
-			<button id="set-tab-${id}" role="tab" aria-controls="set-panel-${id}" aria-selected="false" tabindex="-1" onclick="ServerApp.settingsTab('${id}')" onkeydown="ServerApp.settingsTabKey(event)"
+			<button id="set-tab-${id}" data-tone="${id}" role="tab" aria-controls="set-panel-${id}" aria-selected="false" tabindex="-1" onclick="ServerApp.settingsTab('${id}')" onkeydown="ServerApp.settingsTabKey(event)"
 				class="rp-set-tab shrink-0 flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border-b-2 border-transparent transition"><span aria-hidden="true">${icon}</span>${label}</button>`).join('');
 		const panel = (id, intro, cards) => `
-			<div id="set-panel-${id}" role="tabpanel" aria-labelledby="set-tab-${id}" class="rp-set-panel hidden space-y-4">
+			<div id="set-panel-${id}" data-tone="${id}" role="tabpanel" aria-labelledby="set-tab-${id}" class="rp-set-panel hidden space-y-4">
+				<p class="rp-set-panel-title hidden items-center gap-2 text-sm font-bold text-gray-900 dark:text-white"><span class="rp-set-dot"></span>${(tabs.find(t => t[0] === id) || [])[2] || ''}</p>
 				<p class="${note}">${intro}</p>
 				${cards}
 			</div>`;
@@ -6345,8 +6351,11 @@ const ServerApp = {
 					</div>
 					<button onclick="ServerApp.closePanelSettings()" class="text-gray-500 hover:text-gray-900 dark:hover:text-white text-xl leading-none" aria-label="Close">✕</button>
 				</div>
+				<input id="set-find" type="search" autocomplete="off" placeholder="🔍 Find a setting" oninput="ServerApp.settingsFind(this.value)" aria-label="Find a setting"
+					class="w-full mb-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm text-gray-900 dark:text-white">
 				<nav role="tablist" aria-label="Settings sections" class="flex overflow-x-auto md:flex-wrap -mb-px">${tabBar}</nav>
 			</div>
+			<p id="set-find-none" class="hidden mt-4 text-sm text-gray-500 dark:text-gray-400">No setting matches. Try another word.</p>
 			${d.runtime.https_error ? `<p class="text-sm p-2 mt-4 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">⚠️ ${esc(d.runtime.https_error)}</p>` : ''}
 
 			<div class="mt-4 -mx-2 sm:mx-0 p-2 sm:p-4 rounded-lg bg-gray-100 dark:bg-gray-900">
@@ -6416,6 +6425,7 @@ const ServerApp = {
 					</div>`)}
 				${card('api-tokens', '🎟️', 'API tokens', 'Keys for scripts and bots to start servers or make backups.',
 					`<p>A script or bot sends its token with each request and may do, on the servers you choose, only what the ticked permissions allow, like a user account. A token is never an admin.</p>
+					 <p>For example a Discord bot that starts a server, or a script that backs one up. A token can never manage users or panel settings, or create and delete servers. Everything it changes is logged as <span class="font-mono">token:NAME</span>, and the API is described at <a href="/docs" target="_blank" rel="noopener" class="underline text-theme">/docs</a>.</p>
 					 <p>The token is shown once when it's made. Revoke it here and requests with it are refused at once.</p>`,
 					loading('set-api-tokens'))}
 				<div id="set-terminal-wrap" class="hidden">
@@ -6493,6 +6503,45 @@ const ServerApp = {
 		this.settingsTab(this.settingsTabFor(section) || this.settingsTabLast || 'general', section);
 	},
 
+	// An expandable hint inside a card, in the tab's colour (the same look as "How this works")
+	setHint(html, label = 'What\'s this?', cls = 'mt-1') {
+		return `<details class="rp-hint text-xs ${cls}">
+			<summary class="inline-flex items-center gap-1 cursor-pointer select-none text-theme font-semibold"><span class="rp-hint-caret" aria-hidden="true">▸</span>${label}</summary>
+			<div class="rp-hint-body mt-1.5 pl-3 text-gray-600 dark:text-gray-300 space-y-1.5">${html}</div>
+		</details>`;
+	},
+
+	// Go straight to one card from a link inside Settings
+	settingsGo(section) {
+		this.settingsTab(this.settingsTabFor(section) || 'general', section);
+	},
+
+	// Find a setting: every tab's cards at once, keeping those that have all the words typed
+	settingsFind(q) {
+		const words = String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+		const root = document.getElementById('settings-content');
+		if (!root) return;
+		root.classList.toggle('rp-set-searching', words.length > 0);
+		let any = false;
+		root.querySelectorAll('.rp-set-panel').forEach(p => {
+			let hit = false;
+			p.querySelectorAll('.rp-set-card').forEach(c => {
+				const ok = !words.length || words.every(w => c.textContent.toLowerCase().includes(w));
+				c.classList.toggle('rp-set-miss', !ok);
+				if (ok && !c.closest('.hidden:not(.rp-set-panel)')) hit = true;
+			});
+			if (words.length) p.classList.toggle('hidden', !hit);
+			any = any || hit;
+		});
+		document.getElementById('set-find-none').classList.toggle('hidden', !words.length || any);
+		if (!words.length) this.settingsTab(this.settingsTabLast || 'general');
+		else {
+			document.querySelectorAll('#settings-content .rp-set-tab').forEach(t => { t.classList.remove('tab-active'); t.setAttribute('aria-selected', 'false'); });
+			const bar = document.getElementById('set-savebar');
+			if (bar) bar.classList.add('hidden');
+		}
+	},
+
 	// Which tab a card is on (openPanelSettings('tunnel') and the links into Settings)
 	settingsTabFor(section) {
 		const card = section && document.getElementById(`set-section-${section}`);
@@ -6501,6 +6550,13 @@ const ServerApp = {
 	},
 
 	settingsTab(id, section) {
+		const find = document.getElementById('set-find');
+		if (find && find.value) {
+			find.value = '';
+			document.getElementById('settings-content').classList.remove('rp-set-searching');
+			document.querySelectorAll('#settings-content .rp-set-miss').forEach(c => c.classList.remove('rp-set-miss'));
+			document.getElementById('set-find-none').classList.add('hidden');
+		}
 		const panels = document.querySelectorAll('#settings-content .rp-set-panel');
 		if (!panels.length || !document.getElementById(`set-panel-${id}`)) id = 'general';
 		panels.forEach(p => p.classList.toggle('hidden', p.id !== `set-panel-${id}`));
@@ -6565,7 +6621,6 @@ const ServerApp = {
 		const origin = window.location.origin;
 		const insecure = origin.startsWith('https') ? ' Add <span class="font-mono">-k</span> while the panel\'s certificate is self-signed.' : '';
 		box.innerHTML = `
-			<p class="${note} mb-3">For scripts and bots, such as a Discord bot that starts a server or a script that backs one up. A token may do on the servers you choose only what you tick, like a user account. It can never manage users or panel settings, or create and delete servers. Everything it changes is logged as <span class="font-mono">token:NAME</span>. The API is described at <a href="/docs" target="_blank" rel="noopener" class="underline text-theme">/docs</a>.</p>
 			${made ? `<div class="p-3 mb-3 rounded border-2 border-green-500 bg-green-50 dark:bg-green-900/30">
 				<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Token ${esc(made.name)} made. Copy it now: it isn't shown again.</p>
 				<div class="flex gap-2 mb-2"><input id="api-token-made" readonly value="${esc(made.token)}" class="${field} font-mono"><button onclick="ServerApp.copyApiToken(this)" class="px-3 py-2 rounded text-sm font-bold text-white bg-theme hover-bg-theme">Copy</button></div>
@@ -6690,7 +6745,7 @@ const ServerApp = {
 			<div id="discord-servers" class="${all ? 'hidden' : ''} ml-6 mt-1 grid grid-cols-1 sm:grid-cols-2 gap-1">
 				${servers.map(s => `<label class="${check}"><input type="checkbox" class="discord-server" value="${esc(s.key)}" ${d.servers.includes(s.key) ? 'checked' : ''}> ${esc(s.label)}</label>`).join('') || `<p class="${note}">No servers yet.</p>`}
 			</div>
-			<p class="${note} mt-3">/start only starts servers; it never stops one (Sleep Mode does that). A server starts at most once every 2 minutes from Discord, and each person may ask 5 times an hour. Discord's own <b>Server Settings → Integrations</b> can also limit the command to some channels.</p>
+			${this.setHint('/start only starts servers; it never stops one (Sleep Mode does that). A server starts at most once every 2 minutes from Discord, and each person may ask 5 times an hour. Discord\'s own <b>Server Settings → Integrations</b> can also limit the command to some channels.', 'Limits', 'mt-3')}
 			<p id="discord-error" class="hidden text-sm text-red-500 mt-2"></p>
 			<div class="flex flex-wrap gap-2 mt-3">
 				<button onclick="ServerApp.saveDiscordSettings(this)" class="px-4 py-2 rounded text-sm font-bold text-white bg-theme hover-bg-theme">Save Discord settings</button>
@@ -6775,7 +6830,7 @@ const ServerApp = {
 					: `<input id="dsi-guild" inputmode="numeric" value="${esc(d.guild)}" placeholder="Server ID (Developer Mode, right-click the server, Copy Server ID)" class="${field} mt-1 font-mono">`}
 			</label>
 			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">What roles give on this panel</p>
-			<p class="${note} mb-2">People with no linked account sign in only if a row matches one of their roles. Rows add up. Leave the table empty to allow only linked accounts.</p>
+			${this.setHint('People with no linked account sign in only if a row matches one of their roles. Rows add up. Leave the table empty to allow only linked accounts.', 'How role rows work', 'mb-2')}
 			<div id="dsi-rows"></div>
 			<div class="flex flex-wrap gap-2 mt-2">
 				${guild ? `<select id="dsi-add-role" class="${field} md:w-auto"><option value="*">Anyone in the Discord server</option>${(guild.roles || []).map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>`
@@ -6934,7 +6989,7 @@ const ServerApp = {
 			<p class="${note} mt-2 mb-1">and takes away (for example an Applicant role)</p>
 			${roleChecks('dwl-remove-roles', d.remove_roles)}
 			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Invites</p>
-			<p class="${note} mb-2">The panel tells which invite each new member used. Members who came through a <b>trusted</b> invite (one you gave friends) don't need approving, and an invite can give a role. Anyone else, or anyone whose invite can't be told, needs approving when approval is on.</p>
+			${this.setHint('The panel tells which invite each new member used. Members who came through a <b>trusted</b> invite (one you gave friends) don\'t need approving, and an invite can give a role. Anyone else, or anyone whose invite can\'t be told, needs approving when approval is on.', 'How invites work', 'mb-2')}
 			<div id="dwl-invites" class="divide-y divide-gray-100 dark:divide-gray-700/60">${Object.keys(invites).length ? Object.values(invites).map(i => `<div class="dwl-invite flex flex-wrap items-center gap-2 py-2" data-code="${esc(i.code)}">
 				<code class="text-sm font-mono">${esc(i.code)}</code><span class="${note} flex-1 min-w-[8rem]">${i.gone ? 'no longer in Discord' : `${esc(i.inviter || '')} · used ${i.uses}${i.max_uses ? ' of ' + i.max_uses : ''} times${i.expires ? ' · expires ' + new Date(i.expires).toLocaleDateString() : ''}`}</span>
 				<select class="dwl-inv-trust ${field} md:w-auto"><option value="approval" ${i.trust !== 'trusted' ? 'selected' : ''}>Needs approval</option><option value="trusted" ${i.trust === 'trusted' ? 'selected' : ''}>Trusted</option></select>
@@ -7101,7 +7156,8 @@ const ServerApp = {
 				? `Webhook: <span class="font-mono">${esc(d.url_hint)}</span> (${d.kind === 'discord' ? 'Discord' : 'JSON'})`
 				: 'No webhook set.'}</p>
 			<input id="notify-url" type="password" autocomplete="off" placeholder="${d.configured ? 'Paste a new URL to replace it' : 'https://discord.com/api/webhooks/…'}" class="${field} mb-1">
-			<p class="${note} mb-3">In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Anyone with the URL can post in the channel, so the panel never shows it again.</p>
+			${this.setHint('In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Anyone with the URL can post in the channel, so the panel never shows it again.', 'Where to find a Discord webhook URL', 'mb-3')}
+			<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Send a message when</p>
 			<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">${checks}</div>
 			<p id="notify-msg" class="hidden text-sm mb-2"></p>
 			<div class="flex flex-wrap gap-2">
@@ -8937,7 +8993,6 @@ const ServerApp = {
 
 		if (d.role === 'standalone') {
 			box.innerHTML = `
-				<p class="${note} mb-3">A cluster lets one panel (the master) see and control the game servers of other RedstonePanels (its nodes). Cluster panels use HTTPS with certificates from the master, and restart when you create or join one.</p>
 				<div class="grid grid-cols-2 gap-3">
 					<div class="p-3 rounded border border-gray-200 dark:border-gray-700">
 						<p class="font-bold text-sm text-gray-900 dark:text-white mb-2">Make this panel a master</p>
