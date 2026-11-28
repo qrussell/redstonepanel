@@ -33,14 +33,14 @@ class Pages(unittest.TestCase):
             r = self.main.index_page()
         body = r.body.decode()
         self.assertEqual(r.headers["cache-control"], "no-cache")
-        self.assertIn('"/static/js/app.js?v=1.13.1"', body)
-        self.assertIn('"/static/css/tailwind.css?v=1.13.1"', body)
+        self.assertRegex(body, r'"/static/js/app\.js\?v=1\.13\.1-[0-9a-f]{10}"')
+        self.assertRegex(body, r'"/static/css/tailwind\.css\?v=1\.13\.1-[0-9a-f]{10}"')
         self.assertNotIn('"/static/js/app.js"', body)
 
     def test_login_page(self):
         with mock.patch.object(self.main, "panel_version", lambda: "2.0.0~rc1"):
             r = self.main.login_page()
-        self.assertIn('"/static/css/tailwind.css?v=2.0.0~rc1"', r.body.decode())
+        self.assertRegex(r.body.decode(), r'"/static/css/tailwind\.css\?v=2\.0\.0\~rc1-[0-9a-f]{10}"')
         self.assertEqual(r.headers["cache-control"], "no-cache")
 
     def test_other_static_files_get_no_cache(self):

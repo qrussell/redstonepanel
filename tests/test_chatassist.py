@@ -229,7 +229,7 @@ class Routes(unittest.TestCase):
         main._page_cache.clear()
         with mock.patch.object(main, "panel_version", lambda: "1.21.4"):
             body = main.index_page().body.decode()
-        self.assertIn('"/static/js/chat-commands.js?v=1.21.4"', body)
+        self.assertRegex(body, r'"/static/js/chat\-commands\.js\?v=1\.21\.4-[0-9a-f]{10}"')
 
 
 if __name__ == "__main__":
