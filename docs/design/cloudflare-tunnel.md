@@ -236,8 +236,9 @@ node is reached through it. Size: about three days. Not in 1.29 unless Quentin a
 
 ## Not in this plan
 
-- Installing cloudflared or creating the tunnel itself (the admin follows Cloudflare's own steps
-  once; the panel takes over from there). Could come later.
+- ~~Installing cloudflared or creating the tunnel itself.~~ Added to 1.29 on 28 Nov 2026 (Quentin:
+  no commands to run on the master): **Set up a tunnel** and **Remove the tunnel**; see the
+  roadmap's As built.
 - Game traffic through Cloudflare (Spectrum is a paid Cloudflare product).
 - Checking the Access token (`Cf-Access-Jwt-Assertion`) in the panel. Possible with the standard
   library, but Access already stops visitors before the panel; later if asked.
@@ -276,3 +277,6 @@ sign-in limit through the tunnel (1 day), the card and docs (2 days), tests (2 d
 3. ~~Access on by default.~~ Decided 27 Nov 2026: the admin panel is public by default once
    Cloudflare is set up, with a switch to turn public access off. Cloudflare Access stays a
    recommended one-click option, off by default.
+4. ~~Install cloudflared and make the tunnel from the panel.~~ Decided 28 Nov 2026: yes, in 1.29,
+   with Cloudflare's signed apt repository on Linux and its MSI on Windows; removing the tunnel
+   takes it all away again.

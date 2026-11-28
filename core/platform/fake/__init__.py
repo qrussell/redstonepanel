@@ -55,6 +55,9 @@ def reset():
     state.tunnel_validate = True        # what `cloudflared tunnel ingress validate` says (or fn(config))
     state.tunnel_restart_ok = True      # cloudflared comes back after a restart
     state.tunnel_configs = []           # the files cloudflared reads when its service names none
+    state.tunnel_program = ""           # where cloudflared is installed ("" = not installed)
+    state.tunnel_install_error = ""     # installing cloudflared fails with this
+    state.tunnel_service_error = ""     # `cloudflared service install` fails with this
     return state
 
 

@@ -1,7 +1,7 @@
 """Web addresses through Cloudflare Tunnel, set up by the panel (1.29).
 
-Once cloudflared runs on the machine (the admin installs it with Cloudflare's own steps), the panel
-keeps the tunnel's routes and the DNS names in step with its own settings: the admin panel at a name
+Once cloudflared runs on the machine (installed by the panel's Set up a tunnel, setup(), or by the
+admin with Cloudflare's own steps), the panel keeps the tunnel's routes and the DNS names in step with its own settings: the admin panel at a name
 like panel.example.org and the join pages (1.21.5) at play.example.org/join/...
 
 There are two kinds of tunnel, and both are handled:
@@ -73,7 +73,7 @@ def _defaults():
     return {"token": "", "zone_id": "", "zone": "", "account": "", "zones": [],
             "panel_host": "", "join_host": "", "panel_public": True,
             "where": "here", "cloudflared_ip": "", "origin_host": "", "tunnel_id": "",
-            "access_emails": [], "access": False,
+            "access_emails": [], "access": False, "made": None,
             "applied": None, "last": None, "updated": None, "updated_by": None}
 
 
@@ -103,6 +103,7 @@ def load():
             if isinstance(out["access_emails"], list) else []
         out["zones"] = [z for z in out["zones"] if isinstance(z, dict)] if isinstance(out["zones"], list) else []
         out["applied"] = out["applied"] if isinstance(out["applied"], dict) else None
+        out["made"] = out["made"] if isinstance(out["made"], dict) else None
         _state_cache.update(mtime=mtime, data=out)
         return json.loads(json.dumps(out))
 
@@ -385,6 +386,8 @@ def save_settings(new, actor="?"):
         if new.get("forget_token"):
             if cfg["applied"]:
                 raise TunnelError("Remove the panel's names from the tunnel first (Remove), then forget the token.")
+            if (cfg["made"] or {}).get("tunnel"):
+                raise TunnelError("Remove the tunnel the panel made first (Remove the tunnel), then forget the token.")
             cfg.update(token="", zones=[], zone_id="", zone="", account="")
         token = str(new.get("token") or "").strip()
         if token and not new.get("forget_token"):
@@ -918,6 +921,190 @@ def remove(actor="?"):
     return {"done": done, "status": public()}
 
 
+# ---------------------------------------------------------------------------
+# Setting a tunnel up from nothing, and taking it all away again (Quentin, 28 Nov 2026: no commands)
+# ---------------------------------------------------------------------------
+TUNNEL_NAME_RE = re.compile(r"[^a-z0-9-]+")
+
+
+def _tunnel_name(cfg):
+    import socket
+    host = cfg["panel_host"] or cfg["join_host"] or socket.gethostname() or "panel"
+    return ("redstonepanel-" + TUNNEL_NAME_RE.sub("-", str(host).lower()).strip("-"))[:60]
+
+
+def _wait_running(tunnel, timeout=45):
+    """Waits for cloudflared's new service to run the tunnel. Returns what detect() found."""
+    end = time.time() + timeout
+    while True:
+        det = detect(fresh=True)
+        if det["installed"] and det["running"] and det["tunnel_id"] == tunnel:
+            return det
+        if time.time() > end:
+            return det
+        time.sleep(1)
+
+
+def setup(actor="?"):
+    """Installs cloudflared, makes a tunnel managed in Cloudflare, installs cloudflared's service
+    with that tunnel's token, then puts the routes, DNS names and Access in place (apply). The
+    tunnel's token goes straight to cloudflared and is never kept or shown. What the panel made is
+    remembered, so teardown() takes away exactly that."""
+    from core import settings as panel_settings
+    _refuse_on_node()
+    with _lock:
+        cfg = load()
+        if cfg["where"] != "here":
+            raise TunnelError("The panel can only set cloudflared up on its own machine. On another machine, "
+                              "install cloudflared there and choose its tunnel from the list.")
+        token = _need_token(cfg)
+        if not cfg["zone_id"]:
+            raise TunnelError("Choose the domain the names go in first.")
+        if not cfg["panel_host"] and not cfg["join_host"]:
+            raise TunnelError("Enter a name for the panel or the join pages first.")
+        if cfg["join_host"] and not panel_settings.load()["join_enabled"]:
+            raise TunnelError("Turn the join pages on first (🔗 Join pages), or leave their name empty.")
+        det = detect(fresh=True)
+        if det["installed"] and det["service"]:
+            raise TunnelError("cloudflared already runs a tunnel on this machine. Press Apply to add the panel's "
+                              "names to it.")
+        if cfg["made"] and cfg["made"].get("tunnel"):
+            raise TunnelError("The panel already made a tunnel here. Remove it first.")
+        account = _account(cfg, {})
+        made = dict(cfg["made"] or {}, account=account, at=int(time.time()), by=actor)
+        done = []
+        _log(f"[TUNNEL] {actor} is setting up a Cloudflare Tunnel")
+        try:
+            added = platform.tunnel.install_program()
+        except Exception as e:
+            raise TunnelError(f"Couldn't install cloudflared: {e}")
+        if added.get("package"):
+            made["program"] = added
+            done.append("cloudflared installed from Cloudflare's own package source.")
+        prog = added.get("program") or platform.tunnel.program()
+        cfg["made"] = made
+        _save(cfg)
+        name = _tunnel_name(cfg)
+        tunnel = ""
+        try:
+            for attempt in range(3):
+                try:
+                    t = api("POST", f"/accounts/{account}/cfd_tunnel", token=token,
+                            body={"name": name if not attempt else f"{name}-{os.urandom(2).hex()}",
+                                  "config_src": "cloudflare"}) or {}
+                    break
+                except ApiError as e:
+                    if attempt == 2 or e.status not in (400, 409) or "already" not in str(e).lower():
+                        if e.status in (401, 403):
+                            raise TunnelError("Cloudflare didn't let the token make a tunnel. Give it "
+                                              "Account → Cloudflare Tunnel: Edit.")
+                        raise
+            tunnel = str(t.get("id") or "").lower()
+            if not UUID_RE.match(tunnel):
+                raise TunnelError("Cloudflare didn't say which tunnel it made.")
+            made.update(tunnel=tunnel, name=t.get("name") or name)
+            cfg["made"] = made
+            _save(cfg)
+            done.append(f"Tunnel {made['name']} made in Cloudflare.")
+            secret = api("GET", f"/accounts/{account}/cfd_tunnel/{tunnel}/token", token=token)
+            if not isinstance(secret, str) or token_ids(secret)[1] != tunnel:
+                raise TunnelError("Cloudflare didn't give the tunnel's token.")
+            try:
+                made["service"] = platform.tunnel.service_install(prog, secret)
+            except Exception as e:
+                raise TunnelError(str(e).replace(secret, "<token>"))
+            finally:
+                del secret
+            cfg["made"] = made
+            _save(cfg)
+            done.append("cloudflared's service installed and started.")
+        except Exception:
+            _undo_made(cfg, token, keep_program=True)
+            raise
+        det = _wait_running(tunnel)
+        if not det["running"]:
+            done.append("cloudflared's service doesn't run yet; the panel adds the names anyway.")
+        cfg = load()
+        cfg["tunnel_id"] = tunnel
+        _save(cfg)
+    result = apply(actor)
+    result["done"] = done + result["done"]
+    _log(f"[TUNNEL] {actor} set up the Cloudflare Tunnel {made.get('name')}")
+    return result
+
+
+def _undo_made(cfg, token, keep_program=False):
+    """Takes away what setup() made, newest first; carries on past failures. Returns what was done
+    and what couldn't be."""
+    made = dict(cfg["made"] or {})
+    done, failed = [], []
+    prog = (made.get("program") or {}).get("program") or platform.tunnel.program()
+    if made.get("service"):
+        try:
+            platform.tunnel.service_uninstall(prog)
+            made.pop("service")
+            done.append("cloudflared's service removed.")
+        except Exception as e:
+            failed.append(f"Couldn't remove cloudflared's service: {e}")
+    if made.get("tunnel") and token:
+        acct, t = made.get("account"), made["tunnel"]
+        try:
+            try:
+                api("DELETE", f"/accounts/{acct}/cfd_tunnel/{t}/connections", token=token)
+            except ApiError:
+                pass
+            api("DELETE", f"/accounts/{acct}/cfd_tunnel/{t}", token=token)
+            done.append(f"Tunnel {made.get('name') or t} deleted from Cloudflare.")
+            made.pop("tunnel")
+        except ApiError as e:
+            if e.status == 404:
+                made.pop("tunnel")
+            else:
+                failed.append(f"Couldn't delete the tunnel from Cloudflare: {e}")
+    if made.get("program") and not keep_program:
+        try:
+            platform.tunnel.uninstall_program(made["program"])
+            made.pop("program")
+            done.append("cloudflared removed.")
+        except Exception as e:
+            failed.append(f"Couldn't remove cloudflared: {e}")
+    cfg["made"] = made if any(k in made for k in ("service", "tunnel", "program")) else None
+    _save(cfg)
+    _detect_cache["value"] = None
+    return done, failed
+
+
+def teardown(actor="?", remove_program=False):
+    """Remove the tunnel: the panel's routes, DNS names and Access (remove()), then what setup()
+    made: cloudflared's service and the tunnel in Cloudflare, and cloudflared itself when asked.
+    A tunnel the admin made is never deleted."""
+    _refuse_on_node()
+    with _lock:
+        cfg = load()
+        made = cfg["made"] or {}
+        if not made:
+            raise TunnelError("The panel didn't set this tunnel up, so it only takes its names away (Remove).")
+        if made.get("tunnel") and not cfg["token"]:
+            raise TunnelError("Paste the Cloudflare API token again, so the panel can delete its tunnel.")
+        done = remove(actor)["done"] if cfg["applied"] and made.get("tunnel") else []
+        cfg = load()
+        token = cfg["token"]
+        tunnel = made.get("tunnel")
+        more, failed = _undo_made(cfg, token, keep_program=not remove_program)
+        done += more
+        cfg = load()
+        if tunnel and cfg["tunnel_id"] == tunnel:
+            cfg["tunnel_id"] = ""
+        cfg["last"] = {"ok": not failed, "at": int(time.time()), "done": done, "commands": [],
+                       **({"error": " ".join(failed)} if failed else {})}
+        _save(cfg)
+    _log(f"[TUNNEL] {actor} removed the Cloudflare Tunnel the panel made"
+         + (f" ({'; '.join(failed)})" if failed else ""))
+    if failed:
+        raise TunnelError(" ".join(failed) + " Press Remove the tunnel again to retry.")
+    return {"done": done, "status": public()}
+
+
 def sync(actor="the panel"):
     """After a setting the routes depend on changed (join port, HTTPS, join pages on or off):
     applies again when the panel's routes are in place and would differ. Never raises."""
@@ -1063,6 +1250,10 @@ def public():
     out.update(has_token=bool(cfg["token"]), token_hint=cfg["token"][-4:] if cfg["token"] else "",
                found=det, mode=_mode(cfg, det), cluster_role=role, applied=cfg["applied"],
                panel_url=public_panel_url(), install_hint=platform.tunnel.install_hint(),
+               made={k: v for k, v in (cfg["made"] or {}).items() if k in ("tunnel", "name", "service", "at", "by")}
+               | ({"program": True} if (cfg["made"] or {}).get("program") else {}) if cfg["made"] else None,
+               can_setup=role != "node" and cfg["where"] == "here" and not (det["installed"] and det["service"])
+               and not (cfg["made"] or {}).get("tunnel"),
                system=platform.name())
     try:
         out["preview"] = plan(cfg) if role != "node" else None

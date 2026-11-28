@@ -941,6 +941,14 @@ def tunnel_apply_api(request: Request):
 def tunnel_remove_api(request: Request):
     return _tunnel_call(cftunnel.remove, request.state.user["username"])
 
+@app.post("/api/settings/tunnel/setup")
+def tunnel_setup_api(request: Request):
+    return _tunnel_call(cftunnel.setup, request.state.user["username"])
+
+@app.post("/api/settings/tunnel/teardown")
+def tunnel_teardown_api(request: Request, body: dict = Body(default={})):
+    return _tunnel_call(cftunnel.teardown, request.state.user["username"], bool((body or {}).get("remove_program")))
+
 @app.post("/api/settings/tunnel/check")
 def tunnel_check_api(request: Request):
     return _tunnel_call(cftunnel.check, request.state.user["username"])

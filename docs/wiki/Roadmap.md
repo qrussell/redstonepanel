@@ -98,9 +98,12 @@ can), and Windows 10 installs with an end-of-support note. Windows on ARM comes 
 
 ### 1.29: web addresses through Cloudflare Tunnel *(planned)*
 
-- **Cloudflare Tunnel, set up for you.** With cloudflared running, pick your domain and names
-  (like `panel.example.org` and `play.example.org`) and the panel sets up the tunnel and DNS
-  itself: no router forwards for the web pages and a real certificate. In a cluster the master
+- **Cloudflare Tunnel, set up for you.** Paste a Cloudflare API token, pick your domain and names
+  (like `panel.example.org` and `play.example.org`) and press **Set up a tunnel**: the panel
+  installs cloudflared from Cloudflare's own source, makes the tunnel and sets up DNS itself, with
+  no commands to run. No router forwards for the web pages and a real certificate. Already run
+  cloudflared? The panel adds its names to your tunnel instead. **Remove the tunnel** takes it all
+  away again. In a cluster the master
   serves every join page, so only the master needs a tunnel. Game ports still need port
   forwarding.
 

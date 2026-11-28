@@ -797,11 +797,27 @@ Players and you then open them from anywhere with a real certificate, and nothin
 forwarding on the router for them. Game ports still do (see Port forwarding): a tunnel carries
 web pages only. SFTP stays a forwarded port too.
 
-The panel never installs `cloudflared`. Make the tunnel once with Cloudflare's own steps
-(Cloudflare dashboard → **Zero Trust → Networks → Tunnels → Create a tunnel**, then run the install
-command it shows on this machine: `sudo cloudflared service install <token>` on Linux, or
-`cloudflared.exe service install <token>` in an administrator terminal on Windows). The card says
-what it found:
+**Starting from nothing: Set up a tunnel.** Paste the API token (below), choose the domain and the
+names, and press **Set up a tunnel**. With no commands to run, the panel:
+
+1. installs `cloudflared` from Cloudflare's own package source: its signed apt repository
+   (`pkg.cloudflare.com`) on Linux and the Raspberry Pi, so it updates with the rest of the system,
+   or Cloudflare's MSI on Windows, checked against GitHub's SHA-256 and Cloudflare's signature;
+2. makes a tunnel managed in Cloudflare, named after the panel, in your account;
+3. installs and starts cloudflared's service with that tunnel's token, which goes straight to
+   cloudflared and is never shown or kept by the panel;
+4. adds the routes and DNS names (Apply, below).
+
+If cloudflared's service doesn't start (often because the machine can't reach Cloudflare on
+outgoing port 7844), the panel says why, takes the half-made service away and deletes the new
+tunnel. **Remove the tunnel** takes everything away again: the panel's names in DNS and Access,
+cloudflared's service, and the tunnel in Cloudflare. Tick **also uninstall cloudflared** to remove
+the program too when the panel installed it. A tunnel you made yourself is never deleted.
+
+**Already have cloudflared?** Made with Cloudflare's own steps (Cloudflare dashboard → **Zero
+Trust → Networks → Tunnels → Create a tunnel**, then `sudo cloudflared service install <token>` on
+Linux or `cloudflared.exe service install <token>` in an administrator terminal on Windows), the
+panel finds it and adds its names to it with **Apply**. The card says what it found:
 
 - **Tunnel managed in Cloudflare** (what the dashboard makes): the panel changes the tunnel's
   routes through Cloudflare's API. It needs an **API token**: Cloudflare → **My Profile → API

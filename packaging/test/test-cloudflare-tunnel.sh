@@ -189,6 +189,48 @@ is "join pages address back to none" "None" "$(api GET /api/join-pages | json "d
 is "real cloudflared: play.example.org isn't routed again" "http_status:404" "$(rule https://play.example.org/join/x)"
 has "every change is in the activity log" "[TUNNEL] admin removed" "$(dx 'cat /var/log/redstonepanel/panel.log')"
 
+# --- Set up a tunnel (28 Nov 2026): the panel's own Linux steps with the real cloudflared. Making the
+# tunnel in Cloudflare and Cloudflare's apt repository need the internet (tests/test_cftunnel.py and
+# a real account cover them). Here: the real `cloudflared service install <token>` is run and, with no
+# way out to Cloudflare, fails; the panel says why and leaves no broken service behind. Then a service
+# like the one cloudflared makes (its token in /etc/cloudflared/token) is found as a tunnel managed in
+# Cloudflare, and the real `cloudflared service uninstall` takes it away.
+dx "systemctl disable --now cloudflared >/dev/null 2>&1; rm -f /etc/systemd/system/cloudflared.service; systemctl daemon-reload"
+api POST /api/settings/tunnel/detect >/dev/null
+is "without a service the panel offers Set up" "True" "$(api GET /api/settings/tunnel | json "d['can_setup']")"
+NEW=8a1c0e3e-2b7d-4c55-9a51-0d6f3c1e2b44
+SEC=c2VjcmV0LXNlY3JldC1zZWNyZXQ
+TOK=$($PY -c "import base64,json; print(base64.b64encode(json.dumps({'a':'b'*32,'t':'$NEW','s':'$SEC='}).encode()).decode())")
+PYRUN="cd /usr/share/redstonepanel && /usr/bin/python3 -c"
+is "cloudflared already installed: nothing added" "False" \
+   "$(dx "$PYRUN \"from core.platform.linux import tunnel as t; print(t.install_program()['package'])\"" 2>&1 | tail -1)"
+I=$(dx "$PYRUN \"from core.platform.linux import tunnel as t
+try: t.service_install(t.program(), '$TOK')
+except RuntimeError as e: print(e)\"" 2>&1)
+has "no way out to Cloudflare: the service didn't start, and why" "cloudflared's service didn't start: " "$I"
+lacks "the tunnel's token isn't in what the panel says" "$SEC" "$I"
+is "no broken service left behind" "" "$(dx 'systemctl list-unit-files --no-legend cloudflared.service 2>/dev/null')"
+dx "printf %s '$TOK' > /etc/cloudflared/token && chmod 600 /etc/cloudflared/token && cat > /etc/systemd/system/cloudflared.service <<'EOF'
+[Unit]
+Description=cloudflared (made the way cloudflared service install makes it; runs the stand-in)
+[Service]
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run --token-file /etc/cloudflared/token
+Restart=no
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload"
+T2=$(api POST /api/settings/tunnel/detect)
+is "found: managed in Cloudflare, the tunnel in its token file" "remote $NEW" "$(echo "$T2" | json "d['found']['mode'], d['found']['tunnel_id']" | tr -d "(),'")"
+is "no Set up while cloudflared has a tunnel" "False" "$(echo "$T2" | json "d['can_setup']")"
+lacks "the tunnel's secret isn't in the settings" "$SEC" "$T2"
+lacks "the tunnel's secret isn't in the log" "$SEC" "$(dx 'cat /var/log/redstonepanel/panel.log')"
+U=$(dx "$PYRUN \"from core.platform.linux import tunnel as t; t.service_uninstall(t.program()); print('gone')\"" 2>&1)
+is "service uninstall" "gone" "$(echo "$U" | tail -1)"
+is "cloudflared's service is gone" "" "$(dx 'systemctl list-unit-files --no-legend cloudflared.service 2>/dev/null')"
+is "and the tunnel's token with it" "gone" "$(dx '[ -e /etc/cloudflared/token ] && echo there || echo gone')"
+is "Set up is offered again" "True" "$(api POST /api/settings/tunnel/detect | json "d['can_setup']")"
+
 echo
 [ "$FAILS" = 0 ] && echo "ALL PASSED" || echo "$FAILS FAILED"
 exit $((FAILS > 0))

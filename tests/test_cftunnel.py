@@ -50,6 +50,8 @@ class FakeCloudflare:
         self.calls = []
         self.tokens = {API_TOKEN}
         self.access_allowed = True
+        self.made = None
+        self.taken_names = set()
         self.n = 0
 
     def __call__(self, method, path, body=None, token=None, query=None, timeout=20):
@@ -64,7 +66,22 @@ class FakeCloudflare:
             self.config = body["config"]
             return {"tunnel_id": TUNNEL}
         if path == f"/accounts/{ACCOUNT}/cfd_tunnel/{TUNNEL}":
+            if method == "DELETE":
+                if not self.made:
+                    raise T.ApiError(404, "Cloudflare: Tunnel not found")
+                self.made = None
+                return {"id": TUNNEL}
             return {"id": TUNNEL, "status": "healthy", "connections": [{}, {}, {}, {}]}
+        if path == f"/accounts/{ACCOUNT}/cfd_tunnel/{TUNNEL}/connections":
+            return None
+        if path == f"/accounts/{ACCOUNT}/cfd_tunnel/{TUNNEL}/token":
+            return tunnel_token()
+        if path == f"/accounts/{ACCOUNT}/cfd_tunnel" and method == "POST":
+            if body["name"] in self.taken_names:
+                raise T.ApiError(409, "Cloudflare: You already have a tunnel with this name.")
+            self.made = dict(body, id=TUNNEL)
+            self.config = {}
+            return {"id": TUNNEL, "name": body["name"]}
         if path == f"/accounts/{ACCOUNT}/cfd_tunnel":
             if query and query.get("name"):
                 return [{"id": TUNNEL, "name": "home"}] if query["name"] == "home" else []
@@ -354,6 +371,123 @@ class RemoteTunnel(Base):
         self.assertFalse(T.sync())
         self.assertFalse(T.load()["last"]["ok"])
         self.assertTrue(any("Cloudflare Tunnel" in t for t in T.attention()))
+
+
+class SetUpFromNothing(Base):
+    """Quentin, 28 Nov 2026: the panel installs cloudflared and makes the tunnel, and takes it all
+    away again, with no commands to run."""
+
+    def setUp(self):
+        super().setUp()
+        self.configure()
+
+    def test_set_up_installs_makes_the_tunnel_and_applies(self):
+        self.assertTrue(T.public()["can_setup"])
+        out = T.setup("alex")
+        self.assertIn(("tunnel.install_program",), fake.calls)
+        made = self.cf.made
+        self.assertEqual((made["name"], made["config_src"]), ("redstonepanel-panel-example-org", "cloudflare"))
+        self.assertTrue(any(c[0] == "tunnel.service_install" for c in fake.calls))
+        self.assertEqual([r.get("hostname") for r in self.cf.config["ingress"]],
+                         ["play.example.org", "panel.example.org", None])
+        dns = sorted(r["name"] for r in self.cf.dns.values() if r.get("comment") == T.DNS_COMMENT)
+        self.assertEqual(dns, ["panel.example.org", "play.example.org"])
+        self.assertTrue(any("installed" in d for d in out["done"]))
+        st = T.load()
+        self.assertEqual((st["made"]["tunnel"], st["applied"]["mode"]), (TUNNEL, "remote"))
+        pub = json.dumps(T.public())
+        self.assertNotIn(SECRET, pub)
+        self.assertNotIn(SECRET, json.dumps(st))
+        self.assertNotIn(SECRET, "\n".join(self.log))
+        self.assertFalse(T.public()["can_setup"])
+        with self.assertRaises(T.TunnelError):
+            T.setup("alex")
+
+    def test_remove_the_tunnel_takes_away_everything_the_panel_made(self):
+        T.setup("alex")
+        out = T.teardown("alex", remove_program=True)
+        self.assertIsNone(self.cf.made, "the tunnel was deleted from Cloudflare")
+        self.assertEqual(list(self.cf.dns), ["r-nas"])
+        self.assertEqual(fake.state.tunnel_services, [])
+        self.assertEqual(fake.state.tunnel_program, "")
+        self.assertIn(("tunnel.uninstall_program", True), fake.calls)
+        st = T.load()
+        self.assertIsNone(st["made"])
+        self.assertIsNone(st["applied"])
+        self.assertEqual(st["tunnel_id"], "")
+        self.assertTrue(out["done"])
+        self.assertTrue(T.public()["can_setup"])
+
+    def test_cloudflared_can_be_kept(self):
+        T.setup("alex")
+        T.teardown("alex")
+        self.assertEqual(fake.state.tunnel_program, "/usr/bin/cloudflared")
+        self.assertEqual(sorted(T.load()["made"]), ["account", "at", "by", "name", "program"],
+                         "remembered, so the panel can still uninstall it later")
+        self.assertTrue(T.public()["can_setup"])
+        T.setup("alex")
+        self.assertTrue(T.load()["made"]["program"]["package"], "still the panel's to uninstall")
+        T.teardown("alex", remove_program=True)
+        self.assertEqual(fake.state.tunnel_program, "")
+        self.assertIsNone(T.load()["made"])
+
+    def test_cloudflared_already_there_is_never_uninstalled(self):
+        fake.state.tunnel_program = "/usr/bin/cloudflared"
+        T.setup("alex")
+        self.assertNotIn("program", T.load()["made"])
+        T.teardown("alex", remove_program=True)
+        self.assertEqual(fake.state.tunnel_program, "/usr/bin/cloudflared")
+
+    def test_a_tunnel_the_admin_made_is_never_deleted(self):
+        self.remote_service()
+        T.detect(fresh=True)
+        self.assertFalse(T.public()["can_setup"])
+        with self.assertRaises(T.TunnelError):
+            T.setup("alex")
+        T.apply("alex")
+        with self.assertRaises(T.TunnelError):
+            T.teardown("alex")
+        self.assertFalse(any(c[0] == "DELETE" and c[1].endswith(TUNNEL) for c in self.cf.calls))
+
+    def test_a_failed_service_install_deletes_the_new_tunnel(self):
+        fake.state.tunnel_service_error = "cloudflared couldn't install its service: no systemd"
+        with self.assertRaises(T.TunnelError) as e:
+            T.setup("alex")
+        self.assertIn("no systemd", str(e.exception))
+        self.assertIsNone(self.cf.made)
+        st = T.load()
+        self.assertEqual(st["made"]["program"]["package"], True, "cloudflared stays, remembered for Remove")
+        self.assertNotIn("tunnel", st["made"])
+        self.assertIsNone(st["applied"])
+
+    def test_a_failed_install_changes_nothing_in_cloudflare(self):
+        fake.state.tunnel_install_error = "Reading Cloudflare's package repository failed: E: no network"
+        with self.assertRaises(T.TunnelError) as e:
+            T.setup("alex")
+        self.assertIn("no network", str(e.exception))
+        self.assertFalse([c for c in self.cf.calls if c[0] != "GET"])
+
+    def test_a_name_in_use_gets_a_suffix(self):
+        self.cf.taken_names.add("redstonepanel-panel-example-org")
+        T.setup("alex")
+        self.assertRegex(self.cf.made["name"], r"^redstonepanel-panel-example-org-[0-9a-f]{4}$")
+
+    def test_forgetting_the_token_needs_remove_the_tunnel_first(self):
+        T.setup("alex")
+        T.remove("alex")
+        with self.assertRaises(T.TunnelError):
+            T.save_settings({"forget_token": True}, "alex")
+
+    def test_only_on_this_machine_and_never_on_a_node(self):
+        T.save_settings({"where": "elsewhere", "cloudflared_ip": "10.0.0.2"}, "alex")
+        with self.assertRaises(T.TunnelError):
+            T.setup("alex")
+        T.save_settings({"where": "here"}, "alex")
+        self.role = "node"
+        with self.assertRaises(T.TunnelError):
+            T.setup("alex")
+        self.assertFalse(T.public()["can_setup"])
+        self.assertEqual(fake.calls, [])
 
 
 class Access(Base):

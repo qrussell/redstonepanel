@@ -5995,6 +5995,7 @@ const ServerApp = {
 			return;
 		}
 		const f = d.found || {};
+		const applied = d.applied;
 		const kind = d.where === 'elsewhere' ? 'on another machine (a tunnel managed in Cloudflare)'
 			: !f.installed ? null
 			: f.mode === 'remote' ? `on this machine, tunnel managed in Cloudflare${f.tunnel_id ? ` (<span class="font-mono">${esc(f.tunnel_id.slice(0, 8))}…</span>)` : ''}`
@@ -6002,9 +6003,11 @@ const ServerApp = {
 			: 'on this machine, but its tunnel wasn\'t found (no token and no config file)';
 		const found = kind
 			? `<p class="text-sm mb-2">${f.running || d.where === 'elsewhere' ? '<span class="text-green-600 dark:text-green-400 font-bold">cloudflared</span>' : '<span class="text-red-500 font-bold">cloudflared isn\'t running</span>'} ${kind}. <button onclick="ServerApp.tunnelDetect(this)" class="underline text-theme">Look again</button></p>`
-			: `<p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">cloudflared isn't installed on this machine. ${esc(d.install_hint)} <button onclick="ServerApp.tunnelDetect(this)" class="underline text-theme">Look again</button></p>`;
+			: `<p class="text-sm mb-2">cloudflared isn't set up on this machine yet. Paste the API token, choose the domain and the names, then press <b>Set up a tunnel</b>: the panel installs cloudflared from Cloudflare's own package source, makes a tunnel in your Cloudflare account and starts it. Nothing to run yourself. <button onclick="ServerApp.tunnelDetect(this)" class="underline text-theme">Look again</button></p>`;
+		const made = d.made && d.made.tunnel ? `<p class="${note} mb-2">The panel set this tunnel up (<span class="font-mono">${esc(d.made.name)}</span>, ${esc(new Date(d.made.at * 1000).toLocaleString())}). <b>Remove the tunnel</b> takes all of it away again.</p>` : '';
+		const setup = d.can_setup && !applied;
+		const ready = f.installed || d.where === 'elsewhere';
 		const zones = d.zones.map(z => `<option value="${esc(z.id)}" ${z.id === d.zone_id ? 'selected' : ''}>${esc(z.name)}</option>`).join('');
-		const applied = d.applied;
 		const links = applied ? (applied.rules || []).map(r => {
 			const url = `https://${r.hostname}${r.path ? '/join' : ''}`;
 			return `<a href="${esc(url)}" target="_blank" rel="noopener" class="underline text-theme font-mono">${esc(url)} ↗</a>`;
@@ -6015,7 +6018,7 @@ const ServerApp = {
 			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under Sign-in below.</p>` : '';
 		box.innerHTML = `
 			<p class="${note} mb-2">Reach the panel and the join pages from anywhere at your own names, like <span class="font-mono">panel.example.org</span> and <span class="font-mono">play.example.org</span>, with a real certificate and nothing to forward on the router for them. The panel sets up the tunnel's routes and the DNS names itself, and keeps them in step when its ports or HTTPS change. Game ports still need forwarding (Port forwarding): a tunnel carries web pages only.</p>
-			${found}
+			${found}${made}
 			<div class="flex flex-wrap gap-4 mb-2 text-sm">
 				<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="tunnel-where" value="here" ${d.where === 'here' ? 'checked' : ''} onchange="ServerApp.tunnelWhere()"> cloudflared runs on this machine</label>
 				<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="tunnel-where" value="elsewhere" ${d.where === 'elsewhere' ? 'checked' : ''} onchange="ServerApp.tunnelWhere()"> on another machine</label>
@@ -6040,10 +6043,14 @@ const ServerApp = {
 			${d.system === 'windows' ? `<p class="${note} mb-2">Passkeys belong to the address they were made at: add one again after signing in at the panel's new name.</p>` : ''}
 			<div class="flex flex-wrap gap-2 mb-2">
 				<button onclick="ServerApp.saveTunnel(this)" class="${grey}">Save</button>
-				<button onclick="ServerApp.applyTunnel(this)" class="${main}">${applied ? 'Apply changes' : 'Apply'}</button>
-				${applied ? `<button onclick="ServerApp.checkTunnel(this)" class="${grey}">Check from outside</button>
-				<button onclick="ServerApp.removeTunnel(this)" class="${grey}">Remove</button>` : ''}
+				${setup ? `<button onclick="ServerApp.setupTunnel(this)" class="${main}">Set up a tunnel</button>` : ''}
+				${ready && !setup || applied ? `<button onclick="ServerApp.applyTunnel(this)" class="${main}">${applied ? 'Apply changes' : 'Apply'}</button>` : ''}
+				${applied ? `<button onclick="ServerApp.checkTunnel(this)" class="${grey}">Check from outside</button>` : ''}
+				${applied && !(d.made && d.made.tunnel) ? `<button onclick="ServerApp.removeTunnel(this)" class="${grey}">Remove</button>` : ''}
+				${d.made && d.made.tunnel ? `<button onclick="ServerApp.teardownTunnel(this)" class="${grey}">Remove the tunnel</button>` : ''}
+				${d.made && !d.made.tunnel && d.made.program && !applied ? `<button onclick="ServerApp.teardownTunnel(this, true)" class="${grey}">Uninstall cloudflared</button>` : ''}
 			</div>
+			${d.made && d.made.tunnel && d.made.program ? `<label class="flex items-center gap-2 mb-2 ${note} cursor-pointer"><input type="checkbox" id="tunnel-remove-program"> When removing the tunnel, also uninstall cloudflared (the panel installed it)</label>` : ''}
 			<p id="tunnel-msg" class="${message ? '' : 'hidden'} text-sm ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mb-1 whitespace-pre-line">${esc(message || '')}</p>
 			${extra || ''}
 			${applied ? `<p class="text-sm mb-1">In place since ${esc(new Date(applied.at * 1000).toLocaleString())}: ${links || 'no names'}</p>` : ''}
@@ -6107,6 +6114,28 @@ const ServerApp = {
 		if (!confirm('Take the panel\'s names off the tunnel and out of DNS? Your own routes and records stay as they are.')) return;
 		button.disabled = true;
 		const res = await fetch('/api/settings/tunnel/remove', { method: 'POST' });
+		if (!res.ok) return this.loadTunnelSettings(await this.apiError(res), false);
+		const d = await res.json();
+		this.loadTunnelSettings((d.done || []).join('\n') || 'Removed.', true);
+	},
+
+	async setupTunnel(button) {
+		button.disabled = true;
+		const res0 = await fetch('/api/settings/tunnel', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.tunnelForm()) });
+		if (!res0.ok) { button.disabled = false; return this.tunnelMessage(await this.apiError(res0), false); }
+		this.tunnelMessage('Setting up: installing cloudflared, making the tunnel in Cloudflare and starting it… (about a minute)', true);
+		const res = await fetch('/api/settings/tunnel/setup', { method: 'POST' });
+		if (!res.ok) return this.loadTunnelSettings(await this.apiError(res), false);
+		const d = await res.json();
+		this.loadTunnelSettings((d.done || []).join('\n') || 'Done.', true);
+	},
+
+	async teardownTunnel(button, onlyProgram) {
+		const program = onlyProgram || (document.getElementById('tunnel-remove-program') || {}).checked;
+		if (!confirm(onlyProgram ? 'Uninstall cloudflared, which the panel installed?' : `Take the panel's names out of DNS, stop cloudflared's service and delete the tunnel the panel made from Cloudflare${program ? ', then uninstall cloudflared' : ''}?`)) return;
+		button.disabled = true;
+		this.tunnelMessage('Removing the tunnel…', true);
+		const res = await fetch('/api/settings/tunnel/teardown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remove_program: !!program }) });
 		if (!res.ok) return this.loadTunnelSettings(await this.apiError(res), false);
 		const d = await res.json();
 		this.loadTunnelSettings((d.done || []).join('\n') || 'Removed.', true);

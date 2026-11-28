@@ -2574,6 +2574,27 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     ignored; Remove leaving `config.yml` byte for byte as it was). Not tested yet: Cloudflare's
     real API and a real tunnel (api.cloudflare.com isn't reachable from the cloud test machine),
     and cloudflared as a Windows service.
+    **Set up a tunnel and Remove the tunnel** (added 28 Nov 2026, Quentin: no commands to run on
+    the master). With the API token and the names in place and no cloudflared service on the
+    machine, **Set up a tunnel** installs cloudflared from Cloudflare's own source
+    (`platform.tunnel.install_program`: Linux adds `pkg.cloudflare.com`'s signed apt repository
+    and installs the package, so it updates with the system; Windows installs the latest release's
+    MSI after checking GitHub's SHA-256 and a valid Authenticode signature from Cloudflare), makes
+    a tunnel managed in Cloudflare (`POST cfd_tunnel`, `config_src: cloudflare`, named
+    `redstonepanel-<name>`, a short suffix when the name is taken), gets its token
+    (`cfd_tunnel/{id}/token`) and hands it straight to `cloudflared service install`; the token
+    is never kept, logged or shown. Then Apply runs as before. What the panel made (the program,
+    the service, the tunnel) is remembered as `made`; **Remove the tunnel** takes away the names,
+    the service (and its token file), the tunnel in Cloudflare, and the program when asked and
+    only when the panel installed it. A failed step undoes the later ones (a service that doesn't
+    start is uninstalled again, with cloudflared's own reason shown; the new tunnel is deleted). A
+    tunnel or cloudflared the admin set up is never deleted or uninstalled. Master or standalone
+    only, on its own machine. Tests: 10 more in `tests/test_cftunnel.py`; the end-to-end test also
+    runs the panel's Linux steps against the real cloudflared (`service install` failing without
+    Cloudflare is explained and leaves nothing behind; a service with its token in
+    `/etc/cloudflared/token` is found as a tunnel managed in Cloudflare; `service uninstall` takes
+    it and the token file away). Not tested yet: Cloudflare's apt repository and the MSI
+    (unreachable from the cloud test machine), a real tunnel made by the panel.
 
 ## Groundwork (do alongside, before promoting)
 
