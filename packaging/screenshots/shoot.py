@@ -597,9 +597,10 @@ class Shooter:
             n.update(ready=True, zone="example.org", ip_mode="auto", current_ip="203.0.113.24", ip_at=at, ip_error="",
                      last={"ok": True, "at": at})
             routes = (("**/api/settings/tunnel", t), ("**/api/settings/server-names", n))
+            def answer(body):                    # Playwright passes (route, request) to a two-argument handler
+                return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))                     if r.request.method == "GET" else r.continue_()
             for url, body in routes:
-                page.route(url, lambda r, body=body: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
-                           if r.request.method == "GET" else r.continue_())
+                page.route(url, answer(body))
             try:
                 page.evaluate("ServerApp.openPanelSettings('tunnel')")
                 page.wait_for_selector("#set-tunnel #tunnel-token", timeout=20000)
