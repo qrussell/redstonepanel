@@ -335,7 +335,7 @@ def _ensure(token, zone_id, want, made_ids):
     if others:
         r = others[0]
         what = r.get("content") or (r.get("data") or {}).get("target") or ""
-        raise NamesError(f"{want['name']} already has a {r.get('type')} record ({str(what)[:60]}) that the panel "
+        raise NamesError(f"{want['name']} already has {'an' if r.get('type') in ('A', 'AAAA', 'MX') else 'a'} {r.get('type')} record ({str(what)[:60]}) that the panel "
                          "didn't make. Delete it in Cloudflare, or choose another name.")
     if want["type"] == "A":
         # A CNAME (a tunnel name, say) on the same name would refuse the A record: say so plainly
