@@ -50,6 +50,7 @@ DRAW_TIMEOUT = 12 * 3600
 CONVERT_TIMEOUT = 6 * 3600
 SETUP_TIMEOUT = 600
 TAIL = 40
+START_GRACE = 120                         # Draw now: seconds for the drawing to write its pid
 
 # Pinned releases, checked on Superman on 28 Nov 2026 (SHA-256 = GitHub's own digest). BlueMap 5.29
 # reads Minecraft 26.x worlds (world/dimensions/minecraft/...) and older ones, and needs Java 25;
@@ -96,6 +97,8 @@ def status(server):
     d.setdefault("state", "never")
     if d["state"] == "drawing" and d.get("pid") and not _alive(d["pid"]):
         d["state"], d["error"] = "failed", "The drawing stopped before it finished."
+    elif d["state"] == "drawing" and not d.get("pid") and time.time() - (d.get("started") or 0) > START_GRACE:
+        d["state"], d["error"] = "failed", "The drawing didn't start; see the drawing's output."
     d["next"] = next_run(server)
     return d
 
@@ -133,12 +136,21 @@ def _write_state(server, **fields):
     return d
 
 
-def _tail(server, n=TAIL):
+def read_log(server, n=TAIL):
+    """The last n lines of the drawing's output. The log is the panel's own file (in its data
+    folder, which only the panel can read), so it is read directly and not as the game account."""
     try:
-        text, _ = system.tail(log_path(server), n)
-        return text
-    except Exception:
+        with open(log_path(server), "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 1024 * 1024))
+            lines = f.read().decode("utf-8", "replace").splitlines(keepends=True)
+        return "".join(lines[-int(n):])
+    except (OSError, ValueError):
         return ""
+
+
+def _tail(server, n=TAIL):
+    return read_log(server, n)
 
 
 # ---------------------------------------------------------------------------
@@ -244,9 +256,15 @@ def start(server, actor="?"):
         raise DrawError("Turn on the map for this server first.")
     if status(server).get("state") == "drawing":
         raise DrawError("The map is being drawn right now.")
+    # Drawing from now on, so the Map tab (which only polls while a drawing runs) follows it; the
+    # drawing writes its own pid as soon as it starts.
+    before = status(server)
+    _write_state(server, state="drawing", started=int(time.time()), pid=None, error=None)
     r = services.run_detached(f"redstonepanel-map-{server}", [paths.PANEL_CMD, "map-draw", server, "--now"],
                               description=f"RedstonePanel world map of {server}", low_priority=True, no_block=True)
     if r.returncode != 0:
+        _write_state(server, state=before.get("state", "never"), started=before.get("started"), pid=None,
+                     error=before.get("error"))
         raise DrawError(f"The drawing couldn't start: {(r.stderr or r.stdout or '').strip()[:300]}")
     manager.write_log(f"[MAP] {actor} started drawing the map of {server}.")
     return {"started": True}
@@ -402,13 +420,22 @@ def prepare_config(server, d, world_dirs, java, jar, worlds, run=None, converted
     panel's choices on top: textures agreed to, files in DRAWN, no web server, one map per world."""
     base = os.path.join(d, DRAWN)
     conf = os.path.join(base, "config")
-    for sub in ("", "config", "data", "web"):
-        os.makedirs(os.path.join(base, sub), exist_ok=True)
+    # The folder belongs to the game account, which runs BlueMap (and whatever plugin or mod
+    # code could put a link in it): every file here is made and written with its rights.
+    with system.game_files():
+        for sub in ("", "config", "data", "web"):
+            os.makedirs(os.path.join(base, sub), exist_ok=True)
+        first = not os.path.isfile(os.path.join(conf, "core.conf"))
+    if first:
+        (run or _run)(server, [java, _heap(), "-jar", jar, "-c", conf], cwd=base, writable=(base,),
+                      readable=(TOOLS_DIR, os.path.dirname(os.path.dirname(java))), timeout=SETUP_TIMEOUT)
+    with system.game_files():
+        return _configure(conf, base, world_dirs, worlds, converted)
+
+
+def _configure(conf, base, world_dirs, worlds, converted):
     if not os.path.isfile(os.path.join(conf, "core.conf")):
-        r = (run or _run)(server, [java, _heap(), "-jar", jar, "-c", conf], cwd=base, writable=(base,),
-                          readable=(TOOLS_DIR, os.path.dirname(os.path.dirname(java))), timeout=SETUP_TIMEOUT)
-        if not os.path.isfile(os.path.join(conf, "core.conf")):
-            raise DrawError("BlueMap didn't write its settings on its first run; see the drawing's output.")
+        raise DrawError("BlueMap didn't write its settings on its first run; see the drawing's output.")
     core = _read_text(os.path.join(conf, "core.conf")) or ""
     core = _hocon_set(core, "accept-download", "true", quoted=False)
     core = _hocon_set(core, "data", _fwd(os.path.join(base, "data")))
@@ -523,7 +550,8 @@ def copy_bedrock_world(server, d, src, dest):
                 if parts[0] != world_name or ".." in parts:
                     continue
                 target = os.path.join(dest, *parts[1:])
-                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with system.game_files():
+                    os.makedirs(os.path.dirname(target), exist_ok=True)
                 with system.game_files(), open(os.path.join(d, "worlds", *parts), "rb") as f, open(target, "wb") as out:
                     left = size
                     while left > 0:
@@ -578,12 +606,15 @@ def run(server, now=False, run_tool=None):
     finally:
         os.close(lock_fd)
     if result.get("skipped"):
+        with open(log_path(server), "a", encoding="utf-8") as f:
+            f.write("The world hasn't changed since the last drawing, so there was nothing new to draw. "
+                    "Draw now draws it again anyway.\n")
         manager.write_log(f"[MAP] {server}'s world hasn't changed since the last drawing; skipped.")
         return _write_state(server, state="done", skipped_at=int(time.time()), pid=None)
     secs = int(time.time() - started)
     manager.write_log(f"[MAP] {server} drawn in {secs // 60} min {secs % 60} s.")
     return _write_state(server, state="done", finished=int(time.time()), seconds=secs, stamp=result["stamp"],
-                        pid=None, error=None, tail=_tail(server))
+                        tiles=result["tiles"], pid=None, error=None, tail=_tail(server))
 
 
 def _wait_for_backup(server, timeout=3600):
@@ -625,6 +656,8 @@ def _draw(server, d, s, now, run_tool):
         copy = os.path.join(base, "bedrock-copy")
         converted = os.path.join(base, "converted")
         os.makedirs(base, exist_ok=True)
+        if not paths.WINDOWS:
+            system.take_for_game_account(base)   # the copy is written with the game account's rights
         try:
             copy_bedrock_world(server, d, src, copy)
             if not paths.WINDOWS:
@@ -689,6 +722,8 @@ def describe(st):
         when = "Drawn " + time.strftime("%Y-%m-%d %H:%M", time.localtime(st["finished"]))
         if st.get("tiles") == 0:
             return when + ", but there's nothing to show yet: the map shows the places players have explored"
+        if (st.get("skipped_at") or 0) >= st["finished"]:
+            when += "; the world hasn't changed since, so the last check drew nothing new"
         return when
     return "Not drawn yet"
 

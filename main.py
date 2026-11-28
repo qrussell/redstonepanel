@@ -1322,8 +1322,7 @@ def delete_map_files(request: Request, server_name: str):
 @app.get("/api/servers/{server_name}/map/log")
 def map_log(server_name: str):
     manager._check_server(server_name)
-    text, _ = manager.system.tail(mapdraw.log_path(server_name), 400) if os.path.exists(mapdraw.log_path(server_name)) else ("", "")
-    return {"content": text}
+    return {"content": mapdraw.read_log(server_name, 400)}
 
 def _map_ticket(user, member, server_name):
     return {"path": f"/map/{member}/{urllib.parse.quote(server_name, safe='')}/?t="
