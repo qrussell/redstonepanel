@@ -797,7 +797,40 @@ Players and you then open them from anywhere with a real certificate, and nothin
 forwarding on the router for them. Game ports still do (see Port forwarding): a tunnel carries
 web pages only. SFTP stays a forwarded port too.
 
-**Starting from nothing: Set up a tunnel.** Paste the API token (below), choose the domain and the
+##### Making the API token
+
+The panel uses a **profile API token** with two permission policies: one for your **account**
+(tunnels and Access belong to the account) and one for your **domain** (DNS names belong to the
+zone). A token with only a zone policy can't make or change tunnels, however many zone
+permissions it has.
+
+1. In the Cloudflare dashboard open **My Profile → API Tokens → Create Token**, and press
+   **Get started** next to **Create Custom Token**. Give it a name, like `RedstonePanel`.
+2. **Account policy.** Under **Permissions**, set the first row to:
+   - **Account** · **Cloudflare One Connector: cloudflared** · **Edit** (older dashboards call it
+     **Cloudflare Tunnel**). The panel uses it to make the tunnel, get its token, change its routes,
+     check its health and delete it.
+   - Only if you'll use Cloudflare Access: press **+ Add more** and add **Account** ·
+     **Access: Apps and Policies** · **Edit**.
+3. **Zone policy.** Press **+ Add more** and add:
+   - **Zone** · **Zone** · **Read**: to find your domain when you save the token;
+   - **Zone** · **DNS** · **Edit**: to add and remove the panel's DNS names.
+4. **Account Resources:** **Include** → your account (the one your domain is in). Without this the
+   account permissions do nothing.
+5. **Zone Resources:** **Include** → **Specific zone** → your domain (for example
+   `example.org`).
+6. Leave **Client IP Address Filtering** empty, or add this machine's public address. Set a **TTL**
+   if you want the token to expire (then paste a new one before it does).
+7. **Continue to summary.** It must show two lines: one starting with your **account** and listing
+   Cloudflare One Connector: cloudflared: Edit (and Access: Apps and Policies: Edit), and one
+   starting with your **domain** listing Zone: Read and DNS: Edit. Press **Create Token** and copy
+   it (Cloudflare shows it once).
+8. Paste it into **🛡️ Settings → Cloudflare Tunnel → Cloudflare API token** and press **Save**. It's
+   kept on this machine only, never shown again.
+
+Nothing else is needed: extra permissions only make the token more powerful if it ever leaks.
+
+**Starting from nothing: Set up a tunnel.** Paste the API token (see *Making the API token* above), choose the domain and the
 names, and press **Set up a tunnel**. With no commands to run, the panel:
 
 1. installs `cloudflared` from Cloudflare's own package source: its signed apt repository
@@ -820,11 +853,8 @@ Linux or `cloudflared.exe service install <token>` in an administrator terminal 
 panel finds it and adds its names to it with **Apply**. The card says what it found:
 
 - **Tunnel managed in Cloudflare** (what the dashboard makes): the panel changes the tunnel's
-  routes through Cloudflare's API. It needs an **API token**, a profile token: Cloudflare → **My Profile →
-  API Tokens → Create Token → Custom token**, with your account included under **Account
-  Resources** (without it the account permissions do nothing), and **Account · Cloudflare One Connector: cloudflared · Edit** (once called Cloudflare Tunnel) and
-  **Zone · DNS · Edit** for your domain (and **Account · Access: Apps and Policies · Edit** for
-  Cloudflare Access below). cloudflared picks up a change within seconds, without a restart.
+  routes through Cloudflare's API. It needs the **API token** (see *Making the API token* below).
+  cloudflared picks up a change within seconds, without a restart.
 - **Tunnel managed in a file** (`config.yml`, made with `cloudflared tunnel create`): the panel
   writes its routes between two marked lines at the top of the file's `ingress:` list, has
   cloudflared check the file, and restarts cloudflared (a few seconds without web pages). If the
