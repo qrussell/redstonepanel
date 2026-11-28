@@ -5980,12 +5980,103 @@ const ServerApp = {
 
 	// --- 1.29: Panel Settings → Cloudflare Tunnel. With cloudflared running, the panel puts its own
 	// names (the panel, the join pages) on the tunnel and in DNS, and keeps them in step.
+	// --- 1.29: Server names on Cloudflare. DNS-only names (survival.example.org) pointing at the
+	// home's public address, an SRV record for Java servers on other ports, kept up to date ---
+	async loadServerNames(message, ok) {
+		const box = document.getElementById('set-server-names');
+		if (!box) return;
+		const res = await fetch('/api/settings/server-names');
+		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
+		const d = this.namesInfo = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
+		const grey = 'px-3 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-sm text-gray-900 dark:text-white disabled:opacity-50';
+		const main = 'px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold text-sm disabled:opacity-50';
+		const named = d.servers.filter(s => s.host);
+		const badge = (t, tone) => { if (this.setBadge) this.setBadge('server-names', t, tone); };
+		if (d.cluster_role === 'node') {
+			badge('On the master', 'off');
+			box.innerHTML = `<p class="${note}">This panel is a cluster node. Server names are set on the master, which names every node's servers too.</p>`;
+			return;
+		}
+		if (!d.ready) {
+			badge('Not set up', 'off');
+			box.innerHTML = `<p class="${note}">First add the API token and choose your domain in the <b>Cloudflare Tunnel</b> card. Server names use the same token (Zone · DNS · Edit). No tunnel is needed for them.</p>`;
+			return;
+		}
+		const errs = named.filter(s => s.error).length;
+		badge(!named.length ? 'Off' : d.ip_error || errs ? 'Needs attention' : `${named.length} name${named.length === 1 ? '' : 's'}`,
+			!named.length ? 'off' : d.ip_error || errs ? 'warn' : 'ok');
+		const type = s => {
+			const p = s.players || {};
+			if (!s.host) return '';
+			if (!s.live) return `<span class="text-yellow-700 dark:text-yellow-300">Not in Cloudflare yet</span>`;
+			return [p.java ? `Java: <b class="font-mono">${esc(p.java)}</b>` : '',
+				p.bedrock ? `Bedrock: <b class="font-mono">${esc(p.bedrock.host)}</b> port <b class="font-mono">${esc(p.bedrock.port)}</b>` : ''].filter(Boolean).join(' · ');
+		};
+		const rows = d.servers.map((s, i) => `
+			<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate" title="${esc(s.name)}">${esc(s.name)}${s.member_name ? `<span class="${note} font-normal"> on ${esc(s.member_name)}</span>` : ''}</span>
+					<span class="${note} w-28 shrink-0">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
+					<span class="flex items-center flex-1 min-w-[12rem]">
+						<input data-names-key="${esc(s.key)}" value="${esc(s.label)}" placeholder="${i === 0 ? 'survival' : 'none'}" maxlength="63" class="${field} w-full min-w-0 font-mono" aria-label="Name for ${esc(s.name)}">
+						<span class="ml-1 text-sm font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap">.${esc(d.zone)}</span>
+					</span>
+				</div>
+				${s.host ? `<p class="${note} mt-1">${type(s)}${s.edition === 'Java' && s.srv ? ' (an SRV record sends Java players to port ' + esc(s.port) + ')' : ''}</p>` : ''}
+				${s.error ? `<p class="text-xs text-red-500 mt-1">${esc(s.error)}</p>` : ''}
+			</div>`).join('');
+		const last = d.last || {};
+		box.innerHTML = `
+			${message ? `<p class="text-sm mb-2 ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(message)}</p>` : ''}
+			<p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Public address: ${d.current_ip ? `<b class="font-mono">${esc(d.current_ip)}</b>` : '<i>not found yet</i>'}${d.ip_at ? ` <span class="${note}">(checked ${esc(new Date(d.ip_at * 1000).toLocaleTimeString())}, again every ${Math.round(d.check_every / 60)} minutes)</span>` : ''}</p>
+			${d.ip_error ? `<p class="text-sm text-red-500 mb-2">${esc(d.ip_error)}</p>` : ''}
+			${!d.ip_error && last.ok === false && last.error ? `<p class="text-sm text-red-500 mb-2">${esc(last.error)}</p>` : ''}
+			<div class="space-y-1 mb-3">
+				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="radio" name="names-ip-mode" value="auto" ${d.ip_mode === 'auto' ? 'checked' : ''} class="mt-1" onchange="document.getElementById('names-ip').disabled = true">
+					<span><b>Find it by itself</b> <span class="${note}">(asks Cloudflare which address this machine's traffic comes from)</span></span></label>
+				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="radio" name="names-ip-mode" value="typed" ${d.ip_mode === 'typed' ? 'checked' : ''} class="mt-1" onchange="document.getElementById('names-ip').disabled = false">
+					<span><b>Always use this address</b> <input id="names-ip" value="${esc(d.ip)}" placeholder="203.0.113.7" ${d.ip_mode === 'typed' ? '' : 'disabled'} class="${field} ml-1 w-40 font-mono py-1 disabled:opacity-50"></span></label>
+			</div>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">A name for each server <span class="${note} font-normal">(leave empty for none)</span></p>
+			<div class="mb-3">${rows || `<p class="${note}">No servers yet.</p>`}</div>
+			<div class="flex flex-wrap gap-2">
+				<button onclick="ServerApp.saveServerNames(this)" class="${main}">Save names</button>
+				${named.length ? `<button onclick="ServerApp.serverNamesAction(this, 'check')" class="${grey}">Check now</button>
+				<button onclick="ServerApp.serverNamesAction(this, 'remove')" class="${grey}">Remove all names</button>` : ''}
+			</div>`;
+	},
+
+	async saveServerNames(button) {
+		const names = {};
+		document.querySelectorAll('#set-server-names [data-names-key]').forEach(i => { names[i.dataset.namesKey] = i.value.trim(); });
+		const mode = (document.querySelector('#set-server-names input[name="names-ip-mode"]:checked') || {}).value || 'auto';
+		const body = { names, ip_mode: mode };
+		if (mode === 'typed') body.ip = document.getElementById('names-ip').value.trim();
+		button.disabled = true; button.textContent = 'Saving…';
+		const res = await fetch('/api/settings/server-names', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		if (!res.ok) return this.loadServerNames(await this.apiError(res), false);
+		const d = await res.json();
+		const bad = d.servers.filter(s => s.error).length;
+		this.loadServerNames(d.ip_error || (bad ? `Saved. ${bad} name${bad === 1 ? '' : 's'} couldn't be made: see below.` : 'Saved. Cloudflare has the names; players can use them within a minute or two.'), !d.ip_error && !bad);
+	},
+
+	async serverNamesAction(button, what) {
+		if (what === 'remove' && !confirm('Remove every server name from Cloudflare? Players will need the address again.')) return;
+		button.disabled = true;
+		const res = await fetch(`/api/settings/server-names/${what}`, { method: 'POST' });
+		if (!res.ok) return this.loadServerNames(await this.apiError(res), false);
+		this.loadServerNames(what === 'remove' ? 'Removed every server name from Cloudflare.' : 'Checked: Cloudflare is up to date.', true);
+	},
+
 	async loadTunnelSettings(message, ok, extra) {
 		const box = document.getElementById('set-tunnel');
 		if (!box) return;
 		const res = await fetch('/api/settings/tunnel');
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = this.tunnelInfo = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
+		if (this.namesInfo && this.namesInfo.ready !== !!(d.has_token && d.zone_id)) this.loadServerNames();   // token or domain changed
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
 		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
 		const grey = 'px-3 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-sm text-gray-900 dark:text-white disabled:opacity-50';
@@ -6157,6 +6248,7 @@ const ServerApp = {
 		button.disabled = true;
 		await fetch('/api/settings/tunnel/detect', { method: 'POST' });
 		this.loadTunnelSettings();
+		this.loadServerNames();
 	},
 
 	async tunnelList(button) {
@@ -6338,6 +6430,10 @@ const ServerApp = {
 			<h4 id="set-section-tunnel" class="font-bold text-gray-900 dark:text-white mb-2">Cloudflare Tunnel</h4>
 			<div id="set-tunnel" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
 
+			<h4 id="set-section-server-names" class="font-bold text-gray-900 dark:text-white mb-2">Server names</h4>
+			<p class="text-xs text-gray-500 dark:text-gray-400 mb-2">A name for each game server, like survival.example.org, that players type instead of your public address. They are DNS-only names in Cloudflare (a tunnel can't carry the game), so the game ports are still forwarded on your router (Port forwarding). The panel keeps them pointing at your public address when it changes.</p>
+			<div id="set-server-names" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
+
 			<div id="set-terminal-wrap" class="hidden">
 			<h4 id="set-section-terminal" class="font-bold text-gray-900 dark:text-white mb-2">Terminal</h4>
 			<div id="set-terminal" class="mb-6"><p class="text-xs text-gray-500 dark:text-gray-400">Loading...</p></div>
@@ -6414,6 +6510,7 @@ const ServerApp = {
 		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); });   // both use the bot's Discord servers
 		this.loadServersFolder();
 		this.loadTunnelSettings();
+		this.loadServerNames();
 		const target = section && document.getElementById(`set-section-${section}`);
 		if (target) target.scrollIntoView({ block: 'start' });
 	},

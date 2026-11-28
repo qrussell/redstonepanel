@@ -885,6 +885,38 @@ tunnel's health.
   page, so only it needs a tunnel; a node's card says so, and a node that runs `cloudflared`
   itself shows a Needs attention note.
 
+#### Server names on Cloudflare *(1.29)*
+
+With the API token saved, the panel can also give each game server a name, like
+`survival.example.org`, that players type instead of your home's public address. Under
+**🛡️ Settings → Players & internet → Server names**, type a name next to each server you want to
+name and press **Save names**. The panel then keeps in Cloudflare:
+
+- an **A record** for the name, pointing at your public address. It is **DNS only** (grey cloud),
+  because Cloudflare can't carry Minecraft's own traffic;
+- for a **Java** server on any port other than 25565, an **SRV record**, so Java players type just
+  the name without a port. That also lets several Java servers share one address. Each Java server
+  needs its own name; a Java and a Bedrock server may share one.
+- **Bedrock** doesn't read SRV records, so Bedrock players type the name and the port. The card,
+  the join page and the Discord bot's /start all show exactly what to type.
+
+The panel finds your public address by asking Cloudflare which address its requests come from,
+and checks again **every 5 minutes**: when your provider gives you a new address, the names follow
+by themselves (a built-in dynamic DNS). Choose **Always use this address** to type it yourself
+instead.
+
+What it can't do:
+
+- **The game ports still need forwarding** on your router. **🔀 Port forwarding** lists them.
+- It doesn't work behind **carrier-grade NAT** (your provider shares one address between homes) or
+  **double NAT** (another router in front of yours). The card says when it sees either.
+
+It uses the same token as the tunnel: **Zone · DNS · Edit** is all it needs, and no tunnel is
+needed for it. As with the tunnel, only records the panel made are ever changed or removed: a
+name that already has another record is refused and shown in red. **Remove all names** takes the
+panel's records away again (needed before **Forget token**). In a cluster the master names every
+node's servers too.
+
 On the right is the selected server. **Start**, **Restart** and **Stop** are always at the top
 (**Stop** is the outlined red one), with six tabs underneath. Admins also get **Files** and, on Fabric, Paper and Bedrock servers,
 **Mods**, **Plugins** or **Add-ons**.
