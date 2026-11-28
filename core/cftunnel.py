@@ -997,7 +997,8 @@ def setup(actor="?"):
                     if attempt == 2 or e.status not in (400, 409) or "already" not in str(e).lower():
                         if e.status in (401, 403):
                             raise TunnelError("Cloudflare didn't let the token make a tunnel. Give it "
-                                              "Account → Cloudflare Tunnel: Edit.")
+                                              "Account → Cloudflare Tunnel: Edit, for the account your domain is "
+                                              f"in ({e})")
                         raise
             tunnel = str(t.get("id") or "").lower()
             if not UUID_RE.match(tunnel):
