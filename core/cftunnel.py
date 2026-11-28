@@ -267,7 +267,7 @@ def check_token(token):
         zones = api("GET", "/zones", token=token, query={"per_page": 50, "status": "active"}) or []
     except ApiError as e:
         if e.status in (400, 401, 403):
-            raise TunnelError("Cloudflare didn't accept that token. Make one under Manage Account → Account API Tokens (or My Profile → API Tokens) with "
+            raise TunnelError("Cloudflare didn't accept that token. Make a profile token under My Profile → API Tokens with "
                               "Cloudflare Tunnel: Edit and DNS: Edit, then paste it here.")
         raise
     out = [{"id": z.get("id"), "name": z.get("name"), "account": (z.get("account") or {}).get("id") or ""}
@@ -393,7 +393,7 @@ def save_settings(new, actor="?"):
         if token and not new.get("forget_token"):
             if token_ids(token)[1]:
                 raise TunnelError("That's the tunnel's own token (the one cloudflared runs with). The panel needs an "
-                                  "API token: Cloudflare dashboard → Manage Account → Account API Tokens → Create Token.")
+                                  "API token: Cloudflare dashboard → My Profile → API Tokens → Create Token.")
             if not TOKEN_RE.match(token):
                 raise TunnelError("That doesn't look like a Cloudflare API token.")
             cfg["zones"] = check_token(token)["zones"]
@@ -976,7 +976,7 @@ def setup(actor="?"):
         except ApiError as e:
             if e.status in (401, 403, 200):
                 raise TunnelError("The token can't make tunnels yet, so nothing was installed. Edit it in Cloudflare "
-                                  "(Account API Tokens, or My Profile → API Tokens → Edit): add Account → Cloudflare Tunnel: Edit, and for a profile token under "
+                                  "(My Profile → API Tokens → Edit): add Account → Cloudflare Tunnel: Edit, and under "
                                   f"Account Resources include the account your domain is in. ({e})")
             raise
         made = dict(cfg["made"] or {}, account=account, at=int(time.time()), by=actor)
