@@ -67,6 +67,7 @@ from starlette.background import BackgroundTask
 import json
 import re
 import uuid
+import hashlib
 import os
 import platform
 import shutil
@@ -95,8 +96,15 @@ def _page(name):
     if not hit or hit[0] != mtime:
         with open(path, encoding="utf-8") as f:
             html = f.read()
-        v = urllib.parse.quote(panel_version(), safe="")
         for asset in ("/static/js/app.js", "/static/js/chat-commands.js", "/static/js/propfile.js", "/static/css/tailwind.css"):
+            # the version and the file's own content: a rebuild with the same version number (a test
+            # build) still gets a new address, so no browser or Cloudflare cache keeps the old file
+            try:
+                with open(os.path.join(STATIC_DIR, asset[len("/static/"):]), "rb") as f:
+                    digest = hashlib.sha256(f.read()).hexdigest()[:10]
+            except OSError:
+                digest = "0"
+            v = urllib.parse.quote(f"{panel_version()}-{digest}", safe="")
             html = html.replace(f'"{asset}"', f'"{asset}?v={v}"')
         hit = _page_cache[name] = (mtime, html)
     return hit[1]
