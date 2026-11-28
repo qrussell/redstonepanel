@@ -6550,13 +6550,12 @@ const ServerApp = {
 	},
 
 	settingsTab(id, section) {
-		const find = document.getElementById('set-find');
-		if (find && find.value) {
-			find.value = '';
-			document.getElementById('settings-content').classList.remove('rp-set-searching');
-			document.querySelectorAll('#settings-content .rp-set-miss').forEach(c => c.classList.remove('rp-set-miss'));
-			document.getElementById('set-find-none').classList.add('hidden');
-		}
+		const find = document.getElementById('set-find');      // a tab chosen ends a search
+		if (find) find.value = '';
+		document.getElementById('settings-content').classList.remove('rp-set-searching');
+		document.querySelectorAll('#settings-content .rp-set-miss').forEach(c => c.classList.remove('rp-set-miss'));
+		const none = document.getElementById('set-find-none');
+		if (none) none.classList.add('hidden');
 		const panels = document.querySelectorAll('#settings-content .rp-set-panel');
 		if (!panels.length || !document.getElementById(`set-panel-${id}`)) id = 'general';
 		panels.forEach(p => p.classList.toggle('hidden', p.id !== `set-panel-${id}`));
