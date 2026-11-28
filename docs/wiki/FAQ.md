@@ -189,7 +189,7 @@ Java, or create, uninstall or restore a server.
 
 Yes. An admin turns on SFTP under **Panel Settings → SFTP** (port 2022). Each server's
 **Files** tab then shows the host, port and username (`account.server`); the password is your
-panel password, or use an SSH key added under **🔑 Password → SSH keys** (required for accounts
+panel password, or use an SSH key added under **👤 Account → SSH keys** (required for accounts
 with two-factor sign-in). A sign-in reaches one server's folder only.
 
 ## Can I manage servers on several machines?

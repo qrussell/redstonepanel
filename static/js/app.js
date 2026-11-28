@@ -3378,8 +3378,8 @@ const ServerApp = {
                 </span>
             </div>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${i.two_factor
-                ? 'Your account has two-factor sign-in, so SFTP needs an SSH key: add one under 🔑 Password → SSH keys.'
-                : 'Password: your panel password, or an SSH key from 🔑 Password → SSH keys.'}${i.host_key ? ` Host key: <span class="font-mono break-all">${esc(i.host_key)}</span>` : ''}</p>
+                ? 'Your account has two-factor sign-in, so SFTP needs an SSH key: add one under 👤 Account → SSH keys.'
+                : 'Password: your panel password, or an SSH key from 👤 Account → SSH keys.'}${i.host_key ? ` Host key: <span class="font-mono break-all">${esc(i.host_key)}</span>` : ''}</p>
         </div>`;
     },
 
@@ -5036,6 +5036,7 @@ const ServerApp = {
         const box = document.getElementById('set-storage');
         const d = this.storage;
         if (!box || !d) return;
+        this.setBadge('storage', d.targets.length ? `${d.targets.length} place${d.targets.length === 1 ? '' : 's'}` : 'None', d.targets.length ? 'ok' : 'off');
         const esc = t => this.escapeHtml(String(t ?? ''));
         const note = 'text-xs text-gray-500 dark:text-gray-400';
         const small = 'text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-3 py-1.5 rounded font-bold transition';
@@ -5946,6 +5947,7 @@ const ServerApp = {
 		const res = await fetch('/api/sftp');
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = this.sftpInfo = await res.json();
+		this.setBadge('sftp', d.enabled ? (d.running ? 'On' : 'Not running') : 'Off', d.enabled ? (d.running ? 'ok' : 'warn') : 'off');
 		const esc = t => this.escapeHtml(String(t ?? ''));
 		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
@@ -5986,6 +5988,8 @@ const ServerApp = {
 		const res = await fetch('/api/settings/tunnel');
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = this.tunnelInfo = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
+		this.setBadge('tunnel', d.cluster_role === 'node' ? 'On the master' : d.applied ? ((d.found || {}).running ? 'On' : 'Set up · not running') : 'Not set up',
+			d.cluster_role !== 'node' && d.applied ? ((d.found || {}).running ? 'ok' : 'warn') : 'off');
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
 		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
 		const grey = 'px-3 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-sm text-gray-900 dark:text-white disabled:opacity-50';
@@ -6015,7 +6019,7 @@ const ServerApp = {
 		const pv = d.preview || {};
 		const last = d.last || {};
 		const signInNote = !(this.settingsData || {}).require_2fa_admins && d.panel_public && d.panel_host
-			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under <button onclick="ServerApp.openPanelSettings('signin')" class="underline">Security → Sign-in</button>.</p>` : '';
+			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under <button onclick="ServerApp.openPanelSettings('signin')" class="underline">Sign-in &amp; security → Sign-in</button>.</p>` : '';
 		box.innerHTML = `
 			${found}${made}
 			<div class="flex flex-wrap gap-4 mb-2 text-sm">
@@ -6310,12 +6314,34 @@ const ServerApp = {
 				<summary class="inline-flex items-center gap-1 cursor-pointer select-none text-theme font-semibold"><span class="rp-hint-caret" aria-hidden="true">▸</span>${label}</summary>
 				<div class="rp-hint-body mt-1.5 pl-3 text-gray-600 dark:text-gray-300 space-y-1.5">${html}</div>
 			</details>`;
+		// Everyday words people search with that a card's own text may not use (Find a setting)
+		const keys = {
+			name: 'host name sidebar title rename', setup: 'checklist getting started first steps guide',
+			notifications: 'alerts alert webhook crash crashed failed backup message channel notify',
+			connection: 'https http ssl tls certificate cert port address url domain lets encrypt certbot win-acme reverse proxy',
+			signin: 'login log in password 2fa two-factor two factor totp authenticator lan local network trusted',
+			'api-tokens': 'api key keys bot script scripts automation token rest',
+			terminal: 'shell ssh command prompt console bash powershell cmd',
+			users: 'accounts account people user users permissions roles helpers moderators staff add user admin admins invite',
+			password: 'my password change password 2fa two-factor two factor passkey passkeys authenticator security key',
+			ports: 'router port ports forward forwarding nat pfsense firewall ufw outside friends internet public ip address 25565 19132 upnp play join from outside',
+			join: 'join link join page join pages invite players website share address modpack client pack server list',
+			tunnel: 'cloudflare domain dns hostname host name https certificate public internet outside remote web address url',
+			storage: 's3 offsite off-site remote backup backups ssh copy cloud nas',
+			'servers-folder': 'path directory folder disk drive location opt',
+			sftp: 'filezilla winscp ftp upload download files transfer',
+			backups: 'backup backups schedule schedules restore keep daily world worlds',
+			discord: 'bot /start start slash command wake sleep', 'discord-signin': 'login log in oauth sign-in',
+			'discord-whitelist': 'whitelist allowlist allow list roles minecraft name',
+			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
+			remove: 'uninstall delete remove', 
+		};
 		const card = (id, icon, title, lead, hints, body, extra = '') => `
-			<section ${id ? `id="set-section-${id}"` : ''} class="rp-set-card rounded-lg border ${extra.includes('danger') ? 'border-red-300 dark:border-red-900' : 'border-gray-200 dark:border-gray-700'} bg-white dark:bg-gray-800 shadow-sm scroll-mt-28">
+			<section ${id ? `id="set-section-${id}" data-keys="${keys[id] || ''}"` : ''} class="rp-set-card ${extra.includes('link') ? 'rp-set-link ' : ''}rounded-lg border ${extra.includes('danger') ? 'border-red-300 dark:border-red-900' : 'border-gray-200 dark:border-gray-700'} bg-white dark:bg-gray-800 shadow-sm scroll-mt-28">
 				<header class="flex items-start gap-3 px-4 py-3 rounded-t-lg border-b ${extra.includes('danger') ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900' : 'rp-set-head'}">
 					<span class="text-lg leading-6 shrink-0" aria-hidden="true">${icon}</span>
 					<div class="min-w-0 flex-1">
-						<h4 class="font-bold text-gray-900 dark:text-white">${title}</h4>
+						<h4 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-gray-900 dark:text-white">${title}${id ? `<span id="set-badge-${id}" class="rp-set-badge hidden"></span>` : ''}</h4>
 						<p class="${note}">${lead}</p>
 						${hints ? hint(hints) : ''}
 					</div>
@@ -6323,10 +6349,12 @@ const ServerApp = {
 				<div class="p-4">${body}</div>
 			</section>`;
 		const loading = id => `<div id="${id}"><p class="${note}">Loading...</p></div>`;
+		// A card that points to the page where something is set, so it's found from Settings too
+		const go = (label, action) => `<button onclick="ServerApp.closePanelSettings(); ${action}" class="px-3 py-1.5 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">${label} →</button>`;
 		const tabs = [
 			['general', '⚙️', 'General'],
-			['security', '🔒', 'Security'],
-			['internet', '🌐', 'Internet'],
+			['security', '🔒', 'Sign-in & security'],
+			['internet', '🌍', 'Players & internet'],
 			['files', '💾', 'Files & backups'],
 			['discord', '💬', 'Discord'],
 			['cluster', '🖧', 'Cluster'],
@@ -6351,7 +6379,7 @@ const ServerApp = {
 					</div>
 					<button onclick="ServerApp.closePanelSettings()" class="text-gray-500 hover:text-gray-900 dark:hover:text-white text-xl leading-none" aria-label="Close">✕</button>
 				</div>
-				<input id="set-find" type="search" autocomplete="off" placeholder="🔍 Find a setting" oninput="ServerApp.settingsFind(this.value)" aria-label="Find a setting"
+				<input id="set-find" type="search" autocomplete="off" placeholder="🔍 Find a setting, like router, 2FA, whitelist or domain" oninput="ServerApp.settingsFind(this.value)" aria-label="Find a setting"
 					class="w-full mb-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm text-gray-900 dark:text-white">
 				<nav role="tablist" aria-label="Settings sections" class="flex overflow-x-auto md:flex-wrap -mb-px">${tabBar}</nav>
 			</div>
@@ -6371,11 +6399,11 @@ const ServerApp = {
 					`<p>Send a message to a Discord channel, or any web address that takes a JSON POST, when something happens to a server. Crashes are reported even while the panel itself is stopped.</p>`,
 					loading('set-notifications'))}`)}
 
-			${panel('security', 'How browsers reach the panel and who may use it. Connection and Sign-in are saved with <b>Save</b> at the bottom; the other cards save on their own.', `
+			${panel('security', 'How browsers reach the panel and who may use it. Connection and Sign-in are saved with <b>Save</b> at the bottom; the other cards save on their own. People and their permissions are on the <b>Users</b> page.', `
 				${card('connection', '🔐', 'Connection', 'HTTP or HTTPS, and the ports the panel listens on.',
 					`<p><b>HTTP</b> is fine on a home network you trust. <b>HTTPS</b> encrypts everything, including passwords; it's needed for the terminal, passkeys and installing the panel as an app.</p>
 					 <p>A self-signed certificate makes browsers warn until each device imports the panel's CA certificate. Your own certificate (for a real domain name) is trusted as it is.</p>
-					 <p>Publishing the panel on the internet? Use <button onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (Internet tab) or a reverse proxy such as Caddy or nginx with a real domain, instead of forwarding the panel's port on your router.</p>
+					 <p>Publishing the panel on the internet? Use <button onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (Players &amp; internet tab) or a reverse proxy such as Caddy or nginx with a real domain, instead of forwarding the panel's port on your router.</p>
 					 <p>Saving a change here restarts the panel on its new address, and this page follows it there.</p>`,
 					`<div class="space-y-2 mb-3">
 						${clusterRole === 'master'
@@ -6412,7 +6440,7 @@ const ServerApp = {
 						<input type="checkbox" id="set-require-2fa" ${s.require_2fa_admins ? 'checked' : ''} class="mt-1">
 						<span><b class="text-gray-900 dark:text-white">Require two-factor for admins</b><br><span class="${note}">Admins without it must set it up before they can do anything else.</span></span>
 					</label>
-					<div class="ml-6 mb-3">${hint(`<p>Admins without two-factor are sent to set it up (🔑 Password) right after signing in. Set it up for your own account first, or you'll be sent there too.</p>`, 'More about two-factor')}</div>
+					<div class="ml-6 mb-3">${hint(`<p>Admins without two-factor are sent to set it up (👤 Account) right after signing in. Set it up for your own account first, or you'll be sent there too.</p>`, 'More about two-factor')}</div>
 					<div id="set-trusted" class="mb-1 p-3 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
 						<label class="${note}">Trusted networks (private ranges only, one per line)
 							<textarea id="set-trusted-networks" rows="4" class="${field} mt-1 font-mono">${esc(s.trusted_networks.join('\n'))}</textarea></label>
@@ -6423,6 +6451,12 @@ const ServerApp = {
 						${hint(`<p>Without signing in, the panel only answers to its own IP addresses and host name. Add any other local name you use to reach it.</p>`, 'About extra host names')}
 						<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-2">⚠️ Don't use this if the panel sits behind a reverse proxy on the same network: everyone coming through the proxy would look local. (Requests carrying proxy headers are never trusted.)</p>
 					</div>`)}
+				${card('users', '👥', 'Users and permissions', 'Add people and choose what they may do on each server. On the Users page.',
+					`<p>Admins can do everything. Everyone else gets permissions per server, like starting it, using the console or editing files. ${this.onWindows() ? 'Windows' : 'Linux'} accounts can sign in too, and Discord roles can give permissions (Discord tab).</p>`,
+					go('👥 Open Users', 'ServerApp.openUsersModal()'), 'link')}
+				${card('password', '👤', 'Your password, two-factor and passkeys', 'Your own account. In 👤 Account at the bottom of the sidebar.',
+					`<p>Each person sets their own two-factor and passkeys there, and links their Discord account. The switch to require two-factor for every admin is in <b>Sign-in</b>, above.</p>`,
+					go('👤 Open Account', 'ServerApp.openChangePasswordModal()'), 'link')}
 				${card('api-tokens', '🎟️', 'API tokens', 'Keys for scripts and bots to start servers or make backups.',
 					`<p>A script or bot sends its token with each request and may do, on the servers you choose, only what the ticked permissions allow, like a user account. A token is never an admin.</p>
 					 <p>For example a Discord bot that starts a server, or a script that backs one up. A token can never manage users or panel settings, or create and delete servers. Everything it changes is logged as <span class="font-mono">token:NAME</span>, and the API is described at <a href="/docs" target="_blank" rel="noopener" class="underline text-theme">/docs</a>.</p>
@@ -6434,7 +6468,23 @@ const ServerApp = {
 					loading('set-terminal'))}
 				</div>`)}
 
-			${panel('internet', 'Reach the panel and the join pages from anywhere, without forwarding ports for them on your router.', `
+			${panel('internet', 'How players and you reach things from outside your home.', `
+				<div class="grid sm:grid-cols-2 gap-3 text-sm">
+					<div class="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+						<p class="font-bold text-gray-900 dark:text-white">🎮 Playing: the game itself</p>
+						<p class="${note} mt-1">Minecraft connects straight to a server's game port (Java 25565, Bedrock 19132). For friends outside your home, that port is forwarded on your router. <b>Port forwarding</b> lists exactly what to forward. A tunnel can't carry the game.</p>
+					</div>
+					<div class="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+						<p class="font-bold text-gray-900 dark:text-white">🌐 Web pages: this panel and the join pages</p>
+						<p class="${note} mt-1">Opened in a browser. <b>Join pages</b> tell players the address and how to join. <b>Cloudflare Tunnel</b> puts the panel and the join pages at your own names with nothing to forward.</p>
+					</div>
+				</div>
+				${card('ports', '🔀', 'Port forwarding', 'What to forward on your router so players outside your home can join. On the Port forwarding page.',
+					`<p>It lists each server's game port, the protocol (TCP or UDP) and this machine's address on your network, in the words your router uses, and checks from outside whether each port is open.</p>`,
+					go('🔀 Open Port forwarding', 'ServerApp.openPorts()'), 'link')}
+				${card('join', '🔗', 'Join pages', 'A public page per server with its address and how to join, and the mods players need. On the Join pages page.',
+					`<p>Turn them on, choose which servers have one and who can see it, and share the link. Players reach them through the Cloudflare Tunnel below, or through the join pages' own port forwarded on your router.</p>`,
+					go('🔗 Open Join pages', 'ServerApp.openJoin()'), 'link')}
 				${card('tunnel', '☁️', 'Cloudflare Tunnel', 'Your own names for the panel and the join pages, through Cloudflare, with a real certificate.',
 					`<p>Reach the panel and the join pages from anywhere at your own names, like <span class="font-mono">panel.example.org</span> and <span class="font-mono">play.example.org</span>, with a real certificate and nothing to forward on the router for them. The panel sets up the tunnel's routes and the DNS names itself, and keeps them in step when its ports or HTTPS change.</p>
 					 <p>Game ports still need forwarding (Port forwarding): a tunnel carries web pages only. The panel only ever changes or removes what it made itself.</p>`,
@@ -6445,6 +6495,9 @@ const ServerApp = {
 					`<p>Copies of the game servers' backups off this machine, so they survive losing its disk. Each server's <b>Backups</b> tab says which storage gets its copies and lets you restore from them.</p>
 					 <p>A server can also be brought back on a new machine from here (Import → From backup storage). In a cluster, each machine copies its own servers' backups.</p>`,
 					loading('set-storage'))}
+				${card('backups', '🗓️', 'Backup schedules', 'When each server backs up and how many copies it keeps. On each server\'s Backups tab.',
+					`<p>Pick a server in the sidebar, then its <b>Backups</b> tab. Backup storage, above, only adds a second copy somewhere else.</p>`,
+					`<p class="${note}">Daily at 04:00, keeping 7, is a good start.</p>`, 'link')}
 				${card('servers-folder', '📁', 'Servers folder', 'Where new game servers are made.',
 					`<p>Changing it only affects new servers. Servers you already have stay where they are and keep working.</p>`,
 					loading('set-servers-folder'))}
@@ -6458,7 +6511,7 @@ const ServerApp = {
 					 <p>Sign in with Discord and Whitelist by Discord below use the same bot.</p>`,
 					loading('set-discord'))}
 				${card('discord-signin', '🔑', 'Sign in with Discord', 'A Sign in with Discord button on the sign-in page.',
-					`<p>Admins and helpers link their own account to Discord under <b>🔑 Password</b> and sign in with it (their two-factor still applies).</p>
+					`<p>Admins and helpers link their own account to Discord under <b>👤 Account</b> and sign in with it (their two-factor still applies).</p>
 					 <p>Roles in your Discord server can also give people permissions on chosen servers, like the <b>Users</b> page does; a role never makes anyone an admin. Join pages can use the same sign-in (Join pages, <b>Who can see this page</b>).</p>`,
 					loading('set-discord-signin'))}
 				${card('discord-whitelist', '📜', 'Whitelist by Discord', 'Who may play on each server, from Discord roles.',
@@ -6470,7 +6523,10 @@ const ServerApp = {
 				${card('cluster', '🖧', 'Cluster', 'Create a cluster, join one, or manage its members.',
 					`<p>Cluster panels use HTTPS with certificates from the master, and restart when you create or join one.</p>
 					 <p>The master can run game servers on its nodes, but never changes a node's users, settings or HTTPS. Nodes never call the master.</p>`,
-					loading('set-cluster'))}`)}
+					loading('set-cluster'))}
+				${clusterRole === 'master' ? card('cluster-page', '🌐', 'Cluster page', 'Every node and its servers on one page. In the sidebar.',
+					`<p>Start, stop and open the nodes' servers, and see which node is up. This card is where the cluster itself is created or changed.</p>`,
+					go('🌐 Open Cluster', 'ServerApp.openCluster()'), 'link') : ''}`)}
 
 			${panel('remove', 'Taking the panel off this machine, safely.', `
 				${card('remove', '🗑️', 'Remove RedstonePanel', 'Back up, decide what happens to each game server, then remove the panel.',
@@ -6481,13 +6537,17 @@ const ServerApp = {
 
 			<div id="set-savebar" class="sticky -bottom-4 sm:-bottom-6 z-10 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 mt-4 px-4 sm:px-6 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
 				<p id="set-error" class="hidden text-sm text-red-500 mb-2"></p>
-				<p class="${note} mb-2">Save applies the panel name (General) and Connection and Sign-in (Security).</p>
+				<p class="${note} mb-2">Save applies the panel name (General) and Connection and Sign-in (Sign-in &amp; security).</p>
 				<div class="flex gap-2">
 					<button onclick="ServerApp.closePanelSettings()" class="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Cancel</button>
 					<button id="set-save" onclick="ServerApp.savePanelSettings()" class="flex-1 px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold">Save</button>
 				</div>
 			</div>`;
 		this.updateSettingsForm();
+		this.setBadge('connection', s.https_mode === 'off' ? 'HTTP · not encrypted' : 'HTTPS', s.https_mode === 'off' ? 'warn' : 'ok');
+		this.setBadge('signin', s.login_mode === 'required' ? (s.require_2fa_admins ? 'Required · 2FA for admins' : 'Required') : 'Not needed on the local network',
+			s.login_mode === 'required' ? 'ok' : 'warn');
+		this.setBadge('cluster', { master: 'Master', node: 'Node' }[clusterRole] || 'Not in a cluster', clusterRole === 'standalone' ? 'off' : 'ok');
 		document.getElementById('set-https-port').disabled = clusterRole !== 'standalone';
 		this.loadClusterSettings();
 		this.loadNotificationSettings();
@@ -6501,6 +6561,15 @@ const ServerApp = {
 		this.loadServersFolder();
 		this.loadTunnelSettings();
 		this.settingsTab(this.settingsTabFor(section) || this.settingsTabLast || 'general', section);
+	},
+
+	// The short state beside a Settings card's title ("HTTPS", "Off", "Connected"), so a glance down
+	// the cards shows what is set up. tone: ok (green), warn (yellow), off (grey)
+	setBadge(id, text, tone = 'off') {
+		const b = document.getElementById(`set-badge-${id}`);
+		if (!b) return;
+		b.textContent = text || '';
+		b.className = `rp-set-badge rp-set-badge-${tone}${text ? '' : ' hidden'}`;
 	},
 
 	// An expandable hint inside a card, in the tab's colour (the same look as "How this works")
@@ -6526,13 +6595,16 @@ const ServerApp = {
 		root.querySelectorAll('.rp-set-panel').forEach(p => {
 			let hit = false;
 			p.querySelectorAll('.rp-set-card').forEach(c => {
-				const ok = !words.length || words.every(w => c.textContent.toLowerCase().includes(w));
+				const text = `${c.textContent} ${c.dataset.keys || ''}`.toLowerCase();
+				const ok = !words.length || words.every(w => text.includes(w));
 				c.classList.toggle('rp-set-miss', !ok);
 				if (ok && !c.closest('.hidden:not(.rp-set-panel)')) hit = true;
 			});
 			if (words.length) p.classList.toggle('hidden', !hit);
 			any = any || hit;
 		});
+		// The two "how players reach things" boxes on Players & internet only show on that tab
+		root.querySelectorAll('#set-panel-internet > .grid').forEach(g => g.classList.toggle('hidden', words.length > 0));
 		document.getElementById('set-find-none').classList.toggle('hidden', !words.length || any);
 		if (!words.length) this.settingsTab(this.settingsTabLast || 'general');
 		else {
@@ -6554,6 +6626,7 @@ const ServerApp = {
 		if (find) find.value = '';
 		document.getElementById('settings-content').classList.remove('rp-set-searching');
 		document.querySelectorAll('#settings-content .rp-set-miss').forEach(c => c.classList.remove('rp-set-miss'));
+		document.querySelectorAll('#set-panel-internet > .grid').forEach(g => g.classList.remove('hidden'));
 		const none = document.getElementById('set-find-none');
 		if (none) none.classList.add('hidden');
 		const panels = document.querySelectorAll('#settings-content .rp-set-panel');
@@ -6596,6 +6669,8 @@ const ServerApp = {
 		const res = await fetch('/api/settings/api-tokens');
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
+		const nTok = (d.tokens || []).length;
+		this.setBadge('api-tokens', nTok ? `${nTok} token${nTok === 1 ? '' : 's'}` : 'None', nTok ? 'ok' : 'off');
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
 		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
 		const when = t => t ? new Date(t * 1000).toLocaleDateString() : '';
@@ -6697,6 +6772,8 @@ const ServerApp = {
 		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
 		const check = 'flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300';
 		const st = d.status || {};
+		this.setBadge('discord', !d.enabled ? (d.has_token ? 'Off' : 'Not set up') : st.state === 'online' ? 'Connected' : st.state === 'error' ? 'Stopped' : 'Connecting',
+			!d.enabled ? 'off' : st.state === 'online' ? 'ok' : 'warn');
 		const state = !d.enabled ? (d.has_token ? 'Off.' : 'Not set up.')
 			: st.state === 'online' ? `<span class="text-green-600 dark:text-green-400 font-bold">● Connected</span> as <b>${esc(st.user || 'the bot')}</b>.`
 			: st.state === 'error' ? `<span class="text-red-500 font-bold">● Stopped:</span> ${esc(st.error)}`
@@ -6795,6 +6872,7 @@ const ServerApp = {
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
 		this.discordSignin = d;
+		this.setBadge('discord-signin', d.enabled ? 'On' : 'Off', d.enabled ? 'ok' : 'off');
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
 		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
 		const check = 'flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300';
@@ -6932,6 +7010,7 @@ const ServerApp = {
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
 		this.wl = d;
+		this.setBadge('discord-whitelist', d.enabled ? 'On' : 'Off', d.enabled ? 'ok' : 'off');
 		this.wlServers = JSON.parse(JSON.stringify(d.servers || {}));
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
 		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
@@ -7142,6 +7221,7 @@ const ServerApp = {
 		const res = await fetch('/api/settings/notifications');
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = await res.json();
+		this.setBadge('notifications', d.configured ? 'On' : 'Off', d.configured ? 'ok' : 'off');
 		const esc = t => this.escapeHtml(String(t ?? ''));
 		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
 		const small = 'text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-3 py-1.5 rounded font-bold transition';
@@ -9273,7 +9353,7 @@ const ServerApp = {
 		this.openAccountModal({});
 	},
 
-	// 🔑 Password: the signed-in account's password (panel accounts) and two-factor sign-in (all accounts)
+	// 👤 Account: the signed-in account's password (panel accounts) and two-factor sign-in (all accounts)
 	async openAccountModal(opts) {
 		this.accountForced = !!(opts && opts.forced);
 		const me = this.currentUser || {};
@@ -9325,7 +9405,7 @@ const ServerApp = {
 		this.loadSshKeys();
 	},
 
-	// --- 1.28: Link Discord (🔑 Password → Discord) ---
+	// --- 1.28: Link Discord (👤 Account → Discord) ---
 	async loadDiscordLink(message, ok) {
 		const box = document.getElementById('dc-box');
 		if (!box) return;
@@ -9358,7 +9438,7 @@ const ServerApp = {
 		this.loadDiscordLink(res.ok ? 'Discord unlinked.' : await this.apiError(res), res.ok);
 	},
 
-	// --- 1.24: Remember this device (🔑 Password → Remembered devices) ---
+	// --- 1.24: Remember this device (👤 Account → Remembered devices) ---
 	async loadDevices(message, ok) {
 		const box = document.getElementById('dev-box');
 		if (!box) return;
@@ -9403,7 +9483,7 @@ const ServerApp = {
 		this.loadDevices(`Forgotten: ${d.forgotten} device${d.forgotten === 1 ? '' : 's'}.`, true);
 	},
 
-	// --- 1.24: passkeys (Windows Hello) on Windows panels (🔑 Password → Passkeys) ---
+	// --- 1.24: passkeys (Windows Hello) on Windows panels (👤 Account → Passkeys) ---
 	async loadPasskeys(message, ok) {
 		const box = document.getElementById('pk-box');
 		if (!box) return;
@@ -9451,7 +9531,7 @@ const ServerApp = {
 		this.loadPasskeys(res.ok ? 'Passkey removed.' : await this.apiError(res), res.ok);
 	},
 
-	// --- 1.18: SSH keys for SFTP (🔑 Password → SSH keys) ---
+	// --- 1.18: SSH keys for SFTP (👤 Account → SSH keys) ---
 	async loadSshKeys(message, ok) {
 		const box = document.getElementById('ssh-box');
 		if (!box) return;
@@ -9712,7 +9792,7 @@ const ServerApp = {
 
 		content.innerHTML = `
 			<h3 class="text-xl font-bold mb-1 text-gray-900 dark:text-white">Panel Users</h3>
-			${this.onWindows() ? `<p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Windows accounts in the <b>Administrators</b> group, or in a local group named <b>RedstonePanel</b>, can also sign in (as admins) with their Windows password, or with Windows Hello (face, fingerprint or PIN) once they add a passkey under 🔑 Password; they are managed in Windows, not here (to reset their two-factor and passkeys: in an administrator prompt, <span class="font-mono">redstonepanel reset-2fa NAME</span>).</p>`
+			${this.onWindows() ? `<p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Windows accounts in the <b>Administrators</b> group, or in a local group named <b>RedstonePanel</b>, can also sign in (as admins) with their Windows password, or with Windows Hello (face, fingerprint or PIN) once they add a passkey under 👤 Account; they are managed in Windows, not here (to reset their two-factor and passkeys: in an administrator prompt, <span class="font-mono">redstonepanel reset-2fa NAME</span>).</p>`
 			: `<p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Linux accounts in the ${data.linux_groups.map(g => `<b>${esc(g)}</b>`).join(' or ')} group can also sign in (as admins); they are managed on the server, not here (two-factor for them: <span class="font-mono">sudo redstonepanel reset-2fa NAME</span>).</p>`}
 			<div class="max-h-72 overflow-y-auto mb-4">${rows}</div>
 			<div class="border-t border-gray-200 dark:border-gray-700 pt-4">
