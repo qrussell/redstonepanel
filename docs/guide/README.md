@@ -822,7 +822,7 @@ panel finds it and adds its names to it with **Apply**. The card says what it fo
 - **Tunnel managed in Cloudflare** (what the dashboard makes): the panel changes the tunnel's
   routes through Cloudflare's API. It needs an **API token**, a profile token: Cloudflare → **My Profile →
   API Tokens → Create Token → Custom token**, with your account included under **Account
-  Resources** (without it the account permissions do nothing), and **Account · Cloudflare Tunnel · Edit** and
+  Resources** (without it the account permissions do nothing), and **Account · Cloudflare One Connector: cloudflared · Edit** (once called Cloudflare Tunnel) and
   **Zone · DNS · Edit** for your domain (and **Account · Access: Apps and Policies · Edit** for
   Cloudflare Access below). cloudflared picks up a change within seconds, without a restart.
 - **Tunnel managed in a file** (`config.yml`, made with `cloudflared tunnel create`): the panel

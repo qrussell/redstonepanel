@@ -268,7 +268,7 @@ def check_token(token):
     except ApiError as e:
         if e.status in (400, 401, 403):
             raise TunnelError("Cloudflare didn't accept that token. Make a profile token under My Profile → API Tokens with "
-                              "Cloudflare Tunnel: Edit and DNS: Edit, then paste it here.")
+                              "Account → Cloudflare One Connector: cloudflared → Edit (once called Cloudflare Tunnel) and Zone → DNS → Edit, then paste it here.")
         raise
     out = [{"id": z.get("id"), "name": z.get("name"), "account": (z.get("account") or {}).get("id") or ""}
            for z in zones if isinstance(z, dict) and ID_RE.match(str(z.get("id") or ""))]
@@ -976,7 +976,7 @@ def setup(actor="?"):
         except ApiError as e:
             if e.status in (401, 403, 200):
                 raise TunnelError("The token can't make tunnels yet, so nothing was installed. Edit it in Cloudflare "
-                                  "(My Profile → API Tokens → Edit): add Account → Cloudflare Tunnel: Edit, and under "
+                                  "(My Profile → API Tokens → Edit): add Account → Cloudflare One Connector: cloudflared → Edit, and under "
                                   f"Account Resources include the account your domain is in. ({e})")
             raise
         made = dict(cfg["made"] or {}, account=account, at=int(time.time()), by=actor)
@@ -1005,7 +1005,7 @@ def setup(actor="?"):
                     if attempt == 2 or e.status not in (400, 409) or "already" not in str(e).lower():
                         if e.status in (401, 403):
                             raise TunnelError("Cloudflare didn't let the token make a tunnel. Give it "
-                                              "Account → Cloudflare Tunnel: Edit, for the account your domain is "
+                                              "Account → Cloudflare One Connector: cloudflared → Edit, for the account your domain is "
                                               f"in ({e})")
                         raise
             tunnel = str(t.get("id") or "").lower()

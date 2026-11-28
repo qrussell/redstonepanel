@@ -474,7 +474,7 @@ class SetUpFromNothing(Base):
         self.cf.tunnels_allowed = False
         with self.assertRaises(T.TunnelError) as e:
             T.setup("alex")
-        self.assertIn("Cloudflare Tunnel: Edit", str(e.exception))
+        self.assertIn("Cloudflare One Connector: cloudflared", str(e.exception))
         self.assertIn("nothing was installed", str(e.exception))
         self.assertEqual(fake.calls, [])
         self.assertIsNone(T.load()["made"])
