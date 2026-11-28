@@ -106,7 +106,8 @@ close the gaps people most often notice when choosing a panel.
 | **Cloudflare Tunnel for the master panel** (opt-in): paste a tunnel token in Panel Settings and reach the panel at your own hostname, with no port opened or forwarded on your router. Game traffic is unchanged. | Reaching the panel from outside today means opening a port and handling a certificate. A tunnel needs neither, and keeps your home IP address private. |
 | **Whitelist kept in step across servers** from the cluster master. | Today each server's whitelist is changed on its own. |
 | **Scheduled commands and announcements** (for example a daily message or `/save-all`). | Common on other panels, and a natural use of the same systemd timers as restarts. |
-| **World tools:** upload a world, start a fresh world with a seed, pre-generate with Chunky from a button. | World downloads already exist; the other direction is missing. |
+| **World library** *(suggested for 1.31, after the world Map)*: save a server's world to a library with a name and note, upload a world (`.zip` or `.mcworld`), load a saved world into a server or start a new server from it, switch a server between worlds, and keep a removed server's world. Library worlds are never pruned and can go to off-site backup storage. | Today a world belongs to one server: backups follow its schedule, and only the active world can be downloaded. |
+| **World tools:** start a fresh world with a seed, pre-generate with Chunky from a button. | Uploading a world is part of the world library. |
 | **Discord two-way bridge:** game chat to a channel and back. | Builds on the existing webhooks. |
 
 ## Later, when someone asks for it

@@ -2596,8 +2596,37 @@ until it's agreed.
 - **Scheduled commands and announcements:** a list of commands per server on a schedule
   (`redstonepanel-command@.timer`), for messages, `save-all` or event toggles.
 - ~~**Version update alerts.**~~ *Scheduled with automatic Bedrock updates as 1.16.12 (item 20).*
-- **World tools:** upload a world zip into a stopped server (with a backup first), start a new
-  world with a seed, and pre-generate with Chunky from a button (it's already in the catalog).
+- **A world library: save, archive and reuse worlds.** Asked for by Quentin on 28 Nov 2026.
+  Suggested slot: **1.31**, after 1.30's world Map tab. Today a world belongs to one server: its
+  backups are pruned by that server's schedule, World & Maps can download or rename only the
+  active world, and templates hold settings, not worlds. The library is one list of saved worlds
+  per panel, kept apart from any server and never pruned.
+  - **Save to library** on World & Maps: the active world (Java: the level folder and its
+    `_nether` and `_the_end` folders when Paper or Spigot split them; Bedrock: `worlds/<name>`),
+    taken safely while it runs the way backups are (`save-off` and `save-all flush`, Bedrock
+    `save hold`), with a name and a note. Stored as `.tar.gz` with its SHA-256 and a manifest
+    (edition, Minecraft version, loader, seed, size, source server, date) under
+    `/var/backups/redstonepanel/library/` (the panel's data folder on Windows, through
+    `core.platform`).
+  - **Upload a world** (a `.zip`, `.tar.gz` or Bedrock `.mcworld`) into the library, unpacked with
+    the same path checks as Import and refused without a `level.dat`. This replaces the upload
+    half of the old World tools idea.
+  - **Use a world:** *Load into server* (a stopped server of the same edition; a backup first; the
+    old world is kept in the library; refused when the world is from a newer Minecraft version
+    than the server, since downgrades aren't planned) and *New server from world* (New server →
+    Advanced options → World). *Switch world* on a server does both in one step, for seasonal
+    or event maps.
+  - **Archive:** removing a server offers *Keep the world in the library* besides keeping the
+    whole folder. Library worlds can be downloaded, renamed, noted and deleted, and copied to
+    1.16.11's backup storage (SSH or S3) for keeping off the machine.
+  - **Clusters:** the master lists every member's library and copies a world between members over
+    the same streamed, checked transfer moves use (no shared library, like accounts).
+  - **Who:** admins only, since a library world can go into any server. The dashboard's disk card
+    shows the library's size.
+  - **Not included:** converting between Java and Bedrock and downgrading worlds (both under Not
+    planned). Still proposed separately: a new world with a seed and Chunky pre-generation from a
+    button.
+  - *Size: about a week and a half. No new dependencies; Linux and Windows.*
 
 **More servers and machines**
 
