@@ -2596,6 +2596,24 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     it and the token file away). Not tested yet: Cloudflare's apt repository and the MSI
     (unreachable from the cloud test machine), a real tunnel made by the panel.
 
+    **Server names on Cloudflare** (added to 1.29 on 28 Nov 2026, Quentin). With the tunnel
+    card's API token and domain (Zone · DNS · Edit; no tunnel needed), each game server can get a
+    name. `core/cfnames.py` (`data/cloudflare-names.json`, 0600) keeps a DNS-only A record per name
+    to the public IPv4 address and, for a Java server on a port other than 25565, an SRV record
+    `_minecraft._tcp.<name>` to `<name>:<port>`; Bedrock reads no SRV, so it shows name and port.
+    The public address is asked of Cloudflare (`https://1.1.1.1/cdn-cgi/trace`) or typed, checked
+    every 5 minutes, and the records follow a change (dynamic DNS); shared (CGNAT, 100.64/10) and
+    private (double NAT) addresses are refused with what to do. Names are kept per join-page key, so
+    the master names its nodes' servers too. Only records with the panel's own ids are changed or
+    removed; someone else's record, or a CNAME (a tunnel name) on the name, is shown as that
+    server's error while the others carry on; two Java servers on one name, the domain itself and
+    the tunnel's own names are refused. The join page (and Discord's /start) show the name: the
+    page's own typed address still wins, then the Cloudflare name, then Port forwarding's public
+    address; a Java server whose SRV record is missing shows `name:port`. Forget token waits until
+    the names are removed. Tests: `tests/test_cfnames.py` (19); the end-to-end test checks the
+    installed panel's routes and that the check stays quiet with no names. Not tested yet: real
+    Cloudflare records and a real address change.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

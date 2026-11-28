@@ -91,7 +91,8 @@ class FakeCloudflare:
             return [{"id": TUNNEL, "name": "home", "status": "healthy"}]
         if path == f"/zones/{ZONE}/dns_records":
             if method == "GET":
-                return [r for r in self.dns.values() if r["name"] == query["name"]]
+                return [r for r in self.dns.values() if r["name"] == query["name"]
+                        and (not query.get("type") or r["type"] == query["type"])]
             self.n += 1
             rec = dict(body, id=f"r{self.n}")
             self.dns[rec["id"]] = rec

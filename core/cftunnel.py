@@ -388,6 +388,9 @@ def save_settings(new, actor="?"):
                 raise TunnelError("Remove the panel's names from the tunnel first (Remove), then forget the token.")
             if (cfg["made"] or {}).get("tunnel"):
                 raise TunnelError("Remove the tunnel the panel made first (Remove the tunnel), then forget the token.")
+            from core import cfnames
+            if cfnames.load()["records"]:
+                raise TunnelError("Remove the server names first (Server names, Remove all names), then forget the token.")
             cfg.update(token="", zones=[], zone_id="", zone="", account="")
         token = str(new.get("token") or "").strip()
         if token and not new.get("forget_token"):

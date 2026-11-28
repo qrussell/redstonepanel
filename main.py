@@ -14,6 +14,7 @@ import core.selfupdate as selfupdate
 import core.phantom as phantom
 import core.host as host
 import core.cftunnel as cftunnel
+import core.cfnames as cfnames
 import urllib.parse
 import html as html_text
 import core.javaservers as javaservers
@@ -960,6 +961,24 @@ def tunnel_teardown_api(request: Request, body: dict = Body(default={})):
 @app.post("/api/settings/tunnel/check")
 def tunnel_check_api(request: Request):
     return _tunnel_call(cftunnel.check, request.state.user["username"])
+
+# --- 1.29: Panel Settings -> Server names: DNS-only names on Cloudflare for the game servers ---
+@app.get("/api/settings/server-names")
+def server_names_api():
+    return cfnames.public()
+
+@app.put("/api/settings/server-names")
+def set_server_names_api(request: Request, body: dict = Body(...)):
+    new = {k: body[k] for k in ("names", "ip_mode", "ip") if k in body}
+    return _tunnel_call(cfnames.save, new, request.state.user["username"])
+
+@app.post("/api/settings/server-names/check")
+def server_names_check_api(request: Request):
+    return _tunnel_call(cfnames.check_now, request.state.user["username"])
+
+@app.post("/api/settings/server-names/remove")
+def server_names_remove_api(request: Request):
+    return _tunnel_call(cfnames.remove_all, request.state.user["username"])
 
 # --- Panel Settings: where new game servers are kept (1.21.1; admins only) ---
 def _folder_view(folder, current):

@@ -234,6 +234,21 @@ is "cloudflared's service is gone" "" "$(dx 'systemctl list-unit-files --no-lege
 is "and the tunnel's token with it" "gone" "$(dx '[ -e /etc/cloudflared/token ] && echo there || echo gone')"
 is "Set up is offered again" "True" "$(api POST /api/settings/tunnel/detect | json "d['can_setup']")"
 
+# --- Server names on Cloudflare (28 Nov 2026): DNS-only names for the game servers. Making the
+# records needs Cloudflare (tests/test_cfnames.py covers them against a stand-in API); here, the
+# installed panel answers for them, says what's missing, and its few-minute check stays quiet
+# while no name is set.
+N=$(api GET /api/settings/server-names)
+is "server names: not ready without the API token" "False" "$(echo "$N" | json "d['ready']")"
+is "server names: every 5 minutes" "300" "$(echo "$N" | json "d['check_every']")"
+N2=$(api PUT /api/settings/server-names '{"names":{"x":"survival"}}')
+has "server names: asks for the token and domain first" "Add the API token" "$N2"
+is "server names: refused with 400" "400" "$(code PUT /api/settings/server-names '{"names":{"x":"survival"}}')"
+is "server names: Check now with no names does nothing" "200" "$(code POST /api/settings/server-names/check)"
+is "server names: no state file until something is saved" "none" "$(dx '[ -e /var/lib/redstonepanel/cloudflare-names.json ] && echo there || echo none')"
+lacks "server names: the check stays quiet with no names" "[NAMES]" "$(dx 'cat /var/log/redstonepanel/panel.log')"
+has "server names: the panel has the code" "cfnames.py" "$(dx 'ls /usr/share/redstonepanel/core/')"
+
 echo
 [ "$FAILS" = 0 ] && echo "ALL PASSED" || echo "$FAILS FAILED"
 exit $((FAILS > 0))
