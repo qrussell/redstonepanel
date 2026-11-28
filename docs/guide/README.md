@@ -59,6 +59,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.29.0 | **Cloudflare Tunnel, set up by the panel**: the panel and join pages on your own domain, node dashboards through the master's tunnel, a name per game server, and **Panel Settings in tabs** with Find a setting. | [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129), [Server names](#server-names-on-cloudflare-129), [Panel Settings](#17-panel-settings-name-https-sign-in) |
 | 1.27.0 | **Discord /start**: people in your Discord start a server, or wake it from sleep mode, with a slash command. The panel is the bot. | [Discord /start](#discord-start) |
 | 1.26.0 | **Sleep mode**: a server nobody plays on stops and starts again when a player joins; a **Start the server** button on join pages. | [Sleep mode](#sleep-mode), [Join pages](#join-pages) |
 | 1.25.0 | **API tokens** for scripts and bots, a per-server **Start at boot** switch, and **Open dashboard** from the master signed in on a node. | [API tokens](#api-tokens), [Start at boot](#start-at-boot), [Accounts in a cluster](#accounts-in-a-cluster) |
@@ -797,6 +798,8 @@ Players and you then open them from anywhere with a real certificate, and nothin
 forwarding on the router for them. Game ports still do (see Port forwarding): a tunnel carries
 web pages only. SFTP stays a forwarded port too.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/cloudflare-tunnel.png"><img src="images/cloudflare-tunnel.png" alt="The Cloudflare Tunnel card: a tunnel the panel set up, the panel's and join pages' names, and a node dashboard"></picture>
+
 ##### Making the API token
 
 The panel uses a **profile API token** with two permission policies: one for your **account**
@@ -899,7 +902,11 @@ tunnel's health.
 With the API token saved, the panel can also give each game server a name, like
 `survival.example.org`, that players type instead of your home's public address. Under
 **🛡️ Settings → Players & internet → Server names**, type a name next to each server you want to
-name and press **Save names**. The panel then keeps in Cloudflare:
+name and press **Save names**.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/server-names.png"><img src="images/server-names.png" alt="Server names: a name per game server, with what Java and Bedrock players type"></picture>
+
+The panel then keeps in Cloudflare:
 
 - an **A record** for the name, pointing at your public address. It is **DNS only** (grey cloud),
   because Cloudflare can't carry Minecraft's own traffic;
@@ -2297,9 +2304,26 @@ An admin account controls a service that runs as root, so treat it like `sudo` a
 
 ## 17. Panel Settings: name, HTTPS, sign-in
 
-**🛡️ Settings** (admins).
+**🛡️ Settings** (admins). Since 1.29 the settings are in tabs, by what they're for:
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings.png"><img src="images/panel-settings.png" alt="Panel Settings: name, notifications and cluster"></picture>
+| Tab | What's on it |
+| --- | --- |
+| ⚙️ **General** | Panel name, Setup guide, Notifications |
+| 🔒 **Sign-in & security** | Connection (HTTP or HTTPS), Sign-in, Users and permissions, your password, API tokens, Terminal |
+| 🌍 **Players & internet** | Port forwarding, Join pages, Cloudflare Tunnel, Server names |
+| 💾 **Files & backups** | Backup storage, Backup schedules, Servers folder, SFTP |
+| 💬 **Discord** | Discord bot, Sign in with Discord, Whitelist by Discord |
+| 🖧 **Cluster** | Cluster, Cluster page |
+| 🗑️ **Remove** | Remove RedstonePanel |
+
+Each card shows its state beside its title (for example **HTTPS**, **On** or **Not set up**), and
+the longer explanations are hints you open with **What's this?**. Not sure where something is?
+Type in **Find a setting** at the top, in everyday words like `router`, `backup` or `discord`:
+it searches every tab at once. Cards such as Port forwarding and Users and permissions point to
+the page where those are set. **Save** at the bottom covers the General and Sign-in & security
+tabs; the other cards have their own buttons.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings.png"><img src="images/panel-settings.png" alt="Panel Settings in tabs: the General tab with Find a setting"></picture>
 
 **Panel name**: shown in the sidebar, the browser tab and on the sign-in page. It defaults to
 the machine's host name and helps when you run several panels.
@@ -2307,7 +2331,7 @@ the machine's host name and helps when you run several panels.
 **Setup guide**: how many of the dashboard's setup steps are done, with **Show it on the
 dashboard** or **Hide it** (see [The dashboard](#3-the-dashboard)).
 
-**Connection**:
+**Connection** (on **Sign-in & security**):
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings-1.png"><img src="images/panel-settings-1.png" alt="Panel Settings on a cluster master: connection and sign-in"></picture>
 
