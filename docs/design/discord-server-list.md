@@ -1,7 +1,7 @@
 # A server list in Discord, kept up to date by the panel
 
 Status: **planned, not built** · Suggested slot: **1.32** (after 1.30's world Map and 1.31's world
-library) · Written 29 Nov 2026
+library) · Written 29 Nov 2026 · Registering per server added 29 Nov 2026
 
 Asked for by Quentin on 29 Nov 2026: "Can the servers channel auto create based on the servers that
 have join pages?" Free core, built on the 1.27 bot (`/start`), 1.28 Sign in with Discord and join
@@ -113,6 +113,46 @@ privately ("Starting Survival. This list says when it's ready."), and the messag
 **Starting…** and then **Online**. Logged as `[DISCORD] discord:NAME (id) started X from the server
 list (guild)`.
 
+## Registering for a server from its message
+
+Quentin, 29 Nov 2026: a new person joins the Discord through a friend's invite or is approved by a
+moderator, and either way gets the **Member** role (1.28's trusted invites and **Approve** already
+give it). With Member, they register their Minecraft name on the server they want to play, right on
+that server's message, and are whitelisted there. Java and Bedrock servers take different names,
+and a person may use a different name on each server.
+
+- **Register** button on each server's message, shown when the server's Whitelist by Discord
+  choice isn't **Off**. It opens a form with one field: **Java Edition name** on a Java server,
+  **Bedrock (Xbox) gamertag** on a Bedrock server. The Java name is checked with Mojang as today.
+- **One name per Discord account per server.** Registering again on the same server replaces the
+  name: the panel removes the old name it added and adds the new one. Another server keeps its own.
+- **Who gets in** stays 1.28's per-server choice. With **These roles: Member**, a Member is
+  whitelisted at once; someone without the role is told to get it (the invite or **Ask to join**,
+  which posts the request in the moderators' channel). **Moderator approval** servers queue the
+  request; **Anyone in our Discord** adds them straight away.
+- The answer is private: "You're on Survival's whitelist as Steve", "Waiting for a moderator", or why
+  not, with **Change name** and **Leave this server** (which removes their name from it).
+- **The panel-wide name stays.** `/minecraft` and the 1.28 **Link your Minecraft name** button
+  still set one Java and one Bedrock name used on every server that has no name of its own, so
+  people who linked in 1.28 keep playing and "link once, play everywhere" still works. A server's
+  own name wins over it. `/minecraft` gains an optional `server` option for the same per-server
+  name.
+- **A Minecraft name belongs to one Discord account.** A name another Discord account already uses
+  (on any server, or as its panel-wide name) is refused with "Ask a moderator".
+- **Role channels and roles per server work together.** With the Discord guide's one role per
+  Minecraft server, each server's page is for its own role, so each server lands in its own channel
+  (for example **#servers-anarchy**), and its Register button is seen only by people who hold that
+  role or can ask for it.
+- **Java servers with Geyser and Floodgate** take a Bedrock gamertag too (the form offers both, one
+  name is kept); the panel adds it through Floodgate's prefix the way the server expects. To be
+  checked against a real Floodgate server during the build.
+- Logged as today: `[DISCORD] discord:NAME (id) registered Steve on Survival (was Alex)`.
+- **Panel side:** the Discord accounts list (Whitelist & Access) shows each person's panel-wide names
+  and their per-server names, and an admin can change or remove either.
+- **Data:** `links[<discord id>]["servers"][<server key>] = {"name", "uuid"}` in
+  `discord-whitelist.json`; removing, renaming or moving a server updates these keys like the rest
+  of 1.28's per-server state. `wanted()` takes the server's own name first, else the panel-wide one.
+
 ## Clusters and Windows
 
 - The master hosts every node's join page, so the master's bot lists every server in the cluster;
@@ -137,7 +177,14 @@ list (guild)`.
   a deleted message or channel is repaired; a chosen channel that's gone turns the list off; turning
   off removes only the panel's own messages and channels; Start and Stop presses are checked per
   person and share the `/start` limits; `/servers` answers per person.
+- More in `tests/test_discordwl.py`: Register on a Java and a Bedrock server with different names;
+  registering again replaces only that server's name; the panel-wide name applies where a server
+  has none; a name used by another Discord account is refused; Member gets in at once, someone
+  without it is told how to ask, and a moderated server queues; Leave this server; a removed or
+  renamed server's names follow it.
 - A real Discord test on the Superman test panel with the **RedstonePanel Minecraft** server
-  (Administrator, Moderator and Member roles), a join page open to everyone and one by role.
+  (Administrator, Moderator and Member roles), a join page open to everyone and one by role, and
+  a second Discord account that joins with a friend's invite, gets Member, and registers on one
+  Java and one Bedrock server with different names.
 
-*Size: about a week and a half. No new dependencies.*
+*Size: about two weeks with registering. No new dependencies.*
