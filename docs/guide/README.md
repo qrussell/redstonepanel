@@ -59,7 +59,8 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
-| 1.29.0 | **Cloudflare Tunnel, set up by the panel**: the panel and join pages on your own domain, node dashboards through the master's tunnel, a name per game server, and **Panel Settings in tabs** with Find a setting. | [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129), [Server names](#server-names-on-cloudflare-129), [Panel Settings](#17-panel-settings-name-https-sign-in) |
+| 1.29.1 | **One host name per machine** on Cloudflare, shared by its servers with their ports; nodes on other networks (a VPS) get their own, named by the master with the join code. | [Server names](#server-names-on-cloudflare-129-host-names-1291), [Setting up a cluster](#18-clusters) |
+| 1.29.0 | **Cloudflare Tunnel, set up by the panel**: the panel and join pages on your own domain, node dashboards through the master's tunnel, a name per game server, and **Panel Settings in tabs** with Find a setting. | [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129), [Server names](#server-names-on-cloudflare-129-host-names-1291), [Panel Settings](#17-panel-settings-name-https-sign-in) |
 | 1.27.0 | **Discord /start**: people in your Discord start a server, or wake it from sleep mode, with a slash command. The panel is the bot. | [Discord /start](#discord-start) |
 | 1.26.0 | **Sleep mode**: a server nobody plays on stops and starts again when a player joins; a **Start the server** button on join pages. | [Sleep mode](#sleep-mode), [Join pages](#join-pages) |
 | 1.25.0 | **API tokens** for scripts and bots, a per-server **Start at boot** switch, and **Open dashboard** from the master signed in on a node. | [API tokens](#api-tokens), [Start at boot](#start-at-boot), [Accounts in a cluster](#accounts-in-a-cluster) |
@@ -2741,6 +2742,15 @@ while it joins. With the Cloudflare token set up (**Server names**):
 
 The name becomes the node's host name under **Server names**, and follows the node's address from
 then on. If the code is cancelled or expires unused, the name is removed.
+
+**Or over a VPN.** If the two places are linked by a VPN, such as Tailscale (each machine gets a
+`100.x` address) or a WireGuard site-to-site tunnel (built into pfSense), the node joins like one
+at home: make the code with the master's VPN address (for example `https://100.101.1.2:8443`).
+The master manages the node over the VPN, no panel port is open to the internet, and the node
+needs no certificate of its own. Players still reach the node over the internet, so forward its
+game ports on its own router; under **Server names**, the master finds out the node's public
+address by itself. If the VPN sends all of the node's internet traffic through the master, choose
+**Its own address, typed** for that node.
 
 **Linux and Windows together** *(1.24)*: a cluster can mix Ubuntu, Debian, Raspberry Pi and
 Windows machines, and any of them can be the master. Each member says which system it runs

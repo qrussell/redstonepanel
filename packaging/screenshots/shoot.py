@@ -589,14 +589,29 @@ class Shooter:
                               "join_url": "https://play.example.org"},
                      last={"ok": True, "at": at, "done": ["Routes updated in Cloudflare.", "DNS names in place."], "commands": []})
             n = self.ctx.request.get(BASE + "/api/settings/server-names").json()
+            # 1.29.1: the machine's host name (the demo's node shares the master's address), and one
+            # optional name for a single server
+            main_host = "minecraft.example.org"
             servers = n.get("servers") or []
             for s in servers:
-                label = "creative" if s.get("member_name") else "bedrock" if s.get("edition") == "Bedrock" else "survival"
-                host = f"{label}.example.org"
-                s.update(host=host, label=label, live=True, error="",
-                         srv=s.get("edition") == "Java" and str(s.get("port")) != "25565",
-                         players={"java": host, "bedrock": None}
-                         if s.get("edition") == "Java" else {"java": None, "bedrock": {"host": host, "port": s.get("port")}})
+                port = str(s.get("port") or "")
+                named = s.get("edition") == "Java" and not s.get("member_name") and port != "25565"
+                host = "survival.example.org" if named else ""
+                s.update(host=host, label=host.split(".")[0] if host else "", live=bool(host), error="",
+                         srv=named, via=main_host, via_live=True)
+                if named:
+                    s["players"] = {"java": host, "bedrock": None}
+                elif s.get("edition") == "Java":
+                    s["players"] = {"java": main_host if port == "25565" else f"{main_host}:{port}", "bedrock": None}
+                else:
+                    s["players"] = {"java": None, "bedrock": {"host": main_host, "port": port}}
+            hosts = n.get("hosts") or []
+            for h in hosts:
+                if h.get("member") == "local":
+                    h.update(name=main_host, label="minecraft", status="made", error="", points_at="203.0.113.24")
+                else:
+                    h.update(mode="auto", found_ip="203.0.113.24", found_at=at, found_error="", own_address=False,
+                             address="203.0.113.24", status="", error="")
             n.update(ready=True, zone="example.org", ip_mode="auto", current_ip="203.0.113.24", ip_at=at, ip_error="",
                      last={"ok": True, "at": at})
             routes = (("**/api/settings/tunnel", t), ("**/api/settings/server-names", n))
@@ -610,9 +625,10 @@ class Shooter:
                 page.wait_for_timeout(800)
                 self.tall_shot("cloudflare-tunnel", "#set-section-tunnel")
                 page.evaluate("ServerApp.settingsGo('server-names')")
-                page.wait_for_selector("#set-server-names [data-names-key]", timeout=20000)
+                page.wait_for_selector("#set-server-names [data-host-name]", timeout=20000)
+                page.evaluate("document.querySelector('#set-server-names details').open = true")  # what players type
                 page.wait_for_timeout(800)
-                shot("server-names", element="#set-section-server-names")
+                self.tall_shot("server-names", "#set-section-server-names")
                 self.close_modals()
             finally:
                 for url, _ in routes:

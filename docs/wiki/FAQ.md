@@ -196,7 +196,9 @@ with two-factor sign-in). A sign-in reaches one server's folder only.
 
 Yes, with a **cluster** (1.5 and newer, fully managed from the master since 1.15). Make one panel
 the master, add the others with a join code, and the master's sidebar lists every machine's
-servers with all their tabs. Linux and Windows machines can be in the same cluster (1.24). See
+servers with all their tabs. Linux and Windows machines can be in the same cluster (1.24), and
+from 1.29.1 a node can be on another network, like a VPS: the master names it on Cloudflare when
+it makes its join code, and its servers get their own address. See
 the [User Manual](../guide/README.md#18-clusters).
 
 **Accounts aren't shared between machines.** You sign in to the master with the master's
@@ -211,6 +213,11 @@ Forward the game ports on your internet router to the machine the server runs on
 forwarding** (1.16.14, admins) lists each one, with the machine's LAN address, steps for
 pfSense and other routers, and a warning if your provider uses carrier-grade NAT, which makes
 forwarding impossible. See the [User Manual](../guide/README.md#port-forwarding).
+
+With a domain on Cloudflare (1.29.1), give the machine one name, like `minecraft.example.org`:
+the panel keeps it pointing at your public address, and players type it with the server's port.
+Join pages and Discord `/start` show exactly what to type. See
+[Server names on Cloudflare](../guide/README.md#server-names-on-cloudflare-129-host-names-1291).
 
 ## Can I import a server I already have?
 
