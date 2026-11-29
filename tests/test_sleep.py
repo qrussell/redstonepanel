@@ -512,6 +512,17 @@ class JoinPageStart(unittest.TestCase):
         self.assertEqual(st["status"], "starting")
         self.assertTrue(st["can_start"])
 
+    def test_page_opened_while_running_keeps_a_hidden_start_button(self):
+        # opened while the server runs, the page must still hold Start, for when it stops or sleeps
+        self.on(allow_start=True)
+        self.status["minecraft-survival"] = "online"
+        page = self.S.handle("GET", "/join/survival", "203.0.113.9").body.decode()
+        self.assertIn('data-start="/join/survival/start"', page)
+        self.assertRegex(page, r'id="start"[^>]*hidden')
+        self.status["minecraft-survival"] = "offline"
+        st = json.loads(self.S.handle("GET", "/join/survival/status.json", "203.0.113.9").body)
+        self.assertTrue(st["can_start"])
+
     def test_needs_the_header_so_other_sites_cant_post(self):
         self.on(allow_start=True)
         self.assertEqual(self.post(header=None).status, 400)
