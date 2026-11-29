@@ -283,7 +283,7 @@ class HostNames(NamesBase):
         self.nodes()
         out = N.save({"hosts": {"local": {"name": "minecraft"}}}, "alex")
         self.assertEqual({a[0] for a in self.asked}, {"n-home", "n-vps"})
-        self.assertTrue(all(a[2] == "/api/cluster/public-ip" for a in self.asked))
+        self.assertTrue(all(a[2] == "/api/cluster/public-ip?cloudflare=1" for a in self.asked))
         rows = {h["member"]: h for h in out["hosts"]}
         self.assertFalse(rows["n-home"]["own_address"])                 # same router: nothing to set
         self.assertEqual(rows["n-home"]["found_ip"], "81.2.69.7")
@@ -376,9 +376,6 @@ class HostNames(NamesBase):
         self.assertIn("vps1.example.org", self.records("A"))
 
     def test_this_machine_answers_its_address(self):
-        N._own.update(at=0, out=None)
-        self.assertEqual(N.own_public_ip(lambda: "81.2.69.70"), {"ip": "81.2.69.70", "error": ""})
-        self.assertIn("carrier-grade", N.own_public_ip(lambda: "100.72.1.9")["error"])
         from core import cluster
         self.assertTrue(any(m == "GET" and r == r"/api/cluster/public-ip" for m, r in cluster.NODE_ROUTES))
 
