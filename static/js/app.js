@@ -9310,7 +9310,8 @@ const ServerApp = {
 			<div class="p-3 rounded border border-gray-200 dark:border-gray-700 mb-3">
 				<p class="font-bold text-sm text-gray-900 dark:text-white mb-2">Add a node</p>
 				<label class="${note}">Address nodes use to reach this master
-					<input id="cl-join-url" value="${esc(d.join_url)}" class="${field} mt-1 mb-2 font-mono"></label>
+					<input id="cl-join-url" value="${esc(d.join_url)}" class="${field} mt-1 font-mono"></label>
+				<p class="${note} mb-2">A node at another place joins over a VPN between the two (Tailscale, or WireGuard on pfSense): type this master's VPN address here, like <span class="font-mono">https://100.101.1.2:8443</span>. Nodes join from a private address.</p>
 				<div class="flex flex-wrap gap-2">
 					<button onclick="ServerApp.makeJoinCode()" class="${small}">Make a join code</button>
 					<button id="cl-find" onclick="ServerApp.findPanels()" class="${small}">Find panels on your network</button>

@@ -748,8 +748,11 @@ def accept_join(body, client_ip):
             ip = _ip(client_ip)
             if not allowed_ip(client_ip):
                 raise ClusterError(f"Nodes must reach the master from a private address; this one came from "
-                                   f"{client_ip}. A node on a public address needs its own certificate "
-                                   "(certbot) in Panel Settings before it joins.")
+                                   f"{client_ip}. For a node at another place, link the two with a VPN "
+                                   "(Tailscale, or WireGuard on pfSense), make the join code on the master with "
+                                   "its VPN address (like https://100.101.1.2:8443) and join with that code. "
+                                   "Or give this node its own certificate for a public name (certbot) in "
+                                   "Panel Settings before it joins.")
             names, ips = _clean_sans(body.get("names", []), body.get("ips", []))
             names, ips = _without_taken(names, ips, str(ip))
             cert = sign_csr(body.get("csr"), names, ips)

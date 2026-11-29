@@ -276,8 +276,14 @@ class ClusterFlow(unittest.TestCase):
         self.p.use("master")
         code = C.create_join("alice", "https://192.168.1.10:8443")["code"]
         self.p.use("other")
-        with self.assertRaisesRegex(C.ClusterError, "private address"):
+        with self.assertRaisesRegex(C.ClusterError, r"private address[\s\S]*VPN address"):
             C.join(code, "carol", FakeClient(self.p, node_ip="203.0.113.5"))
+
+    def test_a_vpn_address_is_private_enough(self):
+        # 1.29.1: a node at another place joins over Tailscale (100.64/10) or WireGuard
+        self.assertTrue(C.allowed_ip("100.101.1.2"))
+        self.assertTrue(C.allowed_ip("10.8.0.2"))
+        self.assertFalse(C.allowed_ip("81.2.70.20"))
 
     def test_wrong_ca_fingerprint_is_refused(self):
         self.p.use("master")

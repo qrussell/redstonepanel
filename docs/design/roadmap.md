@@ -2656,7 +2656,7 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     Cloudflare Access, a local `config.yml` tunnel, cloudflared on another machine, and an address
     change for server names.
 
-### Next: nodes at other places *(not released yet)*
+### 1.29.1: nodes at other places *(not released yet)*
 
 40. **A node's own public address** (asked for by Quentin on 28 Nov 2026: a node on a different
     public IP needs correct server-name A records, and its join pages need the node's address; the
@@ -2680,6 +2680,14 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     No cluster contract bump. Tests: `tests/test_publicip.py` (23); `test-port-forwarding.sh` now
     moves the node behind a stand-in router answering NAT-PMP with another address and checks the
     join page, the override and the clash.
+
+41. **Joining a node at another place** (Quentin, 29 Nov 2026, for 1.29.1). Joining already
+    needed the node to reach the master from a private address (10/8, 172.16/12, 192.168/16,
+    100.64/10, so Tailscale works) or a node certificate for a public name (certbot). The refusal
+    now says how: a VPN between the two places, with the join code made for the master's VPN
+    address. The Add a node card says the same under the address, and the guide has **A node at
+    another place**. No change to what is accepted. Not tested for real: a node joining over
+    Tailscale or WireGuard.
 
 ## Groundwork (do alongside, before promoting)
 

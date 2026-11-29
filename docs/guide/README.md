@@ -2722,6 +2722,19 @@ to the node.
    `redstonepanel join …` in a command prompt opened as administrator on Windows.
 4. Download the cluster CA from **Settings → Cluster** and install it on your devices once.
 
+**A node at another place** *(1.29.1)*: a node doesn't have to be in your home, but it must reach
+the master from a private address, and the master then manages it at that address on 8443.
+Link the two places with a **VPN**: Tailscale (each machine gets a 100.x address, which the
+panel accepts) or a WireGuard tunnel between the two routers (built into pfSense). Make the join
+code with the master's VPN address in **Address nodes use to reach this master** (like
+`https://100.101.1.2:8443`) and join as above. No panel port is opened to the internet, and the
+node's dashboard through the master's [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129)
+works as for any node. Players still join over the internet: forward the node's game ports on
+*its* router, and the master finds the node's public address by itself (see [Nodes at other
+places](#nodes-at-other-places)). Without a VPN, the node needs its own certificate for a public
+name (certbot, under **Settings → HTTPS**) and port 8443 forwarded on both routers, which puts
+both sign-in pages on the internet. A node that tries to join from a public address is told so.
+
 **Linux and Windows together** *(1.24)*: a cluster can mix Ubuntu, Debian, Raspberry Pi and
 Windows machines, and any of them can be the master. Each member says which system it runs
 (**Settings → Cluster** and the **🌐 Cluster** page show *Linux* or *Windows*). Everything above
