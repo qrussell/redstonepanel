@@ -9307,6 +9307,14 @@ const ServerApp = {
 				<p class="font-bold text-sm text-gray-900 dark:text-white mb-2">Add a node</p>
 				<label class="${note}">Address nodes use to reach this master
 					<input id="cl-join-url" value="${esc(d.join_url)}" class="${field} mt-1 mb-2 font-mono"></label>
+				<details class="mb-2 rounded border border-gray-200 dark:border-gray-700 p-2">
+					<summary class="text-sm text-gray-900 dark:text-white cursor-pointer">A node on another network, like a VPS <span class="${note}">(optional)</span></summary>
+					<p class="${note} my-2">The master reaches such a node by name, with the node's own certificate. Type its name and public address: the master puts the name in Cloudflare now (Settings › Server names, same token), so the node can get its certificate before it joins, and keeps it up to date afterwards. The node reaches this master during the join only: use the master's Cloudflare Tunnel name as the address above${this.tunnelInfo && this.tunnelInfo.panel_host ? ` (<a href="#" class="underline" onclick="document.getElementById('cl-join-url').value = 'https://${esc(this.tunnelInfo.panel_host)}'; return false;">use https://${esc(this.tunnelInfo.panel_host)}</a>)` : ''}, or a forwarded port with the master's own certificate.</p>
+					<div class="flex flex-wrap gap-2">
+						<input id="cl-node-name" placeholder="vps1.example.org" class="${field} font-mono flex-1 min-w-[12rem]" aria-label="The node's host name">
+						<input id="cl-node-ip" placeholder="public IPv4" class="${field.replace('w-full ', '')} font-mono w-40" aria-label="The node's public address">
+					</div>
+				</details>
 				<div class="flex flex-wrap gap-2">
 					<button onclick="ServerApp.makeJoinCode()" class="${small}">Make a join code</button>
 					<button id="cl-find" onclick="ServerApp.findPanels()" class="${small}">Find panels on your network</button>
@@ -9440,12 +9448,22 @@ const ServerApp = {
 
 	async makeJoinCode(forName, forUrl) {
 		const url = document.getElementById('cl-join-url').value.trim();
-		const j = await this.clusterPost('/api/settings/cluster/joins', { url });
+		const nodeName = forUrl ? '' : (document.getElementById('cl-node-name') || {}).value?.trim() || '';
+		const body = { url };
+		if (nodeName) { body.node_name = nodeName; body.node_ip = (document.getElementById('cl-node-ip') || {}).value?.trim() || ''; }
+		const j = await this.clusterPost('/api/settings/cluster/joins', body);
 		if (!j) return;
 		const esc = t => this.escapeHtml(t);
 		const out = document.getElementById('cl-join-out');
+		const remote = j.node ? `<div class="text-sm text-gray-700 dark:text-gray-300 mb-2 p-2 rounded bg-gray-50 dark:bg-gray-900">
+			<p class="mb-1"><b class="font-mono">${esc(j.node.name)}</b> ${j.node.status === 'yours' ? 'already points' : 'now points'} at <b class="font-mono">${esc(j.node.ip)}</b> in Cloudflare. On the node, before it joins:</p>
+			<ol class="list-decimal ml-5 space-y-0.5">
+				<li>Panel Settings › Connection › <b>HTTPS with my own certificate</b> for <span class="font-mono">${esc(j.node.name)}</span>.</li>
+				<li>Let its HTTPS port in on its firewall (only from this master's public address, if you like).</li>
+				<li>Join with the code below. The name becomes the node's host name here; if the code isn't used, the name is removed.</li>
+			</ol></div>` : '';
 		const where = forUrl ? `<p class="text-sm text-gray-700 dark:text-gray-300 mb-2">To add <b>${esc(forName)}</b>: <a href="${esc(forUrl)}/" target="_blank" rel="noopener" class="underline text-theme">open it ↗</a>, sign in as an admin, and paste this code into <b>Panel Settings › Cluster › Join a cluster</b>. It shows up under Nodes here once it has joined.</p>` : '';
-		out.innerHTML = where + `
+		out.innerHTML = remote + where + `
 			<p class="text-xs text-yellow-700 dark:text-yellow-300 mb-1">Shown only once. Works once, until ${esc(this.fmtTime(j.expires))}. Anyone with it can add a server to this cluster, so treat it like a password.</p>
 			<p class="text-xs text-gray-500 dark:text-gray-400">On the new server (with RedstonePanel installed), run on <b>Linux</b>:</p>
 			<textarea readonly rows="3" onclick="this.select()" class="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-xs font-mono text-gray-900 dark:text-white mb-1">${esc(j.command)}</textarea>

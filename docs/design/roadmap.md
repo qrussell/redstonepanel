@@ -2650,8 +2650,11 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     the panel keep it up to date** (`adopted`), and never deleted: Remove all names forgets it.
     Join pages and /start show the server's own name, else `host:port`, else Port forwarding's
     address. The host name field is filled in from Port forwarding's public address when it's in
-    the zone, and a typed node IP from its cluster address when that's public. Tests: 9 more in
-    `tests/test_cfnames.py`.
+    the zone, and a typed node IP from its cluster address when that's public. A join code can carry a name for a node on another network
+    (`prepare_node`): the master makes its A record at once (kept in `pending` per join id), so the
+    node can get its own certificate for it before it joins (`verify: system`); on the join the name
+    becomes the node's host name (`node_joined`, its typed address seeded until it answers), and a
+    cancelled or expired code removes it. Tests: 10 more in `tests/test_cfnames.py`.
 
     **Panel Settings in tabs** (added 28 Nov 2026, Quentin: easier to find a setting for someone
     new). The one long page became tabs by scope (General; Sign-in & security; Players & internet;

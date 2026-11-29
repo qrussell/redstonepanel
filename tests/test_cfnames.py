@@ -339,6 +339,42 @@ class HostNames(NamesBase):
         with self.assertRaisesRegex(N.NamesError, "host name of vps"):
             N.save({"names": {"n-home/lobby": "vps1"}}, "alex")
 
+    def test_a_node_on_another_network_is_named_before_it_joins(self):
+        from core import cluster
+        self.nodes()
+        joins = [{"id": "j1"}, {"id": "j2"}]
+        p = mock.patch.object(cluster, "list_joins", lambda: list(joins))
+        p.start()
+        self.addCleanup(p.stop)
+        N.save({"hosts": {"local": {"name": "minecraft"}}}, "alex")
+        out = N.prepare_node("j1", "vps1", "81.2.69.50", 2**40, "alex")
+        self.assertEqual(out, {"name": "vps1.example.org", "ip": "81.2.69.50", "status": "made"})
+        self.assertEqual(self.records("A")["vps1.example.org"]["content"], "81.2.69.50")
+        with self.assertRaisesRegex(N.NamesError, "hasn't joined yet"):
+            N.prepare_node("j2", "vps1", "81.2.69.51", 2**40, "alex")
+        with self.assertRaisesRegex(N.NamesError, "host name of this panel"):
+            N.prepare_node("j2", "minecraft", "81.2.69.51", 2**40, "alex")
+        with self.assertRaisesRegex(N.NamesError, "Tunnel"):
+            N.prepare_node("j2", "play", "81.2.69.51", 2**40, "alex")
+        with self.assertRaisesRegex(N.NamesError, "private"):
+            N.prepare_node("j2", "vps2", "10.0.0.9", 2**40, "alex")
+        N.tick()                                                   # kept while the code waits
+        self.assertIn("vps1.example.org", self.records("A"))
+        self.assertEqual(N.node_joined("j1", "n-vps"), "vps1.example.org")
+        self.assertIsNone(N.node_joined("j1", "n-vps"))
+        N.tick()                                                   # now the node's host name
+        self.assertEqual(self.records("A")["vps1.example.org"]["content"], "81.2.69.50")
+        row = next(h for h in N.public()["hosts"] if h["member"] == "n-vps")
+        self.assertEqual((row["name"], row["status"], row["own_address"]), ("vps1.example.org", "made", True))
+        N.prepare_node("j2", "vps2", "81.2.69.52", 2**40, "alex")    # cancelled: its name goes
+        joins.clear()
+        N.drop_pending("j2")
+        self.assertNotIn("vps2.example.org", self.records("A"))
+        N.prepare_node("j3", "vps3", "81.2.69.53", 1, "alex")         # expired: goes at the next check
+        N.tick()
+        self.assertNotIn("vps3.example.org", self.records("A"))
+        self.assertIn("vps1.example.org", self.records("A"))
+
     def test_this_machine_answers_its_address(self):
         N._own.update(at=0, out=None)
         self.assertEqual(N.own_public_ip(lambda: "81.2.69.70"), {"ip": "81.2.69.70", "error": ""})

@@ -55,7 +55,7 @@ class NamesError(cftunnel.TunnelError):
 # What the panel remembers
 # ---------------------------------------------------------------------------
 def _defaults():
-    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "node_ips": {}, "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
+    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "node_ips": {}, "pending": {}, "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
             "records": {}, "errors": {}, "last": None, "updated": None, "updated_by": None}
 
 
@@ -91,6 +91,9 @@ def load():
     out["hosts"] = hosts
     out["host_state"] = {str(m): v for m, v in out["host_state"].items() if isinstance(v, dict)} \
         if isinstance(out["host_state"], dict) else {}
+    out["pending"] = {str(j): p for j, p in out["pending"].items()
+                      if isinstance(p, dict) and isinstance(p.get("name"), str) and isinstance(p.get("expires"), int)} \
+        if isinstance(out["pending"], dict) else {}
     out["node_ips"] = {str(m): v for m, v in out["node_ips"].items() if isinstance(v, dict)} \
         if isinstance(out["node_ips"], dict) else {}
     out["adopted"] = [str(i) for i in out["adopted"] if isinstance(i, str)] if isinstance(out["adopted"], list) else []
@@ -636,7 +639,7 @@ def apply(actor="the panel", trace=None):
         t = cftunnel.load()
         now = int(time.time())
         hosts = {m: h for m, h in cfg["hosts"].items() if h.get("name")}
-        if not cfg["names"] and not cfg["records"] and not hosts and not cfg["host_state"]:
+        if not cfg["names"] and not cfg["records"] and not hosts and not cfg["host_state"] and not cfg["pending"]:
             return public()
         if not t["token"] or not t["zone_id"]:
             cfg["last"] = {"ok": False, "at": now, "error": "The Cloudflare API token or domain is gone."}
@@ -688,6 +691,10 @@ def apply(actor="the panel", trace=None):
                 rec[KINDS[w["type"]]] = rid
                 if w["type"] == "SRV":
                     rec["srv_port"] = w["data"]["port"]
+        cfg["pending"] = _live_pending(cfg, now)
+        for p in cfg["pending"].values():          # names made for nodes about to join (join codes)
+            if p["name"] not in records and cfg["records"].get(p["name"]):
+                records[p["name"]] = cfg["records"][p["name"]]
         keep = {i for r in records.values() for i in (r.get("a"), r.get("cname"), r.get("srv")) if i}
         failed = []
         for name, r in cfg["records"].items():
@@ -732,13 +739,91 @@ def apply(actor="the panel", trace=None):
         _save(cfg)
     return public()
 
+# ---------------------------------------------------------------------------
+# A node on another network, named before it joins (1.29.1)
+# ---------------------------------------------------------------------------
+def _live_pending(cfg, now):
+    """The names made for join codes that are still waiting."""
+    try:
+        from core import cluster
+        live = {j["id"] for j in cluster.list_joins()}
+    except Exception:
+        live = set(cfg["pending"])
+    return {j: p for j, p in cfg["pending"].items() if p.get("expires", 0) > now and j in live}
+
+
+def prepare_node(join_id, value, ip, expires, actor="?"):
+    """With a join code for a node on another network (a VPS): makes its host name now, pointing at
+    the address the admin typed, so the node can get its own certificate for that name before it
+    joins (the master reaches such a node by name). Returns {"name", "ip", "status"}."""
+    cftunnel._refuse_on_node()
+    t = _tunnel_cfg()
+    with _lock:
+        cfg = load()
+        name = cftunnel.clean_host(value, t["zone"], "host")
+        if not name:
+            raise NamesError("Type the node's host name, like vps1.")
+        if name.startswith("_"):
+            raise NamesError(f"'{name}' can't start with an underscore.")
+        ip = clean_public_ip(ip)
+        if not ip:
+            raise NamesError("Type the node's public address (its VPS's IPv4 address).")
+        nodes = _node_names()
+        used = {h["name"]: ("this panel" if m == "local" else nodes.get(m, m)) for m, h in cfg["hosts"].items() if h.get("name")}
+        used.update({p["name"]: "a node that hasn't joined yet" for p in _live_pending(cfg, int(time.time())).values()})
+        if name in used:
+            raise NamesError(f"{name} is already the host name of {used[name]}.")
+        if name in cfg["names"].values():
+            raise NamesError(f"{name} is already a game server's name.")
+        if name in {h for h in (t["panel_host"], t["join_host"]) if h} or name in (t.get("node_hosts") or {}).values():
+            raise NamesError(f"{name} is a name on the Cloudflare Tunnel. Choose another one for the node.")
+        made = {i for r in cfg["records"].values() for i in (r.get("a"), r.get("cname"), r.get("srv")) if i}
+        rid, status = _ensure(t["token"], t["zone_id"], {"type": "A", "name": name, "content": ip, "role": "host",
+                                                         "member": "pending"}, made)
+        if rid:
+            cfg["records"][name] = {"a": rid}
+        cfg["pending"][str(join_id)] = {"name": name, "ip": ip, "expires": int(expires), "by": actor}
+        _save(cfg)
+    _log(f"[NAMES] {actor} named a node that hasn't joined yet: {name} -> {ip}"
+         + (" (the admin's own record)." if status == "yours" else "."))
+    return {"name": name, "ip": ip, "status": status}
+
+
+def node_joined(join_id, node_id):
+    """The node with that join code joined: the name made for it becomes its host name. Its address
+    is the typed one until it answers itself."""
+    with _lock:
+        cfg = load()
+        p = cfg["pending"].pop(str(join_id), None)
+        if not p:
+            return None
+        cfg["hosts"][node_id] = {"name": p["name"], "mode": "auto", "ip": "", "take_over": False}
+        cfg["node_ips"][node_id] = {"ip": p["ip"], "at": int(time.time()), "error": ""}
+        _save(cfg)
+    _log(f"[NAMES] {p['name']} is now the host name of node {node_id}.")
+    return p["name"]
+
+
+def drop_pending(join_id):
+    """A join code cancelled: the name made for it goes."""
+    with _lock:
+        cfg = load()
+        if cfg["pending"].pop(str(join_id), None) is None:
+            return
+        _save(cfg)
+    try:
+        apply("the panel")
+    except Exception as e:
+        _log(f"[NAMES] Couldn't remove the name made for a cancelled join code: {e}")
+
+
 def remove_all(actor="?"):
     """Removes every record the panel made and forgets the names (Cloudflare Tunnel card's
     Forget token, or the admin's Remove all names). The admin's own host records it was keeping
     up to date stay in Cloudflare."""
     with _lock:
         cfg = load()
-        cfg["names"], cfg["hosts"] = {}, {}
+        cfg["names"], cfg["hosts"], cfg["pending"] = {}, {}, {}
         _save(cfg)
     out = apply(actor)
     if load()["records"]:
@@ -756,7 +841,7 @@ def tick(trace=None):
     """The few-minute check: follows a new public address and servers whose port changed. Never raises."""
     try:
         cfg = load()
-        if not cfg["names"] and not cfg["records"] and not cfg["hosts"]:
+        if not cfg["names"] and not cfg["records"] and not cfg["hosts"] and not cfg["pending"]:
             return False
         from core import cluster
         if cluster.role() == "node":

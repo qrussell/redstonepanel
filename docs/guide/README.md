@@ -2726,6 +2726,22 @@ to the node.
    `redstonepanel join …` in a command prompt opened as administrator on Windows.
 4. Download the cluster CA from **Settings → Cluster** and install it on your devices once.
 
+**A node on another network** *(1.29.1)*, like a VPS with its own public address: the master
+reaches it by name, checked with the node's own certificate, and the node reaches the master only
+while it joins. With the Cloudflare token set up (**Server names**):
+
+1. On the master, under **Add a node**, open **A node on another network** and type the node's
+   name (like `vps1.example.org`) and its public address. Use the master's **Cloudflare Tunnel**
+   name as the address nodes use to reach the master (there's a link to fill it in), so the
+   master needs no forwarded port. With Cloudflare Access on, turn it off while the node joins.
+2. **Make a join code.** The master puts the name in Cloudflare right away, pointing at the node.
+3. On the node: **Settings → Connection → HTTPS with my own certificate** for that name, let its
+   HTTPS port (8443) in on its firewall (only from the master's public address, if you like), then
+   join with the code.
+
+The name becomes the node's host name under **Server names**, and follows the node's address from
+then on. If the code is cancelled or expires unused, the name is removed.
+
 **Linux and Windows together** *(1.24)*: a cluster can mix Ubuntu, Debian, Raspberry Pi and
 Windows machines, and any of them can be the master. Each member says which system it runs
 (**Settings → Cluster** and the **🌐 Cluster** page show *Linux* or *Windows*). Everything above

@@ -2812,6 +2812,10 @@ def cluster_join_api(request: Request, body: dict = Body(...)):
         manager.write_log(f"[CLUSTER] Refused a join from {ip}: {e}")
         _cluster_fail(e)
     manager.write_log(f"[CLUSTER] Node '{node['name']}' joined from {ip} as {node['id']} ({node['url']})")
+    try:
+        cfnames.node_joined(str((body or {}).get("secret") or "")[4:12], node["id"])
+    except Exception as e:
+        manager.write_log(f"[NAMES] Couldn't give the new node its host name: {e}")
     return resp
 
 # --- Node side: only the master's node token reaches these (see the middleware)
@@ -3883,7 +3887,16 @@ def cluster_new_join_api(request: Request, body: dict = Body(default={})):
         j = cluster.create_join(me, body.get("url") or cluster.default_join_url(request.headers.get("host")))
     except cluster.ClusterError as e:
         _cluster_fail(e)
-    manager.write_log(f"[CLUSTER] {me} made a join code ({j['id']}), valid for one hour.")
+    if (body or {}).get("node_name"):
+        # 1.29.1: a node on another network (a VPS) gets its host name on Cloudflare now, so it can
+        # get its own certificate for it before it joins
+        try:
+            j["node"] = cfnames.prepare_node(j["id"], body.get("node_name"), body.get("node_ip"), j["expires"], me)
+        except cftunnel.TunnelError as e:
+            cluster.cancel_join(j["id"])
+            raise HTTPException(status_code=400, detail=str(e))
+    manager.write_log(f"[CLUSTER] {me} made a join code ({j['id']}), valid for one hour"
+                      + (f", for {j['node']['name']}." if j.get("node") else "."))
     return j
 
 @app.post("/api/settings/cluster/discover")
@@ -3904,6 +3917,7 @@ def cluster_discover_api(request: Request):
 @app.delete("/api/settings/cluster/joins/{join_id}")
 def cluster_cancel_join_api(join_id: str):
     cluster.cancel_join(join_id)
+    cfnames.drop_pending(join_id)              # 1.29.1: and the name made for it, if any
     return {"status": "success"}
 
 @app.patch("/api/settings/cluster/nodes/{node_id}")
