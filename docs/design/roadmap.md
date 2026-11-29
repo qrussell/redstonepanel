@@ -2681,6 +2681,22 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     becomes the node's host name (`node_joined`, its typed address seeded until it answers), and a
     cancelled or expired code removes it. Tests: 10 more in `tests/test_cfnames.py`.
 
+### 1.29.2: Port forwarding for nodes at other places *(not released yet)*
+
+41. **Port forwarding knows a node's own address** (Quentin, 29 Nov 2026: rebuild the Port
+    forwarding part of !200 on top of 1.29.1). Uses 1.29.1's node addresses in
+    `cloudflare-names.json` (`cfnames.node_own` / `node_ip`, found by the node or typed) through
+    `portforward.node_away()`; nothing new is asked of the nodes. `overview()` gives each node at
+    another place `away: {ip, host}`; `conflicts()` counts clashes per public address; `check()`
+    tries such a node's forwards at its own address; the page lists those nodes under Your
+    internet address (with a link to Settings › Server names), marks their rows "its own router",
+    says so in How to set it up and shows their address under Players outside join with. Without
+    Server names no node address is known and the page is as before. Tests: 4 more in
+    `tests/test_portforward.py`; `test-port-forwarding.sh` writes a node address into the
+    master's state and checks the clash, the mark and the check address. Not in this release (left
+    from !200): asking a node's own router (NAT-PMP/UPnP) when Cloudflare isn't set up, and join
+    pages showing a remote node's address without Server names.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

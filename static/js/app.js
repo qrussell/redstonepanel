@@ -8749,8 +8749,9 @@ const ServerApp = {
 		return out;
 	},
 
-	portsJoinAddress(s, rows) {
-		const addr = this.portsData.public_address || 'your-public-address';
+	portsJoinAddress(s, rows, m) {
+		const away = m && m.away;                  // 1.29.2: a node at another place
+		const addr = (away && (away.host || away.ip)) || this.portsData.public_address || 'your-public-address';
 		const game = rows.find(x => x.s === s && x.r.kind === 'forward');
 		if (!game) return null;
 		if (s.edition === 'Java') return game.r.port === '25565' ? addr : `${addr}:${game.r.port}`;
@@ -8804,7 +8805,8 @@ const ServerApp = {
 		const btn = 'px-3 py-2 rounded text-sm font-bold transition';
 		const grey = `${btn} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white`;
 		const warn = t => `<p class="text-sm p-3 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700">${t}</p>`;
-		const memberLabel = m => m.local ? esc(m.name) : `🌐 ${esc(m.name)}`;
+		const away = m => (m.away && m.away.ip) || '';
+		const memberLabel = m => m.local ? esc(m.name) : `🌐 ${esc(m.name)}${away(m) ? ` <span class="text-yellow-700 dark:text-yellow-300">(its own router, ${esc(away(m))})</span>` : ''}`;
 		const multi = d.members.length > 1;
 		const proto = p => p.toUpperCase();
 		const port = p => esc(String(p).replace(':', '–'));
@@ -8813,7 +8815,9 @@ const ServerApp = {
 			? `${fwd.length} port${fwd.length === 1 ? '' : 's'} to forward on your internet router so players outside your home can join.`
 			: 'What to set up on your internet router so players outside your home can join.';
 
-		// 1. The public address
+		// 1. The public address. 1.29.2: a node at another place has its own (found or typed in
+		// Settings > Server names), so its forwards go on its own router.
+		const awayList = d.members.some(m => away(m)) ? `<div class="mt-3 text-sm text-gray-700 dark:text-gray-300"><p class="font-bold">Nodes at other places</p><ul class="list-disc ml-5">${d.members.filter(m => away(m)).map(m => `<li><b>${esc(m.name)}</b>: <span class="font-mono">${esc(away(m))}</span>${m.away.host ? ` (<span class="font-mono">${esc(m.away.host)}</span>)` : ''}. Players reach its servers there; forward its ports on the router where it is.</li>`).join('')}</ul><p class="text-xs text-gray-500 mt-1">Each node's address is found by itself or typed under <button onclick="ServerApp.openPanelSettings('server-names')" class="underline text-theme">Settings → Server names</button>.</p></div>` : '';
 		const kindNote = {
 			cgnat: warn(`<b>${esc(d.public_address)}</b> is a carrier-grade NAT address: your internet provider shares one address between many customers, so forwarding ports on your own router can't work. Ask the provider for a public IPv4 address (often called a static or dedicated IP).`),
 			private: warn(`<b>${esc(d.public_address)}</b> is a private address, so there's another router in front of yours (double NAT), usually the provider's modem. Put the modem in bridge mode, or forward the same ports on the modem to your router's WAN address as well.`),
@@ -8828,6 +8832,7 @@ const ServerApp = {
 			</div>
 			<p id="ports-lookup-note" class="text-xs text-gray-500 mt-2">“Ask the router” uses NAT-PMP or UPnP on your router (${esc(d.members[0].gateway || 'no gateway found')}). On pfSense they're under Services &gt; UPnP &amp; NAT-PMP and are off by default; the WAN address is also on the pfSense Dashboard.</p>
 			${kindNote ? `<div class="mt-3">${kindNote}</div>` : ''}
+			${awayList}
 		</div>`;
 
 		// 2. Ports two servers both need on the one public address
@@ -8860,7 +8865,7 @@ const ServerApp = {
 				<td data-label="For" class="py-2 pr-3">${esc(x.r.what)}${x.r.note ? `<div class="text-xs text-gray-500">${esc(x.r.note)}</div>` : ''}${x.r.ufw === false ? `<div class="text-xs text-yellow-700 dark:text-yellow-300">${this.onWindows() ? 'Windows Defender Firewall' : 'ufw'} on this machine doesn't allow it yet.</div>` : ''}</td>
 				${checks ? `<td data-label="From here" class="py-2 pr-3">${this.portsCheckCell(x)}</td>` : ''}
 			</tr>`).join('')}</tbody></table></div>`; };
-		const joins = d.members.flatMap(m => (m.servers || []).map(s => ({ s, a: this.portsJoinAddress(s, rows) })))
+		const joins = d.members.flatMap(m => (m.servers || []).map(s => ({ s, a: this.portsJoinAddress(s, rows, m) })))
 			.filter(j => j.a).map(j => `<li><b>${esc(j.s.name)}</b> (${esc(j.s.edition)}): <code>${esc(j.a)}</code></li>`).join('');
 		const forwardCard = `<div class="${card}">
 			<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -8923,8 +8928,10 @@ const ServerApp = {
 			<li>Some routers have a separate firewall page; if so, allow the same ports there too.</li>
 			<li>Test from outside: a phone on mobile data (Wi-Fi off), joining the address under <b>Players outside join with</b>. Many home routers can't loop back, so the internet address may not work from inside your home even when everything is right.</li>
 		</ol>`;
+		const awayNodes = d.members.filter(m => away(m));
+		const awayNote = awayNodes.length ? `<p class="text-sm mb-3 p-3 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700">${awayNodes.map(m => `<b>${esc(m.name)}</b> is at another place (${esc(away(m))}): its forwards go on the router there, not on this one.`).join(' ')}</p>` : '';
 		const howCard = `<div class="${card}">
-			<h3 class="${h}">How to set it up</h3>
+			<h3 class="${h}">How to set it up</h3>${awayNote}
 			<div class="rp-tabs flex border-b border-gray-200 dark:border-gray-700 mb-3">${tabBtn('pfsense', 'pfSense')}${tabBtn('generic', 'Other routers')}</div>
 			<div class="text-sm text-gray-700 dark:text-gray-300">${this.portsRouter === 'generic' ? generic : pfsense}</div>
 		</div>`;

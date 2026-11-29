@@ -572,6 +572,24 @@ looks after the firewall (`ufw`) on each machine.
 
 Nodes older than 1.16.14 show only their game ports, with the address the master knows them by.
 
+**Nodes at other places** *(1.29.2)*: a node on another public address, like a VPS or a friend's
+house, sits behind a router of its own. When [Server names](#server-names-on-cloudflare-129) knows
+its address (found by itself or typed, see **Clusters and VPS** there), Port forwarding treats it
+that way:
+
+- **Your internet address** lists each such node with its address (and host name), with a link
+  to where it's set.
+- Its lines in **Forward these** say **its own router**, and **How to set it up** says its
+  forwards go on the router where it is, not on yours.
+- **Players outside join with** shows the node's host name or address for its servers.
+- Two servers on the same port only **clash** when they're on the same address: a node at another
+  place can use 25565 while your home server does too.
+- **Check from here** tries a node's forwards at its own address. That's a real test from
+  outside its network, so it doesn't need NAT reflection there.
+
+A node behind your own router, or one whose address isn't known (no Server names), is shown as
+before.
+
 #### Port check
 
 The top of the page (since 1.23.1) compares every port the servers and the panel need with what
@@ -945,6 +963,8 @@ node asks Cloudflare, as the master does):
 Choose **Same address as this panel** or **Its own address, typed** to set a node by hand, for
 example one older than 1.29.1, which can't say its address. Only the master needs the Cloudflare
 token: it makes every record, and the join pages and node dashboards come through its tunnel.
+**🔀 Port forwarding** uses the same addresses (1.29.2): a node at another place gets its forwards
+on its own router (see [Port forwarding](#port-forwarding)).
 
 The panel finds your public address by asking Cloudflare which address its requests come from,
 and checks again **every 5 minutes**: when your provider gives you a new address, the names follow

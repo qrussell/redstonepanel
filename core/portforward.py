@@ -435,18 +435,20 @@ def _node_report(node, actor=None):
 
 
 def conflicts(members):
-    """Rows to forward that two servers both want on the one public address:
+    """Rows to forward that two servers both want on the same public address (1.29.2: a node at
+    another place has its own, member["away"]["ip"], and its own router):
     [{"proto", "port", "users": [{"member", "server", "port"}]}]."""
     wanted = []
     for m in members:
+        where = (m.get("away") or {}).get("ip") or ""
         for s in m.get("servers") or []:
             for r in s.get("rows") or []:
                 if r["kind"] == "forward":
-                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"]))
+                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where))
     found = []
-    for i, (m1, s1, p1, q1) in enumerate(wanted):
-        for m2, s2, p2, q2 in wanted[i + 1:]:
-            if q1 == q2 and (m1, s1) != (m2, s2) and overlaps(p1, p2):
+    for i, (m1, s1, p1, q1, w1) in enumerate(wanted):
+        for m2, s2, p2, q2, w2 in wanted[i + 1:]:
+            if q1 == q2 and w1 == w2 and (m1, s1) != (m2, s2) and overlaps(p1, p2):
                 key = (q1, min(spec_range(p1)[0], spec_range(p2)[0]))
                 hit = next((c for c in found if (c["proto"], c["key"]) == key), None)
                 if not hit:
@@ -460,6 +462,21 @@ def conflicts(members):
     return found
 
 
+def node_away(node_id, cfg=None):
+    """1.29.2: a node at another place (its own public address, from Server names on Cloudflare,
+    core/cfnames.py): {"ip", "host"}, or None for a node behind this panel's router or one whose
+    address isn't known."""
+    try:
+        from core import cfnames
+        cfg = cfg or cfnames.load()
+        if not cfnames.node_own(cfg, node_id):
+            return None
+        ip = cfnames.node_ip(cfg, node_id)
+        return {"ip": ip, "host": cfnames.host_for(cfg, node_id) if cfnames.host_live(cfg, node_id) else ""} if ip else None
+    except Exception:
+        return None
+
+
 def overview(list_servers=None, actor=None):
     from core import cluster
     local = dict(local_report(list_servers), id="local", local=True, state="ok")
@@ -470,6 +487,9 @@ def overview(list_servers=None, actor=None):
         if nodes:
             with ThreadPoolExecutor(max_workers=8) as pool:
                 members += list(pool.map(lambda n: _node_report(n, actor), nodes))
+    if role == "master" and len(members) > 1:
+        for m in members[1:]:
+            m["away"] = node_away(m["id"])
     for m in members:
         m["forward_to"] = m.get("lan_ip") or m.get("url_host")
     addr = load()["public_address"]
@@ -729,11 +749,12 @@ def check(report=None):
         raise ForwardError(f"Couldn't look up {addr}.")
     items = []
     for m in rep["members"]:
+        away = (m.get("away") or {}).get("ip") or ""            # 1.29.2: a node at another place
         for s in m.get("servers") or []:
             for r in s.get("rows") or []:
                 if r["kind"] == "forward":
                     items.append({"member": m["id"], "server": s["name"], "port": r["port"], "proto": r["proto"],
-                                  "check": r.get("check"), "motd": s.get("motd")})
+                                  "check": r.get("check"), "motd": s.get("motd"), "address": away or addr})
     with ThreadPoolExecutor(max_workers=8) as pool:
-        results = list(pool.map(lambda it: _check_one(host, it), items))
+        results = list(pool.map(lambda it: _check_one(host if it["address"] == addr else it["address"], it), items))
     return {"address": addr, "resolved": host, "results": results, "checked": int(time.time())}

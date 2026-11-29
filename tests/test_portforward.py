@@ -168,6 +168,56 @@ class Conflicts(unittest.TestCase):
         self.assertEqual(P.conflicts(ms), [])
 
 
+class NodesAway(unittest.TestCase):
+    """1.29.2: a node at another place (its own public address, from Server names on Cloudflare)
+    has its own router: its ports don't clash with this panel's, and they're checked there."""
+    HOME, AWAY = "81.2.69.7", "81.2.70.20"
+
+    def cfg(self, **hosts):
+        from core import cfnames
+        c = cfnames._defaults()
+        c["current_ip"] = self.HOME
+        c["node_ips"] = {"n-away": {"ip": self.AWAY}, "n-home": {"ip": self.HOME}}
+        c["hosts"].update(hosts)
+        return c
+
+    def test_which_nodes_are_away(self):
+        c = self.cfg()
+        self.assertEqual(P.node_away("n-away", c), {"ip": self.AWAY, "host": ""})
+        self.assertIsNone(P.node_away("n-home", c), "behind this panel's router")
+        self.assertIsNone(P.node_away("n-unknown", c), "not known: as before")
+        self.assertIsNone(P.node_away("n-away", self.cfg(**{"n-away": {"mode": "same", "name": ""}})))
+        self.assertEqual(P.node_away("n-home", self.cfg(**{"n-home": {"mode": "own", "ip": "81.2.71.50", "name": ""}}))["ip"],
+                         "81.2.71.50", "a typed address")
+        with mock.patch("core.cfnames.load", side_effect=OSError("broken")):
+            self.assertIsNone(P.node_away("n-away"), "never breaks the page")
+
+    def test_ports_on_different_addresses_dont_clash(self):
+        fwd = [{"port": "25565", "proto": "tcp", "kind": "forward"}]
+        ms = [{"name": "Home", "servers": [{"name": "minecraft-a", "rows": fwd}]},
+              {"name": "Barn", "away": {"ip": self.AWAY}, "servers": [{"name": "minecraft-b", "rows": fwd}]},
+              {"name": "Den", "away": None, "servers": [{"name": "minecraft-c", "rows": fwd}]}]
+        self.assertEqual([[u["member"] for u in c["users"]] for c in P.conflicts(ms)], [["Home", "Den"]])
+
+    def test_check_goes_to_the_nodes_own_address(self):
+        seen = []
+        row = lambda p: {"port": p, "proto": "tcp", "kind": "forward", "check": "tcp"}  # noqa: E731
+        rep = {"public_address": "127.0.0.1", "members": [
+            {"id": "local", "servers": [{"name": "minecraft-a", "motd": "", "rows": [row("25565")]}]},
+            {"id": "n-away", "away": {"ip": self.AWAY, "host": ""}, "servers": [{"name": "minecraft-b", "motd": "", "rows": [row("25570")]}]}]}
+        with mock.patch.dict(P.CHECKS, {"tcp": lambda h, p: seen.append((h, p)) or {}}):
+            P.check(rep)
+        self.assertEqual(sorted(seen), [("127.0.0.1", 25565), (self.AWAY, 25570)])
+
+    def test_overview_marks_nodes_away(self):
+        from core import cluster
+        nodes = [{"id": "n-away", "name": "Barn"}, {"id": "n-home", "name": "Den"}]
+        with mock.patch.object(cluster, "role", return_value="master"),                 mock.patch.object(cluster, "load_nodes", return_value=nodes),                 mock.patch.object(P, "local_report", lambda ls=None: {"name": "Home", "servers": [], "machine": []}),                 mock.patch.object(P, "_node_report", lambda n, actor=None: {"id": n["id"], "name": n["name"], "state": "ok", "servers": []}),                 mock.patch("core.cfnames.load", return_value=self.cfg()):
+            out = P.overview()
+        self.assertEqual({m["id"]: m.get("away") for m in out["members"]},
+                         {"local": None, "n-away": {"ip": self.AWAY, "host": ""}, "n-home": None})
+
+
 class Members(unittest.TestCase):
     def test_old_node_falls_back_to_its_server_list(self):
         node = {"id": "n-1", "name": "pi", "url": "https://192.168.1.31:8443"}

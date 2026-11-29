@@ -5,6 +5,9 @@
 # each machine and both on the same port, so the page must call out the clash. Nothing is
 # downloaded. The containers' "public address" is the master's own address, so "Check from
 # here" connects straight to it, the way a router with NAT reflection would loop it back.
+# 1.29.2: then Garage is "at another place": its own public address, as Server names on Cloudflare
+# keeps it (the state is written straight to the master, since the test has no Cloudflare), and the
+# page must treat its router as another one.
 # Run from the repository root on a machine with Docker, after building the .deb:
 #   docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" ubuntu:24.04 bash /src/packaging/build-deb.sh
 #   bash packaging/test/test-port-forwarding.sh          (KEEP=1 leaves the containers running)
@@ -137,6 +140,23 @@ dx pfm "nohup python3 -c 'import socket,time; s=socket.socket(); s.setsockopt(so
 sleep 1
 CHECK=$(api jar POST /api/port-forwarding/check)
 [ "$(result tcp)" = reached ] && ok "a listener on TCP $P: Reached" || bad "check after: $CHECK"
+
+# --- 1.29.2: Garage at another place
+AWAY=81.2.70.20
+api jar POST "/api/servers/$SRV/properties" "{\"properties\":{\"server-port\":\"$NP\",\"server-udp-ports\":\"$NP\"}}" >/dev/null
+[ "$(api jar GET /api/port-forwarding | json "len(d['conflicts']) > 0")" = True ] && ok "both servers on $NP: a clash while Garage is at home" \
+    || bad "clash at home: $(api jar GET /api/port-forwarding | json "d['conflicts']")"
+away() { api jar GET /api/port-forwarding | json "[m.get('away') for m in d['members'] if m['name']=='Garage'][0]"; }
+[ "$(away)" = None ] && ok "  and Garage isn't marked as away" || bad "away at home: $(away)"
+dx pfm "printf '{\"current_ip\": \"81.2.69.7\", \"node_ips\": {\"$N1\": {\"ip\": \"$AWAY\"}}}' > /var/lib/redstonepanel/cloudflare-names.json && chmod 600 /var/lib/redstonepanel/cloudflare-names.json"
+[ "$(away)" = "{'ip': '$AWAY', 'host': ''}" ] && ok "Garage on its own address: $AWAY" || bad "away: $(away)"
+api jar GET /api/port-forwarding | json "d['conflicts']" | grep -qx '\[\]' && ok "  its ports no longer clash with the master's" \
+    || bad "conflicts: $(api jar GET /api/port-forwarding | json "d['conflicts']")"
+CHECK=$(api jar POST /api/port-forwarding/check)
+echo "$CHECK" | json "sorted({r['address'] for r in d['results'] if r['member']=='$N1'})" | grep -qx "\['$AWAY'\]" \
+    && ok "  Check from here tries Garage's forwards at $AWAY" || bad "check address: $CHECK"
+dx pfm "printf '{\"current_ip\": \"$AWAY\", \"node_ips\": {\"$N1\": {\"ip\": \"$AWAY\"}}}' > /var/lib/redstonepanel/cloudflare-names.json"
+[ "$(away)" = None ] && ok "the same address as the master's: at home again" || bad "same address: $(away)"
 
 echo
 [ "$FAILS" = 0 ] && echo "=== all port forwarding checks passed" || echo "=== $FAILS check(s) failed"
