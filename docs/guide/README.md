@@ -2743,6 +2743,15 @@ while it joins. With the Cloudflare token set up (**Server names**):
 The name becomes the node's host name under **Server names**, and follows the node's address from
 then on. If the code is cancelled or expires unused, the name is removed.
 
+**Or over a VPN.** If the two places are linked by a VPN, such as Tailscale (each machine gets a
+`100.x` address) or a WireGuard site-to-site tunnel (built into pfSense), the node joins like one
+at home: make the code with the master's VPN address (for example `https://100.101.1.2:8443`).
+The master manages the node over the VPN, no panel port is open to the internet, and the node
+needs no certificate of its own. Players still reach the node over the internet, so forward its
+game ports on its own router; under **Server names**, the master finds out the node's public
+address by itself. If the VPN sends all of the node's internet traffic through the master, choose
+**Its own address, typed** for that node.
+
 **Linux and Windows together** *(1.24)*: a cluster can mix Ubuntu, Debian, Raspberry Pi and
 Windows machines, and any of them can be the master. Each member says which system it runs
 (**Settings → Cluster** and the **🌐 Cluster** page show *Linux* or *Windows*). Everything above
