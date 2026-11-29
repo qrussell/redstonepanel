@@ -1977,7 +1977,8 @@ nobody has explored yet has nothing to draw: the map fills in as players walk ar
 **Who can see it.** The map opens at the panel machine's join page address (port 8444 by
 default, the same as [join pages](#join-pages)), never at the panel's own address, so a map's
 web page can't touch your panel session. Anyone who can see the server in the panel can see
-its map. To show it to players, tick **Show the world map** on the server's join page; player
+its map. If the panel uses its own (self-signed) certificate, the browser asks once more for
+the join page address: the card says so, and **Open in a new tab** lets you accept it. To show it to players, tick **Show the world map** on the server's join page; player
 positions are hidden there unless you also tick **Show where players are on that map**. On a join page by
 permission, the **See the map** tick in each row says who may open it. Opening a map never
 starts a sleeping server: a stopped server shows its last map.
