@@ -505,10 +505,10 @@ def render_no_index():
 def _view(key, cfg, visitor=None):
     can = joinpage.abilities(cfg, key, visitor)
     view = joinpage.public_view(cfg, joinpage.summary(key), key=key, can=can)
-    if cfg.get("access", "anyone") != "anyone":
-        # 1.28: the buttons this visitor's permission gives, kept on the page while the server's
-        # state changes (status.json says which to show)
-        view.update(may_start=can["start"], may_stop=can["stop"])
+    # The buttons this visitor may press, kept on the page (hidden) while the server runs, so they
+    # show when it stops or falls asleep without a reload (status.json says which to show). 1.29.3:
+    # on a page open to anyone too; before, a page opened while the server ran never showed Start.
+    view.update(may_start=can["start"], may_stop=can["stop"])
     return view
 
 
