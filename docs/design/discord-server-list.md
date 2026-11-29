@@ -147,7 +147,11 @@ gives Member. 1.28 already has trusted invites that give one role and skip appro
 **Set up roles for me** (on the server list card, per server, optional): the panel makes the
 server's role in Discord (named after the server, or picks an existing one), adds it with
 Member to the server's join page rows and Whitelist by Discord rule, and makes a trusted invite
-that gives it (never expiring, shown with a **Copy** button). The admin sees the changes before
+that gives it (never expiring, shown with a **Copy** button) and puts that invite on the
+server's join page as its **Discord invite** (the 1.28 field each page already has), so a player
+who opens the Java server's join page and presses **Join our Discord** arrives with minecraft-java,
+sees #minecraft-java and can register there. A page keeps any invite the admin typed unless they
+choose to replace it. The admin sees the changes before
 they're saved, and can undo them by hand like any 1.28 setting. It needs the bot's **Manage Roles**
 (already in the 1.28 permissions link), and the bot's role must sit above the roles it gives; the
 card warns when it doesn't (the 1.28 test found this the hard way).
