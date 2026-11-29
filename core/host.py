@@ -632,6 +632,12 @@ def _needs_attention(rep, failed, phantoms):
             out.append(_attention("warn", text, where="tunnel"))
     except Exception:
         pass
+    try:                                        # 1.32: the Discord server list
+        from core import discordlist
+        for text in discordlist.attention():
+            out.append(_attention("warn", text, where="discord"))
+    except Exception:
+        pass
     try:                                        # 1.23.1: the Port check (other programs, clashes)
         from core import portaudit
         for level, text, server in portaudit.attention():

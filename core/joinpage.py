@@ -103,7 +103,9 @@ def defaults(server):
             # 1.28: who can see the page (anyone / signed / permission), how visitors sign in, and
             # what each signed-in visitor may do (rules)
             "access": "anyone", "signin_panel": True, "signin_discord": False, "discord_member": False,
-            "discord_invite": "", "rules": []}
+            "discord_invite": "", "rules": [],
+            # 1.32: shown in the Discord server list (None = yes for a listed page, no for an unlisted one)
+            "show_in_discord": None}
 
 
 def page(key, pages=None):
@@ -187,8 +189,12 @@ def save_page(member, server, new, actor="?"):
         cfg["pack_url"] = clean_url(new.get("pack_url"), "The modpack link")
         if "access" in new:                                       # 1.28; older forms leave it as it was
             _clean_access(cfg, new)
+        if "show_in_discord" in new:                              # 1.32
+            v = new.get("show_in_discord")
+            cfg["show_in_discord"] = v if isinstance(v, bool) else None
         pages[key] = cfg
         _save(pages)
+    _list_changed()
     manager.write_log(f"[JOIN] {actor} turned the join page for {server} {'on' if cfg['enabled'] else 'off'}"
                       + (f" (link /join/{path_of(cfg)})" if cfg["enabled"] else "")
                       + (f", {ACCESS_LABELS[cfg['access']]}" if cfg["enabled"] and cfg["access"] != "anyone" else "")
@@ -199,9 +205,26 @@ def save_page(member, server, new, actor="?"):
 # ---------------------------------------------------------------------------
 # 1.28: who can see a page, and what a signed-in visitor may do
 # ---------------------------------------------------------------------------
-ACCESS = ("anyone", "signed", "permission")
+ACCESS = ("anyone", "signed", "permission", "discord")
 ACCESS_LABELS = {"anyone": "open to anyone with the link", "signed": "for visitors who sign in",
-                 "permission": "by permission"}
+                 "permission": "by permission", "discord": "same as Discord access"}
+
+
+def _list_changed():
+    """1.32: the Discord server list catches up with a changed or removed page."""
+    try:
+        from core import discordlist
+        discordlist.changed()
+    except Exception:
+        pass
+
+
+def in_discord_list(cfg):
+    """1.32: does this page appear in the Discord server list?"""
+    if not cfg.get("enabled"):
+        return False
+    v = cfg.get("show_in_discord")
+    return v if isinstance(v, bool) else not cfg.get("unlisted")
 RULES_MAX = 50
 INVITE_RE = re.compile(r"^https://(?:discord\.gg|(?:www\.)?discord(?:app)?\.com/invite)/[A-Za-z0-9-]{2,32}/?$")
 NOTHING = {"see": False, "start": False, "stop": False}
@@ -262,6 +285,9 @@ def _clean_access(cfg, new):
     cfg["rules"] = rows
     if access == "anyone":
         return
+    if access == "discord":                  # 1.32: the roles of Panel Settings, Discord access
+        cfg["signin_discord"] = True
+        cfg["discord_member"] = True
     if not cfg["signin_panel"] and not cfg["signin_discord"]:
         raise JoinError("Choose how visitors sign in: a panel account, Discord, or both.")
     if cfg["signin_discord"]:
@@ -347,6 +373,11 @@ def abilities(cfg, key, visitor):
         return {"see": True, "start": bool(cfg.get("allow_start")), "stop": False}
     if visitor["kind"] == "panel" and visitor.get("role") == "admin":
         return {"see": True, "start": True, "stop": True}
+    if access == "discord":                  # 1.32: a role that opens the server sees and starts it
+        from core import discordaccess
+        ok = visitor["kind"] == "discord" and visitor.get("member") and key \
+            and discordaccess.may(key, visitor.get("roles") or ())
+        return {"see": bool(ok), "start": bool(ok), "stop": False}
     out = dict(NOTHING)
     for row in cfg.get("rules") or []:
         got = _row_matches(row["who"], visitor, key)
@@ -372,6 +403,7 @@ def forget(member, server):
         if pages.pop(key, None) is not None:
             _save(pages)
     _summary_cache.pop(key, None)
+    _list_changed()
 
 
 def path_of(cfg):
@@ -387,6 +419,13 @@ def find(path_part):
     for key in pages:
         cfg = page(key, pages)
         if cfg["enabled"] and secrets.compare_digest(path_of(cfg).encode(), path_part.encode()):
+            if cfg["access"] == "discord" and not cfg["discord_invite"]:
+                try:                         # 1.32: the server's own invite from Discord access
+                    from core import discordaccess
+                    code = discordaccess.invite_for(key)
+                    cfg["discord_invite"] = f"https://discord.gg/{code}" if code else ""
+                except Exception:
+                    pass
             return key, cfg
     return None
 

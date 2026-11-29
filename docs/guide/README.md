@@ -36,6 +36,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 | Let only my Discord members, or chosen people, see a join page or start and stop the server | [Who can see a join page](#who-can-see-a-join-page-128) |
 | Sign in to the panel with Discord | [Sign in with Discord](#sign-in-with-discord-128) |
 | Let my Discord members onto the whitelist by themselves | [Whitelist by Discord](#whitelist-by-discord-128) |
+| Keep a list of my servers in Discord, with a channel per server and roles by age group | [Discord access and the server list](#discord-access-and-the-server-list-132) |
 | Find out why a server lags | [Performance](#performance) |
 | Give a server more memory, or limit it | [Memory and limits](#memory-and-limits) |
 | Update a server to a newer Minecraft version | [Maintenance](#8-maintenance-templates-export-update-uninstall) |
@@ -2722,6 +2723,65 @@ Every link, request, approval and whitelist change is in the panel log as `[DISC
 
 **In a cluster**, set it up on the master: it keeps the whitelists of servers on its nodes too.
 The panel needs to reach `discord.com` on port 443.
+
+
+### Discord access and the server list *(1.32)*
+
+**Discord access** (Panel Settings → **Discord**) decides which Discord roles open each server,
+with or without join pages. Three kinds of role, which you can mix:
+
+| Role | Opens | Example |
+|---|---|---|
+| **Member** | Every server (with **Member opens every server**), or the servers whose **Member opens it** is ticked | Everyone who joined through your community invite |
+| A **group** role | The servers you tick for that group | **Ages 10-16** opens two survival servers and a creative one; **Adults** opens anarchy |
+| A **server's own role** | That server only | **minecraft-java**, for a friend invited to play on the Java server |
+
+A server is open to every role that applies. Pick each role from the list, or press **Make it**
+(the panel makes a plain role with no Discord permissions). **Make invite** makes a trusted invite
+that gives the role and never expires, so a person who joins through the Java server's invite gets
+**minecraft-java** straight away. The panel never knows anyone's age: you and your moderators give
+the roles, or the invites do.
+
+What follows from it:
+
+- **Whitelist by Discord** uses the same roles for these servers (**These roles**, or **A moderator
+  approves each player**).
+- **The server list** gives each server a channel only those roles can open.
+- A **join page** set to **Same as Discord access** lets the same roles see it and press Start, and
+  shows the server's own invite as **Join our Discord**.
+
+**The server list in Discord.** Tick **Keep a server list in Discord** and the bot posts one
+message per server: its name, edition and version, whether it's online (and how many are playing),
+the address, a **Join page** link and **Start** and **Register** buttons. When something changes the
+bot edits the message, so nobody gets a notification. Each server goes in a channel only the people
+who may see it can open:
+
+- servers set up under Discord access get a channel of their own (**#minecraft-java**), in a
+  category named after their group (**Ages 10-16**) when they're in exactly one;
+- other servers come from join pages with **Show in Discord's server list** ticked: pages anyone may
+  see go in **#servers**, pages for some Discord roles in a channel only those roles can open;
+- a page only panel accounts can see isn't listed.
+
+Members can read these channels but not post in them. You can rename or move the channels in
+Discord, or choose **Use an existing channel instead** for one; with **Post in a channel I
+choose** there's one channel and only servers everyone may see. **Tidy up now** posts the whole list
+again in order. Turning the list off removes its messages and, if you tick it, the channels it made;
+it never deletes anything it didn't post or make.
+
+**Start and Stop** check the person who pressed them: their roles must open the server (or give
+Start on its join page). Starts share `/start`'s limits. **Stop** appears only in a channel where
+every reader may stop the server.
+
+**Register** (with Whitelist by Discord on): a player types their Java name, or their Bedrock
+gamertag on a Bedrock server, and is whitelisted on that server if their roles allow it. One name
+per Discord account per server, and it can be a different name on each server. Registering again
+replaces the name on that server only; **Leave this server** takes it off. A name linked with
+`/minecraft` or the 1.28 button still counts on servers where they haven't registered one of their
+own. **`/servers`** answers privately with the servers that person may see.
+
+The bot needs **Manage Channels**, **Manage Roles** and **Create Invite** for this: use **add the bot
+again** in the card, and in Discord's **Server Settings → Roles** drag the bot's role above the
+roles it gives (the card warns when it isn't).
 
 ## 18. Clusters
 

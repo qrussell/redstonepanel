@@ -180,6 +180,18 @@ moderator's **Approve**. Friends who join through a trusted invite can play stra
 people from a public invite wait for a moderator. The steps are in the User Manual under
 [Whitelist by Discord](../guide/README.md#whitelist-by-discord).
 
+### Let the panel keep the server channels and roles *(1.32)*
+
+From 1.32 the panel can do steps 3 and 4 for you, and keep them right. Under **Panel Settings →
+Discord → Discord access**, choose which roles open each server: a **Member** role for every server,
+**group** roles for some servers (for example **Ages 10-16** and **Adults**), a server's own role
+(**minecraft-java**), or a mix. Then turn on **Server list in Discord**: each server gets a channel
+only those roles can open, with a message the bot keeps up to date (online or not, players, address,
+**Start**) and a **Register** button where players type their Minecraft name to be whitelisted on that
+server. Invites the panel makes give the right role, so a friend invited to the Java server sees only
+#minecraft-java. The steps are in the User Manual under
+[Discord access and the server list](../guide/README.md#discord-access-and-the-server-list-132).
+
 ## 6. Let players pick their servers
 
 Players need the right roles to see a server's channels. Three ways to give them out:
