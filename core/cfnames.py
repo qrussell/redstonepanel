@@ -55,7 +55,7 @@ class NamesError(cftunnel.TunnelError):
 # What the panel remembers
 # ---------------------------------------------------------------------------
 def _defaults():
-    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
+    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "node_ips": {}, "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
             "records": {}, "errors": {}, "last": None, "updated": None, "updated_by": None}
 
 
@@ -79,13 +79,20 @@ def load():
     hosts = {}
     for m, h in (out["hosts"] if isinstance(out["hosts"], dict) else {}).items():
         if isinstance(h, dict):
+            mode = h.get("mode")
+            if m == "local":
+                mode = "own"
+            elif mode not in ("auto", "same", "own"):
+                mode = "auto"
             hosts[str(m)] = {"name": h["name"] if isinstance(h.get("name"), str) else "",
-                             "mode": "own" if m == "local" or h.get("mode") == "own" else "same",
+                             "mode": mode,
                              "ip": h["ip"] if isinstance(h.get("ip"), str) else "",
                              "take_over": bool(h.get("take_over"))}
     out["hosts"] = hosts
     out["host_state"] = {str(m): v for m, v in out["host_state"].items() if isinstance(v, dict)} \
         if isinstance(out["host_state"], dict) else {}
+    out["node_ips"] = {str(m): v for m, v in out["node_ips"].items() if isinstance(v, dict)} \
+        if isinstance(out["node_ips"], dict) else {}
     out["adopted"] = [str(i) for i in out["adopted"] if isinstance(i, str)] if isinstance(out["adopted"], list) else []
     return out
 
@@ -167,6 +174,66 @@ def find_public_ip(cfg=None, trace=None):
     return ip, "cloudflare"
 
 
+_own = {"at": 0, "out": None}
+OWN_CACHE = 60
+
+
+def own_public_ip(trace=None):
+    """{"ip", "error"}: this machine's public IPv4 address as Cloudflare sees it. A node answers
+    this for the master (GET /api/cluster/public-ip); kept a minute."""
+    now = time.time()
+    if _own["out"] and now - _own["at"] < OWN_CACHE and not trace:
+        return dict(_own["out"])
+    try:
+        out = {"ip": find_public_ip({"ip_mode": "auto", "ip": ""}, trace)[0], "error": ""}
+    except NamesError as e:
+        out = {"ip": "", "error": str(e)}
+    _own.update(at=now, out=out)
+    return dict(out)
+
+
+def ask_node_ip(node):
+    """(ip, error) from a node with its own public address. A node older than 1.29.1 can't say."""
+    from core import cluster_client
+    try:
+        got = cluster_client.call_node(node, "GET", "/api/cluster/public-ip", timeout=20)
+    except Exception as e:
+        text = str(e)
+        if getattr(e, "status", None) == 404:
+            return "", (f"{node.get('name') or node['id']} can't find its own address until it's updated to "
+                        "1.29.1 or later. Update it, or type its address.")
+        return "", f"Couldn't ask {node.get('name') or node['id']} for its public address ({text[:120]})."
+    if not isinstance(got, dict):
+        return "", f"{node.get('name') or node['id']} gave no public address."
+    ip = str(got.get("ip") or "")
+    if not ip:
+        return "", str(got.get("error") or "It couldn't find its public address.")[:400]
+    try:
+        return clean_public_ip(ip), ""
+    except NamesError as e:
+        return "", str(e)
+
+
+def _refresh_node_ips(cfg, now):
+    """Asks every node set to find out by itself (the default) for its public address: the same as
+    this panel's means it's behind the same router, another one means it needs its own host name.
+    A node that can't answer keeps its last address, with the error shown."""
+    from core import cluster
+    nodes = {n["id"]: n for n in cluster.load_nodes() if n.get("id")} if cluster.role() == "master" else {}
+    out = {}
+    for m in nodes:
+        h = cfg["hosts"].get(m) or {"mode": "auto", "name": ""}
+        if h.get("mode", "auto") != "auto":
+            continue
+        old = cfg["node_ips"].get(m) or {}
+        ip, error = ask_node_ip(nodes[m])
+        if ip and old.get("ip") and ip != old["ip"]:
+            _log(f"[NAMES] {nodes[m].get('name') or m}'s public address changed from {old['ip']} to {ip}"
+                 + (f"; {h['name']} follows." if h.get("name") else "."))
+        out[m] = {"ip": ip or old.get("ip", ""), "at": now if ip else old.get("at"), "error": error}
+    cfg["node_ips"] = out
+
+
 # ---------------------------------------------------------------------------
 # Which servers, and what they need
 # ---------------------------------------------------------------------------
@@ -205,13 +272,31 @@ def _details(key, known=None):
         return {"edition": k.get("edition"), "port": str(k.get("port") or ""), "geyser_port": ""}
 
 
+def node_ip(cfg, member):
+    """A node's own public address: typed ("own"), or found by the node itself ("auto"); '' when
+    it's unknown or the node is set to Same address as this panel."""
+    h = cfg["hosts"].get(member) or {"mode": "auto"}
+    if h.get("mode") == "own":
+        return h.get("ip") or ""
+    if h.get("mode", "auto") == "auto":
+        return (cfg["node_ips"].get(member) or {}).get("ip") or ""
+    return ""
+
+
+def node_own(cfg, member):
+    """True when a node is on another public address than this panel (a VPS, another house), so
+    its servers need their own host name and DNS record."""
+    if member == "local":
+        return False
+    ip = node_ip(cfg, member)
+    return bool(ip) and ((cfg["hosts"].get(member) or {}).get("mode") == "own" or ip != cfg.get("current_ip"))
+
+
 def owner(cfg, member):
-    """Whose host name a member's servers use: the node's own ("own" with a name), otherwise this
-    panel's ("local"). Nodes behind the same router as the master share its name."""
-    h = cfg["hosts"].get(member) or {}
-    if member != "local" and h.get("mode") == "own" and h.get("name"):
-        return member
-    return "local"
+    """Whose host name a member's servers use: a node on its own public address its own (with no
+    name yet, they show the node's address, never the master's), every other machine this
+    panel's ("local")."""
+    return member if node_own(cfg, member) else "local"
 
 
 def host_for(cfg, member):
@@ -228,12 +313,12 @@ def host_live(cfg, member):
 
 
 def member_ips(cfg, local_ip):
-    """{member: public IPv4}: this panel's found or typed address, a node with its own address its
-    typed one, every other node this panel's."""
+    """{member: public IPv4}: this panel's found or typed address; a node with its own address the
+    one it found itself (asked every few minutes) or the typed one; every other node this panel's."""
     out = {"local": local_ip}
-    for m, h in cfg["hosts"].items():
+    for m in set(cfg["hosts"]) | set(cfg["node_ips"]):
         if m != "local":
-            out[m] = h.get("ip") if h.get("mode") == "own" and h.get("ip") else local_ip
+            out[m] = node_ip(cfg, m) if node_own(cfg, m) else local_ip
     return out
 
 
@@ -327,6 +412,9 @@ def join_address(key, s):
     if host_live(cfg, member):
         target = host_for(cfg, member)
         return dict(host_address(target, d), host=target)
+    if node_own(cfg, member) and not host_for(cfg, member):
+        ip = node_ip(cfg, member)             # a node on another address with no name yet: its own address,
+        return dict(host_address(ip, d), host=ip)   # never the master's
     return None
 
 # ---------------------------------------------------------------------------
@@ -387,8 +475,9 @@ def _node_names():
 
 def clean_hosts(hosts, zone, old=None, nodes=None, taken=()):
     """{member: {name, mode, ip, take_over}} from the admin's form. 'local' is this panel; a node is
-    "same" (behind this panel's router, so its servers use this panel's host name) or "own" (its
-    own public address, like a VPS, and its own host name)."""
+    "auto" (it says its public address: this panel's means it shares this panel's host name,
+    another one means it uses its own name), "same" (always this panel's) or "own" (a typed
+    address and its own name)."""
     if not isinstance(hosts, dict):
         raise NamesError("The host names must be a list of machines.")
     nodes = nodes or {}
@@ -401,8 +490,8 @@ def clean_hosts(hosts, zone, old=None, nodes=None, taken=()):
         if not isinstance(h, dict):
             raise NamesError("Each machine's host name must be a form.")
         label = "this panel" if m == "local" else nodes[m]
-        mode = "own" if m == "local" else ("own" if h.get("mode") == "own" else "same")
-        name = cftunnel.clean_host(h.get("name"), zone, "host") if mode == "own" else ""
+        mode = "own" if m == "local" else (h.get("mode") if h.get("mode") in ("auto", "same", "own") else "auto")
+        name = cftunnel.clean_host(h.get("name"), zone, "host") if mode != "same" else ""
         if name.startswith("_"):
             raise NamesError(f"'{name}' can't start with an underscore.")
         if name in taken:
@@ -411,17 +500,18 @@ def clean_hosts(hosts, zone, old=None, nodes=None, taken=()):
         ip = ""
         if m != "local" and mode == "own":
             if not name:
-                raise NamesError(f"Type a host name for {label}, or choose Same address as this panel.")
+                raise NamesError(f"Type a host name for {label}, or choose Find out by itself.")
             ip = clean_public_ip(h.get("ip"))
             if not ip:
-                raise NamesError(f"Type {label}'s public address (its VPS or router's IPv4 address).")
+                raise NamesError(f"Type {label}'s public address (its VPS or router's IPv4 address), "
+                                 "or choose Find out by itself.")
         out[m] = {"name": name, "mode": mode, "ip": ip, "take_over": bool(h.get("take_over"))}
     for m, h in sorted(out.items()):
-        if h.get("name") and (m == "local" or h.get("mode") == "own"):
+        if h.get("name") and h.get("mode") != "same":
             label = "this panel" if m == "local" else nodes.get(m, m)
             if h["name"] in used:
-                raise NamesError(f"{used[h['name']]} and {label} have the same host name. A node behind the same "
-                                 "router as this panel uses Same address as this panel.")
+                raise NamesError(f"{used[h['name']]} and {label} have the same host name. Each machine on its "
+                                 "own public address needs its own; a node behind this panel's router needs none.")
             used[h["name"]] = label
     return out
 
@@ -445,7 +535,7 @@ def save(new, actor="?"):
         if "hosts" in new:
             cfg["hosts"] = clean_hosts(new["hosts"], t["zone"], cfg["hosts"], nodes, taken)
         host_names = {h["name"]: ("this panel" if m == "local" else nodes.get(m, m))
-                      for m, h in cfg["hosts"].items() if h.get("name") and owner(cfg, m) == m}
+                      for m, h in cfg["hosts"].items() if h.get("name") and h.get("mode") != "same"}
         if "names" in new or "hosts" in new:
             listed = servers()
             cfg["names"] = clean_names(new.get("names", cfg["names"]), t["zone"], {s["key"] for s in listed},
@@ -568,6 +658,7 @@ def apply(actor="the panel", trace=None):
             if ip != cfg["current_ip"] and cfg["current_ip"]:
                 _log(f"[NAMES] The public address changed from {cfg['current_ip']} to {ip}; the names follow.")
             cfg["current_ip"], cfg["ip_at"] = ip, now
+        _refresh_node_ips(cfg, now)
         listed = {s["key"]: s for s in servers()} if cfg["names"] else {}
         details = {k: _details(k, listed.get(k)) for k in cfg["names"] if k in listed}
         want = desired(cfg, ip, details) if ip else []
@@ -619,6 +710,21 @@ def apply(actor="the panel", trace=None):
                     failed.append(str(e))
                     records.setdefault(name, {})[kind] = rid
                     keep.add(rid)
+        for m in cfg["node_ips"]:
+            if node_own(cfg, m) and not (cfg["hosts"].get(m) or {}).get("name"):
+                ip_m = node_ip(cfg, m)
+                host_state[m] = {"name": "", "status": "needs_name", "ip": ip_m,
+                                 "error": f"This node's public address is {ip_m}, not this panel's: give it a host "
+                                          "name so its servers have the right address."}
+                errors[m + "#name"] = host_state[m]["error"]
+        for m, got in cfg["node_ips"].items():
+            h = cfg["hosts"].get(m) or {}
+            if got.get("error") and h.get("name"):
+                if m not in host_state or not got.get("ip"):
+                    host_state[m] = {"name": h["name"], "status": "error", "error": got["error"], "ip": got.get("ip", "")}
+                else:
+                    host_state[m]["error"] = got["error"] + " Its last address is kept."
+                errors.setdefault(h["name"] + "#ip", got["error"])
         cfg["records"], cfg["errors"], cfg["host_state"] = records, errors, host_state
         cfg["adopted"] = sorted(adopted & keep)
         problems = list(errors.values()) + failed
@@ -727,14 +833,19 @@ def public():
     if role == "master":
         machines += [(n["id"], n.get("name") or n["id"], n) for n in cluster.load_nodes() if n.get("id")]
     for m, label, node in machines:
-        h = cfg["hosts"].get(m) or {"name": "", "mode": "own" if m == "local" else "same", "ip": "", "take_over": False}
+        h = cfg["hosts"].get(m) or {"name": "", "mode": "own" if m == "local" else "auto", "ip": "", "take_over": False}
         st = cfg["host_state"].get(m) or {}
-        if st.get("name") != h["name"]:
+        if st.get("name") != h["name"] and st.get("status") != "needs_name":
             st = {}
+        found = cfg["node_ips"].get(m) or {}
         out["hosts"].append({"member": m, "member_name": label, "name": h["name"], "label": _label(h["name"], zone),
                              "mode": h["mode"], "ip": h["ip"], "take_over": h["take_over"],
-                             "status": st.get("status", "") if h["name"] and owner(cfg, m) == m else "",
-                             "error": st.get("error", "") if h["name"] else "",
+                             "found_ip": found.get("ip", "") if m != "local" else "",
+                             "found_at": found.get("at") if m != "local" else None,
+                             "found_error": found.get("error", "") if m != "local" else "",
+                             "own_address": node_own(cfg, m), "address": node_ip(cfg, m) if m != "local" else cfg["current_ip"],
+                             "status": st.get("status", "") if owner(cfg, m) == m else "",
+                             "error": st.get("error", "") if owner(cfg, m) == m else "",
                              "points_at": st.get("ip", ""),
                              "suggest": _suggest_local(zone) if m == "local" else "",
                              "suggest_ip": _node_ip(node) if node else ""})
@@ -753,6 +864,8 @@ def public():
             players = player_address(host, d)
         elif host_live(cfg, member):
             players = host_address(via, d)
+        elif node_own(cfg, member) and not via:
+            players = host_address(node_ip(cfg, member), d)
         else:
             players = {"java": "", "bedrock": None}
         out["servers"].append({"key": s["key"], "name": s["name"], "member_name": s["member_name"],

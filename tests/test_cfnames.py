@@ -185,13 +185,23 @@ class HostNames(NamesBase):
     """1.29.1: one name per machine, the servers on it reached with their port."""
 
     def nodes(self):
-        from core import cluster
+        from core import cluster, cluster_client
         self.role = "master"
-        p = mock.patch.object(cluster, "load_nodes", lambda: [
-            {"id": "n-home", "name": "attic", "url": "https://10.0.0.8:8443"},
-            {"id": "n-vps", "name": "vps", "url": "https://81.2.69.50:8443"}])
-        p.start()
-        self.addCleanup(p.stop)
+        self.answers = {"n-home": lambda: {"ip": self.ip, "error": ""}, "n-vps": lambda: {"ip": "81.2.69.50", "error": ""}}
+        self.asked = []
+
+        def call_node(node, method, path, **kw):
+            self.asked.append((node["id"], method, path))
+            a = self.answers[node["id"]]()
+            if isinstance(a, Exception):
+                raise a
+            return a
+        for p in (mock.patch.object(cluster, "load_nodes", lambda: [
+                      {"id": "n-home", "name": "attic", "url": "https://10.0.0.8:8443"},
+                      {"id": "n-vps", "name": "vps", "url": "https://81.2.69.50:8443"}]),
+                  mock.patch.object(cluster_client, "call_node", call_node)):
+            p.start()
+            self.addCleanup(p.stop)
         self.servers += [{"key": "n-home/lobby", "member": "n-home", "member_name": "attic", "name": "lobby", "edition": "Java", "port": "25570"},
                          {"key": "n-vps/hub", "member": "n-vps", "member_name": "vps", "name": "hub", "edition": "Java", "port": "25565"},
                          {"key": "n-vps/pe", "member": "n-vps", "member_name": "vps", "name": "pe", "edition": "Bedrock", "port": "19133"}]
@@ -268,32 +278,73 @@ class HostNames(NamesBase):
         self.assertIn("example.org", self.records("A"))
         self.assertEqual(out["hosts"][0]["label"], "example.org")
 
-    def test_nodes_share_the_masters_name_or_have_their_own(self):
+    def test_nodes_find_out_whether_they_share_the_address(self):
+        from core import cluster_client
         self.nodes()
-        out = N.public()
-        self.assertEqual([h["member"] for h in out["hosts"]], ["local", "n-home", "n-vps"])
-        self.assertEqual(out["hosts"][2]["suggest_ip"], "81.2.69.50")
-        self.assertEqual(out["hosts"][1]["suggest_ip"], "")
+        out = N.save({"hosts": {"local": {"name": "minecraft"}}}, "alex")
+        self.assertEqual({a[0] for a in self.asked}, {"n-home", "n-vps"})
+        self.assertTrue(all(a[2] == "/api/cluster/public-ip" for a in self.asked))
+        rows = {h["member"]: h for h in out["hosts"]}
+        self.assertFalse(rows["n-home"]["own_address"])                 # same router: nothing to set
+        self.assertEqual(rows["n-home"]["found_ip"], "81.2.69.7")
+        self.assertTrue(rows["n-vps"]["own_address"])                   # another address: shown, needs a name
+        self.assertEqual((rows["n-vps"]["status"], rows["n-vps"]["address"]), ("needs_name", "81.2.69.50"))
+        self.assertIn("81.2.69.50", rows["n-vps"]["error"])
+        self.assertFalse(out["last"]["ok"])
+        srv = {s["key"]: s for s in out["servers"]}
+        self.assertEqual(srv["n-home/lobby"]["players"]["java"], "minecraft.example.org:25570")
+        self.assertEqual(srv["n-vps/hub"]["players"]["java"], "81.2.69.50")   # its own address, never the master's
+        self.assertEqual(N.join_address("n-vps/pe", {"edition": "Bedrock", "port": "19133"})["bedrock"],
+                         {"host": "81.2.69.50", "port": "19133"})
+        out = N.save({"hosts": {"n-vps": {"mode": "auto", "name": "vps1"}}, "names": {"n-vps/hub": "hub"}}, "alex")
+        self.assertEqual({h: r["content"] for h, r in self.records("A").items()},
+                         {"minecraft.example.org": "81.2.69.7", "vps1.example.org": "81.2.69.50"})
+        self.assertEqual(self.records("CNAME")["hub.example.org"]["content"], "vps1.example.org")
+        srv = {s["key"]: s for s in out["servers"]}
+        self.assertEqual(srv["n-vps/pe"]["players"]["bedrock"], {"host": "vps1.example.org", "port": "19133"})
+        self.assertEqual(srv["n-vps/hub"]["players"]["java"], "hub.example.org")
+        self.assertTrue(out["last"]["ok"])
+        self.ip = "81.2.69.30"                                  # home address changes: the attic node still shares it
+        self.answers["n-vps"] = lambda: {"ip": "81.2.69.61", "error": ""}
+        N.tick()
+        self.assertEqual({h: r["content"] for h, r in self.records("A").items()},
+                         {"minecraft.example.org": "81.2.69.30", "vps1.example.org": "81.2.69.61"})
+        self.assertTrue(any("vps's public address changed" in m for m in self.log))
+        self.answers["n-vps"] = lambda: cluster_client.NodeError("unreachable", "timed out")   # last address kept
+        out = N.check_now("alex")
+        self.assertEqual(self.records("A")["vps1.example.org"]["content"], "81.2.69.61")
+        self.assertIn("Couldn't ask vps", next(h for h in out["hosts"] if h["member"] == "n-vps")["error"])
+        self.answers["n-vps"] = lambda: cluster_client.NodeError("error", "Not Found", 404)
+        self.assertIn("updated to 1.29.1", N.ask_node_ip({"id": "n-vps", "name": "vps"})[1])
+        self.answers["n-vps"] = lambda: {"ip": "", "error": "carrier-grade NAT"}
+        self.assertEqual(N.ask_node_ip({"id": "n-vps", "name": "vps"}), ("", "carrier-grade NAT"))
+        self.answers["n-vps"] = lambda: {"ip": "10.0.0.5"}
+        self.assertIn("private", N.ask_node_ip({"id": "n-vps", "name": "vps"})[1])
+
+    def test_a_node_can_be_set_by_hand(self):
+        self.nodes()
         with self.assertRaisesRegex(N.NamesError, "public address"):
             N.save({"hosts": {"n-vps": {"mode": "own", "name": "vps1"}}}, "alex")
         with self.assertRaisesRegex(N.NamesError, "same host name"):
             N.save({"hosts": {"local": {"name": "minecraft"}, "n-vps": {"mode": "own", "name": "minecraft", "ip": "81.2.69.50"}}}, "alex")
+        self.asked.clear()
         out = N.save({"hosts": {"local": {"name": "minecraft"}, "n-home": {"mode": "same"},
-                                "n-vps": {"mode": "own", "name": "vps1", "ip": "81.2.69.50"}},
-                      "names": {"n-vps/hub": "hub"}}, "alex")
-        self.assertEqual({h: r["content"] for h, r in self.records("A").items()},
-                         {"minecraft.example.org": "81.2.69.7", "vps1.example.org": "81.2.69.50"})
-        self.assertEqual(self.records("CNAME")["hub.example.org"]["content"], "vps1.example.org")
+                                "n-vps": {"mode": "own", "name": "vps1", "ip": "81.2.69.55"}}}, "alex")
+        self.assertEqual(self.asked, [])                        # neither is asked
+        self.assertEqual(self.records("A")["vps1.example.org"]["content"], "81.2.69.55")
         rows = {s["key"]: s for s in out["servers"]}
         self.assertEqual(rows["n-home/lobby"]["players"]["java"], "minecraft.example.org:25570")
-        self.assertEqual(rows["n-vps/pe"]["players"]["bedrock"], {"host": "vps1.example.org", "port": "19133"})
-        self.assertEqual(rows["n-vps/hub"]["players"]["java"], "hub.example.org")
         with self.assertRaisesRegex(N.NamesError, "two different machines"):
             N.save({"names": {"n-vps/hub": "mix", "bedrock": "mix"}}, "alex")
-        self.ip = "81.2.69.30"                                   # the VPS keeps its typed address
-        N.tick()
-        self.assertEqual(self.records("A")["vps1.example.org"]["content"], "81.2.69.50")
-        self.assertEqual(self.records("A")["minecraft.example.org"]["content"], "81.2.69.30")
+        with self.assertRaisesRegex(N.NamesError, "host name of vps"):
+            N.save({"names": {"n-home/lobby": "vps1"}}, "alex")
+
+    def test_this_machine_answers_its_address(self):
+        N._own.update(at=0, out=None)
+        self.assertEqual(N.own_public_ip(lambda: "81.2.69.70"), {"ip": "81.2.69.70", "error": ""})
+        self.assertIn("carrier-grade", N.own_public_ip(lambda: "100.72.1.9")["error"])
+        from core import cluster
+        self.assertTrue(any(m == "GET" and r == r"/api/cluster/public-ip" for m, r in cluster.NODE_ROUTES))
 
     def test_port_forwarding_name_is_suggested(self):
         from core import portforward

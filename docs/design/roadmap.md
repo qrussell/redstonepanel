@@ -2638,15 +2638,19 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
 
     **Host names (1.29.1, 29 Nov 2026, Quentin: one name per host, like minecraft.example.org,
     that all its servers share; VPS nodes with their own public IP need their own).** `hosts` in
-    `cloudflare-names.json` holds `local` and, on a master, each node: `same` (uses the master's
-    host name) or `own` (its own name and typed public IPv4). Each host name gets one A record;
+    `cloudflare-names.json` holds `local` and, on a master, each node: `auto` (default; the master
+    asks the node at `GET /api/cluster/public-ip`, node-token only, every 5 minutes: the master's
+    address means it shares the master's host name, another one means it needs its own, and until
+    it has one its servers show the node's address, never the master's; a node that can't answer
+    keeps its last address), `same`, or `own` (typed address and own name; Quentin's design:
+    the same IP needs nothing, a different one is shown and used for its DNS record). Each host name gets one A record;
     a server's own name, now optional, is a CNAME to its host name (an A record, as in 1.29.0,
     when there is none), and its SRV record targets the host name. A host record the admin made
     is used as it is when it already points at the address (`yours`), taken over only with **Let
     the panel keep it up to date** (`adopted`), and never deleted: Remove all names forgets it.
     Join pages and /start show the server's own name, else `host:port`, else Port forwarding's
     address. The host name field is filled in from Port forwarding's public address when it's in
-    the zone, and a node's IP from its cluster address when that's public. Tests: 7 more in
+    the zone, and a typed node IP from its cluster address when that's public. Tests: 9 more in
     `tests/test_cfnames.py`.
 
     **Panel Settings in tabs** (added 28 Nov 2026, Quentin: easier to find a setting for someone

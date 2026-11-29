@@ -146,7 +146,7 @@ PUBLIC_API = {"/api/auth/login", "/api/auth/login/code", "/api/auth/logout", "/a
 ADMIN_API = ("/api/users", "/api/settings")
 # What an API token (1.25) never reaches, whatever its grants: the account routes and the terminal
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
-NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
+NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/public-ip", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
                  "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
@@ -969,8 +969,14 @@ def server_names_api():
 
 @app.put("/api/settings/server-names")
 def set_server_names_api(request: Request, body: dict = Body(...)):
-    new = {k: body[k] for k in ("names", "ip_mode", "ip") if k in body}
+    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip") if k in body}
     return _tunnel_call(cfnames.save, new, request.state.user["username"])
+
+@app.get("/api/cluster/public-ip")
+def cluster_public_ip_api():
+    """This machine's public IPv4 address as Cloudflare sees it (1.29.1): the master asks each node
+    with its own public address, so the node's host name follows it."""
+    return cfnames.own_public_ip()
 
 @app.post("/api/settings/server-names/check")
 def server_names_check_api(request: Request):

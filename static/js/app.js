@@ -6008,7 +6008,7 @@ const ServerApp = {
 			box.innerHTML = `<p class="${note}">First add the API token and choose your domain in the <b>Cloudflare Tunnel</b> card. Names use the same token (Zone · DNS · Edit). No tunnel is needed for them.</p>`;
 			return;
 		}
-		const errs = named.filter(s => s.error).length + hosts.filter(h => h.error).length;
+		const errs = named.filter(s => s.error).length + (d.hosts || []).filter(h => h.error).length;
 		const on = hosts.length + named.length;
 		badge(!on ? 'Off' : d.ip_error || errs ? 'Needs attention' : hosts.length ? hosts.map(h => h.name).join(', ') : `${named.length} name${named.length === 1 ? '' : 's'}`,
 			!on ? 'off' : d.ip_error || errs ? 'warn' : 'ok');
@@ -6033,21 +6033,30 @@ const ServerApp = {
 		const local = (d.hosts || []).find(h => h.member === 'local') || { member: 'local', name: '', label: '' };
 		const fill = !local.name && local.suggest;
 		const label = n => n && d.zone && n.endsWith('.' + d.zone) ? n.slice(0, -d.zone.length - 1) : n;
-		const nodeRow = h => `
-			<div class="py-2 border-t border-gray-100 dark:border-gray-700" data-host-row="${esc(h.member)}">
+		const nodeRow = h => {
+			const m = esc(h.member), mode = h.mode || 'auto';
+			const found = h.found_ip
+				? (h.own_address
+					? `Its public address is <b class="font-mono">${esc(h.found_ip)}</b>, not this panel's, so it gets its own host name.`
+					: `Same public address as this panel (<b class="font-mono">${esc(h.found_ip)}</b>): its servers use ${local.name ? `<b class="font-mono">${esc(local.name)}</b>` : 'this panel\'s host name'}. Nothing to set.`)
+				: (h.found_error ? `<span class="text-red-500">${esc(h.found_error)}</span>` : 'Save to ask it for its public address.');
+			const showName = mode === 'own' || (mode === 'auto' && (h.own_address || h.name));
+			return `
+			<div class="py-2 border-t border-gray-100 dark:border-gray-700" data-host-row="${m}">
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate">${esc(h.member_name)} <span class="${note} font-normal">node</span></span>
-					<select data-host-mode="${esc(h.member)}" class="${field} py-1" onchange="this.closest('[data-host-row]').querySelector('[data-own]').classList.toggle('hidden', this.value !== 'own')">
-						<option value="same" ${h.mode !== 'own' ? 'selected' : ''}>Same address as this panel${local.name ? ` (${esc(local.name)})` : ''}</option>
-						<option value="own" ${h.mode === 'own' ? 'selected' : ''}>Its own public address (a VPS, say)</option>
+					<select data-host-mode="${m}" class="${field} py-1" onchange="const r = this.closest('[data-host-row]'); r.querySelector('[data-own-name]').classList.toggle('hidden', this.value === 'same'); r.querySelector('[data-own-ip]').classList.toggle('hidden', this.value !== 'own')">
+						<option value="auto" ${mode === 'auto' ? 'selected' : ''}>Find out by itself</option>
+						<option value="same" ${mode === 'same' ? 'selected' : ''}>Same address as this panel</option>
+						<option value="own" ${mode === 'own' ? 'selected' : ''}>Its own address, typed</option>
 					</select>
+					<span data-own-ip class="${mode === 'own' ? '' : 'hidden'}"><input data-host-ip="${m}" value="${esc(h.ip || h.suggest_ip)}" placeholder="public IPv4" class="${field} w-40 font-mono py-1" aria-label="Public address of ${esc(h.member_name)}"></span>
 				</div>
-				<div data-own class="${h.mode === 'own' ? '' : 'hidden'} mt-2 flex flex-wrap items-center gap-2">
-					${nameBox(`data-host-name="${esc(h.member)}"`, h.label, 'vps1', 'Host name for ' + h.member_name)}
-					<input data-host-ip="${esc(h.member)}" value="${esc(h.ip || h.suggest_ip)}" placeholder="public IPv4" class="${field} w-40 font-mono" aria-label="Public address of ${esc(h.member_name)}">
-				</div>
-				${h.mode === 'own' ? hostStatus(h) : ''}
+				${mode === 'auto' ? `<p class="${note} mt-1">${found}${h.found_at && h.found_ip ? ` <span>(asked ${esc(new Date(h.found_at * 1000).toLocaleTimeString())})</span>` : ''}</p>` : ''}
+				<div data-own-name class="${showName ? '' : 'hidden'} mt-2 flex flex-wrap items-center gap-2">${nameBox(`data-host-name="${m}"`, h.label, 'vps1', 'Host name for ' + h.member_name)}</div>
+				${h.status && h.status !== 'needs_name' ? hostStatus(h) : h.status === 'needs_name' ? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Type a host name for it and save, so its servers get the right address.</p>` : ''}
 			</div>`;
+		};
 		const nodes = (d.hosts || []).filter(h => h.member !== 'local');
 		const players = s => {
 			const p = s.players || {};
@@ -6106,7 +6115,7 @@ const ServerApp = {
 		document.querySelectorAll('#set-server-names [data-host-row]').forEach(row => {
 			const m = row.dataset.hostRow, take = q(`[data-host-take="${m}"]`), mode = q(`[data-host-mode="${m}"]`);
 			const h = { name: (q(`[data-host-name="${m}"]`) || {}).value?.trim() || '', take_over: !!(take && take.checked) };
-			if (m !== 'local') { h.mode = mode ? mode.value : 'same'; h.ip = (q(`[data-host-ip="${m}"]`) || {}).value?.trim() || ''; if (h.mode !== 'own') { h.name = ''; h.ip = ''; } }
+			if (m !== 'local') { h.mode = mode ? mode.value : 'auto'; h.ip = h.mode === 'own' ? ((q(`[data-host-ip="${m}"]`) || {}).value?.trim() || '') : ''; if (h.mode === 'same') h.name = ''; }
 			hosts[m] = h;
 		});
 		const mode = (document.querySelector('#set-server-names input[name="names-ip-mode"]:checked') || {}).value || 'auto';

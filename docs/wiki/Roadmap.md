@@ -109,7 +109,7 @@ can), and Windows 10 installs with an end-of-support note. Windows on ARM comes 
 - **Server names on Cloudflare.** With the same token, give the machine one host name like
   `minecraft.example.org` (1.29.1): a DNS-only record to your public address, kept up to date
   when it changes, that every server on it shares with its port. A record you made yourself is
-  used as it is. A VPS node gets its own host name. Optionally, a server gets its own name too,
+  used as it is. A VPS node gets its own host name, following its own address. Optionally, a server gets its own name too,
   with an SRV record for Java servers on other ports so players type just the name. Game ports
   are still forwarded on the router.
 - **Node dashboards.** On a cluster master, give a node a name and its own panel opens from

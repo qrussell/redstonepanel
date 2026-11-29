@@ -460,6 +460,7 @@ admin            GET     /api/cluster/moves/{{job_id}}
 admin            DELETE  /api/cluster/moved/{{member_id}}/{{server_name}}
 
 node     GET     /api/cluster/hello
+node     GET     /api/cluster/public-ip
 node     POST    /api/cluster/sign-in
 node     DELETE  /api/cluster/membership
 node     POST    /api/cluster/cert/csr

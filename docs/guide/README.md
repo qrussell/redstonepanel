@@ -930,18 +930,25 @@ Without a host name, a server's own name is an A record to your address, as in 1
 in 1.29.0 turn into CNAMEs once you set a host name; clear the ones you don't need and the panel
 removes them.
 
-**Clusters and VPS.** On a master, each node has a row under the host name:
+**Clusters and VPS.** On a master, each node has a row under the host name. By default
+(**Find out by itself**) the master asks each node for its public address every 5 minutes (the
+node asks Cloudflare, as the master does):
 
-- **Same address as this panel**, for a node behind the same router: its servers use this panel's
-  host name with their ports.
-- **Its own public address**, for a node with its own public IP, like a VPS: type its host name
-  (like `vps1.example.org`) and its address. The address is filled in when the node joined by a
-  public address.
+- a node with the **same address** as the master, behind the same router, needs nothing: its
+  servers use this panel's host name with their ports;
+- a node with **another address**, like a VPS or a friend's house, shows that address and asks for
+  its own host name, like `vps1.example.org`. The panel keeps that name's A record pointing at the
+  node's address and follows it when it changes. Until it has a name, its servers show the node's
+  address, never the master's.
+
+Choose **Same address as this panel** or **Its own address, typed** to set a node by hand, for
+example one older than 1.29.1, which can't say its address. Only the master needs the Cloudflare
+token: it makes every record, and the join pages and node dashboards come through its tunnel.
 
 The panel finds your public address by asking Cloudflare which address its requests come from,
 and checks again **every 5 minutes**: when your provider gives you a new address, the names follow
 by themselves (a built-in dynamic DNS). Choose **Always use this address** to type it yourself
-instead. A node with its own public address keeps the address you typed.
+instead.
 
 What it can't do:
 
