@@ -39,7 +39,8 @@ The panel's messages are the only ones in a channel it made; members can read bu
 ## Respecting who may see a page
 
 Discord can't hide one message from some readers of a channel, so the panel shows each page in a
-channel that only its audience can open. From each page's 1.28 access settings:
+channel that only its audience can open (Quentin chose a channel per role group over one #servers
+channel only, 29 Nov 2026). From each page's 1.28 access settings:
 
 | Page access | Who in Discord may see it | Where it's listed |
 | --- | --- | --- |
