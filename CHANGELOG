@@ -4,6 +4,42 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.29.2 (2026-11-29)
+
+Release notes: release-notes/v1.29.2.md
+
+- Port forwarding knows where each cluster node is: a node on another internet connection (a VPS, another house) is reached on its own public address. New card Nodes at other places: find it by itself (the default), same as this panel's, or a typed address. It is the same choice as the node's row in Settings > Server names.
+- A node finds its own address on its network card (a VPS), then from its router (NAT-PMP or UPnP), and asks Cloudflare only when Server names on Cloudflare are in use. The master asks every 5 minutes; Ask the nodes now asks at once.
+- For a node somewhere else: its forwards are marked for its own router, How to set it up says where they go, two servers at different addresses no longer clash over a port, Check from here tries its own address, and its join pages show its address even without Cloudflare.
+- A node that tries to join from a public address is told how to join over a VPN (Tailscale, or WireGuard on pfSense); Add a node says the same.
+
+## 1.29.1 (2026-11-29)
+
+Release notes: release-notes/v1.29.1.md
+
+- Server names: a host name for each machine (minecraft.example.org) that every game server on it shares with its own port, instead of a name per server. One DNS-only A record, kept pointing at the public address. A record the admin made in Cloudflare is used as it is when it already points at the right address; Let the panel keep it up to date takes it over, and it is never deleted. The name is filled in from Port forwarding's public address when that is in the Cloudflare domain.
+- Names for single servers are optional: a CNAME to the host name, with an SRV record for Java servers on other ports. Names made in 1.29.0 turn into CNAMEs once a host name is set.
+- Cluster nodes find out their own public address: the master asks each node every 5 minutes. A node on the master's address uses its host name; a node on another one (a VPS) shows that address and gets its own host name, which follows it. Nodes can also be set by hand.
+- A node on another network can be named when its join code is made: the master puts the name in Cloudflare at once, so the node can get its own certificate for it before it joins, and it becomes the node's host name.
+- Join pages and Discord /start show a server's own name, else the host name and port.
+
+## 1.29.0 (2026-11-28)
+
+Release notes: release-notes/v1.29.0.md
+
+- Cloudflare Tunnel, set up by the panel (Panel Settings > Players & internet > Cloudflare Tunnel): paste a Cloudflare API token, choose the domain and two names (the panel's and the join pages') and press Set up a tunnel. The panel installs cloudflared from Cloudflare's own package source, makes a tunnel managed in Cloudflare, adds its routes and DNS names and keeps them in step with its ports and HTTPS. Remove the tunnel takes all of it away again. A tunnel you already run (managed in Cloudflare or in config.yml) gets the panel's names added instead. Public access to the admin panel can be switched off, and Cloudflare Access put in front of it. Each visitor keeps their own sign-in limit. Linux and Windows.
+- Node dashboards: on a cluster master, each node can get its own name on the master's tunnel, so its panel opens from anywhere; the node itself is never published and cloudflared on the master checks its certificate with the cluster's CA. Open dashboard uses the name when the master is opened through its tunnel.
+- Server names on Cloudflare: a name per game server (survival.example.org) as a DNS-only record to the public address, kept up to date when it changes, with an SRV record for Java servers on other ports. Join pages and Discord /start show the name.
+- Panel Settings in tabs: General, Sign-in & security, Players & internet, Files & backups, Discord, Cluster and Remove, each card with its state beside its title and its longer notes as hints to open, and Find a setting to search every tab. The sidebar has headings, and Password is now Account.
+- Join pages: just the join pages' name opens the list (or says to ask for the link when the list is off).
+- The panel's own script and stylesheet are linked by their content, so browsers and Cloudflare never keep an old copy after an upgrade.
+
+## 1.28.1 (2026-11-28)
+
+Release notes: release-notes/v1.28.1.md
+
+- Cluster: Open dashboard on the master's Cluster page opened a node's sign-in page instead of signing in, since 1.25.0: the master never passed on that the node allows it. It signs in again, and the Dashboard's Open link on a node's card now signs in too. Only the master needs the update.
+
 ## 1.28.0 (2026-11-28)
 
 Release notes: release-notes/v1.28.0.md

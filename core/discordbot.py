@@ -536,7 +536,7 @@ def _who(d):
 def _address(key, s):
     from core import joinpage
     try:
-        a = joinpage.addresses(joinpage.page(key), s)
+        a = joinpage.addresses(joinpage.page(key), s, key=key)
     except Exception:
         return ""
     if a.get("java"):

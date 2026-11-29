@@ -108,9 +108,19 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.29
+
+**1.29.2** teaches **Port forwarding** where each cluster node is. A node on another internet connection, like a VPS or a friend's house, is reached on its own address: its forwards go on its own router, it no longer clashes with your home servers over a port, **Check from here** tries its address, and its join pages show it, with or without Cloudflare. Nodes find their address by themselves (their network card, their router, or Cloudflare when you use it), or you type it. See the [1.29.2 release notes](release-notes/v1.29.2.md).
+
+**1.29.1** gives each machine one name on Cloudflare, like `minecraft.example.org`, that all its servers share with their ports, instead of a name per server (which is now optional). A record you made yourself is used as it is. In a cluster, nodes find out their own public address: a node on another network, like a VPS, gets its own name, which the master can make when it makes the node's join code. See the [1.29.1 release notes](release-notes/v1.29.1.md).
+
+**Your own domain through Cloudflare Tunnel.** Paste a Cloudflare API token, pick your domain and press **Set up a tunnel**: the panel installs cloudflared, makes the tunnel and the DNS names, and your panel and join pages open from anywhere with a real certificate and nothing forwarded on your router for them. On a cluster master, nodes can get a name too, so their own panels open through the master's tunnel while they stay private. **Server names on Cloudflare** give each game server a name players type, kept pointing at your public address when it changes. **Panel Settings** is now in tabs, with **Find a setting**. See the [1.29.0 release notes](release-notes/v1.29.0.md).
+
 ## What's new in 1.28
 
-**Discord for your community.** **Sign in with Discord** lets admins and helpers sign in with their Discord account, and Discord roles give people permissions on chosen servers. Each join page can stay open, ask visitors to sign in, or go by permission: who may see how to join, **Start** and **Stop**. **Whitelist by Discord** puts the Minecraft name players link in your Discord on the whitelist of each server their roles (or a moderator's approval) allow, and takes it off when they lose the role. See the [1.28.0 release notes](release-notes/v1.28.0.md).
+**1.28.1** fixes **Open dashboard** on a cluster master, which asked for a node's password instead of signing you in.
+
+**Discord for your community.** **Sign in with Discord** lets admins and helpers sign in with their Discord account, and Discord roles give people permissions on chosen servers. Each join page can stay open, ask visitors to sign in, or go by permission: who may see how to join, **Start** and **Stop**. **Whitelist by Discord** puts the Minecraft name players link in your Discord on the whitelist of each server their roles (or a moderator's approval) allow, and takes it off when they lose the role. See the [1.28.0](release-notes/v1.28.0.md) and [1.28.1](release-notes/v1.28.1.md) release notes.
 
 ## What's new in 1.27
 
@@ -326,6 +336,11 @@ and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
 - join pages for players: a public page per server, off until you turn it on, with the
   address, whether it's online, how many are playing and how to join, and for a modpack server
   the exact pack to install; on a port of its own, so the panel stays off the internet
+- your own domain through Cloudflare Tunnel (1.29), set up by the panel with no commands to
+  run: the panel and join pages at names like `panel.example.org`, with a real certificate
+  and nothing forwarded on the router for them, node dashboards through the master's tunnel,
+  and one name per machine (1.29.1) that follows its public address, for players to type
+  with the server's port
 - performance for each server (1.17): tick health (TPS) over RCON, memory against its limits,
   24-hour and 7-day history charts for every server and the machine, and suggestions based on
   what was measured (never applied for you); a **Memory** setting and optional hard memory and

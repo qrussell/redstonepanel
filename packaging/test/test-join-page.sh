@@ -166,7 +166,13 @@ for secret in "$J" jp /opt/ 172.30.87 25611 "$(dx jp "dpkg-query -W -f '\${Versi
     lacks "  nothing about the machine: $secret" "$secret" "$BODY"
 done
 is "the other servers' pages are still off" "404 404" "$(pcode /join/pack) $(pcode /join/bedrock)"
-is "there is no list of pages unless asked for" 404 "$(pcode /join)"
+# 1.29: /join without the list says to ask for the link, and names no server; just the join
+# pages' name (/) goes to /join
+NOLIST=$(pub /join)
+has "there is no list of pages unless asked for: /join says to ask for the link" "Ask the server's owner" "$NOLIST"
+lacks "  and names no server" "/join/survival" "$NOLIST"
+is "  a POST to /join is still Not found" 404 "$(pcode /join POST)"
+is "just the join pages' name goes to /join" "302 /join" "$(dx $P "curl -sk -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' '$PUB/'" | sed "s#$PUB##")"
 is "the status that refreshes" "online 2 20 None" "$(pub /join/survival/status.json | json "d['status']+' '+str(d['players']['online'])+' '+str(d['players']['max'])+' '+str(d['players']['names'])")"
 page "{\"server\":\"$J\",\"enabled\":true,\"show_players\":true,\"note\":\"Be kind. <script>x()</script>\",\"link_url\":\"https://discord.gg/abc\",\"link_label\":\"Our Discord\"}" >/dev/null
 BODY=$(pub /join/survival)
@@ -187,7 +193,7 @@ for p in $PATHS / /static/index.html /static/login.html /static/js/app.js /stati
         sleep 61
         c=$(dx jp "curl -s --path-as-is -m 10 -o /dev/null -w '%{http_code}' '$PUB$p'")
     fi
-    [ "$c" = 404 ] || LEAK="$LEAK $p=$c"
+    [ "$c" = 404 ] || { [ "$p" = / ] && [ "$c" = 302 ]; } || LEAK="$LEAK $p=$c"   # / goes to /join (1.29)
 done
 [ -z "$LEAK" ] && [ "$N" -gt 150 ] && ok "all $N panel routes and files tried on the public port: Not found" || bad "the public port answered:$LEAK (tried $N)"
 # The sweep alone is close to the 240-a-minute limit (more than it since 1.24's sign-in routes):

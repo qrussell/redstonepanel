@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.28.0 (28 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.29.2 (29 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2519,6 +2519,194 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     Public Key pasted as the client secret. **Tested:** `tests/test_discordwl.py` (34) and a real
     Discord community server (link, approve, whitelist by role, join in game).
 
+### 1.28.1: Open dashboard signs in again *(released 28 Nov 2026)*
+
+38. **Fix: Open dashboard from the master asked for the node's password** (found by Quentin on 28
+    Nov 2026 with two Windows nodes). The Cluster page chooses the signed-in button from a node's
+    `master_sign_in`, but `cluster_client._node_servers` and `_node_host` never passed it on, so
+    since 1.25.0 every node got the plain link. Both lists carry it now, and the Dashboard's node
+    card **Open ↗** signs in too. The 1.25 tests called the sign-in API directly; new tests check
+    the lists. Only the master needs the update.
+
+### 1.29: web addresses through Cloudflare Tunnel, set up by the panel *(released 28 Nov 2026)*
+
+39. **Cloudflare Tunnel hostnames, set up by the panel.** Asked for by Quentin on 27 Nov 2026, to
+    simplify the many web pages a panel serves. Once cloudflared runs, the admin picks a domain and
+    names (`panel.example.org`, `play.example.org`) and the panel keeps the tunnel's rules and the
+    DNS records in step: through Cloudflare's API for a tunnel managed in Cloudflare, or its own
+    block in `config.yml` (checked, restarted, rolled back on failure) for one managed in a file.
+    In a cluster the master serves every join page, as it already does since 1.21.5, so only the
+    master needs a tunnel and nodes stay private. Gives 1.28's Discord sign-in its public redirect
+    addresses, a real certificate and no router forwards for the web ports; game ports still need
+    port forwarding. In a cluster only the master is on the internet (Quentin's decision). The admin
+    panel is public by default (password protected) with a switch to turn that off; two-factor for
+    admins and Cloudflare Access are recommended. Linux and Windows through `core.platform`. Plan:
+    [cloudflare-tunnel.md](cloudflare-tunnel.md). **Size:** about two weeks.
+
+    **As built.** Quentin's go on 28 Nov 2026. `core/cftunnel.py` holds the settings
+    (`data/cloudflare-tunnel.json`, 0600, with the API token, which is never sent back or logged)
+    and does Apply, Remove, the outside check and the visitor's address. A new platform area,
+    `core.platform.tunnel` (Linux: the `cloudflared*` systemd units; Windows: the `Cloudflared`
+    service), finds cloudflared and its command line, restarts it and runs
+    `cloudflared tunnel ingress validate`. From the command line the panel reads the tunnel and
+    account IDs in the tunnel token and drops its secret; `--token-file` and `--config` (or the
+    default file) are read too. A tunnel managed in Cloudflare gets its routes through the API
+    (`cfd_tunnel/{id}/configurations`): the panel's routes first, every other route and setting
+    kept, the catch-all last; someone else's route for the same name is refused unless it already
+    goes to the panel's port (the 1.21.9 copy box made those, so they're taken over). A tunnel
+    managed in a file gets a block between `# BEGIN RedstonePanel` and `# END RedstonePanel` at the
+    top of its `ingress:` list, written by plain text editing (no YAML library), checked by
+    cloudflared on a copy first, then cloudflared is restarted; when it doesn't come back (its
+    `/ready` page, or the service's own state when it has none) the old file goes back. Files laid
+    out unusually (tabs, `url:`, a one-line list) are left alone with the lines shown to paste.
+    DNS names are proxied CNAMEs to `<tunnel>.cfargotunnel.com` with the comment "Made by
+    RedstonePanel"; a record the panel didn't make is never changed or deleted, and without a
+    token the card shows `cloudflared tunnel route dns` commands. **Public access to the admin
+    panel** is on by default with its switch; **Cloudflare Access** (one click, the admin's email
+    addresses, Cloudflare's emailed code) is offered, off by default, and refused when the join
+    pages share the panel's name. After Apply the join pages' address and proxies follow (only
+    what the panel set is undone by Remove), Discord's panel address follows when none was typed,
+    the sign-in limit and activity log name the visitor from `CF-Connecting-IP` only when the
+    request comes from the local cloudflared (or the named machine), trusted-LAN access also
+    refuses `CF-Connecting-IP`, and the routes follow a new join port or HTTPS setting by
+    themselves (and at every start). A node refuses (Quentin: only the master is on the
+    internet), and a node running cloudflared gets a Needs attention note. Tested:
+    `tests/test_cftunnel.py` (43 tests, Cloudflare's API as a stand-in: merging, taking over,
+    refusals, DNS, Access, Remove leaving the admin's routes and records, a token without
+    permissions, the token never in a reply or the log, config.yml edits and roll back, the
+    visitor's address, clusters, Discord) and `packaging/test/test-cloudflare-tunnel.sh` (42
+    checks in a systemd container with Cloudflare's real cloudflared package: the panel finds the
+    service and its file, the real cloudflared checks it and then routes
+    `play.example.org/join/...` to the join port, `panel.example.org` to the panel and the
+    admin's own route as before; a new join port followed; public access off; a failed restart
+    rolled back; per-visitor sign-in limits through the tunnel and a forged header from elsewhere
+    ignored; Remove leaving `config.yml` byte for byte as it was). Not tested yet: Cloudflare's
+    real API and a real tunnel (api.cloudflare.com isn't reachable from the cloud test machine),
+    and cloudflared as a Windows service.
+    **Set up a tunnel and Remove the tunnel** (added 28 Nov 2026, Quentin: no commands to run on
+    the master). With the API token and the names in place and no cloudflared service on the
+    machine, **Set up a tunnel** installs cloudflared from Cloudflare's own source
+    (`platform.tunnel.install_program`: Linux adds `pkg.cloudflare.com`'s signed apt repository
+    and installs the package, so it updates with the system; Windows installs the latest release's
+    MSI after checking GitHub's SHA-256 and a valid Authenticode signature from Cloudflare), makes
+    a tunnel managed in Cloudflare (`POST cfd_tunnel`, `config_src: cloudflare`, named
+    `redstonepanel-<name>`, a short suffix when the name is taken), gets its token
+    (`cfd_tunnel/{id}/token`) and hands it straight to `cloudflared service install`; the token
+    is never kept, logged or shown. Then Apply runs as before. What the panel made (the program,
+    the service, the tunnel) is remembered as `made`; **Remove the tunnel** takes away the names,
+    the service (and its token file), the tunnel in Cloudflare, and the program when asked and
+    only when the panel installed it. A failed step undoes the later ones (a service that doesn't
+    start is uninstalled again, with cloudflared's own reason shown; the new tunnel is deleted). A
+    tunnel or cloudflared the admin set up is never deleted or uninstalled. Master or standalone
+    only, on its own machine. Tests: 10 more in `tests/test_cftunnel.py`; the end-to-end test also
+    runs the panel's Linux steps against the real cloudflared (`service install` failing without
+    Cloudflare is explained and leaves nothing behind; a service with its token in
+    `/etc/cloudflared/token` is found as a tunnel managed in Cloudflare; `service uninstall` takes
+    it and the token file away). Not tested yet: Cloudflare's apt repository and the MSI
+    (unreachable from the cloud test machine), a real tunnel made by the panel.
+
+    **Server names on Cloudflare** (added to 1.29 on 28 Nov 2026, Quentin). With the tunnel
+    card's API token and domain (Zone · DNS · Edit; no tunnel needed), each game server can get a
+    name. `core/cfnames.py` (`data/cloudflare-names.json`, 0600) keeps a DNS-only A record per name
+    to the public IPv4 address and, for a Java server on a port other than 25565, an SRV record
+    `_minecraft._tcp.<name>` to `<name>:<port>`; Bedrock reads no SRV, so it shows name and port.
+    The public address is asked of Cloudflare (`https://1.1.1.1/cdn-cgi/trace`) or typed, checked
+    every 5 minutes, and the records follow a change (dynamic DNS); shared (CGNAT, 100.64/10) and
+    private (double NAT) addresses are refused with what to do. Names are kept per join-page key, so
+    the master names its nodes' servers too. Only records with the panel's own ids are changed or
+    removed; someone else's record, or a CNAME (a tunnel name) on the name, is shown as that
+    server's error while the others carry on; two Java servers on one name, the domain itself and
+    the tunnel's own names are refused. The join page (and Discord's /start) show the name: the
+    page's own typed address still wins, then the Cloudflare name, then Port forwarding's public
+    address; a Java server whose SRV record is missing shows `name:port`. Forget token waits until
+    the names are removed. Tests: `tests/test_cfnames.py` (19); the end-to-end test checks the
+    installed panel's routes and that the check stays quiet with no names. Not tested yet: real
+    Cloudflare records and a real address change.
+
+    **Node dashboards through the master's tunnel** (added 28 Nov 2026, Quentin: the master
+    optionally gives nodes names so they're reachable through its tunnel; design Phase 2). On the
+    master's card, `node_hosts` holds an optional name per node; `desired()` adds a route per named
+    node to its cluster address, with `originRequest.caPool` set to the cluster CA when the node
+    uses the cluster's HTTPS (never `noTLSVerify`), and a DNS name made like the panel's. Only with
+    cloudflared on the master (`where: here`); names must be unique and not the panel's or join
+    pages'. Cloudflare Access covers the named nodes too (`self_hosted_domains`). Removing a node
+    takes its route and name away. On a node, `visitor_ip` trusts `CF-Connecting-IP` only from the
+    master's last address, so each visitor keeps their own sign-in limit. **Open dashboard ↗** and
+    the signed-in link use the node's name when the master's page is open at its own tunnel name
+    (by the Host header: uvicorn already puts cloudflared's X-Forwarded-For in `request.client`,
+    found in the real test). Tests: 9 in `tests/test_cftunnel.py`.
+
+    **Panel Settings in tabs** (added 28 Nov 2026, Quentin: easier to find a setting for someone
+    new). The one long page became tabs by scope (General; Sign-in & security; Players & internet;
+    Files & backups; Discord; Cluster; Remove), each card bordered with its state as a badge,
+    longer notes as `<details>` hints, cards that point to the pages where things are set (Port
+    forwarding, Users), and **Find a setting** across every tab with everyday words. Save shows on
+    the two tabs it covers. `openPanelSettings(section)` opens the card's tab, so every link into
+    Settings still lands on its card. The sidebar got headings and Password became Account. The
+    panel's `app.js` and stylesheet (and the join pages') are linked with a hash of their content,
+    since the .deb's fixed file dates let browsers and Cloudflare revalidate an old copy.
+
+    **Real test** (28 Nov 2026, Quentin's Cloudflare account, Docker on his PC): **Set up a
+    tunnel** on a panel without cloudflared installed it from Cloudflare's apt source, made the
+    tunnel and opened the panel and join pages at their names; the token checks found a token
+    without account access and said so; a master and a node in a cluster, with the node's
+    dashboard at its own name, signed in through the master, each visitor's address on the node;
+    a server name made as a DNS-only record; **Remove the tunnel** took the routes, names, service,
+    tunnel and program away. Still not tried for real: cloudflared as a Windows service (the MSI),
+    Cloudflare Access, a local `config.yml` tunnel, cloudflared on another machine, and an address
+    change for server names.
+
+### 1.29.1: one host name per machine, and nodes on other networks *(released 29 Nov 2026)*
+
+40. **Host names instead of a name per server** (Quentin, 29 Nov 2026, after trying 1.29.0: one
+    name per host, like minecraft.example.org pointing at the public IP, that all its servers share
+    with their ports; a node with its own public IP, like a VPS, needs its own; a node on the same
+    IP needs nothing; and the master should make a remote node's name when it makes its join code).
+    `hosts` in
+    `cloudflare-names.json` holds `local` and, on a master, each node: `auto` (default; the master
+    asks the node at `GET /api/cluster/public-ip`, node-token only, every 5 minutes: the master's
+    address means it shares the master's host name, another one means it needs its own, and until
+    it has one its servers show the node's address, never the master's; a node that can't answer
+    keeps its last address), `same`, or `own` (typed address and own name; Quentin's design:
+    the same IP needs nothing, a different one is shown and used for its DNS record). Each host name gets one A record;
+    a server's own name, now optional, is a CNAME to its host name (an A record, as in 1.29.0,
+    when there is none), and its SRV record targets the host name. A host record the admin made
+    is used as it is when it already points at the address (`yours`), taken over only with **Let
+    the panel keep it up to date** (`adopted`), and never deleted: Remove all names forgets it.
+    Join pages and /start show the server's own name, else `host:port`, else Port forwarding's
+    address. The host name field is filled in from Port forwarding's public address when it's in
+    the zone, and a typed node IP from its cluster address when that's public. A join code can carry a name for a node on another network
+    (`prepare_node`): the master makes its A record at once (kept in `pending` per join id), so the
+    node can get its own certificate for it before it joins (`verify: system`); on the join the name
+    becomes the node's host name (`node_joined`, its typed address seeded until it answers), and a
+    cancelled or expired code removes it. Tests: 10 more in `tests/test_cfnames.py`.
+
+### 1.29.2: Port forwarding for nodes at other places *(released 29 Nov 2026)*
+
+41. **Port forwarding knows a node's own address** (Quentin, 29 Nov 2026: "rebuild !200's Port
+    forwarding extras on top of 1.29.1"; !200 was built on 1.29.0 and overlapped 1.29.1's node
+    detection). `core/publicip.py`, with **one store**: Server names' state
+    (`cloudflare-names.json`: `hosts[node].mode` auto/same/own, `node_ips`, and `master_found`
+    for this panel's own answer), so Settings › Server names and Port forwarding's **Nodes at
+    other places** card show and change the same choice (`PUT /api/port-forwarding/nodes/{id}`
+    keeps the node's host name; `POST /api/port-forwarding/nodes/refresh` asks now). A machine's
+    own address: its network card when that's a public IPv4 (a VPS), else its router (NAT-PMP,
+    then UPnP), else Cloudflare's trace page only with `cloudflare=1`, which the master sends only
+    when Server names are in use (a 1.29.1 master sends none and gets Cloudflare, as before); kept
+    4 minutes, `fresh=1` skips that. The master asks every 5 minutes: Server names' own check when
+    it's in use, else `publicip.tick()`. "Another address" compares with this panel's: its names'
+    address, else what it found itself, else Port forwarding's address when that's an IP; with
+    none known, a node on the master's gateway and /24 is at home. A node set to `own` no longer
+    needs a host name (it shows its address until it has one). Port forwarding: clashes count per
+    address, a node's lines say "its own router", How to set it up says where those forwards go,
+    Check tries a node's forwards at its address, and join pages show the node's address without
+    Cloudflare too. The join refusal from a public address now suggests a VPN (Tailscale, or
+    WireGuard on pfSense) with the join code made for the master's VPN address, as does the Add a
+    node card. No cluster contract bump. Tests: `tests/test_publicip.py` (15);
+    `test-port-forwarding.sh` moves the node behind a stand-in router answering NAT-PMP with another
+    address and checks the join page, the per-node choice and the clash. Not tested for real: a
+    router answering UPnP, a real VPS.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
@@ -2587,8 +2775,37 @@ until it's agreed.
 - **Scheduled commands and announcements:** a list of commands per server on a schedule
   (`redstonepanel-command@.timer`), for messages, `save-all` or event toggles.
 - ~~**Version update alerts.**~~ *Scheduled with automatic Bedrock updates as 1.16.12 (item 20).*
-- **World tools:** upload a world zip into a stopped server (with a backup first), start a new
-  world with a seed, and pre-generate with Chunky from a button (it's already in the catalog).
+- **A world library: save, archive and reuse worlds.** Asked for by Quentin on 28 Nov 2026.
+  Suggested slot: **1.31**, after 1.30's world Map tab. Today a world belongs to one server: its
+  backups are pruned by that server's schedule, World & Maps can download or rename only the
+  active world, and templates hold settings, not worlds. The library is one list of saved worlds
+  per panel, kept apart from any server and never pruned.
+  - **Save to library** on World & Maps: the active world (Java: the level folder and its
+    `_nether` and `_the_end` folders when Paper or Spigot split them; Bedrock: `worlds/<name>`),
+    taken safely while it runs the way backups are (`save-off` and `save-all flush`, Bedrock
+    `save hold`), with a name and a note. Stored as `.tar.gz` with its SHA-256 and a manifest
+    (edition, Minecraft version, loader, seed, size, source server, date) under
+    `/var/backups/redstonepanel/library/` (the panel's data folder on Windows, through
+    `core.platform`).
+  - **Upload a world** (a `.zip`, `.tar.gz` or Bedrock `.mcworld`) into the library, unpacked with
+    the same path checks as Import and refused without a `level.dat`. This replaces the upload
+    half of the old World tools idea.
+  - **Use a world:** *Load into server* (a stopped server of the same edition; a backup first; the
+    old world is kept in the library; refused when the world is from a newer Minecraft version
+    than the server, since downgrades aren't planned) and *New server from world* (New server →
+    Advanced options → World). *Switch world* on a server does both in one step, for seasonal
+    or event maps.
+  - **Archive:** removing a server offers *Keep the world in the library* besides keeping the
+    whole folder. Library worlds can be downloaded, renamed, noted and deleted, and copied to
+    1.16.11's backup storage (SSH or S3) for keeping off the machine.
+  - **Clusters:** the master lists every member's library and copies a world between members over
+    the same streamed, checked transfer moves use (no shared library, like accounts).
+  - **Who:** admins only, since a library world can go into any server. The dashboard's disk card
+    shows the library's size.
+  - **Not included:** converting between Java and Bedrock and downgrading worlds (both under Not
+    planned). Still proposed separately: a new world with a seed and Chunky pre-generation from a
+    button.
+  - *Size: about a week and a half. No new dependencies; Linux and Windows.*
 
 **More servers and machines**
 
@@ -2603,6 +2820,19 @@ until it's agreed.
 **For players**
 
 - ~~**A read-only status page**~~ *(built as the join pages, 1.21.5)*.
+- **A server list in Discord, kept up to date by the panel.** Asked for by Quentin on 29 Nov 2026
+  ("Can the servers channel auto create based on the servers that have join pages?"). Suggested
+  slot: **1.32**, after 1.31's world library. The 1.27 bot keeps a **#servers** channel with one
+  message per server that has a join page: name, version, status and players, address, a
+  **Join page** link and a **Start** button, added, edited and removed as join pages and servers
+  change. It respects 1.28's join page access: pages everyone may see go in #servers, pages for
+  some Discord roles go in a channel only those roles can open (for example #servers-moderator),
+  and pages only panel accounts see aren't listed. Button presses are checked against the
+  presser's own roles and share `/start`'s limits; `/servers` answers privately with what that
+  person may see. Messages are edited in place (no notifications), only when something changed.
+  On a cluster the master lists every node's servers. Plan:
+  [discord-server-list.md](discord-server-list.md). *Size: about a week and a half. No new
+  dependencies; Linux and Windows.*
 - **Discord two-way chat bridge** on top of the 1.8 webhooks, using a bot token stored like the
   webhook URL.
 

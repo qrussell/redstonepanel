@@ -9,6 +9,58 @@ the dashboard.
 
 ---
 
+## 1.29.2: nodes at other places *(November 2026)*
+
+- **Port forwarding knows where each node is.** A cluster node on another internet connection,
+  like a VPS or a friend's house, is reached on its own address. **Nodes at other places** shows
+  each node's address, found by itself (its network card, its router, or Cloudflare when you use
+  Server names) or typed by you.
+- Its forwards are marked for **its own router**, it no longer clashes with your home servers
+  over a port, **Check from here** tries its own address, and its join pages show it.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding.png"><img src="../guide/images/port-forwarding.png" alt="Port forwarding with the Nodes at other places card" width="640"></picture>
+
+[Release notes](../../release-notes/v1.29.2.md)
+
+## 1.29.1: one name per machine *(November 2026)*
+
+- **A host name for each machine**, like `minecraft.example.org`, that every server on it shares
+  with its port, kept pointing at your public address. A record you made in Cloudflare yourself
+  is used as it is, or kept up to date if you let the panel. A name per server is now optional.
+- **Nodes on other networks**: each node says its public address. One on the master's address
+  needs nothing; one on another, like a VPS, gets its own name, which follows it. The master can
+  make that name when it makes the node's join code.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/server-names.png"><img src="../guide/images/server-names.png" alt="The Server names card: the machine's host name, the nodes and optional names for single servers" width="640"></picture>
+
+[Release notes](../../release-notes/v1.29.1.md)
+
+## 1.29.0: your own domain through Cloudflare Tunnel *(November 2026)*
+
+- **Cloudflare Tunnel, set up by the panel**: paste a Cloudflare API token, pick your domain and
+  names and press **Set up a tunnel**. The panel installs cloudflared, makes the tunnel and the DNS
+  names, and your panel and join pages open from anywhere with a real certificate, nothing
+  forwarded for them. **Remove the tunnel** takes it all away. A tunnel you already run gets the
+  panel's names added instead.
+- **Node dashboards**: on a cluster master, give a node a name and its own panel opens from
+  anywhere through the master's tunnel. The node itself stays private.
+- **Server names on Cloudflare**: a name like `survival.example.org` per game server, kept
+  pointing at your public address when it changes, with SRV records so Java players type just
+  the name.
+- **Panel Settings in tabs**, grouped by what they're for, with each card's state beside its
+  title, hints to open and **Find a setting** to search them all.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/cloudflare-tunnel.png"><img src="../guide/images/cloudflare-tunnel.png" alt="The Cloudflare Tunnel card in Panel Settings" width="640"></picture>
+
+[Release notes](../../release-notes/v1.29.0.md)
+
+## 1.28.1: Open dashboard signs in again *(November 2026)*
+
+- **Open dashboard ↗** on the master's Cluster page signs you in to a node again (broken since
+  1.25.0), and the **Open ↗** link on the Dashboard's node cards signs in too. Update the master.
+
+[Release notes](../../release-notes/v1.28.1.md)
+
 ## 1.28.0: Discord for your community *(November 2026)*
 
 - **Sign in with Discord** on the panel: admins and helpers link their own account, and roles in

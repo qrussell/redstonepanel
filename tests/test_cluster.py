@@ -536,7 +536,8 @@ class RouteCoverage(unittest.TestCase):
                 ("DELETE", "/api/cluster/held-backups/{panel}/{server_name}/{filename}"),
                 ("PUT", "/api/cluster/held-backups/into/{server_name}/{filename}"),
                 # 1.16.14: a node's own port forwarding rows (read-only, admins)
-                ("GET", "/api/port-forwarding/local")}
+                ("GET", "/api/port-forwarding/local"),
+                ("GET", "/api/cluster/public-ip")}                 # 1.29.1: the node's own public address
     NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/panel", "/api/cluster/overview",
              "/api/cluster/nodes", "/api/cluster/join", "/api/templates/", "/api/cluster/backup-copies",
              "/api/port-forwarding/settings", "/api/port-forwarding/lookup", "/api/port-forwarding/check",

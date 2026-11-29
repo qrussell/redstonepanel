@@ -182,7 +182,9 @@ class PublicView(Base):
 class PublicPort(Base):
     def test_everything_but_join_is_not_found(self):
         self.on()
-        for path in ("/", "/api/health", "/api/panel-info", "/api/auth/login", "/api/servers", "/static/index.html",
+        self.assertEqual((self.get("/").status, self.get("/").extra.get("Location")), (302, "/join"),
+                         "just the name opens /join (1.29)")
+        for path in ("/api/health", "/api/panel-info", "/api/auth/login", "/api/servers", "/static/index.html",
                      "/static/js/app.js", "/static/login.html", "/docs", "/openapi.json", "/join/../api/health",
                      "/join/survival/../../api", "/join/assets/../join.css", "/join/assets/app.js",
                      "/join/assets/join.css/x", "/join/survival/status.json/x", "/join/survival/other",
@@ -205,7 +207,11 @@ class PublicPort(Base):
 
     def test_index_only_when_asked_for(self):
         self.on()
-        self.assertEqual(self.get("/join").status, 404)
+        page = self.get("/join")
+        self.assertEqual(page.status, 200, "a clue for someone who typed just the name")
+        self.assertIn(b"Ask the server", page.body)
+        self.assertNotIn(b"survival", page.body.lower())
+        self.assertEqual(self.get("/join", "POST").status, 404)
         self.settings["join_index"] = True
         page = self.get("/join")
         self.assertEqual(page.status, 200)
@@ -349,7 +355,10 @@ class Listener(Base):
             self.assertNotIn("set-cookie", {k.lower() for k in headers})
             code, headers, body = self._fetch(port, "/join/survival", "HEAD")
             self.assertEqual((code, body), (200, b""))
-            for path in ("/", "/api/health", "/static/index.html", "/docs"):
+            code, _, body = self._fetch(port, "/")          # followed to /join
+            self.assertEqual(code, 200)
+            self.assertIn(b"Ask the server", body)
+            for path in ("/api/health", "/static/index.html", "/docs"):
                 self.assertEqual(self._fetch(port, path)[0], 404, path)
             self.assertEqual(self._fetch(port, "/join/survival", "POST")[0], 404)
             # a taken port is reported, not fought over

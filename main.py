@@ -13,6 +13,9 @@ import core.runtimes as runtimes
 import core.selfupdate as selfupdate
 import core.phantom as phantom
 import core.host as host
+import core.cftunnel as cftunnel
+import core.cfnames as cfnames
+import core.publicip as publicip
 import urllib.parse
 import html as html_text
 import core.javaservers as javaservers
@@ -68,6 +71,7 @@ from starlette.background import BackgroundTask
 import json
 import re
 import uuid
+import hashlib
 import os
 import platform
 import shutil
@@ -96,8 +100,15 @@ def _page(name):
     if not hit or hit[0] != mtime:
         with open(path, encoding="utf-8") as f:
             html = f.read()
-        v = urllib.parse.quote(panel_version(), safe="")
         for asset in ("/static/js/app.js", "/static/js/chat-commands.js", "/static/js/propfile.js", "/static/css/tailwind.css"):
+            # the version and the file's own content: a rebuild with the same version number (a test
+            # build) still gets a new address, so no browser or Cloudflare cache keeps the old file
+            try:
+                with open(os.path.join(STATIC_DIR, asset[len("/static/"):]), "rb") as f:
+                    digest = hashlib.sha256(f.read()).hexdigest()[:10]
+            except OSError:
+                digest = "0"
+            v = urllib.parse.quote(f"{panel_version()}-{digest}", safe="")
             html = html.replace(f'"{asset}"', f'"{asset}?v={v}"')
         hit = _page_cache[name] = (mtime, html)
     return hit[1]
@@ -138,13 +149,20 @@ PUBLIC_API = {"/api/auth/login", "/api/auth/login/code", "/api/auth/logout", "/a
 ADMIN_API = ("/api/users", "/api/settings")
 # What an API token (1.25) never reaches, whatever its grants: the account routes and the terminal
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
-NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
+NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/public-ip", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
                  "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in", "/api/cluster/maps/")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
 # An admin who must set up two-factor (Panel Settings > Sign-in) can reach only these until they do
 TWO_FACTOR_SETUP_API = ("/api/auth/me", "/api/auth/2fa", "/api/auth/logout")
+
+def _visitor_ip(request: Request, default=None):
+    """Who is asking: the connection's address, or through Cloudflare Tunnel (1.29) the visitor's
+    own address that the local cloudflared passes on (cftunnel.visitor_ip). For sign-in limits and
+    the activity log; trusted-LAN access always goes by the connection itself."""
+    peer = request.client.host if request.client else None
+    return cftunnel.visitor_ip(peer, request.headers) if peer else default
 
 @app.middleware("http")
 async def access_control(request: Request, call_next):
@@ -342,7 +360,7 @@ def _set_session_cookie(request: Request, response: Response, identity, remember
         # Remember this device (1.24): a 30-day sign-in that Forget (or signing out here) ends
         device = devices.add(twofactor.account_key(identity["src"], identity["u"]),
                              devices.describe(request.headers.get("user-agent")),
-                             request.client.host if request.client else "")
+                             _visitor_ip(request, ""))
     token = auth.make_session_token(identity, device)
     response.set_cookie(auth.SESSION_COOKIE, token, max_age=auth.session_seconds(token),
                         httponly=True, samesite="strict", secure=request.url.scheme == "https", path="/")
@@ -353,7 +371,7 @@ def _remembered(remember):
 
 @app.post("/api/auth/login")
 def login_api(req: LoginRequest, request: Request, response: Response):
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     try:
         identity = auth.login(req.username, req.password, ip)
     except auth.AuthError as e:
@@ -373,7 +391,7 @@ class CodeRequest(BaseModel):
 
 @app.post("/api/auth/login/code")
 def login_code_api(req: CodeRequest, request: Request, response: Response):
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     ticket = request.cookies.get(auth.PENDING_COOKIE)
     who = (auth.read_pending_token(ticket) or {}).get("u", "?")
     try:
@@ -409,7 +427,7 @@ def _tf_account(request: Request):
 
 def _tf_check_code(user, key, code, request: Request):
     """A current code (or recovery code) before changing two-factor; wrong ones count as failed sign-ins."""
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     keys = (f"user:{user['username'].lower()}", f"ip:{ip}")
     if auth._throttled(keys):
         raise HTTPException(status_code=429, detail="Too many wrong codes. Try again in a few minutes.")
@@ -479,7 +497,7 @@ class FirstSignInRequest(BaseModel):
     password: Optional[str] = None
 
 def _first_throttle(request: Request):
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     keys = (f"ip:{ip}",)
     if auth._throttled(keys):
         raise HTTPException(status_code=429, detail="Too many failed sign-in attempts. Try again in a few minutes.")
@@ -538,7 +556,7 @@ def passkeys_available_api(request: Request):
 @app.post("/api/auth/passkey/options")
 def passkey_login_options_api(request: Request):
     rp_id, origin = _pk_site(request)
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     if auth._throttled((f"ip:{ip}",)):
         raise HTTPException(status_code=429, detail="Too many failed sign-in attempts. Try again in a few minutes.")
     try:
@@ -557,7 +575,7 @@ class PasskeyLoginRequest(BaseModel):
 @app.post("/api/auth/passkey/login")
 def passkey_login_api(req: PasskeyLoginRequest, request: Request, response: Response):
     rp_id, origin = _pk_site(request)
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     keys = (f"ip:{ip}",)
     if auth._throttled(keys):
         raise HTTPException(status_code=429, detail="Too many failed sign-in attempts. Try again in a few minutes.")
@@ -630,7 +648,7 @@ def passkey_add_options_api(req: PasskeyAddOptionsRequest, request: Request):
     """Adding a passkey asks for the account's password again: a passkey outlives the session."""
     rp_id, origin = _pk_site(request)
     user, key = _pk_account(request)
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     keys = (f"user:{user['username'].lower()}", f"ip:{ip}")
     if auth._throttled(keys):
         raise HTTPException(status_code=429, detail="Too many wrong passwords. Try again in a few minutes.")
@@ -706,7 +724,7 @@ def discord_start_api(request: Request):
         # Discord sends people back to the panel's address set under Panel Settings: start there,
         # so the state cookie is on the same site as the way back
         return RedirectResponse(cfg["panel_url"] + "/api/auth/discord/start", status_code=303)
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     if auth.throttled((f"ip:{ip}",)):
         return _bounce(_discord_back("login", "Too many failed sign-in attempts. Try again in a few minutes."))
     try:
@@ -720,7 +738,7 @@ def discord_start_api(request: Request):
 
 @app.get("/api/auth/discord/callback")
 def discord_callback_api(request: Request, state: str = "", code: str = "", error: str = ""):
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     cookie = request.cookies.get(DISCORD_STATE_COOKIE)
     where = "login"
     try:
@@ -894,6 +912,87 @@ def set_sftp_api(req: SftpSettings, request: Request):
     sftp.apply(s, old, actor=request.state.user["username"])
     return _sftp_view(request)
 
+# --- 1.29: Panel Settings -> Cloudflare Tunnel (admins only: everything under /api/settings) ---
+def _tunnel_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except cftunnel.TunnelError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.get("/api/settings/tunnel")
+def tunnel_api():
+    return cftunnel.public()
+
+@app.put("/api/settings/tunnel")
+def set_tunnel_api(request: Request, body: dict = Body(...)):
+    keys = ("token", "forget_token", "zone_id", "panel_host", "join_host", "panel_public", "where",
+            "cloudflared_ip", "origin_host", "tunnel_id", "access", "access_emails", "node_hosts")
+    new = {k: body[k] for k in keys if k in body}
+    if "access" in new:
+        new["access"] = bool(new["access"])
+    actor = request.state.user["username"]
+    out = _tunnel_call(cftunnel.save_settings, {k: v for k, v in new.items() if k != "access"}, actor)
+    if "access" in new:
+        out = _tunnel_call(cftunnel.set_access, new["access"], actor)
+    return out
+
+@app.post("/api/settings/tunnel/detect")
+def tunnel_detect_api():
+    cftunnel.detect(fresh=True)
+    return cftunnel.public()
+
+@app.get("/api/settings/tunnel/tunnels")
+def tunnel_list_api():
+    return {"tunnels": _tunnel_call(cftunnel.list_tunnels)}
+
+@app.post("/api/settings/tunnel/apply")
+def tunnel_apply_api(request: Request):
+    return _tunnel_call(cftunnel.apply, request.state.user["username"])
+
+@app.post("/api/settings/tunnel/remove")
+def tunnel_remove_api(request: Request):
+    return _tunnel_call(cftunnel.remove, request.state.user["username"])
+
+@app.post("/api/settings/tunnel/setup")
+def tunnel_setup_api(request: Request):
+    return _tunnel_call(cftunnel.setup, request.state.user["username"])
+
+@app.post("/api/settings/tunnel/teardown")
+def tunnel_teardown_api(request: Request, body: dict = Body(default={})):
+    return _tunnel_call(cftunnel.teardown, request.state.user["username"], bool((body or {}).get("remove_program")))
+
+@app.post("/api/settings/tunnel/check")
+def tunnel_check_api(request: Request):
+    return _tunnel_call(cftunnel.check, request.state.user["username"])
+
+# --- 1.29: Panel Settings -> Server names: DNS-only names on Cloudflare for the game servers ---
+@app.get("/api/settings/server-names")
+def server_names_api():
+    return cfnames.public()
+
+@app.put("/api/settings/server-names")
+def set_server_names_api(request: Request, body: dict = Body(...)):
+    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip") if k in body}
+    return _tunnel_call(cfnames.save, new, request.state.user["username"])
+
+@app.get("/api/cluster/public-ip")
+def cluster_public_ip_api(cloudflare: int = 1, fresh: int = 0):
+    """This machine's public IPv4 address (1.29.1; 1.29.2 core/publicip.py): its network card's on a
+    VPS, else its router's (NAT-PMP or UPnP), else Cloudflare's trace page, which is asked only
+    when the master uses Server names on Cloudflare (a 1.29.1 master sends no cloudflare=, and asks
+    only then). fresh: the master's admin asked now."""
+    if fresh:
+        publicip.forget_own()
+    return publicip.own(cloudflare=bool(cloudflare))
+
+@app.post("/api/settings/server-names/check")
+def server_names_check_api(request: Request):
+    return _tunnel_call(cfnames.check_now, request.state.user["username"])
+
+@app.post("/api/settings/server-names/remove")
+def server_names_remove_api(request: Request):
+    return _tunnel_call(cfnames.remove_all, request.state.user["username"])
+
 # --- Panel Settings: where new game servers are kept (1.21.1; admins only) ---
 def _folder_view(folder, current):
     servers = sum(1 for n in (os.listdir(folder) if os.path.isdir(folder) else [])
@@ -957,7 +1056,7 @@ def _settings_view(request: Request):
         "runtime": dict(panel_settings.RUNTIME),
         "managed_restart": panel_settings.RUNTIME.get("scheme") is not None,
         "self_signed": tls.cert_info(tls.CA_CRT) if os.path.exists(tls.META) else None,
-        "your_ip": request.client.host if request.client else None,
+        "your_ip": _visitor_ip(request),
     }
 
 @app.get("/api/settings")
@@ -2823,6 +2922,10 @@ def cluster_join_api(request: Request, body: dict = Body(...)):
         manager.write_log(f"[CLUSTER] Refused a join from {ip}: {e}")
         _cluster_fail(e)
     manager.write_log(f"[CLUSTER] Node '{node['name']}' joined from {ip} as {node['id']} ({node['url']})")
+    try:
+        cfnames.node_joined(str((body or {}).get("secret") or "")[4:12], node["id"])
+    except Exception as e:
+        manager.write_log(f"[NAMES] Couldn't give the new node its host name: {e}")
     return resp
 
 # --- Node side: only the master's node token reaches these (see the middleware)
@@ -2847,7 +2950,7 @@ _SIGN_IN_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="
 def master_sign_in_api(request: Request, ticket: str = ""):
     """Node side: the link the master gave its admin's browser. Signs in and goes to the dashboard
     (through a page of its own, so the strict cookie is sent from then on)."""
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request, "unknown")
     keys = (f"ip:{ip}",)
     if auth._throttled(keys):
         return HTMLResponse(_SIGN_IN_PAGE.format(to="/static/login.html", text="Too many failed sign-ins. Try again "
@@ -2882,7 +2985,18 @@ def cluster_node_sign_in_api(node_id: str, request: Request):
     if not isinstance(ticket, str) or not ticket or len(ticket) > 2000:
         raise HTTPException(status_code=502, detail=f"{node['name']} didn't give a sign-in link.")
     manager.write_log(f"[CLUSTER] {me['username']} opened {node['name']}'s own panel, signed in")
-    return {"url": f"{node['url']}/api/auth/master-sign-in?ticket={urllib.parse.quote(ticket)}"}
+    return {"url": f"{_node_open_url(request, node)}/api/auth/master-sign-in?ticket={urllib.parse.quote(ticket)}"}
+
+def _node_open_url(request: Request, node):
+    """Where a browser opens a node's own panel: its name on the master's Cloudflare Tunnel (1.29)
+    when this page itself is open at the master's tunnel name, else its address on the home network.
+    Goes by the name the browser used, not the connection: uvicorn already puts cloudflared's
+    X-Forwarded-For in request.client, so the connection can't tell a tunnel visitor apart."""
+    public = cftunnel.node_public_url(node["id"])
+    panel = cftunnel.public_panel_url()
+    if public and panel and _same_host(request, panel):
+        return public
+    return str(node.get("url") or "").rstrip("/")
 
 class MasterSignInSetting(BaseModel):
     enabled: bool
@@ -2963,6 +3077,24 @@ def port_forwarding_lookup_api(request: Request):
     """Asks the router (NAT-PMP, then UPnP) for its internet address. Nothing else is asked."""
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
+
+@app.put("/api/port-forwarding/nodes/{node_id}")
+def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):
+    """1.29.2: how the master finds one node's public address (by itself, this panel's, or typed).
+    The same choice as Settings > Server names (core/publicip.py)."""
+    _require_admin(request, "change port forwarding")
+    try:
+        return publicip.set_mode(node_id, str(body.get("mode") or ""), str(body.get("ip") or ""),
+                                 request.state.user["username"])
+    except publicip.PublicIpError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/port-forwarding/nodes/refresh")
+def port_forwarding_nodes_refresh_api(request: Request):
+    """1.29.2: asks every node for its public address now."""
+    _require_admin(request, "check port forwarding")
+    publicip.refresh(fresh=True)
+    return portforward.overview(actor=request.state.user["username"])
 
 @app.post("/api/port-forwarding/check")
 def port_forwarding_check_api(request: Request):
@@ -3082,6 +3214,7 @@ def set_join_settings_api(req: JoinSettings, request: Request):
         raise HTTPException(status_code=400, detail=str(e))
     panel_settings.save(s)
     joinsite.apply(s, old, actor=request.state.user["username"])
+    cftunnel.sync_soon(request.state.user["username"])     # 1.29: the tunnel's join route follows
     return _join_view(request)
 
 @app.put("/api/join-pages/page")
@@ -3148,6 +3281,9 @@ def _need_master():
 def cluster_overview_api(request: Request, fresh: bool = False):
     _need_master()
     ov = cluster_client.overview(manager.list_servers, fresh=fresh)
+    nodes = {n["id"]: n for n in cluster.load_nodes()}
+    ov = dict(ov, nodes=[dict(n, open_url=_node_open_url(request, nodes[n["id"]]))
+                         if not n.get("local") and n.get("id") in nodes else n for n in ov["nodes"]])
     user = request.state.user
     if user["role"] != "admin":
         ov = dict(ov, nodes=[dict(n, servers=_visible_servers(user, n.get("servers") or [],
@@ -3879,7 +4015,16 @@ def cluster_new_join_api(request: Request, body: dict = Body(default={})):
         j = cluster.create_join(me, body.get("url") or cluster.default_join_url(request.headers.get("host")))
     except cluster.ClusterError as e:
         _cluster_fail(e)
-    manager.write_log(f"[CLUSTER] {me} made a join code ({j['id']}), valid for one hour.")
+    if (body or {}).get("node_name"):
+        # 1.29.1: a node on another network (a VPS) gets its host name on Cloudflare now, so it can
+        # get its own certificate for it before it joins
+        try:
+            j["node"] = cfnames.prepare_node(j["id"], body.get("node_name"), body.get("node_ip"), j["expires"], me)
+        except cftunnel.TunnelError as e:
+            cluster.cancel_join(j["id"])
+            raise HTTPException(status_code=400, detail=str(e))
+    manager.write_log(f"[CLUSTER] {me} made a join code ({j['id']}), valid for one hour"
+                      + (f", for {j['node']['name']}." if j.get("node") else "."))
     return j
 
 @app.post("/api/settings/cluster/discover")
@@ -3900,6 +4045,7 @@ def cluster_discover_api(request: Request):
 @app.delete("/api/settings/cluster/joins/{join_id}")
 def cluster_cancel_join_api(join_id: str):
     cluster.cancel_join(join_id)
+    cfnames.drop_pending(join_id)              # 1.29.1: and the name made for it, if any
     return {"status": "success"}
 
 @app.patch("/api/settings/cluster/nodes/{node_id}")
@@ -3948,6 +4094,7 @@ def cluster_remove_node_api(node_id: str, request: Request):
     cluster.forget_node(node_id)
     backup_copies.forget_member(node_id)
     cluster_client.forget_cached(node_id)
+    cftunnel.sync_soon(me)          # 1.29: a node's dashboard name leaves the tunnel with it
     manager.write_log(f"[CLUSTER] {me} removed node '{node['name']}'"
                       + ("" if confirmed else f" (it couldn't be told: {problem}; run 'sudo redstonepanel leave' on it)"))
     return {"status": "success", "node_confirmed": confirmed, "problem": problem}

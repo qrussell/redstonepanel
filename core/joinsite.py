@@ -35,6 +35,7 @@ import base64
 import html
 import re
 import ipaddress
+import hashlib
 import os
 import threading
 import time
@@ -167,13 +168,14 @@ def _asset_version():
     about the panel's version."""
     now = time.time()
     if now - _asset_v["at"] > 60:
-        stamp = 0
+        h = hashlib.sha256()          # by content: the .deb gives every file the same date
         for name in ASSETS:
             try:
-                stamp = max(stamp, int(os.path.getmtime(os.path.join(ASSET_DIR, name))))
+                with open(os.path.join(ASSET_DIR, name), "rb") as f:
+                    h.update(f.read())
             except OSError:
                 pass
-        _asset_v.update(at=now, v=format(stamp & 0xFFFFFF, "x"))
+        _asset_v.update(at=now, v=h.hexdigest()[:8])
     return _asset_v["v"]
 
 
@@ -493,6 +495,15 @@ def render_index(views):
     return _shell("Minecraft servers", body)
 
 
+def render_no_index():
+    """/join while the list of servers is off: a clue for someone who typed just the name, and no
+    server named (1.29)."""
+    body = ('<header class="top"><div><h1>Minecraft servers</h1><p class="sub">Each server has its own join '
+            'link. Ask the server\'s owner for it: it looks like this address followed by /join/ and the '
+            'server\'s name.</p></div></header>')
+    return _shell("Minecraft servers", body)
+
+
 # ---------------------------------------------------------------------------
 # Requests
 # ---------------------------------------------------------------------------
@@ -500,10 +511,10 @@ def _view(key, cfg, visitor=None):
     can = joinpage.abilities(cfg, key, visitor)
     view = joinpage.public_view(cfg, joinpage.summary(key), key=key, can=can)
     view["map"] = bool(can.get("map"))            # 1.30: a Map button
-    if cfg.get("access", "anyone") != "anyone":
-        # 1.28: the buttons this visitor's permission gives, kept on the page while the server's
-        # state changes (status.json says which to show)
-        view.update(may_start=can["start"], may_stop=can["stop"])
+    # The buttons this visitor may press, kept on the page (hidden) while the server runs, so they
+    # show when it stops or falls asleep without a reload (status.json says which to show). 1.30:
+    # on a page open to anyone too; before, a page opened while the server ran never showed Start.
+    view.update(may_start=can["start"], may_stop=can["stop"])
     return view
 
 
@@ -788,6 +799,8 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
         return not_found()
     if not allowed(ip or "?"):
         return Answer("Too many requests. Try again in a minute.\n", 429, extra={"Retry-After": "60"})
+    if path == "/" and method in ("GET", "HEAD") and s["join_enabled"]:
+        return redirect("/join", 302)          # someone typed just the join pages' name (1.29)
     parts = path.split("/")[1:]
     if not parts or parts[0] != "join" or any(p in (".", "..") for p in parts):
         return not_found()
@@ -806,8 +819,10 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
     if parts and parts[0] == "_discord":
         return _discord(method, parts, ip or "?", query, cookies, host)
     if not parts:
-        if not s["join_index"]:
+        if method not in ("GET", "HEAD"):
             return not_found()
+        if not s["join_index"]:
+            return Answer(render_no_index(), content_type="text/html; charset=utf-8")
         views = []
         for key, cfg in joinpage.listed():
             try:
