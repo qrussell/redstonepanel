@@ -50,11 +50,14 @@ channel only, 29 Nov 2026). From each page's 1.28 access settings:
 | By permission, with Discord role rows that may see it | Only those roles | A channel for that set of roles, for example **#servers-moderator** |
 | By permission, panel accounts only (no Discord rows) | Nobody the bot can check | Not listed (the settings card says why) |
 
-- Pages with the same set of roles share one channel, so most communities get one to three
-  channels: **#servers**, and for example **#servers-member** and **#servers-moderator**. The panel
-  makes them inside a **Minecraft servers** category, with `@everyone` unable to view the role
-  channels, and the listed roles able to view but not post. An admin may rename or move the
-  channels in Discord; the panel keeps them by ID and never renames them back.
+- Pages with the same set of roles share one channel. A channel that holds one server is named
+  after it (**#minecraft-java**); one that several servers share is named after its roles
+  (**#servers-moderator**). The panel makes them inside a **Minecraft servers** category, with
+  `@everyone` unable to view the role channels, and the listed roles able to view but not post.
+  Instead of a new channel, the admin can pick an existing one for a role group (a community that
+  already has #minecraft-java keeps it); the panel then posts there and leaves its permissions
+  alone, warning when the channel's readers don't match the page's roles. An admin may rename or
+  move the channels in Discord; the panel keeps them by ID and never renames them back.
 - In a role channel the address is shown only when every role in its set may **see how to join**;
   a role that may only **Start** gets the status and the Start button, not the address.
 - The Discord server's owner and administrators see every channel; that's Discord's rule, and they
@@ -114,6 +117,41 @@ privately ("Starting Survival. This list says when it's ready."), and the messag
 **Starting…** and then **Online**. Logged as `[DISCORD] discord:NAME (id) started X from the server
 list (guild)`.
 
+## Roles: Member, and a role for each server
+
+Quentin, 29 Nov 2026: two kinds of role, both given by invites.
+
+- **Member** is the community role. It opens several servers (each server's page lists it), and a
+  Member can register a name on each of them. A Discord-wide invite (or a moderator's **Approve**)
+  gives Member.
+- **A server role** such as **minecraft-java** or **minecraft-bedrock** opens one server. An invite
+  made for that server gives only its role, so a friend invited to play on the Java server sees
+  that server's channel and registers there, and nothing else.
+- Someone can hold several server roles (both minecraft-java and minecraft-bedrock) and register
+  on each, with a different name on each if they like; Member covers the same servers in one role.
+
+How this maps onto the panel, with nothing new in the rules:
+
+| Panel setting (1.28) | For the Java server | For the Bedrock server |
+| --- | --- | --- |
+| Join page rows (see, Start) | **Member** and **minecraft-java** | **Member** and **minecraft-bedrock** |
+| Whitelist by Discord | **These roles**: Member, minecraft-java | **These roles**: Member, minecraft-bedrock |
+| Channel (from the page's roles) | **#minecraft-java** | **#minecraft-bedrock** |
+| Trusted invite gives | minecraft-java | minecraft-bedrock |
+
+A Member then sees both channels and can register on both servers; someone with only
+minecraft-java sees #minecraft-java and registers on that server only. The Discord-wide invite
+gives Member. 1.28 already has trusted invites that give one role and skip approval, and
+**Approve** that can give Member.
+
+**Set up roles for me** (on the server list card, per server, optional): the panel makes the
+server's role in Discord (named after the server, or picks an existing one), adds it with
+Member to the server's join page rows and Whitelist by Discord rule, and makes a trusted invite
+that gives it (never expiring, shown with a **Copy** button). The admin sees the changes before
+they're saved, and can undo them by hand like any 1.28 setting. It needs the bot's **Manage Roles**
+(already in the 1.28 permissions link), and the bot's role must sit above the roles it gives; the
+card warns when it doesn't (the 1.28 test found this the hard way).
+
 ## Registering for a server from its message
 
 Quentin, 29 Nov 2026: a new person joins the Discord through a friend's invite or is approved by a
@@ -140,10 +178,9 @@ and a person may use a different name on each server.
   name.
 - **A Minecraft name belongs to one Discord account.** A name another Discord account already uses
   (on any server, or as its panel-wide name) is refused with "Ask a moderator".
-- **Role channels and roles per server work together.** With the Discord guide's one role per
-  Minecraft server, each server's page is for its own role, so each server lands in its own channel
-  (for example **#servers-anarchy**), and its Register button is seen only by people who hold that
-  role or can ask for it.
+- **Role channels and server roles work together** (see the table above): each server lands in
+  its own channel, and its Register button is seen only by people with Member or that server's
+  role.
 - **Java servers with Geyser and Floodgate** take a Bedrock gamertag too (the form offers both, one
   name is kept); the panel adds it through Floodgate's prefix the way the server expects. To be
   checked against a real Floodgate server during the build.
@@ -183,9 +220,13 @@ and a person may use a different name on each server.
   has none; a name used by another Discord account is refused; Member gets in at once, someone
   without it is told how to ask, and a moderated server queues; Leave this server; a removed or
   renamed server's names follow it.
+- Channels: a group with one server is named after the server; an existing channel picked for a
+  group is used and its permissions left alone; **Set up roles for me** makes the role, the rows,
+  the rule and the invite, and warns when the bot's role is too low.
 - A real Discord test on the Superman test panel with the **RedstonePanel Minecraft** server
   (Administrator, Moderator and Member roles), a join page open to everyone and one by role, and
   a second Discord account that joins with a friend's invite, gets Member, and registers on one
-  Java and one Bedrock server with different names.
+  Java and one Bedrock server with different names; and a third that joins with the
+  minecraft-java invite, sees only #minecraft-java, and registers there only.
 
-*Size: about two weeks with registering. No new dependencies.*
+*Size: about two weeks with registering, plus two days for Set up roles for me. No new dependencies.*
