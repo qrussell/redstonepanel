@@ -2829,9 +2829,18 @@ until it's agreed.
   some Discord roles go in a channel only those roles can open (for example #servers-moderator),
   and pages only panel accounts see aren't listed. Button presses are checked against the
   presser's own roles and share `/start`'s limits; `/servers` answers privately with what that
-  person may see. Messages are edited in place (no notifications), only when something changed.
+  person may see. With Whitelist by Discord, each message has a **Register** button: a Member types
+  their Java name or Bedrock gamertag and is whitelisted on that server, one name per Discord
+  account per server (a different name on each server is fine; the 1.28 panel-wide name still
+  covers servers without one). A **Discord access** section decides which roles open each
+  server, with or without join pages: a **Member** role that opens every server, **groups** whose
+  role opens several servers (for example Ages 10-16 and Adults), a **role per server**
+  (minecraft-java), or a mix; roles are picked from a list or made by the panel. Each listed
+  server gets its own channel visible to those roles, and the whitelist rules, invites and (when
+  asked) join pages follow. Messages are edited in place (no notifications), only when
+  something changed.
   On a cluster the master lists every node's servers. Plan:
-  [discord-server-list.md](discord-server-list.md). *Size: about a week and a half. No new
+  [discord-server-list.md](discord-server-list.md). *Size: about three weeks. No new
   dependencies; Linux and Windows.*
 - **Discord two-way chat bridge** on top of the 1.8 webhooks, using a bot token stored like the
   webhook URL.
