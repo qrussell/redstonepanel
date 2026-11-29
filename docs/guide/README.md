@@ -897,29 +897,51 @@ tunnel's health.
   covers the named nodes too. Turn on **Require two-factor for admins** on each node you name.
   Needs `cloudflared` on the master itself.
 
-#### Server names on Cloudflare *(1.29)*
+#### Server names on Cloudflare *(1.29, host names 1.29.1)*
 
-With the API token saved, the panel can also give each game server a name, like
-`survival.example.org`, that players type instead of your home's public address. Under
-**🛡️ Settings → Players & internet → Server names**, type a name next to each server you want to
-name and press **Save names**.
+With the API token saved, the panel can give this machine a **host name**, like
+`minecraft.example.org`, that players type instead of your public address. Every server on the
+machine is reached at that one name with its own port, like `minecraft.example.org:25566`. Under
+**🛡️ Settings → Players & internet → Server names**, type the name under **Host name** and press
+**Save names**. If **Port forwarding**'s public address is already a name in your Cloudflare
+domain, the field is filled in from it.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/server-names.png"><img src="images/server-names.png" alt="Server names: a name per game server, with what Java and Bedrock players type"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/server-names.png"><img src="images/server-names.png" alt="Server names: the machine's host name, and optional names for single servers, with what Java and Bedrock players type"></picture>
 
-The panel then keeps in Cloudflare:
+The panel then keeps an **A record** for the host name in Cloudflare, pointing at your public
+address. It is **DNS only** (grey cloud), because Cloudflare can't carry Minecraft's own traffic.
+The card, the join page and the Discord bot's /start all show exactly what to type.
 
-- an **A record** for the name, pointing at your public address. It is **DNS only** (grey cloud),
-  because Cloudflare can't carry Minecraft's own traffic;
-- for a **Java** server on any port other than 25565, an **SRV record**, so Java players type just
-  the name without a port. That also lets several Java servers share one address. Each Java server
-  needs its own name; a Java and a Bedrock server may share one.
-- **Bedrock** doesn't read SRV records, so Bedrock players type the name and the port. The card,
-  the join page and the Discord bot's /start all show exactly what to type.
+**A record you made yourself.** If the host name already has an A record that you made, and it
+points at the right address, the panel uses it as it is and doesn't change it. Tick **Let the
+panel keep it up to date** to have the panel move it when your address changes. It is never
+deleted: **Remove all names** leaves it in Cloudflare.
+
+**Names for single servers (optional).** Open **Names for single servers** to give a server its
+own name too, like `survival.example.org`:
+
+- the name is a **CNAME** to the host name, so only the host name's record follows your address;
+- a **Java** server on any port other than 25565 also gets an **SRV record**, so Java players can
+  type just the name without a port. Each Java server needs its own name; a Java and a Bedrock
+  server may share one;
+- **Bedrock** doesn't read SRV records, so Bedrock players still type the name and the port.
+
+Without a host name, a server's own name is an A record to your address, as in 1.29.0. Names made
+in 1.29.0 turn into CNAMEs once you set a host name; clear the ones you don't need and the panel
+removes them.
+
+**Clusters and VPS.** On a master, each node has a row under the host name:
+
+- **Same address as this panel**, for a node behind the same router: its servers use this panel's
+  host name with their ports.
+- **Its own public address**, for a node with its own public IP, like a VPS: type its host name
+  (like `vps1.example.org`) and its address. The address is filled in when the node joined by a
+  public address.
 
 The panel finds your public address by asking Cloudflare which address its requests come from,
 and checks again **every 5 minutes**: when your provider gives you a new address, the names follow
 by themselves (a built-in dynamic DNS). Choose **Always use this address** to type it yourself
-instead.
+instead. A node with its own public address keeps the address you typed.
 
 What it can't do:
 
@@ -929,9 +951,8 @@ What it can't do:
 
 It uses the same token as the tunnel: **Zone · DNS · Edit** is all it needs, and no tunnel is
 needed for it. As with the tunnel, only records the panel made are ever changed or removed: a
-name that already has another record is refused and shown in red. **Remove all names** takes the
-panel's records away again (needed before **Forget token**). In a cluster the master names every
-node's servers too.
+name that already has someone else's record is refused and shown in red. **Remove all names**
+takes the panel's records away again (needed before **Forget token**).
 
 On the right is the selected server. **Start**, **Restart** and **Stop** are always at the top
 (**Stop** is the outlined red one), with six tabs underneath. Admins also get **Files** and, on Fabric, Paper and Bedrock servers,

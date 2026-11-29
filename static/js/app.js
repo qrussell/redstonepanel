@@ -5982,8 +5982,9 @@ const ServerApp = {
 
 	// --- 1.29: Panel Settings → Cloudflare Tunnel. With cloudflared running, the panel puts its own
 	// names (the panel, the join pages) on the tunnel and in DNS, and keeps them in step.
-	// --- 1.29: Server names on Cloudflare. DNS-only names (survival.example.org) pointing at the
-	// home's public address, an SRV record for Java servers on other ports, kept up to date ---
+	// --- 1.29: Server names on Cloudflare. 1.29.1: a host name per machine (minecraft.example.org,
+	// an A record to its public address, kept up to date) that every server on it shares with its
+	// port; a name per server is optional (a CNAME to the host name, plus SRV for Java) ---
 	async loadServerNames(message, ok) {
 		const box = document.getElementById('set-server-names');
 		if (!box) return;
@@ -5995,81 +5996,136 @@ const ServerApp = {
 		const grey = 'px-3 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-sm text-gray-900 dark:text-white disabled:opacity-50';
 		const main = 'px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold text-sm disabled:opacity-50';
 		const named = d.servers.filter(s => s.host);
+		const hosts = (d.hosts || []).filter(h => h.name && (h.member === 'local' || h.mode === 'own'));
 		const badge = (t, tone) => { if (this.setBadge) this.setBadge('server-names', t, tone); };
 		if (d.cluster_role === 'node') {
 			badge('On the master', 'off');
-			box.innerHTML = `<p class="${note}">This panel is a cluster node. Server names are set on the master, which names every node's servers too.</p>`;
+			box.innerHTML = `<p class="${note}">This panel is a cluster node. Names are set on the master, which names this machine and its servers too.</p>`;
 			return;
 		}
 		if (!d.ready) {
 			badge('Not set up', 'off');
-			box.innerHTML = `<p class="${note}">First add the API token and choose your domain in the <b>Cloudflare Tunnel</b> card. Server names use the same token (Zone · DNS · Edit). No tunnel is needed for them.</p>`;
+			box.innerHTML = `<p class="${note}">First add the API token and choose your domain in the <b>Cloudflare Tunnel</b> card. Names use the same token (Zone · DNS · Edit). No tunnel is needed for them.</p>`;
 			return;
 		}
-		const errs = named.filter(s => s.error).length;
-		badge(!named.length ? 'Off' : d.ip_error || errs ? 'Needs attention' : `${named.length} name${named.length === 1 ? '' : 's'}`,
-			!named.length ? 'off' : d.ip_error || errs ? 'warn' : 'ok');
-		const type = s => {
-			const p = s.players || {};
-			if (!s.host) return '';
-			if (!s.live) return `<span class="text-yellow-700 dark:text-yellow-300">Not in Cloudflare yet</span>`;
-			return [p.java ? `Java: <b class="font-mono">${esc(p.java)}</b>` : '',
-				p.bedrock ? `Bedrock: <b class="font-mono">${esc(p.bedrock.host)}</b> port <b class="font-mono">${esc(p.bedrock.port)}</b>` : ''].filter(Boolean).join(' · ');
+		const errs = named.filter(s => s.error).length + hosts.filter(h => h.error).length;
+		const on = hosts.length + named.length;
+		badge(!on ? 'Off' : d.ip_error || errs ? 'Needs attention' : hosts.length ? hosts.map(h => h.name).join(', ') : `${named.length} name${named.length === 1 ? '' : 's'}`,
+			!on ? 'off' : d.ip_error || errs ? 'warn' : 'ok');
+		const nameBox = (attr, value, placeholder, label) => `
+			<span class="flex items-center flex-1 min-w-[12rem]">
+				<input ${attr} value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="63" class="${field} w-full min-w-0 font-mono" aria-label="${esc(label)}">
+				<span class="ml-1 text-sm font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap">.${esc(d.zone)}</span>
+			</span>`;
+		const hostStatus = h => {
+			if (!h.name) return '';
+			const own = h.status === 'yours' || h.status === 'adopted' || (h.status === 'error' && /your own record/.test(h.error));
+			const line = {
+				made: `<span class="text-green-600 dark:text-green-400">✓ In Cloudflare, pointing at <b class="font-mono">${esc(h.points_at)}</b>.</span>`,
+				yours: `<span class="text-green-600 dark:text-green-400">✓ Your own record already points at <b class="font-mono">${esc(h.points_at)}</b>. The panel uses it as it is.</span>`,
+				adopted: `<span class="text-green-600 dark:text-green-400">✓ Your own record. The panel keeps it pointing at <b class="font-mono">${esc(h.points_at)}</b>.</span>`,
+				error: `<span class="text-red-500">${esc(h.error)}</span>`,
+			}[h.status] || `<span class="text-yellow-700 dark:text-yellow-300">Not in Cloudflare yet. Save to make it.</span>`;
+			return `<p class="text-xs mt-1">${line}</p>${own ? `
+				<label class="flex items-start gap-2 text-xs text-gray-700 dark:text-gray-300 mt-1 cursor-pointer"><input type="checkbox" data-host-take="${esc(h.member)}" ${h.take_over ? 'checked' : ''} class="mt-0.5">
+					<span><b>Let the panel keep it up to date</b> when the public address changes. It's never deleted: removing the names leaves it in Cloudflare.</span></label>` : ''}`;
 		};
-		const rows = d.servers.map((s, i) => `
+		const local = (d.hosts || []).find(h => h.member === 'local') || { member: 'local', name: '', label: '' };
+		const fill = !local.name && local.suggest;
+		const label = n => n && d.zone && n.endsWith('.' + d.zone) ? n.slice(0, -d.zone.length - 1) : n;
+		const nodeRow = h => `
+			<div class="py-2 border-t border-gray-100 dark:border-gray-700" data-host-row="${esc(h.member)}">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate">${esc(h.member_name)} <span class="${note} font-normal">node</span></span>
+					<select data-host-mode="${esc(h.member)}" class="${field} py-1" onchange="this.closest('[data-host-row]').querySelector('[data-own]').classList.toggle('hidden', this.value !== 'own')">
+						<option value="same" ${h.mode !== 'own' ? 'selected' : ''}>Same address as this panel${local.name ? ` (${esc(local.name)})` : ''}</option>
+						<option value="own" ${h.mode === 'own' ? 'selected' : ''}>Its own public address (a VPS, say)</option>
+					</select>
+				</div>
+				<div data-own class="${h.mode === 'own' ? '' : 'hidden'} mt-2 flex flex-wrap items-center gap-2">
+					${nameBox(`data-host-name="${esc(h.member)}"`, h.label, 'vps1', 'Host name for ' + h.member_name)}
+					<input data-host-ip="${esc(h.member)}" value="${esc(h.ip || h.suggest_ip)}" placeholder="public IPv4" class="${field} w-40 font-mono" aria-label="Public address of ${esc(h.member_name)}">
+				</div>
+				${h.mode === 'own' ? hostStatus(h) : ''}
+			</div>`;
+		const nodes = (d.hosts || []).filter(h => h.member !== 'local');
+		const players = s => {
+			const p = s.players || {};
+			const parts = [p.java ? `Java: <b class="font-mono">${esc(p.java)}</b>` : '',
+				p.bedrock ? `Bedrock: <b class="font-mono">${esc(p.bedrock.host)}</b> port <b class="font-mono">${esc(p.bedrock.port)}</b>` : ''].filter(Boolean);
+			if (s.host && !s.live) return `<span class="text-yellow-700 dark:text-yellow-300">${esc(s.host)} isn't in Cloudflare yet</span>`;
+			return parts.length ? 'Players type ' + parts.join(' · ') + (s.host && s.edition === 'Java' && s.srv ? ` <span class="${note}">(an SRV record sends Java players to port ${esc(s.port)})</span>` : '') : '';
+		};
+		const rows = d.servers.map(s => `
 			<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate" title="${esc(s.name)}">${esc(s.name)}${s.member_name ? `<span class="${note} font-normal"> on ${esc(s.member_name)}</span>` : ''}</span>
 					<span class="${note} w-28 shrink-0">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
-					<span class="flex items-center flex-1 min-w-[12rem]">
-						<input data-names-key="${esc(s.key)}" value="${esc(s.label)}" placeholder="${i === 0 ? 'survival' : 'none'}" maxlength="63" class="${field} w-full min-w-0 font-mono" aria-label="Name for ${esc(s.name)}">
-						<span class="ml-1 text-sm font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap">.${esc(d.zone)}</span>
-					</span>
+					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name)}
 				</div>
-				${s.host ? `<p class="${note} mt-1">${type(s)}${s.edition === 'Java' && s.srv ? ' (an SRV record sends Java players to port ' + esc(s.port) + ')' : ''}</p>` : ''}
+				${players(s) ? `<p class="${note} mt-1">${players(s)}</p>` : ''}
 				${s.error ? `<p class="text-xs text-red-500 mt-1">${esc(s.error)}</p>` : ''}
 			</div>`).join('');
 		const last = d.last || {};
 		box.innerHTML = `
 			${message ? `<p class="text-sm mb-2 ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(message)}</p>` : ''}
-			<p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Public address: ${d.current_ip ? `<b class="font-mono">${esc(d.current_ip)}</b>` : '<i>not found yet</i>'}${d.ip_at ? ` <span class="${note}">(checked ${esc(new Date(d.ip_at * 1000).toLocaleTimeString())}, again every ${Math.round(d.check_every / 60)} minutes)</span>` : ''}</p>
-			${d.ip_error ? `<p class="text-sm text-red-500 mb-2">${esc(d.ip_error)}</p>` : ''}
-			${!d.ip_error && last.ok === false && last.error ? `<p class="text-sm text-red-500 mb-2">${esc(last.error)}</p>` : ''}
-			<div class="space-y-1 mb-3">
-				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="radio" name="names-ip-mode" value="auto" ${d.ip_mode === 'auto' ? 'checked' : ''} class="mt-1" onchange="document.getElementById('names-ip').disabled = true">
-					<span><b>Find it by itself</b> <span class="${note}">(asks Cloudflare which address this machine's traffic comes from)</span></span></label>
-				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="radio" name="names-ip-mode" value="typed" ${d.ip_mode === 'typed' ? 'checked' : ''} class="mt-1" onchange="document.getElementById('names-ip').disabled = false">
-					<span><b>Always use this address</b> <input id="names-ip" value="${esc(d.ip)}" placeholder="203.0.113.7" ${d.ip_mode === 'typed' ? '' : 'disabled'} class="${field} ml-1 w-40 font-mono py-1 disabled:opacity-50"></span></label>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Host name <span class="${note} font-normal">(every server here is reached at it, with its port)</span></p>
+			<div class="mb-3" data-host-row="local">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white">This panel</span>
+					${nameBox('data-host-name="local"', fill ? label(local.suggest) : local.label, 'minecraft', 'Host name for this panel')}
+				</div>
+				${fill ? `<p class="${note} mt-1">Filled in from Port forwarding's public address. Save to use it.</p>` : ''}
+				${hostStatus(local)}
+				<p class="text-sm text-gray-700 dark:text-gray-300 mt-2 mb-1">Public address: ${d.current_ip ? `<b class="font-mono">${esc(d.current_ip)}</b>` : '<i>not found yet</i>'}${d.ip_at ? ` <span class="${note}">(checked ${esc(new Date(d.ip_at * 1000).toLocaleTimeString())}, again every ${Math.round(d.check_every / 60)} minutes)</span>` : ''}</p>
+				${d.ip_error ? `<p class="text-sm text-red-500 mb-1">${esc(d.ip_error)}</p>` : ''}
+				${!d.ip_error && last.ok === false && last.error && !errs ? `<p class="text-sm text-red-500 mb-1">${esc(last.error)}</p>` : ''}
+				<div class="space-y-1">
+					<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="radio" name="names-ip-mode" value="auto" ${d.ip_mode === 'auto' ? 'checked' : ''} class="mt-1" onchange="document.getElementById('names-ip').disabled = true">
+						<span><b>Find it by itself</b> <span class="${note}">(asks Cloudflare which address this machine's traffic comes from)</span></span></label>
+					<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="radio" name="names-ip-mode" value="typed" ${d.ip_mode === 'typed' ? 'checked' : ''} class="mt-1" onchange="document.getElementById('names-ip').disabled = false">
+						<span><b>Always use this address</b> <input id="names-ip" value="${esc(d.ip)}" placeholder="203.0.113.7" ${d.ip_mode === 'typed' ? '' : 'disabled'} class="${field} ml-1 w-40 font-mono py-1 disabled:opacity-50"></span></label>
+				</div>
+				${nodes.map(nodeRow).join('')}
 			</div>
-			<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">A name for each server <span class="${note} font-normal">(leave empty for none)</span></p>
-			<div class="mb-3">${rows || `<p class="${note}">No servers yet.</p>`}</div>
+			<details class="mb-3 rounded border border-gray-200 dark:border-gray-700 p-2" ${named.length ? 'open' : ''}>
+				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">Names for single servers <span class="${note} font-normal">(optional${named.length ? `, ${named.length} set` : ''})</span></summary>
+				<p class="${note} my-2">Only if you want one, like <span class="font-mono">survival.${esc(d.zone)}</span>. It points at the host name (a CNAME), and a Java server on another port also gets an SRV record, so Java players can leave the port off. Bedrock players still type the port. Leave empty for none.</p>
+				<div>${rows || `<p class="${note}">No servers yet.</p>`}</div>
+			</details>
 			<div class="flex flex-wrap gap-2">
 				<button onclick="ServerApp.saveServerNames(this)" class="${main}">Save names</button>
-				${named.length ? `<button onclick="ServerApp.serverNamesAction(this, 'check')" class="${grey}">Check now</button>
+				${on ? `<button onclick="ServerApp.serverNamesAction(this, 'check')" class="${grey}">Check now</button>
 				<button onclick="ServerApp.serverNamesAction(this, 'remove')" class="${grey}">Remove all names</button>` : ''}
 			</div>`;
 	},
 
 	async saveServerNames(button) {
-		const names = {};
+		const names = {}, hosts = {}, q = sel => document.querySelector(`#set-server-names ${sel}`);
 		document.querySelectorAll('#set-server-names [data-names-key]').forEach(i => { names[i.dataset.namesKey] = i.value.trim(); });
+		document.querySelectorAll('#set-server-names [data-host-row]').forEach(row => {
+			const m = row.dataset.hostRow, take = q(`[data-host-take="${m}"]`), mode = q(`[data-host-mode="${m}"]`);
+			const h = { name: (q(`[data-host-name="${m}"]`) || {}).value?.trim() || '', take_over: !!(take && take.checked) };
+			if (m !== 'local') { h.mode = mode ? mode.value : 'same'; h.ip = (q(`[data-host-ip="${m}"]`) || {}).value?.trim() || ''; if (h.mode !== 'own') { h.name = ''; h.ip = ''; } }
+			hosts[m] = h;
+		});
 		const mode = (document.querySelector('#set-server-names input[name="names-ip-mode"]:checked') || {}).value || 'auto';
-		const body = { names, ip_mode: mode };
+		const body = { names, hosts, ip_mode: mode };
 		if (mode === 'typed') body.ip = document.getElementById('names-ip').value.trim();
 		button.disabled = true; button.textContent = 'Saving…';
 		const res = await fetch('/api/settings/server-names', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 		if (!res.ok) return this.loadServerNames(await this.apiError(res), false);
 		const d = await res.json();
-		const bad = d.servers.filter(s => s.error).length;
+		const bad = d.servers.filter(s => s.error).length + (d.hosts || []).filter(h => h.error).length;
 		this.loadServerNames(d.ip_error || (bad ? `Saved. ${bad} name${bad === 1 ? '' : 's'} couldn't be made: see below.` : 'Saved. Cloudflare has the names; players can use them within a minute or two.'), !d.ip_error && !bad);
 	},
 
 	async serverNamesAction(button, what) {
-		if (what === 'remove' && !confirm('Remove every server name from Cloudflare? Players will need the address again.')) return;
+		if (what === 'remove' && !confirm('Remove every name the panel made in Cloudflare? Records you made yourself stay. Players will need the address again.')) return;
 		button.disabled = true;
 		const res = await fetch(`/api/settings/server-names/${what}`, { method: 'POST' });
 		if (!res.ok) return this.loadServerNames(await this.apiError(res), false);
-		this.loadServerNames(what === 'remove' ? 'Removed every server name from Cloudflare.' : 'Checked: Cloudflare is up to date.', true);
+		this.loadServerNames(what === 'remove' ? 'Removed every name the panel made in Cloudflare.' : 'Checked: Cloudflare is up to date.', true);
 	},
 
 	async loadTunnelSettings(message, ok, extra) {
@@ -6430,7 +6486,7 @@ const ServerApp = {
 			ports: 'router port ports forward forwarding nat pfsense firewall ufw outside friends internet public ip address 25565 19132 upnp play join from outside',
 			join: 'join link join page join pages invite players website share address modpack client pack server list',
 			tunnel: 'cloudflare domain dns hostname host name https certificate public internet outside remote web address url node nodes node dashboard',
-			'server-names': 'domain dns name names address ddns dynamic dns srv public ip a record cloudflare join address hostname',
+			'server-names': 'host hostname host name vps domain dns name names address ddns dynamic dns srv public ip a record cloudflare join address hostname',
 			storage: 's3 offsite off-site remote backup backups ssh copy cloud nas',
 			'servers-folder': 'path directory folder disk drive location opt',
 			sftp: 'filezilla winscp ftp upload download files transfer',
@@ -6593,8 +6649,8 @@ const ServerApp = {
 					`<p>Reach the panel and the join pages from anywhere at your own names, like <span class="font-mono">panel.example.org</span> and <span class="font-mono">play.example.org</span>, with a real certificate and nothing to forward on the router for them. The panel sets up the tunnel's routes and the DNS names itself, and keeps them in step when its ports or HTTPS change.</p>
 					 <p>Game ports still need forwarding (Port forwarding): a tunnel carries web pages only. The panel only ever changes or removes what it made itself.</p>`,
 					loading('set-tunnel'))}
-				${card('server-names', '🏷️', 'Server names', 'A name for each game server, like survival.example.org, that players type instead of your public address.',
-					`<p>DNS-only names in Cloudflare (grey cloud), pointing at your home's public address. A Java server on another port also gets an SRV record, so Java players type just the name; Bedrock players type the name and the port.</p>
+				${card('server-names', '🏷️', 'Server names', 'One name for this machine, like minecraft.example.org, that players type with the server\'s port instead of your public address.',
+					`<p>A DNS-only name in Cloudflare (grey cloud), pointing at your public address. Every server here is reached at it with its own port. A node with its own public address, like a VPS, gets its own name. A name for a single server is optional.</p>
 					 <p>The panel checks the public address every 5 minutes and moves the names when it changes. The game ports are still forwarded on your router (Port forwarding): a tunnel can't carry the game. It uses the token and domain above (Zone · DNS · Edit); no tunnel is needed.</p>`,
 					loading('set-server-names'))}`)}
 
