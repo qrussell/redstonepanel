@@ -284,7 +284,7 @@ under `/api/settings/discord-access` and `/api/settings/discord-list` (admins on
   join pages (not Discord access) still shares one channel.
 - Stop on access servers is for Discord administrators only (it has no per-role Stop).
 
-**Tested:** `tests/test_discordlist.py` (36: Member, groups, server roles and mixes; refusals;
+**Tested:** `tests/test_discordlist.py` (37: Member, groups, server roles and mixes; refusals;
 moved and removed servers; the whitelist follows; making roles and trusted invites; invite order;
 placement of open, role, Start-only, panel-only and unlisted pages; one chosen channel; Same as
 Discord access; channel permissions and categories; order kept with edits only and no calls when
