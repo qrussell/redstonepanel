@@ -128,6 +128,7 @@ close the gaps people most often notice when choosing a panel.
 | **Scheduled commands and announcements** (for example a daily message or `/save-all`). | Common on other panels, and a natural use of the same systemd timers as restarts. |
 | **World library** *(suggested for 1.31, after the world Map)*: save a server's world to a library with a name and note, upload a world (`.zip` or `.mcworld`), load a saved world into a server or start a new server from it, switch a server between worlds, and keep a removed server's world. Library worlds are never pruned and can go to off-site backup storage. | Today a world belongs to one server: backups follow its schedule, and only the active world can be downloaded. |
 | **World tools:** start a fresh world with a seed, pre-generate with Chunky from a button. | Uploading a world is part of the world library. |
+| **Server list in Discord** *(suggested for 1.32)*: the panel's bot keeps a #servers channel with one message per server that has a join page (status, players, address, Join page link, Start button), updated by itself. Servers whose join page is for some Discord roles go in a channel only those roles can see. | Communities keep a #servers channel by hand, and it goes stale. |
 | **Discord two-way bridge:** game chat to a channel and back. | Builds on the existing webhooks. |
 
 ## Later, when someone asks for it

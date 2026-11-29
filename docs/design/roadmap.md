@@ -2820,6 +2820,19 @@ until it's agreed.
 **For players**
 
 - ~~**A read-only status page**~~ *(built as the join pages, 1.21.5)*.
+- **A server list in Discord, kept up to date by the panel.** Asked for by Quentin on 29 Nov 2026
+  ("Can the servers channel auto create based on the servers that have join pages?"). Suggested
+  slot: **1.32**, after 1.31's world library. The 1.27 bot keeps a **#servers** channel with one
+  message per server that has a join page: name, version, status and players, address, a
+  **Join page** link and a **Start** button, added, edited and removed as join pages and servers
+  change. It respects 1.28's join page access: pages everyone may see go in #servers, pages for
+  some Discord roles go in a channel only those roles can open (for example #servers-moderator),
+  and pages only panel accounts see aren't listed. Button presses are checked against the
+  presser's own roles and share `/start`'s limits; `/servers` answers privately with what that
+  person may see. Messages are edited in place (no notifications), only when something changed.
+  On a cluster the master lists every node's servers. Plan:
+  [discord-server-list.md](discord-server-list.md). *Size: about a week and a half. No new
+  dependencies; Linux and Windows.*
 - **Discord two-way chat bridge** on top of the 1.8 webhooks, using a bot token stored like the
   webhook URL.
 
