@@ -30,8 +30,9 @@ One message per server, in the order of the join pages' names:
 - **Buttons**: **Join page ↗** (a link to the page; left out when the panel has no public join
   page address), **Start** when the server is stopped or asleep and the page lets this channel's
   readers start it, and **Stop** only in a channel where every reader may stop it (a moderators'
-  channel). A press is checked against the presser's own roles, so a shared button never lets
-  someone do more than their join page would.
+  channel), and **Register** when the server uses Whitelist by Discord (see "Registering for a
+  server from its message"). A press is checked against the presser's own roles, so a shared
+  button never lets someone do more than their join page would.
 - A footer: "Kept up to date by RedstonePanel".
 
 The panel's messages are the only ones in a channel it made; members can read but not post there.
