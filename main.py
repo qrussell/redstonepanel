@@ -146,7 +146,7 @@ PUBLIC_API = {"/api/auth/login", "/api/auth/login/code", "/api/auth/logout", "/a
 ADMIN_API = ("/api/users", "/api/settings")
 # What an API token (1.25) never reaches, whatever its grants: the account routes and the terminal
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
-NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
+NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/public-ip", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
                  "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
@@ -969,8 +969,14 @@ def server_names_api():
 
 @app.put("/api/settings/server-names")
 def set_server_names_api(request: Request, body: dict = Body(...)):
-    new = {k: body[k] for k in ("names", "ip_mode", "ip") if k in body}
+    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip") if k in body}
     return _tunnel_call(cfnames.save, new, request.state.user["username"])
+
+@app.get("/api/cluster/public-ip")
+def cluster_public_ip_api():
+    """This machine's public IPv4 address as Cloudflare sees it (1.29.1): the master asks each node
+    with its own public address, so the node's host name follows it."""
+    return cfnames.own_public_ip()
 
 @app.post("/api/settings/server-names/check")
 def server_names_check_api(request: Request):
@@ -2806,6 +2812,10 @@ def cluster_join_api(request: Request, body: dict = Body(...)):
         manager.write_log(f"[CLUSTER] Refused a join from {ip}: {e}")
         _cluster_fail(e)
     manager.write_log(f"[CLUSTER] Node '{node['name']}' joined from {ip} as {node['id']} ({node['url']})")
+    try:
+        cfnames.node_joined(str((body or {}).get("secret") or "")[4:12], node["id"])
+    except Exception as e:
+        manager.write_log(f"[NAMES] Couldn't give the new node its host name: {e}")
     return resp
 
 # --- Node side: only the master's node token reaches these (see the middleware)
@@ -3877,7 +3887,16 @@ def cluster_new_join_api(request: Request, body: dict = Body(default={})):
         j = cluster.create_join(me, body.get("url") or cluster.default_join_url(request.headers.get("host")))
     except cluster.ClusterError as e:
         _cluster_fail(e)
-    manager.write_log(f"[CLUSTER] {me} made a join code ({j['id']}), valid for one hour.")
+    if (body or {}).get("node_name"):
+        # 1.29.1: a node on another network (a VPS) gets its host name on Cloudflare now, so it can
+        # get its own certificate for it before it joins
+        try:
+            j["node"] = cfnames.prepare_node(j["id"], body.get("node_name"), body.get("node_ip"), j["expires"], me)
+        except cftunnel.TunnelError as e:
+            cluster.cancel_join(j["id"])
+            raise HTTPException(status_code=400, detail=str(e))
+    manager.write_log(f"[CLUSTER] {me} made a join code ({j['id']}), valid for one hour"
+                      + (f", for {j['node']['name']}." if j.get("node") else "."))
     return j
 
 @app.post("/api/settings/cluster/discover")
@@ -3898,6 +3917,7 @@ def cluster_discover_api(request: Request):
 @app.delete("/api/settings/cluster/joins/{join_id}")
 def cluster_cancel_join_api(join_id: str):
     cluster.cancel_join(join_id)
+    cfnames.drop_pending(join_id)              # 1.29.1: and the name made for it, if any
     return {"status": "success"}
 
 @app.patch("/api/settings/cluster/nodes/{node_id}")

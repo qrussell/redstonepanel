@@ -2636,6 +2636,26 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     (by the Host header: uvicorn already puts cloudflared's X-Forwarded-For in `request.client`,
     found in the real test). Tests: 9 in `tests/test_cftunnel.py`.
 
+    **Host names (1.29.1, 29 Nov 2026, Quentin: one name per host, like minecraft.example.org,
+    that all its servers share; VPS nodes with their own public IP need their own).** `hosts` in
+    `cloudflare-names.json` holds `local` and, on a master, each node: `auto` (default; the master
+    asks the node at `GET /api/cluster/public-ip`, node-token only, every 5 minutes: the master's
+    address means it shares the master's host name, another one means it needs its own, and until
+    it has one its servers show the node's address, never the master's; a node that can't answer
+    keeps its last address), `same`, or `own` (typed address and own name; Quentin's design:
+    the same IP needs nothing, a different one is shown and used for its DNS record). Each host name gets one A record;
+    a server's own name, now optional, is a CNAME to its host name (an A record, as in 1.29.0,
+    when there is none), and its SRV record targets the host name. A host record the admin made
+    is used as it is when it already points at the address (`yours`), taken over only with **Let
+    the panel keep it up to date** (`adopted`), and never deleted: Remove all names forgets it.
+    Join pages and /start show the server's own name, else `host:port`, else Port forwarding's
+    address. The host name field is filled in from Port forwarding's public address when it's in
+    the zone, and a typed node IP from its cluster address when that's public. A join code can carry a name for a node on another network
+    (`prepare_node`): the master makes its A record at once (kept in `pending` per join id), so the
+    node can get its own certificate for it before it joins (`verify: system`); on the join the name
+    becomes the node's host name (`node_joined`, its typed address seeded until it answers), and a
+    cancelled or expired code removes it. Tests: 10 more in `tests/test_cfnames.py`.
+
     **Panel Settings in tabs** (added 28 Nov 2026, Quentin: easier to find a setting for someone
     new). The one long page became tabs by scope (General; Sign-in & security; Players & internet;
     Files & backups; Discord; Cluster; Remove), each card bordered with its state as a badge,
