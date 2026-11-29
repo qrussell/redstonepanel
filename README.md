@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.29
 
+**1.29.1** gives each machine one name on Cloudflare, like `minecraft.example.org`, that all its servers share with their ports, instead of a name per server (which is now optional). A record you made yourself is used as it is. In a cluster, nodes find out their own public address: a node on another network, like a VPS, gets its own name, which the master can make when it makes the node's join code. See the [1.29.1 release notes](release-notes/v1.29.1.md).
+
 **Your own domain through Cloudflare Tunnel.** Paste a Cloudflare API token, pick your domain and press **Set up a tunnel**: the panel installs cloudflared, makes the tunnel and the DNS names, and your panel and join pages open from anywhere with a real certificate and nothing forwarded on your router for them. On a cluster master, nodes can get a name too, so their own panels open through the master's tunnel while they stay private. **Server names on Cloudflare** give each game server a name players type, kept pointing at your public address when it changes. **Panel Settings** is now in tabs, with **Find a setting**. See the [1.29.0 release notes](release-notes/v1.29.0.md).
 
 ## What's new in 1.28
@@ -335,7 +337,8 @@ and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
 - your own domain through Cloudflare Tunnel (1.29), set up by the panel with no commands to
   run: the panel and join pages at names like `panel.example.org`, with a real certificate
   and nothing forwarded on the router for them, node dashboards through the master's tunnel,
-  and a name per game server that follows your public address
+  and one name per machine (1.29.1) that follows its public address, for players to type
+  with the server's port
 - performance for each server (1.17): tick health (TPS) over RCON, memory against its limits,
   24-hour and 7-day history charts for every server and the machine, and suggestions based on
   what was measured (never applied for you); a **Memory** setting and optional hard memory and

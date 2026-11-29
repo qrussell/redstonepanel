@@ -9,6 +9,19 @@ the dashboard.
 
 ---
 
+## 1.29.1: one name per machine *(November 2026)*
+
+- **A host name for each machine**, like `minecraft.example.org`, that every server on it shares
+  with its port, kept pointing at your public address. A record you made in Cloudflare yourself
+  is used as it is, or kept up to date if you let the panel. A name per server is now optional.
+- **Nodes on other networks**: each node says its public address. One on the master's address
+  needs nothing; one on another, like a VPS, gets its own name, which follows it. The master can
+  make that name when it makes the node's join code.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/server-names.png"><img src="../guide/images/server-names.png" alt="The Server names card: the machine's host name, the nodes and optional names for single servers" width="640"></picture>
+
+[Release notes](../../release-notes/v1.29.1.md)
+
 ## 1.29.0: your own domain through Cloudflare Tunnel *(November 2026)*
 
 - **Cloudflare Tunnel, set up by the panel**: paste a Cloudflare API token, pick your domain and

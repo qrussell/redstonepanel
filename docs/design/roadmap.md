@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.29.0 (28 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.29.1 (29 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2636,26 +2636,6 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     (by the Host header: uvicorn already puts cloudflared's X-Forwarded-For in `request.client`,
     found in the real test). Tests: 9 in `tests/test_cftunnel.py`.
 
-    **Host names (1.29.1, 29 Nov 2026, Quentin: one name per host, like minecraft.example.org,
-    that all its servers share; VPS nodes with their own public IP need their own).** `hosts` in
-    `cloudflare-names.json` holds `local` and, on a master, each node: `auto` (default; the master
-    asks the node at `GET /api/cluster/public-ip`, node-token only, every 5 minutes: the master's
-    address means it shares the master's host name, another one means it needs its own, and until
-    it has one its servers show the node's address, never the master's; a node that can't answer
-    keeps its last address), `same`, or `own` (typed address and own name; Quentin's design:
-    the same IP needs nothing, a different one is shown and used for its DNS record). Each host name gets one A record;
-    a server's own name, now optional, is a CNAME to its host name (an A record, as in 1.29.0,
-    when there is none), and its SRV record targets the host name. A host record the admin made
-    is used as it is when it already points at the address (`yours`), taken over only with **Let
-    the panel keep it up to date** (`adopted`), and never deleted: Remove all names forgets it.
-    Join pages and /start show the server's own name, else `host:port`, else Port forwarding's
-    address. The host name field is filled in from Port forwarding's public address when it's in
-    the zone, and a typed node IP from its cluster address when that's public. A join code can carry a name for a node on another network
-    (`prepare_node`): the master makes its A record at once (kept in `pending` per join id), so the
-    node can get its own certificate for it before it joins (`verify: system`); on the join the name
-    becomes the node's host name (`node_joined`, its typed address seeded until it answers), and a
-    cancelled or expired code removes it. Tests: 10 more in `tests/test_cfnames.py`.
-
     **Panel Settings in tabs** (added 28 Nov 2026, Quentin: easier to find a setting for someone
     new). The one long page became tabs by scope (General; Sign-in & security; Players & internet;
     Files & backups; Discord; Cluster; Remove), each card bordered with its state as a badge,
@@ -2675,6 +2655,31 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     tunnel and program away. Still not tried for real: cloudflared as a Windows service (the MSI),
     Cloudflare Access, a local `config.yml` tunnel, cloudflared on another machine, and an address
     change for server names.
+
+### 1.29.1: one host name per machine, and nodes on other networks *(released 29 Nov 2026)*
+
+40. **Host names instead of a name per server** (Quentin, 29 Nov 2026, after trying 1.29.0: one
+    name per host, like minecraft.example.org pointing at the public IP, that all its servers share
+    with their ports; a node with its own public IP, like a VPS, needs its own; a node on the same
+    IP needs nothing; and the master should make a remote node's name when it makes its join code).
+    `hosts` in
+    `cloudflare-names.json` holds `local` and, on a master, each node: `auto` (default; the master
+    asks the node at `GET /api/cluster/public-ip`, node-token only, every 5 minutes: the master's
+    address means it shares the master's host name, another one means it needs its own, and until
+    it has one its servers show the node's address, never the master's; a node that can't answer
+    keeps its last address), `same`, or `own` (typed address and own name; Quentin's design:
+    the same IP needs nothing, a different one is shown and used for its DNS record). Each host name gets one A record;
+    a server's own name, now optional, is a CNAME to its host name (an A record, as in 1.29.0,
+    when there is none), and its SRV record targets the host name. A host record the admin made
+    is used as it is when it already points at the address (`yours`), taken over only with **Let
+    the panel keep it up to date** (`adopted`), and never deleted: Remove all names forgets it.
+    Join pages and /start show the server's own name, else `host:port`, else Port forwarding's
+    address. The host name field is filled in from Port forwarding's public address when it's in
+    the zone, and a typed node IP from its cluster address when that's public. A join code can carry a name for a node on another network
+    (`prepare_node`): the master makes its A record at once (kept in `pending` per join id), so the
+    node can get its own certificate for it before it joins (`verify: system`); on the join the name
+    becomes the node's host name (`node_joined`, its typed address seeded until it answers), and a
+    cancelled or expired code removes it. Tests: 10 more in `tests/test_cfnames.py`.
 
 ## Groundwork (do alongside, before promoting)
 
