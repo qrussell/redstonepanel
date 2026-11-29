@@ -144,17 +144,48 @@ minecraft-java sees #minecraft-java and registers on that server only. The Disco
 gives Member. 1.28 already has trusted invites that give one role and skip approval, and
 **Approve** that can give Member.
 
-**Set up roles for me** (on the server list card, per server, optional): the panel makes the
-server's role in Discord (named after the server, or picks an existing one), adds it with
-Member to the server's join page rows and Whitelist by Discord rule, and makes a trusted invite
-that gives it (never expiring, shown with a **Copy** button) and puts that invite on the
-server's join page as its **Discord invite** (the 1.28 field each page already has), so a player
-who opens the Java server's join page and presses **Join our Discord** arrives with minecraft-java,
-sees #minecraft-java and can register there. A page keeps any invite the admin typed unless they
-choose to replace it. The admin sees the changes before
-they're saved, and can undo them by hand like any 1.28 setting. It needs the bot's **Manage Roles**
-(already in the 1.28 permissions link), and the bot's role must sit above the roles it gives; the
-card warns when it doesn't (the 1.28 test found this the hard way).
+### Server access by roles (a section on the Discord tab)
+
+Quentin, 29 Nov 2026: two ways to give access, which an admin can use one or the other or mix.
+A section **Server access by roles** on Panel Settings → **Discord** sets this up, instead of
+editing each join page's rows and each Whitelist by Discord rule by hand:
+
+- **A. Member role:** one community role opens every server. With it, a person sees every
+  server's channel (#minecraft-bedrock and #minecraft-java) and can register on each server
+  there.
+- **B. Server roles:** a role for each server (**minecraft-bedrock**, **minecraft-java**) opens
+  only that server. Someone with only minecraft-bedrock sees #minecraft-bedrock and can register
+  and play there, but can't see #minecraft-java or register on that server.
+
+The section has:
+
+- **Member role** (pick one, or **Make it**) with **Member opens every server** on or off.
+- **Server roles** on or off.
+- A row per server (each server with a join page): **Member** and **Its own role** ticks
+  (defaulting to the two switches above), its role (pick or **Make it**, named after the server),
+  its channel, and its invite. So all A, all B, or mixed: for example, Member opens the Java and
+  Bedrock servers while the hardcore server only opens to its own role.
+
+What saving does, shown before it's saved:
+
+- Each server's join page gets "by permission" rows for the ticked roles (see and Start), and its
+  Whitelist by Discord rule becomes **These roles** with the same roles (a moderated server stays
+  moderated, with these roles skipping approval only if the admin ticks that).
+- The server's channel is visible to exactly those roles (it follows from the page, see "Respecting
+  who may see a page"), so each server gets its own channel.
+- Invites: a trusted invite that gives the server's role (never expiring, **Copy** button) and,
+  with Member on, a Discord-wide invite that gives Member. The server's invite goes on its join
+  page as its **Discord invite** (the 1.28 field each page already has), so a player who opens the
+  Java server's join page and presses **Join our Discord** arrives with minecraft-java, sees
+  #minecraft-java and can register there. With only Member ticked for a server, its page gets the
+  Member invite. A page keeps an invite the admin typed unless they choose to replace it.
+- A server whose page already has hand-made 1.28 rows is shown as **Custom** and left alone until
+  the admin chooses **Use these roles** for it.
+
+It needs the bot's **Manage Roles** (already in the 1.28 permissions link), and the bot's role must
+sit above the roles it gives; the section warns when it doesn't (the 1.28 test found this the hard
+way). Approval still works as in 1.28: an untrusted invite or **Ask to join** goes to the
+moderators, and **Approve** can give Member or the server's role.
 
 ## Registering for a server from its message
 
@@ -225,12 +256,14 @@ and a person may use a different name on each server.
   without it is told how to ask, and a moderated server queues; Leave this server; a removed or
   renamed server's names follow it.
 - Channels: a group with one server is named after the server; an existing channel picked for a
-  group is used and its permissions left alone; **Set up roles for me** makes the role, the rows,
-  the rule and the invite, and warns when the bot's role is too low.
+  group is used and its permissions left alone; **Server access by roles** in A, B and mixed
+  setups writes the right rows, rules, channel permissions and invites (a Member sees and registers
+  on both servers; a minecraft-bedrock-only person sees only #minecraft-bedrock), leaves Custom
+  pages alone, and warns when the bot's role is too low.
 - A real Discord test on the Superman test panel with the **RedstonePanel Minecraft** server
   (Administrator, Moderator and Member roles), a join page open to everyone and one by role, and
   a second Discord account that joins with a friend's invite, gets Member, and registers on one
   Java and one Bedrock server with different names; and a third that joins with the
   minecraft-java invite, sees only #minecraft-java, and registers there only.
 
-*Size: about two weeks with registering, plus two days for Set up roles for me. No new dependencies.*
+*Size: about two weeks with registering, plus about three days for Server access by roles. No new dependencies.*

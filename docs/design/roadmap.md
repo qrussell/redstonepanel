@@ -2832,7 +2832,10 @@ until it's agreed.
   person may see. With Whitelist by Discord, each message has a **Register** button: a Member types
   their Java name or Bedrock gamertag and is whitelisted on that server, one name per Discord
   account per server (a different name on each server is fine; the 1.28 panel-wide name still
-  covers servers without one). Messages are edited in place (no notifications), only when
+  covers servers without one). A **Server access by roles** section sets access up with a
+  **Member** role that opens every server, a **role per server** (minecraft-java,
+  minecraft-bedrock) that opens only that one, or a mix, and writes the join page rows, whitelist
+  rules, channels and invites to match. Messages are edited in place (no notifications), only when
   something changed.
   On a cluster the master lists every node's servers. Plan:
   [discord-server-list.md](discord-server-list.md). *Size: about two weeks. No new
