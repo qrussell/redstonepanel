@@ -9,6 +9,19 @@ the dashboard.
 
 ---
 
+## 1.29.2: nodes at other places *(November 2026)*
+
+- **Port forwarding knows where each node is.** A cluster node on another internet connection,
+  like a VPS or a friend's house, is reached on its own address. **Nodes at other places** shows
+  each node's address, found by itself (its network card, its router, or Cloudflare when you use
+  Server names) or typed by you.
+- Its forwards are marked for **its own router**, it no longer clashes with your home servers
+  over a port, **Check from here** tries its own address, and its join pages show it.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding.png"><img src="../guide/images/port-forwarding.png" alt="Port forwarding with the Nodes at other places card" width="640"></picture>
+
+[Release notes](../../release-notes/v1.29.2.md)
+
 ## 1.29.1: one name per machine *(November 2026)*
 
 - **A host name for each machine**, like `minecraft.example.org`, that every server on it shares
