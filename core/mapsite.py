@@ -4,6 +4,9 @@
                                              panel becomes this map's own cookie, then a redirect
     GET /map/<member>/<server>/<path>        the map, for whoever has that cookie
     GET /join/<link>/map/<path>              the map on a join page that shows it
+    GET /map/<member>/<server>/_rp/frame     the panel's frame around the map: it reads what the
+                                             map shows and asks for that land (1.30, core/mapgen.py)
+    POST /map/<member>/<server>/_rp/land     that request: Settings permission, this address only
 
 member is "local" for this panel's own servers, or a cluster node's id: on a master, a node's map
 comes from the node through the cluster connection (GET /api/cluster/maps/{name}/..., which
@@ -12,7 +15,7 @@ only the master's node token reaches), so nodes stay private.
 The cookie `rp_map` is signed with a purpose of its own (never a panel session), HttpOnly, and
 limited to the map's own path, so each map has its own and a map page can't read it. Map pages
 get a Content-Security-Policy of their own: scripts, styles, images and data only from this
-address. Only GET and HEAD are answered.
+address. Only GET and HEAD are answered, and POST for _rp/land.
 """
 import re
 import time
@@ -32,6 +35,55 @@ HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin"
            "Cross-Origin-Resource-Policy": "same-origin", "Permissions-Policy": "geolocation=(), camera=(), microphone=()"}
 
 _rate = {}
+LAND_BODY_MAX = 2048
+
+FRAME_HTML = b"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>World map</title><style>html,body{margin:0;height:100%;background:#111827;overflow:hidden}
+#m{border:0;width:100%;height:100%}#n{position:fixed;left:8px;bottom:8px;max-width:70%;padding:6px 10px;
+border-radius:6px;background:rgba(17,24,39,.85);color:#e5e7eb;font:13px system-ui,sans-serif;display:none}</style>
+<iframe id=m src="../" title="World map" allow="fullscreen"></iframe><div id=n role=status></div>
+<script src="frame.js"></script>
+"""
+
+# Reads BlueMap's view from its address (#map:x:y:z:distance:...) once it has held still for a
+# moment, and asks for that land; shows what the server is doing. Other map tools have no such
+# address, so nothing is asked for them.
+FRAME_JS = b"""(function () {
+  var f = document.getElementById('m'), n = document.getElementById('n');
+  var last = '', since = 0, stop = false, working = false, timer = 0;
+  var re = /^#?([A-Za-z0-9_.-]{1,64}):(-?[0-9.]+):(-?[0-9.]+):(-?[0-9.]+):([0-9.]+)/;
+  function show(t) { n.textContent = t || ''; n.style.display = t ? 'block' : 'none'; }
+  function hash() { try { return f.contentWindow.location.hash || ''; } catch (e) { return ''; } }
+  function post(body) {
+    return fetch('land', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 403 || r.status === 404) { stop = true; show(''); return null; }
+        return r.json();
+      }).then(function (s) {
+        if (!s) return;
+        working = !!s.working;
+        if (s.error) show(s.error);
+        else if (s.working) show('Making new land for the map' + (s.queued ? ' (' + s.queued + ' squares to go)' : '') +
+          (s.capped ? '. Zoomed out further than the land made at once; zoom in or move to make more.' : '...'));
+        else if (s.capped) show('Zoomed out further than the land made at once; zoom in or move to make more.');
+        else if (s.note) show(s.note);
+        else show('');
+      }).catch(function () {});
+  }
+  function tick() {
+    if (stop) return;
+    var h = hash(), now = Date.now();
+    if (h !== last) { last = h; since = now; }
+    else if (h && since && now - since > 1500) {
+      since = 0;
+      var m = re.exec(h);
+      if (m) post({ map: m[1], x: +m[2], z: +m[4], r: +m[5] * 0.8 });
+    } else if (working && now - timer > 5000) { timer = now; post({}); }
+  }
+  setInterval(tick, 500);
+})();
+"""
 
 
 def is_map_path(path):
@@ -113,10 +165,63 @@ def _serve(member, server, sub, method, headers, query, players):
     return _remote(member, server, sub, method, headers, query, players)
 
 
-def handle(method, path, query, ip, cookie_header, headers, secure, s=None):
+def _json(status, data):
+    import json
+    return worldmap.Reply(status, {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"},
+                          json.dumps(data).encode())
+
+
+def _land(member, server, method, headers, secure, viewer, body):
+    """The map frame asks for the land it shows (core/mapgen.py). POST from this address only,
+    by an account that may change the server."""
+    import json
+    if method != "POST":
+        return _text(405, "Use POST.")
+    host = headers.get("host") or ""
+    origin = headers.get("origin") or ""
+    if not host or origin != ("https://" if secure else "http://") + host:
+        return _text(403, "Not from this map.")
+    if not worldmap.may_change(viewer, member, server):
+        return _text(403, "Making land needs the server's Settings permission.")
+    try:
+        req = json.loads((body or b"{}")[:LAND_BODY_MAX].decode("utf-8") or "{}")
+        if not isinstance(req, dict):
+            raise ValueError
+    except (ValueError, UnicodeDecodeError):
+        return _text(400, "Bad request")
+    view = {k: req.get(k) for k in ("map", "x", "z", "r")} if "x" in req else {}
+    if member != "local":
+        from core import cluster, cluster_client
+        node = cluster.find_node(member) if cluster.role() == "master" else None
+        if not node:
+            return _text(404, "Not found")
+        try:
+            got = cluster_client.call_node(node, "POST", f"/api/cluster/maps/{quote(server, safe='')}/_rp/land",
+                                           view, actor=viewer["username"], role="admin")
+        except Exception as e:
+            return _json(200, {"error": f"The machine this server runs on didn't answer: {e}"})
+        return _json(200, got)
+    return _json(200, land_local(server, view, viewer["username"]))
+
+
+def land_local(server, view, actor):
+    """mapgen for this panel's server: a view to make, or ({}) what it is doing."""
+    from core import mapgen
+    try:
+        if view:
+            return mapgen.request(server, view.get("map"), view.get("x"), view.get("z"), view.get("r"), actor=actor)
+        return mapgen.status(server)
+    except mapgen.GenError as e:
+        return dict(mapgen.status(server), error=str(e))
+    except Exception:
+        return {"error": "No such server."}
+
+
+def handle(method, path, query, ip, cookie_header, headers, secure, s=None, body=b""):
     """One map request on the join site -> worldmap.Reply (status, headers, body or chunks)."""
     from core import joinsite
-    if method not in ("GET", "HEAD"):
+    land = method == "POST" and path.endswith("/_rp/land")
+    if method not in ("GET", "HEAD") and not land:
         return _finish(_text(405, "Maps can only be looked at."))
     if not _allowed(ip or "?"):
         return _finish(_text(429, "Too many requests. Try again in a minute."))
@@ -144,7 +249,19 @@ def handle(method, path, query, ip, cookie_header, headers, secure, s=None):
         if not viewer:
             return _finish(worldmap.Reply(403, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"},
                                           worldmap.page("Sign in to the panel", "Open this map from the panel's Map tab.")))
+        if sub == "_rp/frame":
+            return _finish(worldmap.Reply(200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"},
+                                          FRAME_HTML))
+        if sub == "_rp/frame.js":
+            return _finish(worldmap.Reply(200, {"Content-Type": "text/javascript; charset=utf-8",
+                                                "Cache-Control": "no-store"}, FRAME_JS))
+        if sub == "_rp/land":
+            return _finish(_land(member, server, method, headers, secure, viewer, body))
+        if land:
+            return _finish(_text(405, "Maps can only be looked at."))
         return _finish(_serve(member, server, sub, method, headers, query, True))
+    if land:
+        return _finish(_text(405, "Maps can only be looked at."))
     m = JOIN_RE.match(path)
     if not m:
         return _finish(_text(404, "Not found"))

@@ -479,3 +479,137 @@ class Drawing(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MakingLand(Base):
+    """1.30: the land the map shows is made while an admin looks at it (core/mapgen.py)."""
+
+    def setUp(self):
+        super().setUp()
+        from core import mapgen as G2
+        self.G = G2
+        self.sent = []
+        patches = [mock.patch.object(G2, "STATE_DIR", os.path.join(self.tmp, "map-gen")),
+                   mock.patch.object(G2, "_running", lambda s: True),
+                   mock.patch.object(G2, "_edition", lambda s: "java"),
+                   mock.patch.object(G2, "_sender", lambda s, e: self.sent.append),
+                   mock.patch.object(G2, "WAIT", {"java": 0, "bedrock": 0}),
+                   mock.patch.object(G2, "PAUSE", 0),
+                   mock.patch.object(G2, "_redraw", lambda s: None)]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        G2._jobs.clear()
+
+    def wait(self):
+        t = self.G._jobs["minecraft-java"]["thread"]
+        t.join(5)
+        self.assertFalse(t.is_alive())
+
+    def test_squares_nearest_first_and_the_zoom_out_limit(self):
+        sq = self.G.squares_for(10, 10, 100, 1000, 256)
+        self.assertEqual(sq[0], (0, 0))
+        self.assertEqual(set(sq), {(-1, -1), (-1, 0), (0, -1), (0, 0)})
+        far = self.G.squares_for(100000, 0, 50000, 500, 256)          # zoomed out: only the middle
+        self.assertLessEqual(len(far), 25)
+        self.assertTrue(all(abs(sx * 256 - 100000) < 1000 for sx, _ in far))
+        self.assertEqual(self.G.squares_for(0, 0, 100, 0, 256), [])
+
+    def test_commands(self):
+        self.assertEqual(self.G.commands("java", "overworld", 1, -1, 256),
+                         ("forceload add 256 -256 511 -1", "forceload remove 256 -256 511 -1"))
+        add, rm = self.G.commands("java", "nether", 0, 0, 256)
+        self.assertTrue(add.startswith("execute in minecraft:the_nether run forceload add 0 0 255 255"))
+        self.assertEqual(self.G.commands("bedrock", "overworld", 0, 0, 160),
+                         ("tickingarea add 0 0 0 159 0 159 rp_map", "tickingarea remove rp_map"))
+        self.assertEqual(self.G.dimension_of("world_nether"), "nether")
+        self.assertEqual(self.G.dimension_of("world_the_end"), "end")
+        self.assertEqual(self.G.dimension_of("overworld"), "overworld")
+
+    def test_land_is_made_once_and_remembered(self):
+        st = self.G.request("minecraft-java", "world", 10, 10, 100)
+        self.assertFalse(st["capped"])
+        self.wait()
+        adds = [c for c in self.sent if " add " in c]
+        self.assertEqual(len(adds), 4)
+        self.assertEqual(len([c for c in self.sent if " remove " in c]), 4)   # nothing stays loaded
+        self.sent.clear()
+        self.G._jobs.clear()                                                   # a panel restart
+        self.G.request("minecraft-java", "world", 10, 10, 100)
+        self.assertEqual(self.sent, [])
+
+    def test_off_and_stopped(self):
+        W._store("minecraft-java", explore=0)
+        self.G.request("minecraft-java", "world", 0, 0, 100)
+        self.assertNotIn("minecraft-java", self.G._jobs)
+        W._store("minecraft-java", explore=1000)
+        with mock.patch.object(self.G, "_running", lambda s: False):
+            self.assertIn("stopped", self.G.request("minecraft-java", "world", 0, 0, 100)["note"])
+        self.assertEqual(self.sent, [])
+
+    def test_bad_views(self):
+        for bad in (("x", 0, 1), (float("nan"), 0, 1), (0, float("inf"), 1)):
+            with self.assertRaises(self.G.GenError):
+                self.G.request("minecraft-java", "world", *bad)
+
+    def test_capped(self):
+        st = self.G.request("minecraft-java", "world", 0, 0, 5000)
+        self.assertTrue(st["capped"])
+        self.wait()
+
+    def test_setting(self):
+        with self.assertRaises(W.MapError):
+            W.update("minecraft-java", {"explore": 1234})
+        with mock.patch.object(W, "sync", lambda *a, **k: []):
+            self.assertEqual(W.update("minecraft-java", {"explore": 500})["explore"], 500)
+
+    def test_bluemap_address(self):
+        self.assertEqual(self.G.parse_bluemap_hash("#world:12:64:-30:500:0:0:0:0:perspective"),
+                         ("world", 12.0, -30.0, 500.0))
+        self.assertIsNone(self.G.parse_bluemap_hash("#nothing"))
+
+
+class LandRoute(Cookie):
+    """Only an account that may change the server, from the map's own address, asks for land."""
+
+    def cookie(self, user=None):
+        t = W.make_ticket("local", "minecraft-java", user or self.USER)
+        return S.MAP_COOKIE + "=" + W.make_viewer(W.read_ticket(t, "local", "minecraft-java"))
+
+    def post(self, cookie, origin="https://maps.example:8444", body=b'{"map":"world","x":0,"z":0,"r":100}'):
+        S._rate.clear()
+        return S.handle("POST", "/map/local/minecraft-java/_rp/land", "", "198.51.100.1", cookie,
+                        {"host": "maps.example:8444", "origin": origin}, True, body=body)
+
+    def test_frame_and_land(self):
+        S._rate.clear()
+        r = S.handle("GET", "/map/local/minecraft-java/_rp/frame", "", "198.51.100.1", self.cookie(), {}, True)
+        self.assertEqual(r.status, 200)
+        self.assertIn(b'src="../"', r.body)
+        got = []
+        with mock.patch("core.mapgen.request", lambda *a, **k: got.append(a) or {"working": True}):
+            r = self.post(self.cookie())
+        self.assertEqual(r.status, 200)
+        self.assertEqual(got[0][:2], ("minecraft-java", "world"))
+
+    def test_refused(self):
+        with mock.patch("core.mapgen.request", lambda *a, **k: self.fail("asked")):
+            self.assertEqual(self.post("").status, 403)                                   # no cookie
+            self.assertEqual(self.post(self.cookie(), origin="https://evil.example").status, 403)
+            self.assertEqual(self.post(self.cookie(), origin="").status, 403)
+            helper = {"username": "alex", "source": "panel", "role": "user"}
+            with mock.patch.object(auth, "account_role", lambda s, n: "user"), \
+                    mock.patch.object(G, "perms_for", lambda u, k: {"view"}):
+                self.assertEqual(self.post(self.cookie(helper)).status, 403)
+            S._rate.clear()
+            r = S.handle("POST", "/join/survival/map/_rp/land", "", "198.51.100.1", self.cookie(), {}, True)
+            self.assertEqual(r.status, 405)                                               # never on join pages
+            r = S.handle("POST", "/map/local/minecraft-java/index.html", "", "198.51.100.1", self.cookie(), {}, True)
+            self.assertEqual(r.status, 405)
+
+    def test_ticket_opens_the_frame(self):
+        S._rate.clear()
+        t = W.make_ticket("local", "minecraft-java", self.USER)
+        r = S.handle("GET", "/map/local/minecraft-java/_rp/frame", "t=" + t, "198.51.100.1", "", {}, True)
+        self.assertEqual(r.status, 303)
+        self.assertEqual(r.headers["Location"], "/map/local/minecraft-java/_rp/frame")

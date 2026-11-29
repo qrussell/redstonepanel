@@ -952,7 +952,13 @@ async def app(scope, receive, send):
     path = scope.get("path", "")
     from core import mapsite
     if mapsite.is_map_path(path):
-        await _map_request(scope, send, path, client, head, forwarded)
+        if scope.get("method") == "POST" and path.endswith("/_rp/land"):
+            more = True
+            while more and len(body) <= mapsite.LAND_BODY_MAX:
+                msg = await receive()
+                body += msg.get("body", b"")
+                more = msg.get("more_body", False)
+        await _map_request(scope, send, path, client, head, forwarded, body[:mapsite.LAND_BODY_MAX])
         return
     if scope.get("method") == "POST" and path.startswith(("/join/_signin", "/join/_signout")):
         # 1.28: the sign-in forms, the only bodies read here (BODY_MAX bytes at most)
@@ -969,7 +975,7 @@ async def app(scope, receive, send):
     await send({"type": "http.response.body", "body": b"" if scope.get("method") == "HEAD" else answer.body})
 
 
-async def _map_request(scope, send, path, client, head, forwarded):
+async def _map_request(scope, send, path, client, head, forwarded, body=b""):
     """1.30: a world map request (core/mapsite.py), streamed: map tiles can be large."""
     from starlette.concurrency import run_in_threadpool
     from core import mapsite
@@ -986,7 +992,7 @@ async def _map_request(scope, send, path, client, head, forwarded):
     else:
         reply = await run_in_threadpool(mapsite.handle, method, path,
                                         (scope.get("query_string") or b"").decode("latin-1"), ip,
-                                        head(b"cookie"), headers, _secure(), s)
+                                        head(b"cookie"), headers, _secure(), s, body)
     hdrs = [(k.lower().encode("latin-1"), str(v).encode("latin-1")) for k, v in reply.headers.items()]
     if reply.chunks is None and "content-length" not in {k for k, _ in hdrs} and reply.status not in (204, 304):
         hdrs.append((b"content-length", str(len(reply.body or b"")).encode()))

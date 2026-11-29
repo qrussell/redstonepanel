@@ -84,7 +84,11 @@ WORLDS = ("overworld", "nether", "end")
 # local_only: the panel keeps the tool's web server on 127.0.0.1. On for maps the panel added; a
 # tool added by hand keeps its own setting until the admin chooses "Only through the panel".
 DEFAULTS = {"drawn": False, "local_only": False, "accept_download": False, "schedule": "nightly",
-            "time": "03:00", "worlds": ["overworld"]}
+            "time": "03:00", "worlds": ["overworld"],
+            # explore: how far around the middle of a view the land shown on the map is made
+            # (core/mapgen.py), in blocks: the zoom-out limit; 0 = off
+            "explore": 1000}
+EXPLORE_LIMITS = (0, 500, 1000, 2000)
 TIME_RE = re.compile(r"^([01][0-9]|2[0-3]):([0-5][0-9])$")
 
 
@@ -139,6 +143,11 @@ def forget(server):
         d = _load()
         if d.pop(server, None) is not None:
             _save(d)
+    try:
+        from core import mapgen
+        mapgen.forget(server)
+    except Exception:
+        pass
 
 
 def rename(old, new):
@@ -591,6 +600,14 @@ def update(server, new, actor="?"):
         if not worlds:
             raise MapError("Choose at least one world to draw.")
         changes["worlds"] = worlds
+    if "explore" in new:
+        try:
+            v = int(new["explore"])
+        except (TypeError, ValueError):
+            v = -1
+        if v not in EXPLORE_LIMITS:
+            raise MapError("Choose how far the map may make new land.")
+        changes["explore"] = v
     s = _store(server, **changes)
     if s["drawn"]:
         from core import mapdraw
@@ -688,6 +705,21 @@ def read_viewer(value, member, server):
         if "view" not in grants.perms_for({"source": "panel", "username": name, "role": role}, key):
             return None
     return {"username": name, "source": src, "role": role}
+
+
+def may_change(viewer, member, server):
+    """True when the panel account behind a map cookie may change the server (its Settings
+    permission): what making new land for the map (core/mapgen.py) asks for."""
+    if not viewer:
+        return False
+    if viewer.get("role") == "admin":
+        return True
+    if viewer.get("source") != "panel":
+        return False
+    from core import grants
+    key = grants.server_key(server, None if member == "local" else member)
+    return "settings" in grants.perms_for({"source": "panel", "username": viewer["username"],
+                                           "role": viewer.get("role")}, key)
 
 
 # ---------------------------------------------------------------------------

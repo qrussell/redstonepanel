@@ -1366,6 +1366,7 @@ class MapUpdate(BaseModel):
     schedule: Optional[str] = None
     time: Optional[str] = None
     worlds: Optional[List[str]] = None
+    explore: Optional[int] = None
 
 class MapAdd(BaseModel):
     tool: Optional[str] = None
@@ -1424,9 +1425,11 @@ def map_log(server_name: str):
     return {"content": mapdraw.read_log(server_name, 400)}
 
 def _map_ticket(user, member, server_name):
-    return {"path": f"/map/{member}/{urllib.parse.quote(server_name, safe='')}/?t="
-                    + urllib.parse.quote(worldmap.make_ticket(member, server_name, user), safe=""),
-            **_map_site()}
+    base = f"/map/{member}/{urllib.parse.quote(server_name, safe='')}/"
+    t = "?t=" + urllib.parse.quote(worldmap.make_ticket(member, server_name, user), safe="")
+    # path: the map itself (a new tab); frame: the panel's frame around it, which also asks for
+    # the land the map shows (1.30, core/mapgen.py)
+    return {"path": base + t, "frame": base + "_rp/frame" + t, **_map_site()}
 
 def _map_site():
     s = panel_settings.load()
@@ -1444,6 +1447,22 @@ def node_map_ticket(request: Request, node_id: str, server_name: str):
     if not manager.SERVICE_NAME_RE.fullmatch(server_name):
         raise HTTPException(status_code=404, detail="No such server.")
     return _map_ticket(request.state.user, node_id, server_name)
+
+class MapLand(BaseModel):
+    map: Optional[str] = None
+    x: Optional[float] = None
+    z: Optional[float] = None
+    r: Optional[float] = None
+
+@app.post("/api/cluster/maps/{server_name}/_rp/land")
+def map_land(request: Request, server_name: str, req: MapLand):
+    """1.30: the master's map frame asks for the land a node's map shows (core/mapgen.py). The
+    master checked the viewer's Settings permission; only its node token reaches this."""
+    if request.state.user.get("source") != "cluster":
+        raise HTTPException(status_code=403, detail="Open maps from the Map tab.")
+    view = {k: v for k, v in req.dict().items() if v is not None} if req.x is not None else {}
+    from core import mapsite
+    return mapsite.land_local(server_name, view, request.state.user.get("username", "?"))
 
 @app.get("/api/cluster/maps/{server_name}/{path:path}")
 def map_raw(request: Request, server_name: str, path: str, players: int = 1):

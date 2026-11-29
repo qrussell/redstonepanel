@@ -5927,7 +5927,7 @@ const ServerApp = {
 		if (warn) warn.classList.toggle('hidden', reachable);
 		frame.classList.toggle('hidden', !reachable);
 		if (!reachable) { this.mapFrameKey = null; return; }
-		frame.src = full; this.mapFrameKey = this.serverKey(srv);
+		frame.src = origin + (t.frame || t.path); this.mapFrameKey = this.serverKey(srv);
 	},
 
 	mapSize(n) {
@@ -5995,7 +5995,8 @@ const ServerApp = {
 			</div>` : '';
 		if (!m.drawn && admin && !m.local && !s.local_only) warn += `<div class="rounded border border-gray-300 dark:border-gray-600 p-3 mb-2"><p class="text-sm mb-2">${esc(m.name)}'s own web server can be reached from the network on port ${esc(m.port)}. The panel can keep it on this machine only and show it through the panel instead, so the port needn't be open or forwarded.</p><button onclick="ServerApp.saveMap({local_only: true}, this)" class="${grey}">Show it only through the panel</button></div>`;
 		const local = !m.drawn && admin ? `<label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="map-local" ${s.local_only ? 'checked' : ''} class="mt-1"><span>Only through the panel<br><span class="${small}">${esc(m.name)}'s own web server listens on this machine only (port ${esc(m.port)}), so nothing needs opening or forwarding. Untick to reach it directly as before.</span></span></label>` : '';
-		const settingsBox = (sched || local) ? `<details class="mt-3"><summary class="cursor-pointer text-sm font-bold text-gray-900 dark:text-white min-h-[44px] md:min-h-0">Map settings</summary><div class="space-y-3 mt-3">${sched}${local}
+		const explore = settings && m.id === 'bluemap' ? `<label class="block ${small}">Make new land as you look around the map<select id="map-explore" class="w-full md:w-auto mt-1 p-2 rounded bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-base md:text-sm">${[[0, 'Off'], [500, 'Up to 500 blocks around the view'], [1000, 'Up to 1,000 blocks around the view'], [2000, 'Up to 2,000 blocks around the view']].map(([k, v]) => `<option value="${k}" ${Number(s.explore ?? 1000) === k ? 'selected' : ''}>${v}</option>`).join('')}</select><span class="block mt-1">While you look at the map here and the server is running, it makes the land you're looking at that nobody has explored yet, one square at a time. Zoomed out further, only the middle of the view is made. Join page visitors never make land.</span></label>` : '';
+		const settingsBox = (sched || local || explore) ? `<details class="mt-3"><summary class="cursor-pointer text-sm font-bold text-gray-900 dark:text-white min-h-[44px] md:min-h-0">Map settings</summary><div class="space-y-3 mt-3">${sched}${explore}${local}
 				<button onclick="ServerApp.saveMapForm(this)" class="${grey}">Save</button></div></details>` : '';
 		box.innerHTML = `${warn}${frame}
 			<div class="flex flex-wrap items-center justify-between gap-2 mt-2">
@@ -6048,6 +6049,7 @@ const ServerApp = {
 			body.worlds = ['overworld', 'nether', 'end'].filter(w => el(`map-world-${w}`).checked);
 		}
 		if (el('map-local')) body.local_only = el('map-local').checked;
+		if (el('map-explore')) body.explore = Number(el('map-explore').value);
 		this.saveMap(body, button);
 	},
 
