@@ -2681,6 +2681,32 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     becomes the node's host name (`node_joined`, its typed address seeded until it answers), and a
     cancelled or expired code removes it. Tests: 10 more in `tests/test_cfnames.py`.
 
+### 1.29.2: Port forwarding for nodes at other places *(not released yet)*
+
+41. **Port forwarding knows a node's own address** (Quentin, 29 Nov 2026: "rebuild !200's Port
+    forwarding extras on top of 1.29.1"; !200 was built on 1.29.0 and overlapped 1.29.1's node
+    detection). `core/publicip.py`, with **one store**: Server names' state
+    (`cloudflare-names.json`: `hosts[node].mode` auto/same/own, `node_ips`, and `master_found`
+    for this panel's own answer), so Settings › Server names and Port forwarding's **Nodes at
+    other places** card show and change the same choice (`PUT /api/port-forwarding/nodes/{id}`
+    keeps the node's host name; `POST /api/port-forwarding/nodes/refresh` asks now). A machine's
+    own address: its network card when that's a public IPv4 (a VPS), else its router (NAT-PMP,
+    then UPnP), else Cloudflare's trace page only with `cloudflare=1`, which the master sends only
+    when Server names are in use (a 1.29.1 master sends none and gets Cloudflare, as before); kept
+    4 minutes, `fresh=1` skips that. The master asks every 5 minutes: Server names' own check when
+    it's in use, else `publicip.tick()`. "Another address" compares with this panel's: its names'
+    address, else what it found itself, else Port forwarding's address when that's an IP; with
+    none known, a node on the master's gateway and /24 is at home. A node set to `own` no longer
+    needs a host name (it shows its address until it has one). Port forwarding: clashes count per
+    address, a node's lines say "its own router", How to set it up says where those forwards go,
+    Check tries a node's forwards at its address, and join pages show the node's address without
+    Cloudflare too. The join refusal from a public address now suggests a VPN (Tailscale, or
+    WireGuard on pfSense) with the join code made for the master's VPN address, as does the Add a
+    node card. No cluster contract bump. Tests: `tests/test_publicip.py` (15);
+    `test-port-forwarding.sh` moves the node behind a stand-in router answering NAT-PMP with another
+    address and checks the join page, the per-node choice and the clash. Not tested for real: a
+    router answering UPnP, a real VPS.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

@@ -572,6 +572,32 @@ looks after the firewall (`ufw`) on each machine.
 
 Nodes older than 1.16.14 show only their game ports, with the address the master knows them by.
 
+#### Nodes at other places *(1.29.2)*
+
+A cluster node doesn't have to be in your home: it can be a VPS, at a friend's house or on a second
+internet line, behind a router of its own. Its servers are then reached on **that** address, so
+the master needs to know it. On a cluster master, **Nodes at other places** shows each node's
+public address and where its servers are reached:
+
+- **Find it by itself** (the default): every 5 minutes the master asks each node, and the node
+  looks it up on its own network card (a VPS has its public address there), then from its router
+  (NAT-PMP or UPnP, as **Ask the router** does) and, only when you use [Server names on
+  Cloudflare](#server-names-on-cloudflare-129-host-names-1291), from Cloudflare. A node whose
+  address is the same as the master's is at home and changes nothing. **Ask the nodes now** asks
+  straight away. A node that misses one answer keeps its last address.
+- **Same as this panel's**: always the master's address.
+- **Always use this address**: type the node's public IPv4 address, from its router's status
+  page or the VPS provider's.
+
+This is the same choice as the node's row under **Settings → Server names**: change it in either
+place. When a node is somewhere else, its servers' **join pages** (still served by the master) show
+the node's address (or its host name on Cloudflare), **Forward these** marks its lines "its own
+router", **How to set it up** says those forwards go on the node's router, and two servers at
+different addresses no longer clash over a port. **Check from here** tries a node's forwards at its
+own address. A node that can't tell (its router answers neither NAT-PMP nor UPnP, or it runs an
+older RedstonePanel) keeps the master's address until you type one. To join such a node to the
+cluster, see [A node on another network](#18-clusters).
+
 #### Port check
 
 The top of the page (since 1.23.1) compares every port the servers and the panel need with what
@@ -933,7 +959,8 @@ removes them.
 
 **Clusters and VPS.** On a master, each node has a row under the host name. By default
 (**Find out by itself**) the master asks each node for its public address every 5 minutes (the
-node asks Cloudflare, as the master does):
+node looks at its own network card, then asks its router, then Cloudflare; since 1.29.2 Port
+forwarding shows and sets the same choice, see [Nodes at other places](#nodes-at-other-places-1292)):
 
 - a node with the **same address** as the master, behind the same router, needs nothing: its
   servers use this panel's host name with their ports;

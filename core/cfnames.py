@@ -55,7 +55,7 @@ class NamesError(cftunnel.TunnelError):
 # What the panel remembers
 # ---------------------------------------------------------------------------
 def _defaults():
-    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "node_ips": {}, "pending": {}, "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
+    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "node_ips": {}, "master_found": {}, "pending": {}, "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
             "records": {}, "errors": {}, "last": None, "updated": None, "updated_by": None}
 
 
@@ -96,6 +96,7 @@ def load():
         if isinstance(out["pending"], dict) else {}
     out["node_ips"] = {str(m): v for m, v in out["node_ips"].items() if isinstance(v, dict)} \
         if isinstance(out["node_ips"], dict) else {}
+    out["master_found"] = out["master_found"] if isinstance(out["master_found"], dict) else {}
     out["adopted"] = [str(i) for i in out["adopted"] if isinstance(i, str)] if isinstance(out["adopted"], list) else []
     return out
 
@@ -177,64 +178,19 @@ def find_public_ip(cfg=None, trace=None):
     return ip, "cloudflare"
 
 
-_own = {"at": 0, "out": None}
-OWN_CACHE = 60
-
-
-def own_public_ip(trace=None):
-    """{"ip", "error"}: this machine's public IPv4 address as Cloudflare sees it. A node answers
-    this for the master (GET /api/cluster/public-ip); kept a minute."""
-    now = time.time()
-    if _own["out"] and now - _own["at"] < OWN_CACHE and not trace:
-        return dict(_own["out"])
-    try:
-        out = {"ip": find_public_ip({"ip_mode": "auto", "ip": ""}, trace)[0], "error": ""}
-    except NamesError as e:
-        out = {"ip": "", "error": str(e)}
-    _own.update(at=now, out=out)
-    return dict(out)
-
-
 def ask_node_ip(node):
-    """(ip, error) from a node with its own public address. A node older than 1.29.1 can't say."""
-    from core import cluster_client
-    try:
-        got = cluster_client.call_node(node, "GET", "/api/cluster/public-ip", timeout=20)
-    except Exception as e:
-        text = str(e)
-        if getattr(e, "status", None) == 404:
-            return "", (f"{node.get('name') or node['id']} can't find its own address until it's updated to "
-                        "1.29.1 or later. Update it, or type its address.")
-        return "", f"Couldn't ask {node.get('name') or node['id']} for its public address ({text[:120]})."
-    if not isinstance(got, dict):
-        return "", f"{node.get('name') or node['id']} gave no public address."
-    ip = str(got.get("ip") or "")
-    if not ip:
-        return "", str(got.get("error") or "It couldn't find its public address.")[:400]
-    try:
-        return clean_public_ip(ip), ""
-    except NamesError as e:
-        return "", str(e)
+    """(ip, error) from a node with its own public address (core/publicip.py asks)."""
+    from core import publicip
+    got = publicip.ask(node, cloudflare=True)
+    return got.get("ip", ""), got.get("error", "")
 
 
 def _refresh_node_ips(cfg, now):
-    """Asks every node set to find out by itself (the default) for its public address: the same as
-    this panel's means it's behind the same router, another one means it needs its own host name.
-    A node that can't answer keeps its last address, with the error shown."""
-    from core import cluster
-    nodes = {n["id"]: n for n in cluster.load_nodes() if n.get("id")} if cluster.role() == "master" else {}
-    out = {}
-    for m in nodes:
-        h = cfg["hosts"].get(m) or {"mode": "auto", "name": ""}
-        if h.get("mode", "auto") != "auto":
-            continue
-        old = cfg["node_ips"].get(m) or {}
-        ip, error = ask_node_ip(nodes[m])
-        if ip and old.get("ip") and ip != old["ip"]:
-            _log(f"[NAMES] {nodes[m].get('name') or m}'s public address changed from {old['ip']} to {ip}"
-                 + (f"; {h['name']} follows." if h.get("name") else "."))
-        out[m] = {"ip": ip or old.get("ip", ""), "at": now if ip else old.get("at"), "error": error}
-    cfg["node_ips"] = out
+    """Asks every node set to find out by itself (the default) for its public address
+    (core/publicip.py, 1.29.2): the same as this panel's means it's behind the same router, another
+    one means it needs its own host name. A node that can't answer keeps its last address."""
+    from core import publicip
+    publicip.refresh_into(cfg, now)
 
 
 # ---------------------------------------------------------------------------
@@ -292,7 +248,12 @@ def node_own(cfg, member):
     if member == "local":
         return False
     ip = node_ip(cfg, member)
-    return bool(ip) and ((cfg["hosts"].get(member) or {}).get("mode") == "own" or ip != cfg.get("current_ip"))
+    if not ip:
+        return False
+    if (cfg["hosts"].get(member) or {}).get("mode") == "own":
+        return True
+    from core import publicip
+    return publicip.differs(cfg, member, ip)
 
 
 def owner(cfg, member):
@@ -501,9 +462,7 @@ def clean_hosts(hosts, zone, old=None, nodes=None, taken=()):
             raise NamesError(f"{name} is the panel's or the join pages' name on the tunnel. Choose another one "
                              "for the game servers.")
         ip = ""
-        if m != "local" and mode == "own":
-            if not name:
-                raise NamesError(f"Type a host name for {label}, or choose Find out by itself.")
+        if m != "local" and mode == "own":            # 1.29.2: a typed address needs no name (Port forwarding)
             ip = clean_public_ip(h.get("ip"))
             if not ip:
                 raise NamesError(f"Type {label}'s public address (its VPS or router's IPv4 address), "
@@ -717,7 +676,7 @@ def apply(actor="the panel", trace=None):
                     failed.append(str(e))
                     records.setdefault(name, {})[kind] = rid
                     keep.add(rid)
-        for m in cfg["node_ips"]:
+        for m in sorted(set(cfg["node_ips"]) | {m for m in cfg["hosts"] if m != "local"}):
             if node_own(cfg, m) and not (cfg["hosts"].get(m) or {}).get("name"):
                 ip_m = node_ip(cfg, m)
                 host_state[m] = {"name": "", "status": "needs_name", "ip": ip_m,

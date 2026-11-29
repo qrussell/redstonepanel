@@ -8644,6 +8644,73 @@ const ServerApp = {
 		note.innerText = `The router at ${d.gateway} says its internet address is ${d.address} (asked with ${d.method}). Press Save to keep it.`;
 	},
 
+	// 1.29.2: a node on another internet connection (core/publicip.py). The same choice as
+	// Settings > Server names: one store.
+	async savePortsNode(id) {
+		const mode = document.getElementById(`pf-node-mode-${id}`).value;
+		const ip = (document.getElementById(`pf-node-ip-${id}`) || {}).value || '';
+		const res = await fetch(`/api/port-forwarding/nodes/${encodeURIComponent(id)}`, { method: 'PUT',
+			headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, ip }) });
+		if (!res.ok) { alert(await this.apiError(res)); return; }
+		this.portsCheck = null;
+		this.loadPorts();
+	},
+
+	portsNodeMode(id) {
+		const own = document.getElementById(`pf-node-mode-${id}`).value === 'own';
+		document.getElementById(`pf-node-ip-${id}`).classList.toggle('hidden', !own);
+	},
+
+	async askPortsNodes(btn) {
+		btn.disabled = true;
+		btn.innerText = 'Asking...';
+		const res = await fetch('/api/port-forwarding/nodes/refresh', { method: 'POST' });
+		btn.disabled = false;
+		btn.innerText = 'Ask the nodes now';
+		if (!res.ok) { alert(await this.apiError(res)); return; }
+		this.portsData = await res.json();
+		this.portsCheck = null;
+		this.renderPorts();
+	},
+
+	portsNodesCard() {
+		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
+		const nodes = d.role === 'master' ? d.members.filter(m => !m.local && m.public_ip) : [];
+		if (!nodes.length) return '';
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const field = 'p-1.5 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm';
+		const how = { interface: 'its own network card', router: 'asked its router', cloudflare: 'asked Cloudflare' };
+		const rows = nodes.map(m => {
+			const p = m.public_ip, id = esc(m.id);
+			const found = p.found ? `found <b class="font-mono">${esc(p.found)}</b> (${esc(how[p.how] || 'found')}${p.at ? ', ' + esc(new Date(p.at * 1000).toLocaleTimeString()) : ''})` : 'has no address found yet';
+			const uses = p.effective
+				? `Its servers are reached on <b class="font-mono">${esc(p.effective)}</b>${p.name ? ` (${esc(p.name)})` : ''}: forward its ports on the router where it is. Its join pages use that address.`
+				: `Its servers are reached on this panel's address${p.master_ip ? ` (<span class="font-mono">${esc(p.master_ip)}</span>)` : ''}, through this router.`;
+			return `<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate">🌐 ${esc(m.name)}</span>
+					<select id="pf-node-mode-${id}" onchange="ServerApp.portsNodeMode('${id}')" class="${field}" aria-label="How to find ${esc(m.name)}'s address">
+						<option value="auto" ${p.mode === 'auto' ? 'selected' : ''}>Find it by itself</option>
+						<option value="same" ${p.mode === 'same' ? 'selected' : ''}>Same as this panel's</option>
+						<option value="own" ${p.mode === 'own' ? 'selected' : ''}>Always use this address</option>
+					</select>
+					<input id="pf-node-ip-${id}" value="${esc(p.ip)}" placeholder="203.0.113.7" class="${field} w-40 font-mono ${p.mode === 'own' ? '' : 'hidden'}" aria-label="${esc(m.name)}'s public address">
+					<button onclick="ServerApp.savePortsNode('${id}')" class="px-3 py-1.5 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white">Save</button>
+				</div>
+				<p class="${note} mt-1">${p.mode === 'auto' ? `It ${found}. ` : ''}${uses}</p>
+				${p.mode === 'auto' && p.error ? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">${esc(p.error)}${p.found ? ' Its last address is kept.' : ''}</p>` : ''}
+			</div>`;
+		}).join('');
+		return `<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+			<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+				<h3 class="text-lg font-bold text-gray-900 dark:text-white">Nodes at other places</h3>
+				<button onclick="ServerApp.askPortsNodes(this)" class="px-3 py-2 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white">Ask the nodes now</button>
+			</div>
+			<p class="text-sm text-gray-600 dark:text-gray-300 mb-2">A node on another internet connection (a VPS, another house, a second line) is reached on its own address. Every 5 minutes each node looks it up: on its own network card (a VPS), from its router (NAT-PMP or UPnP), and, only when you use Server names on Cloudflare, from Cloudflare. A node at home keeps this panel's address. Settings › Server names shows the same choice.</p>
+			${rows}
+		</div>`;
+	},
+
 	async checkPorts(btn) {
 		btn.disabled = true;
 		btn.innerText = 'Checking...';
@@ -8749,8 +8816,8 @@ const ServerApp = {
 		return out;
 	},
 
-	portsJoinAddress(s, rows) {
-		const addr = this.portsData.public_address || 'your-public-address';
+	portsJoinAddress(s, rows, m) {
+		const addr = (m && m.public_ip && m.public_ip.effective) || this.portsData.public_address || 'your-public-address';
 		const game = rows.find(x => x.s === s && x.r.kind === 'forward');
 		if (!game) return null;
 		if (s.edition === 'Java') return game.r.port === '25565' ? addr : `${addr}:${game.r.port}`;
@@ -8804,7 +8871,8 @@ const ServerApp = {
 		const btn = 'px-3 py-2 rounded text-sm font-bold transition';
 		const grey = `${btn} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white`;
 		const warn = t => `<p class="text-sm p-3 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700">${t}</p>`;
-		const memberLabel = m => m.local ? esc(m.name) : `🌐 ${esc(m.name)}`;
+		const own = m => (m.public_ip && m.public_ip.effective) || '';
+		const memberLabel = m => m.local ? esc(m.name) : `🌐 ${esc(m.name)}${own(m) ? ` <span class="text-yellow-700 dark:text-yellow-300">(its own router, ${esc(own(m))})</span>` : ''}`;
 		const multi = d.members.length > 1;
 		const proto = p => p.toUpperCase();
 		const port = p => esc(String(p).replace(':', '–'));
@@ -8860,7 +8928,7 @@ const ServerApp = {
 				<td data-label="For" class="py-2 pr-3">${esc(x.r.what)}${x.r.note ? `<div class="text-xs text-gray-500">${esc(x.r.note)}</div>` : ''}${x.r.ufw === false ? `<div class="text-xs text-yellow-700 dark:text-yellow-300">${this.onWindows() ? 'Windows Defender Firewall' : 'ufw'} on this machine doesn't allow it yet.</div>` : ''}</td>
 				${checks ? `<td data-label="From here" class="py-2 pr-3">${this.portsCheckCell(x)}</td>` : ''}
 			</tr>`).join('')}</tbody></table></div>`; };
-		const joins = d.members.flatMap(m => (m.servers || []).map(s => ({ s, a: this.portsJoinAddress(s, rows) })))
+		const joins = d.members.flatMap(m => (m.servers || []).map(s => ({ s, a: this.portsJoinAddress(s, rows, m) })))
 			.filter(j => j.a).map(j => `<li><b>${esc(j.s.name)}</b> (${esc(j.s.edition)}): <code>${esc(j.a)}</code></li>`).join('');
 		const forwardCard = `<div class="${card}">
 			<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -8923,13 +8991,15 @@ const ServerApp = {
 			<li>Some routers have a separate firewall page; if so, allow the same ports there too.</li>
 			<li>Test from outside: a phone on mobile data (Wi-Fi off), joining the address under <b>Players outside join with</b>. Many home routers can't loop back, so the internet address may not work from inside your home even when everything is right.</li>
 		</ol>`;
+		const away = d.members.filter(m => own(m));
+		const awayNote = away.length ? `<p class="text-sm mb-3 text-gray-700 dark:text-gray-300">${away.map(m => `<b>${esc(m.name)}</b>'s forwards go on the router where it is (${esc(own(m))}), not on this one.`).join(' ')}</p>` : '';
 		const howCard = `<div class="${card}">
-			<h3 class="${h}">How to set it up</h3>
+			<h3 class="${h}">How to set it up</h3>${awayNote}
 			<div class="rp-tabs flex border-b border-gray-200 dark:border-gray-700 mb-3">${tabBtn('pfsense', 'pfSense')}${tabBtn('generic', 'Other routers')}</div>
 			<div class="text-sm text-gray-700 dark:text-gray-300">${this.portsRouter === 'generic' ? generic : pfsense}</div>
 		</div>`;
 
-		document.getElementById('ports-body').innerHTML = this.portCheckCard() + addressCard + clashCard + forwardCard + howCard + optionalCard + closedCard;
+		document.getElementById('ports-body').innerHTML = this.portCheckCard() + addressCard + this.portsNodesCard() + clashCard + forwardCard + howCard + optionalCard + closedCard;
 	},
 
 	openCluster() {
@@ -9309,7 +9379,7 @@ const ServerApp = {
 					<input id="cl-join-url" value="${esc(d.join_url)}" class="${field} mt-1 mb-2 font-mono"></label>
 				<details class="mb-2 rounded border border-gray-200 dark:border-gray-700 p-2">
 					<summary class="text-sm text-gray-900 dark:text-white cursor-pointer">A node on another network, like a VPS <span class="${note}">(optional)</span></summary>
-					<p class="${note} my-2">The master reaches such a node by name, with the node's own certificate. Type its name and public address: the master puts the name in Cloudflare now (Settings › Server names, same token), so the node can get its certificate before it joins, and keeps it up to date afterwards. The node reaches this master during the join only: use the master's Cloudflare Tunnel name as the address above${this.tunnelInfo && this.tunnelInfo.panel_host ? ` (<a href="#" class="underline" onclick="document.getElementById('cl-join-url').value = 'https://${esc(this.tunnelInfo.panel_host)}'; return false;">use https://${esc(this.tunnelInfo.panel_host)}</a>)` : ''}, or a forwarded port with the master's own certificate.</p>
+					<p class="${note} my-2">The master reaches such a node by name, with the node's own certificate. Type its name and public address: the master puts the name in Cloudflare now (Settings › Server names, same token), so the node can get its certificate before it joins, and keeps it up to date afterwards. The node reaches this master during the join only: use the master's Cloudflare Tunnel name as the address above${this.tunnelInfo && this.tunnelInfo.panel_host ? ` (<a href="#" class="underline" onclick="document.getElementById('cl-join-url').value = 'https://${esc(this.tunnelInfo.panel_host)}'; return false;">use https://${esc(this.tunnelInfo.panel_host)}</a>)` : ''}, or a forwarded port with the master's own certificate. Or link the two with a VPN (Tailscale, or WireGuard on pfSense) and type the master's VPN address above, like <span class="font-mono">https://100.101.1.2:8443</span>: nodes join from a VPN address like from the home network, with no name or certificate of their own.</p>
 					<div class="flex flex-wrap gap-2">
 						<input id="cl-node-name" placeholder="vps1.example.org" class="${field} font-mono flex-1 min-w-[12rem]" aria-label="The node's host name">
 						<input id="cl-node-ip" placeholder="public IPv4" class="${field.replace('w-full ', '')} font-mono w-40" aria-label="The node's public address">

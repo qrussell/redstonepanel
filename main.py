@@ -15,6 +15,7 @@ import core.phantom as phantom
 import core.host as host
 import core.cftunnel as cftunnel
 import core.cfnames as cfnames
+import core.publicip as publicip
 import urllib.parse
 import html as html_text
 import core.javaservers as javaservers
@@ -973,10 +974,14 @@ def set_server_names_api(request: Request, body: dict = Body(...)):
     return _tunnel_call(cfnames.save, new, request.state.user["username"])
 
 @app.get("/api/cluster/public-ip")
-def cluster_public_ip_api():
-    """This machine's public IPv4 address as Cloudflare sees it (1.29.1): the master asks each node
-    with its own public address, so the node's host name follows it."""
-    return cfnames.own_public_ip()
+def cluster_public_ip_api(cloudflare: int = 1, fresh: int = 0):
+    """This machine's public IPv4 address (1.29.1; 1.29.2 core/publicip.py): its network card's on a
+    VPS, else its router's (NAT-PMP or UPnP), else Cloudflare's trace page, which is asked only
+    when the master uses Server names on Cloudflare (a 1.29.1 master sends no cloudflare=, and asks
+    only then). fresh: the master's admin asked now."""
+    if fresh:
+        publicip.forget_own()
+    return publicip.own(cloudflare=bool(cloudflare))
 
 @app.post("/api/settings/server-names/check")
 def server_names_check_api(request: Request):
@@ -2967,6 +2972,24 @@ def port_forwarding_lookup_api(request: Request):
     """Asks the router (NAT-PMP, then UPnP) for its internet address. Nothing else is asked."""
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
+
+@app.put("/api/port-forwarding/nodes/{node_id}")
+def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):
+    """1.29.2: how the master finds one node's public address (by itself, this panel's, or typed).
+    The same choice as Settings > Server names (core/publicip.py)."""
+    _require_admin(request, "change port forwarding")
+    try:
+        return publicip.set_mode(node_id, str(body.get("mode") or ""), str(body.get("ip") or ""),
+                                 request.state.user["username"])
+    except publicip.PublicIpError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/port-forwarding/nodes/refresh")
+def port_forwarding_nodes_refresh_api(request: Request):
+    """1.29.2: asks every node for its public address now."""
+    _require_admin(request, "check port forwarding")
+    publicip.refresh(fresh=True)
+    return portforward.overview(actor=request.state.user["username"])
 
 @app.post("/api/port-forwarding/check")
 def port_forwarding_check_api(request: Request):
