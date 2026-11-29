@@ -4,6 +4,15 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.29.2 (2026-11-29)
+
+Release notes: release-notes/v1.29.2.md
+
+- Port forwarding knows where each cluster node is: a node on another internet connection (a VPS, another house) is reached on its own public address. New card Nodes at other places: find it by itself (the default), same as this panel's, or a typed address. It is the same choice as the node's row in Settings > Server names.
+- A node finds its own address on its network card (a VPS), then from its router (NAT-PMP or UPnP), and asks Cloudflare only when Server names on Cloudflare are in use. The master asks every 5 minutes; Ask the nodes now asks at once.
+- For a node somewhere else: its forwards are marked for its own router, How to set it up says where they go, two servers at different addresses no longer clash over a port, Check from here tries its own address, and its join pages show its address even without Cloudflare.
+- A node that tries to join from a public address is told how to join over a VPN (Tailscale, or WireGuard on pfSense); Add a node says the same.
+
 ## 1.29.1 (2026-11-29)
 
 Release notes: release-notes/v1.29.1.md

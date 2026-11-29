@@ -219,6 +219,10 @@ the panel keeps it pointing at your public address, and players type it with the
 Join pages and Discord `/start` show exactly what to type. See
 [Server names on Cloudflare](../guide/README.md#server-names-on-cloudflare-129-host-names-1291).
 
+A cluster node at another place, like a VPS or a friend's house, is reached on its own address
+(1.29.2): **Port forwarding** shows it under **Nodes at other places**, and its ports go on the
+router where it is. See [Nodes at other places](../guide/README.md#nodes-at-other-places-1292).
+
 ## Can I import a server I already have?
 
 Yes: **➕ New Server → Import Existing** takes a `.zip`, `.tar.gz` or `.tar` of the server
