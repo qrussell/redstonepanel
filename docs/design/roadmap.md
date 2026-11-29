@@ -2707,6 +2707,71 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     address and checks the join page, the per-node choice and the clash. Not tested for real: a
     router answering UPnP, a real VPS.
 
+### 1.31: a world library *(built, not released)*
+
+42. **A world library: save, archive and reuse worlds** (Quentin, 28 Nov 2026; built 29 Nov on his
+    "Build 1.31"). Planned under Proposed additions (MR !193).
+
+    **As built.** `core/worldlib.py`. Each panel has its own library in `<backups>/library/`
+    (`/var/backups/redstonepanel/library`, the panel's backups folder on Windows through
+    `core.platform.paths`), one `w-<16 hex>.tar.gz` and its `.json` per world, root-only (0600 in
+    a 0700 folder) and never pruned. The archive holds `.redstonepanel-world.json` first, then the
+    world under fixed names, `world/` and for Paper or Purpur worlds `world_nether/` and
+    `world_the_end/` (Bedrock: the contents of `worlds/<level>/` as `world/`). The description
+    has name, note, edition, Minecraft version, loader, build, seed (read from `level.dat`: Java's
+    gzipped NBT, Bedrock's little-endian NBT, through `convert._nbt_payload`, which now takes a
+    byte order), level name, source server and panel, how it got there, size, unpacked size and
+    SHA-256.
+    - **Save to library** (World & Maps, admins; `POST /api/servers/{name}/library`): taken like a
+      backup while the server runs (`save-off`, `save-all flush`, `save-on` over RCON; Bedrock
+      `save hold` and only the bytes it reports), never at the same time as a backup (the same
+      lock). Without RCON it's copied live and marked so.
+    - **Upload a world** (World library page): `.zip`, `.tar.gz`, `.tar` or `.mcworld`, unpacked by
+      `core/archive.py` (its path checks, disk check and Windows name check) into a staging
+      folder inside the library; the world is the shallowest folder with a `level.dat`
+      (Bedrock when `db/` sits next to it), with `<name>_nether` and `<name>_the_end` beside it
+      taken too, so a whole server backup works. Refused without a `level.dat`.
+    - **Put into server / Switch world** (`POST /api/library/{id}/load`): same edition only; a
+      world last opened by a newer Minecraft than the server is refused (409); on Windows, names
+      Windows can't hold are refused first. A `pre-restore` backup is always taken, and the
+      server's own world is saved to the library first (*Save the current world to the library
+      first*, on by default). Unlike the plan, a running server isn't refused: it's stopped for
+      the swap and started again, as Restore does. Every folder of the old world goes (Paper
+      would otherwise pair a new overworld with the old Nether), and a Paper world going into a
+      vanilla or modded server has its `DIM-1` and `DIM1` moved back inside the level folder.
+      Bedrock's chat relay pack is put back if the old world had it.
+    - **New server from world**: New server → Advanced options → World → *Start with*
+      (admins). The world goes in through `deploy_server`'s `prepare` hook before the first start,
+      into the folder a template or *World folder name* will name; seed and world type are greyed
+      out. A world newer than the chosen version is refused before the server is made.
+    - **Removing a server** asks *Keep the world in the library first?* (`library=true` on
+      `DELETE /api/servers/{name}`), for Uninstall and Purge alike; nothing is removed if saving
+      fails.
+    - **Download** as `.tar.gz` (as kept, also what uploads take) or `.zip` (Java) / `.mcworld`
+      (Bedrock, opens in Minecraft), rename, note, delete.
+    - **Backup storage** (1.16.11): *Copy to storage* puts it at `<panel id>/world-library/<id>.tar.gz`
+      with its `.sha256`, beside the backups (the backup sweep and Import → From backup storage
+      ignore it); *From backup storage* lists library worlds of every panel sharing the storage
+      and brings one back, checked.
+    - **Clusters**: the master's World library page shows every member's library (nodes through the
+      proxy; `/api/library…` added to the node allowlist, admins only there too) and **Copy
+      there** streams a world between members through the master
+      (`POST /api/cluster/world-library/copy`; the receiving end
+      `PUT /api/cluster/world-library/in/{id}` is node plumbing, refused to browsers), checked by
+      length and SHA-256 with backup copies' `Receiver`. A copy keeps the world's id, so copying
+      again changes nothing. No cluster contract bump: an older node refuses the routes, which
+      shows as "update it to 1.31".
+    - The dashboard report carries the library's count and size (`library`).
+    - Tests: `tests/test_worldlib.py` (25: saving stopped and running, split dimensions, level.dat
+      for both editions, uploads incl. a server backup, an `.mcworld` and refused ones, switch,
+      Paper ↔ vanilla, Bedrock, refusals, New server, copies, the routes);
+      `packaging/test/test-world-library.sh` (32 checks, master and node in systemd containers with
+      stand-in Bedrock servers: save, upload, download, switch with backup and old world kept,
+      copy both ways, load on the node through the proxy, purge with Keep in library, delete,
+      who may), added to the GitHub `cluster` job. UI checked with canned data at 1280 and 390 px.
+      Not tested for real yet: a real Java and Bedrock server running while saved, Windows,
+      S3/SSH storage, a world from a newer version.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
@@ -2775,7 +2840,7 @@ until it's agreed.
 - **Scheduled commands and announcements:** a list of commands per server on a schedule
   (`redstonepanel-command@.timer`), for messages, `save-all` or event toggles.
 - ~~**Version update alerts.**~~ *Scheduled with automatic Bedrock updates as 1.16.12 (item 20).*
-- **A world library: save, archive and reuse worlds.** Asked for by Quentin on 28 Nov 2026.
+- ~~**A world library: save, archive and reuse worlds.**~~ *Built as 1.31 (item 42 above).* Asked for by Quentin on 28 Nov 2026.
   Suggested slot: **1.31**, after 1.30's world Map tab. Today a world belongs to one server: its
   backups are pruned by that server's schedule, World & Maps can download or rename only the
   active world, and templates hold settings, not worlds. The library is one list of saved worlds

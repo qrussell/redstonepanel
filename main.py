@@ -44,6 +44,7 @@ import core.cluster_client as cluster_client
 import core.transfer as transfer
 import core.moves as moves
 import core.backup_copies as backup_copies
+import core.worldlib as worldlib
 import core.backup_targets as backup_targets
 import core.perf as perf
 import core.crashes as crashes
@@ -148,7 +149,8 @@ ADMIN_API = ("/api/users", "/api/settings")
 # What an API token (1.25) never reaches, whatever its grants: the account routes and the terminal
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
 NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/public-ip", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
-                 "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in")
+                 "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in",
+                 "/api/cluster/world-library/in/")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
@@ -1744,7 +1746,7 @@ def control_server(server_name: str, req: ServerActionRequest, request: Request)
     return {"status": "success"}
 
 @app.delete("/api/servers/{server_name}")
-def uninstall_server(request: Request, server_name: str, keep_world: bool = True):
+def uninstall_server(request: Request, server_name: str, keep_world: bool = True, library: bool = False):
     # Takes the server off the panel (or erases it): admins only, never a trusted-LAN visitor
     if request.state.user["role"] != "admin":
         detail = ("Sign in as an admin to uninstall a server." if request.state.user.get("source") == "trusted"
@@ -1759,6 +1761,11 @@ def uninstall_server(request: Request, server_name: str, keep_world: bool = True
         raise HTTPException(status_code=400, detail=str(e))
     manager.write_log(f"[REMOVE] {request.state.user['username']} is "
                       f"{'uninstalling (keeping its files)' if keep_world else 'purging'} {server_name}.")
+    if library:
+        # 1.31: Keep the world in the library first; nothing is removed if that fails
+        stamp = time.strftime("%Y-%m-%d", time.gmtime())
+        _lib_call(worldlib.save_from_server, server_name, f"{server_name} (removed {stamp})",
+                  f"Kept when {server_name} was removed on {stamp}.", request.state.user["username"], "removed")
     try:
         manager.remove_server(server_name, keep_world)
     except manager.ServerError as e:
@@ -2330,12 +2337,30 @@ def deploy_server(request: Request, req: ServerDeployRequest):
     # This executes the native python deployment and logs output to the web console
     user = request.state.user
     try:
+        prepare = None
+        if req.world:
+            # 1.31: New server > Advanced options > World, a world from the library
+            _require_admin(request, "start a server with a world from the library")
+            # Templates and Advanced options are applied after the world goes in: it goes in the
+            # folder they name, or the server would start a new world beside it
+            level = (req.advanced or {}).get("level_name") or None
+            if not level and req.template_id:
+                try:
+                    level = (manager.get_checked_template(req.template_id, (req.edition or "").lower())
+                             .get("properties") or {}).get("level-name") or None
+                except manager.TemplateError:
+                    level = None
+            prepare = _lib_call(worldlib.deploy_prepare, req.world, (req.edition or "").lower(),
+                                str(level).strip() if level else None)
         name = manager.deploy_server(req.edition, req.template_id, req.loader, req.version, advanced=req.advanced,
-                                     is_admin=user.get("role") == "admin", actor=user.get("username"))
+                                     is_admin=user.get("role") == "admin", actor=user.get("username"),
+                                     prepare=prepare)
     except manager.JavaMissing:
         raise                                    # 409, see java_missing() below
     except (manager.TemplateError, manager.DependencyError, manager.ServerError) as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except worldlib.LibraryError as e:
+        raise HTTPException(status_code=e.status, detail=f"The new server wasn't made: {e}")
     return {"status": "success", "name": name}
 
 # --- Modpacks (1.20): a server from a Modrinth modpack or an uploaded pack, and updating it.
@@ -3597,6 +3622,160 @@ def _need_master_admin_for(request, what):
     _need_master()
     if request.state.user["role"] != "admin":
         raise HTTPException(status_code=403, detail=f"Only admins can {what}.")
+
+# ---------------------------------------------------------------------------
+# 1.31: the world library (core/worldlib.py). Admins only (no rule in core/grants.py), since a
+# library world can go into any server. On a cluster master the Worlds page reaches each node's
+# library through the proxy (/api/cluster/nodes/{id}/proxy/api/library...).
+# ---------------------------------------------------------------------------
+class LibrarySave(BaseModel):
+    name: Optional[str] = None
+    note: Optional[str] = ""
+
+class LibraryEdit(BaseModel):
+    name: Optional[str] = None
+    note: Optional[str] = None
+
+class LibraryLoad(BaseModel):
+    server: str
+    save_current: bool = True
+    current_name: Optional[str] = None
+
+class LibraryStorage(BaseModel):
+    target: str
+
+class LibraryFetch(BaseModel):
+    panel: str
+    file: str
+
+class LibraryCopy(BaseModel):
+    from_member: str = "local"
+    id: str
+    to_member: str
+
+def _lib_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except worldlib.LibraryError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+    except backups.BackupError as e:
+        raise HTTPException(status_code=400, detail=f"The backup first failed, so nothing was changed: {e}")
+    except manager.ServerError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except cluster_client.NodeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    except backup_copies.CopyError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+
+def _lib_actor(request: Request):
+    _require_admin(request, "use the world library")
+    return request.state.user["username"]
+
+@app.get("/api/library")
+def library_api(request: Request):
+    _lib_actor(request)
+    out = _lib_call(worldlib.view)
+    out["members"] = worldlib.members()
+    out["role"] = cluster.role()
+    from core import backup_targets
+    out["targets"] = [{"id": tid, "name": t.get("name") or tid, "type": t.get("type")}
+                      for tid, t in sorted(backup_targets.load()["targets"].items())]
+    return out
+
+@app.post("/api/library/upload")
+def library_upload_api(request: Request, file: UploadFile = File(...), name: str = Form(""), note: str = Form("")):
+    actor = _lib_actor(request)
+    # Never build a path from the uploaded file's name; the kind of archive is read from its contents
+    fd, tmp_path = tempfile.mkstemp(prefix=".upload-", suffix=".part", dir=_lib_call(worldlib._ensure_root))
+    try:
+        with os.fdopen(fd, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        return _lib_call(worldlib.add_upload, tmp_path, name or None, note, actor, filename=file.filename)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+@app.get("/api/library/storage/{target_id}")
+def library_storage_list_api(target_id: str, request: Request):
+    _lib_actor(request)
+    return _lib_call(worldlib.storage_list, target_id)
+
+@app.post("/api/library/storage/{target_id}/fetch")
+def library_storage_fetch_api(target_id: str, req: LibraryFetch, request: Request):
+    return _lib_call(worldlib.from_storage, target_id, req.panel, req.file, _lib_actor(request))
+
+@app.get("/api/library/{world_id}")
+def library_world_api(world_id: str, request: Request):
+    _lib_actor(request)
+    return _lib_call(worldlib.get, world_id)
+
+@app.put("/api/library/{world_id}")
+def library_edit_api(world_id: str, req: LibraryEdit, request: Request):
+    return _lib_call(worldlib.update, world_id, req.name, req.note, _lib_actor(request))
+
+@app.delete("/api/library/{world_id}")
+def library_delete_api(world_id: str, request: Request):
+    return _lib_call(worldlib.delete, world_id, _lib_actor(request))
+
+@app.get("/api/library/{world_id}/file")
+def library_file_api(world_id: str, request: Request):
+    """The world's .tar.gz as kept (also what the master streams when copying it to another member)."""
+    _lib_actor(request)
+    meta = _lib_call(worldlib.get, world_id)
+    return StreamingResponse(worldlib.read_chunks(worldlib.archive_path(world_id)), media_type="application/gzip",
+                             headers={"Content-Length": str(meta["size"]),
+                                      "Content-Disposition": f'attachment; filename="'
+                                                             f'{worldlib.safe_filename(meta["name"], ".tar.gz")}"'})
+
+@app.get("/api/library/{world_id}/zip")
+def library_zip_api(world_id: str, request: Request):
+    """Java: a .zip of the world's folders. Bedrock: an .mcworld that Minecraft opens."""
+    _lib_actor(request)
+    path, filename = _lib_call(worldlib.export_zip, world_id)
+    return FileResponse(path, filename=filename, media_type="application/zip",
+                        background=BackgroundTask(os.remove, path))
+
+@app.post("/api/library/{world_id}/load")
+def library_load_api(world_id: str, req: LibraryLoad, request: Request):
+    actor = _lib_actor(request)
+    if not manager.SERVICE_NAME_RE.fullmatch(req.server or ""):
+        raise HTTPException(status_code=404, detail="No Minecraft server by that name on this panel.")
+    run_as = manager.server_run_as(req.server)
+    with manager.system.server_account(run_as):
+        return _lib_call(worldlib.load_into, world_id, req.server, actor, req.save_current, req.current_name)
+
+@app.post("/api/library/{world_id}/storage")
+def library_to_storage_api(world_id: str, req: LibraryStorage, request: Request):
+    return _lib_call(worldlib.to_storage, world_id, req.target, _lib_actor(request))
+
+@app.post("/api/servers/{server_name}/library")
+def library_save_api(server_name: str, req: LibrarySave, request: Request):
+    """World & Maps > Save to library: the active world, taken safely while the server runs."""
+    return _lib_call(worldlib.save_from_server, server_name, req.name, req.note or "", _lib_actor(request))
+
+@app.post("/api/cluster/world-library/copy")
+def library_copy_api(req: LibraryCopy, request: Request):
+    _need_master_admin_for(request, "copy worlds between cluster members")
+    return _lib_call(worldlib.copy_between, req.from_member, req.id, req.to_member, request.state.user["username"])
+
+# Receiving end: only the master calls this, with its token (NODE_ONLY_API keeps browsers out)
+@app.put("/api/cluster/world-library/in/{world_id}")
+async def library_receive_api(world_id: str, request: Request, size: int, sha256: str, name: str = "",
+                              note: str = "", from_panel: str = ""):
+    user = request.state.user
+    if user.get("source") != "cluster" or user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Only the cluster's master can use this.")
+    receiver = await run_in_threadpool(_lib_call, worldlib.begin_receive, world_id, size, sha256)
+    try:
+        async for chunk in request.stream():
+            if chunk and receiver is not None:
+                await run_in_threadpool(_lib_call, receiver.write, chunk)
+    except BaseException:
+        if receiver is not None:
+            receiver.abort()
+        raise
+    return await run_in_threadpool(_lib_call, worldlib.finish_receive, world_id, receiver, name or None, note,
+                                   from_panel or None, user["username"])
 
 # Master side: master admins start a move or copy and follow it
 class MoveRequest(BaseModel):

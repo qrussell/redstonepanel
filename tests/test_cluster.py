@@ -537,7 +537,14 @@ class RouteCoverage(unittest.TestCase):
                 ("PUT", "/api/cluster/held-backups/into/{server_name}/{filename}"),
                 # 1.16.14: a node's own port forwarding rows (read-only, admins)
                 ("GET", "/api/port-forwarding/local"),
-                ("GET", "/api/cluster/public-ip")}                 # 1.29.1: the node's own public address
+                ("GET", "/api/cluster/public-ip"),                 # 1.29.1: the node's own public address
+                # 1.31: the node's world library (admins, through the proxy) and a world copied there
+                ("GET", "/api/library"), ("POST", "/api/library/upload"),
+                ("GET", "/api/library/storage/{target_id}"), ("POST", "/api/library/storage/{target_id}/fetch"),
+                ("GET", "/api/library/{world_id}"), ("PUT", "/api/library/{world_id}"),
+                ("DELETE", "/api/library/{world_id}"), ("GET", "/api/library/{world_id}/file"),
+                ("GET", "/api/library/{world_id}/zip"), ("POST", "/api/library/{world_id}/load"),
+                ("POST", "/api/library/{world_id}/storage"), ("PUT", "/api/cluster/world-library/in/{world_id}")}
     NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/panel", "/api/cluster/overview",
              "/api/cluster/nodes", "/api/cluster/join", "/api/templates/", "/api/cluster/backup-copies",
              "/api/port-forwarding/settings", "/api/port-forwarding/lookup", "/api/port-forwarding/check",
@@ -550,7 +557,7 @@ class RouteCoverage(unittest.TestCase):
     @staticmethod
     def _sample(path):
         return (path.replace("{server_name}", "minecraft-x").replace("{path:path}", "x").replace("{tid}", "a" * 32)
-                .replace("{panel}", "n-abc123").replace("{", "").replace("}", ""))
+                .replace("{panel}", "n-abc123").replace("{world_id}", "w-" + "a" * 16).replace("{", "").replace("}", ""))
 
     def _reachable(self):
         import main

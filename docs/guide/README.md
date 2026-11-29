@@ -1942,6 +1942,33 @@ and the restart happens at the time you chose. Things to know:
   single-player or a map viewer.
 - **Rename World**: renames the world folder, updates `level-name` in `server.properties`, and
   restarts the server.
+- **World library** (admins, 1.31): **Save to library** keeps a copy of this world apart from
+  the server, with a name and a note. It's safe while the server runs (saving pauses while the
+  world is copied; Java needs RCON, as backups do). **Switch world** puts a saved world into
+  this server: a backup is taken first, the current world is saved to the library (untick
+  *Save the current world to the library first* to skip that), and a running server is stopped
+  for the swap and started again. A world from a newer Minecraft version than the server is
+  refused, and Java and Bedrock worlds never mix.
+
+### The World library page
+
+**🌍 World library** in the sidebar (admins) lists every saved world: its edition, Minecraft
+version and server type, size, seed and where it came from. Library worlds are kept in
+`/var/backups/redstonepanel/library` (the panel's backups folder on Windows), outside every
+server folder, and are never pruned like backups.
+
+- **Upload a world**: a world folder as a `.zip` or `.tar.gz`, a whole server backup (its world is
+  taken out), or a Bedrock `.mcworld`. It needs a `level.dat`.
+- **Put into server…**: the same as Switch world, for the server you pick.
+- **New server with a world**: ➕ New Server → Advanced options → World → **Start with**.
+- **⬇ .tar.gz** downloads it as kept; **⬇ .zip** (Java) or **⬇ .mcworld** (Bedrock, opens in
+  Minecraft with a double-click) for playing it yourself.
+- **Rename / note**, **Delete**.
+- **Copy to storage** copies it to your [backup storage](#9-backups) (SSH or S3), and
+  **From backup storage** brings one back, also on a new machine.
+- Removing a server asks whether to **keep its world in the library** first.
+- In a cluster, the master shows every member's library, and **Copy there** copies a world to
+  another member, checked on arrival. Each member keeps its own library.
 
 ## 11. Files
 

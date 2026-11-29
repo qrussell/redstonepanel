@@ -114,6 +114,10 @@ NODE_ROUTES = (
     ("GET", r"/api/port-forwarding/local"),
     # 1.29.1: the node's own public address, for a host name on the master's Server names card
     ("GET", r"/api/cluster/public-ip"),
+    # 1.31: the node's world library, for the master's Worlds page (through the proxy; admins only
+    # there too), and a world copied here from another member (cluster plumbing)
+    ("GET|POST|PUT|DELETE", r"/api/library(/[^/]+)*"),
+    ("PUT", r"/api/cluster/world-library/in/w-[0-9a-f]{16}"),
 )
 # What the master's proxy (/api/cluster/nodes/{id}/proxy/...) passes on for its users: the node
 # routes except the cluster's own plumbing, which only the master itself calls.
