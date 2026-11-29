@@ -266,6 +266,12 @@ def main():
         cfnames.start_loop()
     except Exception as e:
         manager.write_log(f"[NAMES] Couldn't start checking the server names: {e}")
+    # 1.30: a cluster master asks its nodes for their public addresses (every few minutes)
+    try:
+        from core import publicip
+        publicip.start_loop()
+    except Exception as e:
+        manager.write_log(f"[PORTS] Couldn't start asking the nodes for their addresses: {e}")
     uvicorn.run(app, host="0.0.0.0", port=port, timeout_graceful_shutdown=5, **ssl_args)
 
 

@@ -571,6 +571,28 @@ looks after the firewall (`ufw`) on each machine.
 
 Nodes older than 1.16.14 show only their game ports, with the address the master knows them by.
 
+#### Nodes at other places
+
+A cluster node doesn't have to be in your home: it can be at a friend's house or on a second
+internet line, behind a router of its own. Its servers are then reached on **that** router's
+address, so the master needs to know it. On a cluster master, **Nodes at other places** shows
+each node's public address:
+
+- **Find it by itself** (the default): every 5 minutes each node asks its own router (NAT-PMP or
+  UPnP, as **Ask the router** does) and, only when you use [Server names on
+  Cloudflare](#server-names-on-cloudflare-129), Cloudflare too. A node whose address is the same as
+  the master's is at home and changes nothing. **Ask the nodes now** asks straight away.
+- **Same as this panel's**: always the master's address (for a node that only looks elsewhere,
+  say because its traffic goes through a VPN).
+- **Always use this address**: type the node's public IPv4 address, from its router's status page.
+
+When a node is somewhere else, its servers' **join pages** (still served by the master) and
+**server names** on Cloudflare use the node's address, **Forward these** marks its lines "its own
+router", **How to set it up** says those forwards go on the node's router, and two servers on
+different addresses no longer clash over a port. **Check from here** tries a node's forwards at
+its own address. A node that can't tell (its router answers neither NAT-PMP nor UPnP, or it runs
+an older RedstonePanel) keeps the master's address until you type one.
+
 #### Port check
 
 The top of the page (since 1.23.1) compares every port the servers and the panel need with what
@@ -931,7 +953,9 @@ It uses the same token as the tunnel: **Zone · DNS · Edit** is all it needs, a
 needed for it. As with the tunnel, only records the panel made are ever changed or removed: a
 name that already has another record is refused and shown in red. **Remove all names** takes the
 panel's records away again (needed before **Forget token**). In a cluster the master names every
-node's servers too.
+node's servers too. A node at another place gets records pointing at its own address (see [Nodes
+at other places](#nodes-at-other-places)); a Java and a Bedrock server can then share a name only
+when they're at the same address.
 
 On the right is the selected server. **Start**, **Restart** and **Stop** are always at the top
 (**Stop** is the outlined red one), with six tabs underneath. Admins also get **Files** and, on Fabric, Paper and Bedrock servers,

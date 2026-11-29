@@ -435,6 +435,8 @@ admin    GET     /api/port-forwarding/local
 admin    PUT     /api/port-forwarding/settings
 admin    POST    /api/port-forwarding/lookup
 admin    POST    /api/port-forwarding/check
+admin    PUT     /api/port-forwarding/nodes/{{node_id}}
+admin    POST    /api/port-forwarding/nodes/refresh
 admin    GET     /api/port-check
 admin    POST    /api/port-check/router
 admin    POST    {_S}/ports/move
@@ -461,6 +463,7 @@ admin            DELETE  /api/cluster/moved/{{member_id}}/{{server_name}}
 
 node     GET     /api/cluster/hello
 node     POST    /api/cluster/sign-in
+node     GET     /api/cluster/public-ip
 node     DELETE  /api/cluster/membership
 node     POST    /api/cluster/cert/csr
 node     PUT     /api/cluster/cert

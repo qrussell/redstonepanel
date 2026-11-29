@@ -15,6 +15,7 @@ import core.phantom as phantom
 import core.host as host
 import core.cftunnel as cftunnel
 import core.cfnames as cfnames
+import core.publicip as publicip
 import urllib.parse
 import html as html_text
 import core.javaservers as javaservers
@@ -147,7 +148,8 @@ ADMIN_API = ("/api/users", "/api/settings")
 # What an API token (1.25) never reaches, whatever its grants: the account routes and the terminal
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
 NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
-                 "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in")
+                 "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in",
+                 "/api/cluster/public-ip")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
@@ -2813,6 +2815,16 @@ def cluster_join_api(request: Request, body: dict = Body(...)):
 def cluster_hello_api():
     return cluster.hello()
 
+# --- 1.30: the node's own public address, for its servers' names and join pages on the master
+@app.get("/api/cluster/public-ip")
+def cluster_public_ip_api(cloudflare: int = 0, fresh: int = 0):
+    """Node side: asks this machine's router (and Cloudflare's trace page, only when the master
+    uses Server names on Cloudflare) for the address it reaches the internet from. fresh: the
+    master's admin asked now, so it isn't answered from the last few minutes."""
+    if fresh:
+        publicip.forget_own()
+    return publicip.own(cloudflare=bool(cloudflare))
+
 # --- 1.25: Open dashboard. A master admin opens a node's own panel, signed in (core/mastersignin.py)
 @app.post("/api/cluster/sign-in")
 def cluster_sign_in_ticket_api(request: Request):
@@ -2957,6 +2969,23 @@ def port_forwarding_lookup_api(request: Request):
     """Asks the router (NAT-PMP, then UPnP) for its internet address. Nothing else is asked."""
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
+
+@app.put("/api/port-forwarding/nodes/{node_id}")
+def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):
+    """1.30: how the master finds one node's public address (by itself, the master's, or typed)."""
+    _require_admin(request, "change port forwarding")
+    try:
+        return publicip.set_mode(node_id, str(body.get("mode") or ""), str(body.get("ip") or ""),
+                                 request.state.user["username"])
+    except publicip.PublicIpError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/port-forwarding/nodes/refresh")
+def port_forwarding_nodes_refresh_api(request: Request):
+    """1.30: asks every node for its public address now."""
+    _require_admin(request, "check port forwarding")
+    publicip.refresh(fresh=True)
+    return portforward.overview(actor=request.state.user["username"])
 
 @app.post("/api/port-forwarding/check")
 def port_forwarding_check_api(request: Request):

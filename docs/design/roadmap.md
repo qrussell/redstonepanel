@@ -2656,6 +2656,31 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     Cloudflare Access, a local `config.yml` tunnel, cloudflared on another machine, and an address
     change for server names.
 
+### Next: nodes at other places *(not released yet)*
+
+40. **A node's own public address** (asked for by Quentin on 28 Nov 2026: a node on a different
+    public IP needs correct server-name A records, and its join pages need the node's address; the
+    master keeps serving every join page and owning every Cloudflare record, his decision: "the
+    master handling a cluster for join pages simplifies the configuration"). `core/publicip.py`.
+    A node answers `GET /api/cluster/public-ip` (only the master's token reaches it; never proxied
+    for a master user) with its address from its own router (NAT-PMP, then UPnP) and, only when
+    the master asks with `cloudflare=1` because Server names are in use, Cloudflare's trace page;
+    a private or CGNAT answer isn't an address. Kept 4 minutes on the node; `fresh=1` (Ask the
+    nodes now) skips that. The master asks every node every 5 minutes in the background and keeps
+    the answers in `data/node-public-ips.json` with the admin's choice per node: find it by itself,
+    the same as the master's, or typed. "By itself" uses the node's address only when it differs
+    from the master's (its Server names address, else its own router's answer, else Port
+    forwarding's address when that's an IP; with none known, a node on the master's gateway and
+    /24 is at home). A missed answer keeps the last address, so one dropped NAT-PMP packet never
+    moves a name; an older node (404) keeps the master's. Uses: `cfnames.desired()` gives a node's
+    servers their own A record address (one name at two addresses is that name's error),
+    `joinpage.addresses()` puts the node's address after the page's own typed address and the
+    Cloudflare name and before Port forwarding's, Port forwarding's clashes count per address, its
+    check tries a node's forwards at the node's address, and a new card sets each node's choice.
+    No cluster contract bump. Tests: `tests/test_publicip.py` (23); `test-port-forwarding.sh` now
+    moves the node behind a stand-in router answering NAT-PMP with another address and checks the
+    join page, the override and the clash.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

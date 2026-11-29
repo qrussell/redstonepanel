@@ -630,7 +630,8 @@ def _split_address(text):
 def addresses(cfg, s, public_address=None, key=None):
     """What players type. Java: host, or host:port when it isn't 25565. Bedrock: host and port
     apart. Empty when no address was typed anywhere. The page's own address wins, then the
-    server's name on Cloudflare (1.29, core/cfnames.py), then Port forwarding's public address."""
+    server's name on Cloudflare (1.29, core/cfnames.py), then for a node on another internet
+    connection its own address (1.30, core/publicip.py), then Port forwarding's public address."""
     typed = cfg["address"]
     if not typed and key:
         try:
@@ -640,6 +641,14 @@ def addresses(cfg, s, public_address=None, key=None):
             named = None
         if named:
             return named
+        # 1.30: a node on another internet connection: its own address (core/publicip.py)
+        member = split_key(key)[0]
+        if member != "local":
+            try:
+                from core import publicip
+                typed = publicip.effective(member)
+            except Exception:
+                typed = ""
     if not typed:
         typed = public_address if public_address is not None else portforward.load()["public_address"]
         typed = f"[{typed}]" if typed and ":" in typed and not typed.startswith("[") else typed

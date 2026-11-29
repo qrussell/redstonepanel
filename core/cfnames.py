@@ -186,16 +186,27 @@ def _details(key, known=None):
         return {"edition": k.get("edition"), "port": str(k.get("port") or ""), "geyser_port": ""}
 
 
-def desired(cfg, ip, details):
-    """The records the panel wants: [{type, name, content | data}] in a fixed order."""
-    want, a_hosts = [], []
+def desired(cfg, ip, details, ips=None, clashes=None):
+    """The records the panel wants: [{type, name, content | data}] in a fixed order. ips gives
+    a server its own address (1.30: a node on another internet connection); a name shared by
+    two servers at different addresses can't work, and goes into clashes instead."""
+    want, a_hosts = [], {}
     for key, host in sorted(cfg["names"].items(), key=lambda kv: kv[1]):
         d = details.get(key)
         if not d:
             continue
+        addr = (ips or {}).get(key) or ip
+        if host in a_hosts and a_hosts[host][1] != addr:
+            if clashes is not None:
+                clashes[host] = (f"{a_hosts[host][0]} and {key} share the name {host} but are reached on different "
+                                 f"internet addresses ({a_hosts[host][1]} and {addr}). Give each its own name.")
+            want = [w for w in want if (w["name"][len(SRV_PREFIX):] if w["type"] == "SRV" else w["name"]) != host]
+            continue
+        if host in (clashes or {}):
+            continue
         if host not in a_hosts:
-            a_hosts.append(host)
-            want.append({"type": "A", "name": host, "content": ip})
+            a_hosts[host] = (key, addr)
+            want.append({"type": "A", "name": host, "content": addr})
         if d.get("edition") == "Java" and d.get("port") and d["port"] != "25565":
             want.append({"type": "SRV", "name": SRV_PREFIX + host,
                          "data": {"priority": 0, "weight": 5, "port": int(d["port"]), "target": host}})
@@ -377,9 +388,10 @@ def apply(actor="the panel", trace=None):
             cfg["current_ip"], cfg["ip_at"] = ip, now
         listed = {s["key"]: s for s in servers()} if cfg["names"] else {}
         details = {k: _details(k, listed.get(k)) for k in cfg["names"] if k in listed}
-        want = desired(cfg, ip, details) if ip else []
+        clashes = {}
+        want = desired(cfg, ip, details, node_ips(listed, cfg["names"], ip), clashes) if ip else []
         made = {i for r in cfg["records"].values() for i in (r.get("a"), r.get("srv")) if i}
-        records, errors = {}, {}
+        records, errors = {}, dict(clashes)
         for w in want:
             host = w["name"][len(SRV_PREFIX):] if w["type"] == "SRV" else w["name"]
             if host in errors:
@@ -412,6 +424,24 @@ def apply(actor="the panel", trace=None):
         cfg["last"] = {"ok": not problems, "at": now, "by": actor, "error": "; ".join(problems)[:400] if problems else ""}
         _save(cfg)
     return public()
+
+
+def node_ips(listed, names=None, mine=None):
+    """{key: address} for named servers on a node with its own internet address (core/publicip.py)."""
+    out = {}
+    try:
+        from core import publicip
+        state = publicip.load()
+        for key, s in listed.items():
+            if names is not None and key not in names:
+                continue
+            if s.get("member") not in (None, "", "local"):
+                ip = publicip.effective(s["member"], state, mine)
+                if ip:
+                    out[key] = ip
+    except Exception:
+        pass
+    return out
 
 
 def remove_all(actor="?"):
@@ -480,6 +510,7 @@ def public():
         listed = servers()
     except Exception:
         listed = []
+    own_ips = node_ips({s["key"]: s for s in listed}, mine=cfg["current_ip"] if cfg["names"] else None)
     for s in listed:
         host = cfg["names"].get(s["key"], "")
         rec = cfg["records"].get(host) or {}
@@ -490,5 +521,6 @@ def public():
                                "edition": s["edition"], "port": d.get("port") or s["port"], "host": host,
                                "label": host[:-len(t["zone"]) - 1] if host and t["zone"] and host.endswith("." + t["zone"]) else host,
                                "live": bool(rec.get("a")), "srv": bool(rec.get("srv")),
+                               "ip": own_ips.get(s["key"]) or cfg["current_ip"], "own_ip": s["key"] in own_ips,
                                "error": cfg["errors"].get(host, ""), "players": player_address(host, d)})
     return out

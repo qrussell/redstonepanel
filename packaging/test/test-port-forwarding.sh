@@ -5,6 +5,9 @@
 # each machine and both on the same port, so the page must call out the clash. Nothing is
 # downloaded. The containers' "public address" is the master's own address, so "Check from
 # here" connects straight to it, the way a router with NAT reflection would loop it back.
+# 1.30: then Garage moves "to another place": its default route goes through a stand-in router
+# (pfr) that answers NAT-PMP with another public address, and the master must pick that up for
+# Garage's join page and Port forwarding, and take the admin's choice per node.
 # Run from the repository root on a machine with Docker, after building the .deb:
 #   docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" ubuntu:24.04 bash /src/packaging/build-deb.sh
 #   bash packaging/test/test-port-forwarding.sh          (KEEP=1 leaves the containers running)
@@ -14,7 +17,7 @@ HOST_PWD=$(pwd -W 2>/dev/null || pwd)
 FAILS=0
 NET=rp-ports-test
 IMG=rp-systemd:24.04
-ALL="pfm pfn"
+ALL="pfm pfn pfr"
 PASS_ADMIN='ports-test-admin-1'         # throwaway accounts inside the test containers only
 PASS_USER='ports-test-user-1'
 ok()   { echo "PASS  $1"; }
@@ -45,17 +48,17 @@ docker build -q -t "$IMG" packaging/test >/dev/null
 docker rm -f $ALL >/dev/null 2>&1
 docker network rm "$NET" >/dev/null 2>&1
 docker network create --subnet 172.30.82.0/24 "$NET" >/dev/null
-for c in $ALL; do
+for c in pfm pfn; do
     docker run -d --privileged --cgroupns=private --name "$c" --hostname "$c" --network "$NET" \
         -v "$HOST_PWD/dist:/dist:ro" "$IMG" >/dev/null
 done
 sleep 3
-for c in $ALL; do
+for c in pfm pfn; do
     ( dx "$c" "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/$(basename "$DEB") ufw zip python3 >/tmp/install.log 2>&1" \
         || { echo "install failed on $c"; dx "$c" "tail -20 /tmp/install.log"; } ) &
 done
 wait
-for c in $ALL; do
+for c in pfm pfn; do
     check "$c: panel installed and running" dx "$c" "systemctl is-active --quiet redstonepanel"
     dx "$c" "ufw allow 8443/tcp && ufw --force enable" >/dev/null 2>&1 || true      # the cluster talks on 8443
 done
@@ -137,6 +140,51 @@ dx pfm "nohup python3 -c 'import socket,time; s=socket.socket(); s.setsockopt(so
 sleep 1
 CHECK=$(api jar POST /api/port-forwarding/check)
 [ "$(result tcp)" = reached ] && ok "a listener on TCP $P: Reached" || bad "check after: $CHECK"
+
+# --- 1.30: Garage on another internet connection
+AWAY=81.2.70.20                                   # what the stand-in router says is its WAN address
+docker run -d --name pfr --hostname pfr --network "$NET" python:3.12-slim python3 -c "
+import socket, struct
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(('0.0.0.0', 5351))
+while True:
+    d, a = s.recvfrom(64)
+    if d[:2] == b'\0\0':
+        s.sendto(struct.pack('!BBHI4s', 0, 128, 0, 1, socket.inet_aton('$AWAY')), a)
+" >/dev/null
+RIP=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}" pfr)
+pip_of() { api jar GET /api/port-forwarding | json "[m.get('public_ip', {}).get('$1') for m in d['members'] if m['name']=='Garage'][0]"; }
+[ "$(dx pfn "curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/api/cluster/public-ip")" = 401 ] \
+    && ok "a node's public address needs the master's token" || bad "public-ip needs auth"
+[ "$(code jar GET "/api/cluster/nodes/$N1/proxy/api/cluster/public-ip")" = 403 ] \
+    && ok "  and isn't passed on for a master user" || bad "public-ip not proxied: $(code jar GET "/api/cluster/nodes/$N1/proxy/api/cluster/public-ip")"
+api jar POST "/api/servers/$SRV/properties" "{\"properties\":{\"server-port\":\"$NP\",\"server-udp-ports\":\"$NP\"}}" >/dev/null
+api jar POST /api/port-forwarding/nodes/refresh >/dev/null
+[ "$(api jar GET /api/port-forwarding | json "len(d['conflicts']) > 0")" = True ] && ok "both servers on $NP again: a clash while Garage is at home" || bad "clash at home: $(api jar GET /api/port-forwarding | json "d['conflicts']")"
+[ "$(pip_of effective)" = "" ] && ok "Garage at home (no router answers): it keeps the master's address" || bad "at home: $(pip_of effective)"
+echo "$(pip_of error)" | grep -q "didn't answer NAT-PMP or UPnP" && ok "  and says why it couldn't tell" || bad "error: $(pip_of error)"
+dx pfn "ip route replace default via $RIP"
+api jar POST /api/port-forwarding/nodes/refresh >/dev/null
+[ "$(pip_of found) $(pip_of how)" = "$AWAY router" ] && ok "Garage moved: its own router says $AWAY" || bad "found: $(pip_of found) $(pip_of how) $(pip_of error)"
+[ "$(pip_of effective)" = "$AWAY" ] && ok "  so its servers are reached on $AWAY" || bad "effective: $(pip_of effective)"
+dx pfm "grep -F '[PORTS]' /var/log/redstonepanel/panel.log" | grep -q "Garage's public address is now $AWAY" && ok "  logged" || bad "log line for the move"
+api jar GET /api/port-forwarding | json "d['conflicts']" | grep -qx '\[\]' && ok "  no clash between machines on different addresses" || bad "conflicts: $(api jar GET /api/port-forwarding | json "d['conflicts']")"
+# its join page, served by the master, shows Garage's address
+JR=$(api jar PUT /api/settings/join '{"enabled":true,"port":8444}')
+JS=$(echo "$JR" | json "d['listener'].get('scheme') or 'http'")
+JP=$(api jar PUT /api/join-pages/page "{\"member\":\"$N1\",\"server\":\"$NSRV\",\"enabled\":true}" | json "d['path']")
+JBODY=$(dx pfm "curl -sk -m 10 '$JS://127.0.0.1:8444/join/$JP'")
+case "$JBODY" in *"data-copy=\"$AWAY\""*) ok "Garage's join page shows $AWAY";; *) bad "join page /join/$JP lacks $AWAY";; esac
+# the admin's choice per node
+[ "$(code ujar PUT "/api/port-forwarding/nodes/$N1" '{"mode":"same"}')" = 403 ] && ok "a panel user can't change a node's address" || bad "user refused (node)"
+[ "$(code jar PUT "/api/port-forwarding/nodes/$N1" '{"mode":"typed","ip":"192.168.9.9"}')" = 400 ] && ok "a private address is refused" || bad "private refused"
+api jar PUT "/api/port-forwarding/nodes/$N1" '{"mode":"same"}' >/dev/null
+[ "$(pip_of effective)" = "" ] && ok "Same as this panel's: back to the master's address" || bad "same: $(pip_of effective)"
+JBODY=$(dx pfm "curl -sk -m 10 '$JS://127.0.0.1:8444/join/$JP'")
+case "$JBODY" in *"data-copy=\"$AWAY\""*) bad "join page still shows $AWAY";; *) ok "  and the join page follows";; esac
+api jar PUT "/api/port-forwarding/nodes/$N1" '{"mode":"typed","ip":"81.2.71.50"}' >/dev/null
+[ "$(pip_of effective)" = "81.2.71.50" ] && ok "a typed address wins" || bad "typed: $(pip_of effective)"
+api jar POST /api/port-forwarding/nodes/refresh >/dev/null
+[ "$(pip_of effective) $(pip_of found)" = "81.2.71.50 $AWAY" ] && ok "  and asking again keeps it" || bad "typed after refresh: $(pip_of effective) $(pip_of found)"
 
 echo
 [ "$FAILS" = 0 ] && echo "=== all port forwarding checks passed" || echo "=== $FAILS check(s) failed"

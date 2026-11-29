@@ -112,6 +112,8 @@ NODE_ROUTES = (
     ("PUT", r"/api/cluster/held-backups/into/minecraft[A-Za-z0-9_.-]*/[^/]+"),
     # 1.16.14: the node's own port forwarding rows, for the master's Port forwarding page
     ("GET", r"/api/port-forwarding/local"),
+    # 1.30: the node's own public address (a node on another internet connection)
+    ("GET", r"/api/cluster/public-ip"),
 )
 # What the master's proxy (/api/cluster/nodes/{id}/proxy/...) passes on for its users: the node
 # routes except the cluster's own plumbing, which only the master itself calls.
