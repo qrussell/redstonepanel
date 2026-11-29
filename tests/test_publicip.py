@@ -104,8 +104,10 @@ class Own(Isolated):
 
     def test_the_route_is_the_masters_only(self):
         self.assertTrue(any(m == "GET" and r == r"/api/cluster/public-ip" for m, r in cluster.NODE_ROUTES))
-        import main
-        self.assertTrue(any(p == "/api/cluster/public-ip" for p in main.NODE_ONLY_API))
+        main = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
+        with open(main) as f:                # read, not imported: the system Python may lack FastAPI
+            line = next(x for x in f if x.startswith("NODE_ONLY_API"))
+        self.assertIn('"/api/cluster/public-ip"', line)
 
 
 class Master(Isolated):
