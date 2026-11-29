@@ -626,6 +626,7 @@ class Shooter:
                 self.tall_shot("cloudflare-tunnel", "#set-section-tunnel")
                 page.evaluate("ServerApp.settingsGo('server-names')")
                 page.wait_for_selector("#set-server-names [data-host-name]", timeout=20000)
+                page.evaluate("document.querySelector('#set-server-names details').open = true")  # what players type
                 page.wait_for_timeout(800)
                 self.tall_shot("server-names", "#set-section-server-names")
                 self.close_modals()
