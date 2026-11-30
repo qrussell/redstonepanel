@@ -5873,6 +5873,7 @@ const ServerApp = {
         document.getElementById('modal-content').innerHTML = `
             <h3 class="text-xl font-bold mb-2">Keep ${name}'s world?</h3>
             <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">The world library keeps worlds apart from any server, so you can put this one into another server or start a new server with it later. A running server is stopped first, so its world is saved whole.</p>
+            ${keepWorld ? '' : `<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 mb-4"><input type="checkbox" id="purge-backups" class="mt-1" checked> <span>Also delete its backups on this machine. Copies in backup storage and worlds in the library stay.</span></label>`}
             <div class="flex flex-col gap-2">
                 <button onclick="ServerApp.removeServer(${keepWorld}, true)" class="${btn} bg-theme hover-bg-theme text-white">Save to the library, then ${verb.toLowerCase()}</button>
                 <button onclick="ServerApp.removeServer(${keepWorld}, false)" class="${btn} bg-red-600 hover:bg-red-700 text-white">${verb} without saving it</button>
@@ -5882,10 +5883,11 @@ const ServerApp = {
     },
 
     async removeServer(keepWorld, library) {
+        const dropBackups = !keepWorld && !!(document.getElementById('purge-backups') || {}).checked;      // 1.32.1
         this.closeModal();
         if (!this.activeServer) return;
         this.toggleConsole(true);
-        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}`, { method: 'DELETE' });
+        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}${dropBackups ? '&delete_backups=true' : ''}`, { method: 'DELETE' });
         if (!res.ok) return alert(`Uninstall failed: ${await this.apiError(res)}`);
         this.activeServer = null;
         this.showDashboard();

@@ -1903,7 +1903,8 @@ def control_server(server_name: str, req: ServerActionRequest, request: Request)
     return {"status": "success"}
 
 @app.delete("/api/servers/{server_name}")
-def uninstall_server(request: Request, server_name: str, keep_world: bool = True, library: bool = False):
+def uninstall_server(request: Request, server_name: str, keep_world: bool = True, library: bool = False,
+                     delete_backups: bool = False):
     # Takes the server off the panel (or erases it): admins only, never a trusted-LAN visitor
     if request.state.user["role"] != "admin":
         detail = ("Sign in as an admin to uninstall a server." if request.state.user.get("source") == "trusted"
@@ -1939,6 +1940,12 @@ def uninstall_server(request: Request, server_name: str, keep_world: bool = True
         joinpage.forget("local", server_name)
         playerpack.forget(server_name)
         grants.forget_server(server_name)
+        if delete_backups:              # 1.32.1: Purge's "Also delete its backups" (off for API callers)
+            try:
+                if backups.delete_server_backups(server_name):
+                    manager.write_log(f"[REMOVE] {server_name}'s backups were deleted with it.")
+            except Exception as e:      # the server is gone already: say so, don't fail the purge
+                manager.write_log(f"[REMOVE] Couldn't delete {server_name}'s backups: {e}")
     return {"status": "success"}
 
 # Backups: /var/backups/redstonepanel/<server>/, scheduled by a systemd timer per server
