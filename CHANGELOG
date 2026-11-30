@@ -9,6 +9,10 @@ it, are in `release-notes/` and on the releases page: https://github.com/qrussel
 Release notes: release-notes/v1.32.1.md
 
 - Server list: on a cluster master, the master's own servers sit under its name (its Panel name, or else its host name), marked (master), like each node's servers under the node's name.
+- Whitelist by Discord turns each covered server's whitelist (Bedrock: allowlist) on, once, with its ops and the last 7 days' players added first. Before, it filled the list but left white-list=false, so anyone could still join. New: POST /api/servers/NAME/whitelist/on.
+- Purge can delete the server's backups on this machine too ("Also delete its backups", ticked). Windows kept them in a folder only the panel can open.
+- The user manual is written for the current version again, with New since rows for 1.28 to 1.32.1; a test keeps it in step.
+- Screenshots: the phone join page's map is drawn to its edge; the Windows install test checks the Performance card before RCON is on.
 
 ## 1.32.0 (2026-11-30)
 

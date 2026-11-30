@@ -13,6 +13,11 @@ the dashboard.
 
 - On a cluster master, the master's own servers now sit under its name (its Panel name, or else
   its host name), marked (master), folded and grouped by edition like each node's.
+- **Whitelist by Discord turns the whitelist on**, once per server, with its ops and the last
+  week's players added first. Before, the list was filled but not used.
+- **Purge** can delete the server's backups too (Windows kept them in a folder only the panel
+  can open).
+- The user manual is written for the current version again.
 
 [Release notes](../../release-notes/v1.32.1.md)
 
