@@ -428,6 +428,29 @@ class Kinds(unittest.TestCase):
                     C.search("minecraft-x", "modrinth", "")
 
 
+class OneBuildPerLoader(unittest.TestCase):
+    """BlueMap publishes 5.29-paper and 5.29-spigot minutes apart; Modrinth lists the spigot one first."""
+    def v(self, number, loaders, at, kind="release"):
+        return {"version_number": number, "version_type": kind, "loaders": loaders,
+                "date_published": at, "files": [{"primary": True, "filename": f"{number}.jar", "url": "u"}]}
+
+    def setUp(self):
+        self.versions = [self.v("5.29-spigot", ["spigot"], "2026-10-10T17:42:43.303260Z"),
+                         self.v("5.29-paper", ["folia", "paper", "purpur"], "2026-10-10T17:42:34.237568Z"),
+                         self.v("5.28-paper", ["paper"], "2026-09-25T17:19:02Z")]
+
+    def pick(self, kind):
+        return R._closest_loader(R._choose(self.versions), self.versions, kind)["version_number"]
+
+    def test_the_servers_own_loader(self):
+        self.assertEqual(self.pick("paper"), "5.29-paper")
+        self.assertEqual(self.pick("purpur"), "5.29-paper")
+
+    def test_never_an_older_release(self):
+        self.versions[1]["date_published"] = "2026-10-01T00:00:00Z"
+        self.assertEqual(self.pick("paper"), "5.29-spigot")
+
+
 class Downloads(unittest.TestCase):
     def test_only_https_on_the_cdn(self):
         for url in ("http://cdn.modrinth.com/x.jar", "https://evil.example/x.jar",

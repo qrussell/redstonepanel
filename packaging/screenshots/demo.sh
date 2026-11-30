@@ -83,7 +83,8 @@ NID=$(api GET /api/cluster/overview | python3 -c "import json,sys; d=json.load(s
 P="/api/cluster/nodes/$NID/proxy"
 
 say "servers (downloads Paper, Bedrock and Fabric)"
-api POST /api/servers/deploy '{"edition":"java","loader":"paper","version":"1.21.4"}'
+# A fixed world (DEMO_SEED) so the world map pictures (1.30) show the same land every time
+api POST /api/servers/deploy "{\"edition\":\"java\",\"loader\":\"paper\",\"version\":\"1.21.4\",\"advanced\":{\"seed\":\"${DEMO_SEED:-8675309}\"}}"
 api POST /api/servers/deploy '{"edition":"bedrock"}'
 api POST "$P/api/servers/deploy" '{"edition":"java","loader":"fabric","version":"1.21.4"}'
 api POST /api/servers/minecraft-java/action '{"action":"start"}'
@@ -102,6 +103,9 @@ for _ in $(seq 1 90); do
 done
 api POST /api/servers/minecraft-java/chat/setup
 api POST "$P/api/servers/minecraft-java/chat/setup"
+# The world map (1.30): BlueMap from Modrinth on the master's Paper server, started by the
+# restart below; shoot.py makes the land around spawn before its map pictures
+api POST /api/servers/minecraft-java/map/add '{"tool":"bluemap","accept_download":true}' >/dev/null
 api POST /api/servers/minecraft-java/action '{"action":"restart"}'
 api POST "$P/api/servers/minecraft-java/action" '{"action":"restart"}'
 sleep 40

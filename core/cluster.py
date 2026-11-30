@@ -114,6 +114,10 @@ NODE_ROUTES = (
     ("GET", r"/api/port-forwarding/local"),
     # 1.29.1: the node's own public address, for a host name on the master's Server names card
     ("GET", r"/api/cluster/public-ip"),
+    # 1.30: a node's world map, for the master's join site (Map tab and join pages), and the land
+    # the master's map frame asks for (core/mapsite.py)
+    ("GET|HEAD", r"/api/cluster/maps/minecraft[A-Za-z0-9_.@-]*/[^?#]*"),
+    ("POST", r"/api/cluster/maps/minecraft[A-Za-z0-9_.@-]*/_rp/(land|ticket)"),
     # 1.31: the node's world library, for the master's Worlds page (through the proxy; admins only
     # there too), and a world copied here from another member (cluster plumbing)
     ("GET|POST|PUT|DELETE", r"/api/library(/[^/]+)*"),
@@ -482,8 +486,12 @@ def path_allowed(method, path):
     return any(re.fullmatch(m, method) and re.fullmatch(p, path) for m, p in NODE_ROUTES)
 
 
+
+
 def proxy_allowed(method, path):
-    """A master user's request the proxy may pass on to a node."""
+    """A master user's request the proxy may pass on to a node. Never the cluster's own plumbing,
+    which includes a map's files (/api/cluster/maps/, 1.30): those are shown by the master's join
+    site, at its own address, never the panel's."""
     return path_allowed(method, path) and not path.startswith(CLUSTER_PLUMBING)
 
 

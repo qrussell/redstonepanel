@@ -107,6 +107,15 @@ def _node_headers(node, actor=None, role=None, perms=None):
     if perms is not None:
         # 1.18: what this master user may do on the server the request is about
         headers["X-RedstonePanel-Perms"] = ",".join(sorted(perms))
+    # 1.30: the master's join pages address, so a node's own panel opened from outside can show
+    # its maps through the master (core/worldmap.set_master_site)
+    try:
+        from core import settings as panel_settings
+        site = panel_settings.load().get("join_url") or ""
+        if site:
+            headers["X-RedstonePanel-Map-Site"] = str(site)[:200]
+    except Exception:
+        pass
     return headers
 
 

@@ -556,7 +556,7 @@ class ConfigFile(unittest.TestCase):
         i = lines.index("ingress:")
         self.assertEqual(lines[i + 1], "  " + T.BEGIN)
         self.assertEqual(lines[i + 2], "  - hostname: play.example.org")
-        self.assertIn("    path: '^/(join(/.*)?)?$'", lines)
+        self.assertIn("    path: '^/((join|map)(/.*)?)?$'", lines)
         self.assertIn("      noTLSVerify: true", lines)
         self.assertIn("  - hostname: nas.example.org", lines, "the admin's own route stays")
         again = T.edit_config(new, self.RULES)

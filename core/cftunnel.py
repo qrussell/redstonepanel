@@ -41,7 +41,8 @@ STATE_FILE = os.path.join(paths.DATA_DIR, "cloudflare-tunnel.json")
 DNS_COMMENT = "Made by RedstonePanel"
 BEGIN = "# BEGIN RedstonePanel: these lines are the panel's own, and it replaces them"
 END = "# END RedstonePanel"
-JOIN_PATH = "^/(join(/.*)?)?$"             # the join pages, and the bare name (which opens /join)
+JOIN_PATH = "^/((join|map)(/.*)?)?$"       # the join pages, the bare name (which opens /join), and
+                                           # (1.30) the world maps the panel's Map tab opens there
 HOST_RE = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 ID_RE = re.compile(r"^[0-9a-f]{32}$")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")

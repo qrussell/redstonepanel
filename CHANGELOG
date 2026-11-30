@@ -4,6 +4,23 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.30.0 (2026-11-30)
+
+Release notes: release-notes/v1.30.0.md
+
+- World map: a Map card on World & Maps shows the world as a map you can drag and zoom. Add BlueMap or squaremap with one click on Paper, Purpur, Fabric, Forge and NeoForge; maps added by hand are found, and Show it only through the panel keeps their web server on this machine.
+- Vanilla and Bedrock servers: the panel draws the map itself with BlueMap (nightly, after each scheduled backup, or Draw now), at the lowest priority; Bedrock worlds are converted with Chunker first. Needs Java 25 (the card offers Install Java 25). Command: redstonepanel map-draw NAME.
+- New land: while you look at the map, a running server makes the land you look at, nearest first (Off, 500, 1,000 or 2,000 blocks), and the map is drawn again as it fills in. The map opens flat, zoomed in on the land made so far.
+- Join pages can show the map (Show the world map), with player positions hidden unless ticked, a See the map tick per permission row, and optional visitor land (up to 500 blocks).
+- Maps never run at the panel's address: they open on the join pages address with a one-minute ticket, through Cloudflare Tunnel too, and a cluster node's map goes through the master. Opening a map never wakes a sleeping server. Map tiles are never put in backups.
+
+## 1.29.3 (2026-11-30)
+
+Release notes: release-notes/v1.29.3.md
+
+- Backups and copies of a running Bedrock server could miss files: the panel read Bedrock's list of files to copy before the whole list was written, so a large world was copied from only part of it (sometimes without level.dat). The list now counts only once it is whole and names level.dat; a list a terminal wrapped is joined again.
+- Join pages open to anyone show Start again when they were opened while the server was running and it later stopped or fell asleep.
+
 ## 1.29.2 (2026-11-29)
 
 Release notes: release-notes/v1.29.2.md
