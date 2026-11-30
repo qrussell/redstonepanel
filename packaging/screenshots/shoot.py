@@ -165,7 +165,7 @@ class Shooter:
         self.page.evaluate("document.querySelectorAll('.rp-terminal [data-act=close]').forEach(b => b.click())")
         self.page.wait_for_timeout(500)
 
-    def make_land(self, radius=400):
+    def make_land(self, radius=500):
         """1.30: makes the land within `radius` blocks of 0,0 on the Paper server's map, through
         the map frame's own land request (forceload, one 64-block square at a time), then waits
         for BlueMap in the server to draw it. Once per run."""
