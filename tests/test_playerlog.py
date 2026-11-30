@@ -209,6 +209,39 @@ class Whitelist(unittest.TestCase):
         self.assertIn("applies now", r["message"])
         self.assertFalse(os.path.exists(os.path.join(self.d, "whitelist.json")))   # the server writes it
 
+    def test_turn_on_adds_ops_and_last_weeks_players_first(self):
+        """1.32.1: Whitelist by Discord turns the list on without locking out people you know."""
+        with open(os.path.join(self.d, "server.properties"), "w") as f:
+            f.write("white-list=false\nonline-mode=true\n")
+        with open(os.path.join(self.d, "ops.json"), "w") as f:
+            json.dump([{"uuid": UUID, "name": "Admin", "level": 4}], f)
+        now = time.time()
+        seen = {"steve": {"name": "Steve", "last_join": now - 86400},
+                "ancient": {"name": "Ancient", "last_join": now - 30 * 86400}}
+        with mock.patch.object(WL.playerlog, "summary", lambda s: seen), \
+                mock.patch.object(WL.manager, "get_java_uuid", lambda n: WL.offline_uuid(n)):
+            r = WL.turn_on("minecraft-x", now=now)
+            self.assertEqual((r["on"], r["already"], r["added"]), (True, False, ["Admin", "Steve"]))
+            self.assertEqual(sorted(e["name"] for e in self.read("whitelist.json")), ["Admin", "Steve"])
+            self.assertTrue(WL.info("minecraft-x")["enabled"])
+            self.assertTrue(WL.turn_on("minecraft-x", now=now)["already"])
+
+    def test_turn_on_a_running_bedrock_server_tells_it(self):
+        self.java = False
+        with open(os.path.join(self.d, "server.properties"), "w") as f:
+            f.write("allow-list=false\n")
+        with open(os.path.join(self.d, "permissions.json"), "w") as f:
+            json.dump([{"permission": "operator", "xuid": "2535"}, {"permission": "member", "xuid": "9"}], f)
+        said = []
+        with mock.patch.object(WL.playerlog, "summary", lambda s: {"gamer tag": {"name": "Gamer Tag", "id": "2535"}}), \
+                mock.patch.object(WL.backups, "_is_active", lambda s: True), \
+                mock.patch.object(WL.backups, "_screen", lambda s, cmd: said.append(cmd) or True):
+            r = WL.turn_on("minecraft-b")
+        self.assertEqual(said, ['allowlist add "Gamer Tag"', "allowlist on"])
+        self.assertEqual((r["added"], r["restart"]), (["Gamer Tag"], False))
+        with open(os.path.join(self.d, "server.properties")) as f:
+            self.assertIn("allow-list=true", f.read())
+
 
 if __name__ == "__main__":
     unittest.main()

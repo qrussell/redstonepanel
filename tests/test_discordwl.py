@@ -36,7 +36,8 @@ def fake_uuid(name):
 class Fresh(unittest.TestCase):
     def setUp(self):
         d = tempfile.mkdtemp(dir=TMP)
-        self.log, self.changes, self.lists = [], [], {}
+        self.log, self.changes, self.lists, self.gates = [], [], {}, []
+        self.gate_error = None
         self.servers = [JAVA_SERVER, BEDROCK_SERVER, ANARCHY]
 
         def change(s, action, name):
@@ -57,6 +58,7 @@ class Fresh(unittest.TestCase):
                   mock.patch.object(W, "_log", self.log.append),
                   mock.patch.object(W, "_after_change", lambda: None),
                   mock.patch.object(W, "_change", change),
+                  mock.patch.object(W, "_turn_on", self.turn_on),
                   mock.patch.object(W, "_servers", lambda: list(self.servers)),
                   mock.patch.object(D, "apply", lambda: None),
                   mock.patch.object(discordauth, "blocked", lambda did: did in self.blocked),
@@ -66,6 +68,13 @@ class Fresh(unittest.TestCase):
             self.addCleanup(p.stop)
         self.blocked = set()
         W._link_times.clear()
+        W._gate_failed.clear()
+
+    def turn_on(self, s):
+        if self.gate_error:
+            raise W.WhitelistError(self.gate_error)
+        self.gates.append(s["key"])
+        return "The whitelist is on, with Steve added."
 
     def setup(self, servers, **kw):
         W.save_settings(dict(enabled=True, servers=servers, **kw), actor="quentin")
@@ -220,6 +229,37 @@ class Sync(Fresh):
         self.assertIn("minecraft-survival2", cfg["entries"])
         W.forget_server("minecraft-survival2")
         self.assertNotIn("minecraft-survival2", W.load()["entries"])
+
+    def test_turns_the_whitelist_on_once_per_rule(self):
+        """1.32.1: a filled whitelist does nothing while white-list is false."""
+        self.setup({"minecraft-survival": {"mode": "anyone"}})
+        self.link(ALICE, java="Alice")
+        W.sync()
+        self.assertEqual(self.gates, ["minecraft-survival"], "once, and only where the rule applies")
+        self.assertIn("minecraft-survival", W.load()["gated"])
+        self.assertTrue(any("Whitelist by Discord covers minecraft-survival: The whitelist is on" in l for l in self.log))
+        # The rule off and on again: turned on again (an admin may have turned it off meanwhile)
+        self.setup({"minecraft-survival": {"mode": "off"}})
+        W.sync()
+        self.assertEqual(W.load()["gated"], {})
+        self.setup({"minecraft-survival": {"mode": "roles", "roles": [MEMBER]}})
+        W.sync()
+        self.assertEqual(self.gates, ["minecraft-survival", "minecraft-survival"])
+        W.save_settings({"enabled": False})
+        W.sync()
+        self.assertEqual(W.load()["gated"], {}, "Whitelist by Discord off: nothing is gated any more")
+        self.assertEqual(len(self.gates), 2, "turning it off never turns a whitelist off")
+
+    def test_a_server_that_cant_is_tried_again_and_logged_once(self):
+        self.gate_error = "not found (the node needs RedstonePanel 1.32.1 or later)"
+        self.setup({"minecraft-bedrock": {"mode": "anyone"}})
+        W.sync()
+        W.sync()
+        self.assertEqual(W.load()["gated"], {})
+        self.assertEqual(sum("Couldn't turn the whitelist on for minecraft-bedrock" in l for l in self.log), 1)
+        self.gate_error = None
+        W.sync()
+        self.assertEqual(self.gates, ["minecraft-bedrock"])
 
     def test_forget_account_takes_its_names_off(self):
         self.setup({"minecraft-survival": {"mode": "anyone"}})

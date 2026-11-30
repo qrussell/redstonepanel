@@ -69,6 +69,7 @@ def _defaults():
             "approvals": {},            # discord id -> {server key: {"by", "at"}}
             "exceptions": {},           # discord id -> {server key: "allow"|"deny"}
             "entries": {},              # server key -> {lower name: discord id}: names the panel added
+            "gated": {},                # server key -> time the panel turned its whitelist on (1.32.1)
             "joins": {},                # discord id -> {"via", "trust", "at"}: how they joined the Discord
             "updated": None, "updated_by": None}
 
@@ -365,6 +366,58 @@ def _change(s, action, name):
         raise WhitelistError(str(e))
 
 
+def _turn_on(s):
+    """Turns a server's whitelist on (1.32.1), here or on a node. Returns the answer's message."""
+    from core import whitelist
+    if s["member"] == "local":
+        try:
+            return whitelist.turn_on(s["name"], why="Whitelist by Discord")["message"]
+        except whitelist.WhitelistError as e:
+            raise WhitelistError(str(e))
+    from core import cluster, cluster_client
+    node = cluster.find_node(s["member"])
+    if not node:
+        raise WhitelistError("its cluster member isn't known")
+    try:
+        got = cluster_client.call_node(node, "POST", f"/api/servers/{s['name']}/whitelist/on", {},
+                                       actor="discord-whitelist")
+    except cluster_client.NodeError as e:
+        raise WhitelistError(f"{e} (the node needs RedstonePanel 1.32.1 or later)")
+    return (got or {}).get("message") or "The whitelist is on."
+
+
+def _gate(cfg, servers, want, done):
+    """1.32.1: a whitelist Discord fills does nothing while white-list (Bedrock: allow-list) is
+    false, so anyone could join. When a server's rule starts, the panel turns the list on once,
+    with the ops and the last week's players added first so nobody you know is locked out. An
+    admin who turns it off again by hand afterwards is left alone (the Security card says so);
+    turning the rule off and on again turns it on again."""
+    gated = dict(cfg.get("gated") or {})
+    active = {s["key"] for s in servers if cfg["enabled"] and (_row(cfg, s["key"]).get("mode") or "off") != "off"}
+    for key in [k for k in gated if k not in active and k in {s["key"] for s in servers}]:
+        gated.pop(key)              # rule off: the next time it starts, the list is turned on again
+    for s in servers:
+        key = s["key"]
+        if key not in active or key in gated:
+            continue
+        try:
+            note = _turn_on(s)
+        except Exception as e:      # noqa: BLE001  (a server or node that can't: tried again next time)
+            if _gate_failed.get(key) != str(e):
+                _log(f"[DISCORD] Couldn't turn the whitelist on for {s['name']}: {e}")
+            _gate_failed[key] = str(e)
+            done.append(("on", key, s["name"], False, str(e)))
+            continue
+        _gate_failed.pop(key, None)
+        gated[key] = int(time.time())
+        _log(f"[DISCORD] Whitelist by Discord covers {s['name']}: {note}")
+        done.append(("on", key, s["name"], True, note))
+    return gated
+
+
+_gate_failed = {}                   # server key -> the last error, so a node that can't is logged once
+
+
 def sync(servers=None):
     """Adds what's wanted and missing, removes what the panel added and isn't wanted any more.
     Names added by hand are never touched. Returns [(action, server key, name, ok, note)]."""
@@ -428,6 +481,13 @@ def sync(servers=None):
                 else:
                     fresh["entries"].pop(key, None)
                 _save(fresh)
+        # After the Discord names are on, so they are let in from the first moment
+        gated = _gate(cfg, servers, want, done)
+        with _lock:
+            fresh = load()
+            if fresh.get("gated") != gated:
+                fresh["gated"] = gated
+                _save(fresh)
         return done
     finally:
         _sync_lock.release()
@@ -438,6 +498,7 @@ def forget_server(key):
         cfg = load()
         changed = cfg["servers"].pop(key, None) is not None
         changed = cfg["entries"].pop(key, None) is not None or changed
+        changed = cfg["gated"].pop(key, None) is not None or changed
         for d in (cfg["approvals"], cfg["requests"], cfg["exceptions"]):
             for did in list(d):
                 if key in d[did]:
@@ -460,6 +521,8 @@ def rename_server(old_key, new_key):
             cfg["servers"][new_key] = cfg["servers"].pop(old_key)
         if old_key in cfg["entries"]:
             cfg["entries"][new_key] = cfg["entries"].pop(old_key)
+        if old_key in cfg["gated"]:
+            cfg["gated"][new_key] = cfg["gated"].pop(old_key)
         for d in (cfg["approvals"], cfg["requests"], cfg["exceptions"]):
             for did in d:
                 if old_key in d[did]:

@@ -1644,6 +1644,16 @@ def whitelist_remove(request: Request, server_name: str, change: WhitelistChange
                       f"from {server_name}'s whitelist.")
     return result
 
+@app.post("/api/servers/{server_name}/whitelist/on")
+def whitelist_on(request: Request, server_name: str):
+    """1.32.1: turns the whitelist on, ops and the last 7 days' players first (also how a master's
+    Whitelist by Discord turns it on for a node's server)."""
+    _known_server(server_name)
+    try:
+        return whitelist.turn_on(server_name, why=request.state.user["username"])
+    except whitelist.WhitelistError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
 # Kick, ban and unban (1.16.2): anyone who may manage the server, like the console.
 # Bans are Java only (Bedrock has no ban list); by name and UUID, never IP address.
 class ModerationAction(BaseModel):

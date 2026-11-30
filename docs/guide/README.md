@@ -2827,7 +2827,10 @@ can't ask for a Minecraft name; that's what the button is for.
    linked people's roles every 5 minutes.
 3. In **Panel Settings → Whitelist by Discord**, choose who may play on each server, whether a
    role is enough, your moderators and their channel, tick **Turn on Whitelist by Discord** and
-   **Save whitelist settings**.
+   **Save whitelist settings**. Since 1.32.1 the panel turns on the whitelist (Bedrock: allowlist)
+   of each server it covers, once, with the server's ops and everyone who played in the last 7
+   days added first, so nobody you know is locked out. If you turn a list off again by hand, it
+   stays off (the server's Security card says so from 1.33).
 4. Add the bot again with the link under **How to set it up**: it now needs to see and send
    messages, **Manage Server** (to tell invites apart) and **Manage Roles** (to give roles). In
    Discord's **Server Settings → Roles**, drag the bot's role above the roles it gives.

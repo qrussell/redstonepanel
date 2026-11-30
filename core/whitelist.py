@@ -165,3 +165,59 @@ def remove(server, name):
     running = backups._is_active(server)
     return {"message": f"Removed {name}." + (" Restart the server for it to apply." if running else ""),
             "restart": running}
+
+
+def ops(server):
+    """Names with operator rights: ops.json (Java), or operators in permissions.json (Bedrock),
+    named from the player log (an operator never seen there can't be named)."""
+    d, java, _ = _paths(server)
+    if java:
+        rows = manager._load_json_list(os.path.join(d, "ops.json"))
+        return sorted({str(e["name"]) for e in rows if isinstance(e, dict) and e.get("name")}, key=str.lower)
+    names = {str(v.get("id")): v.get("name") for v in playerlog.summary(server).values() if v.get("id")}
+    rows = manager._load_json_list(os.path.join(d, "permissions.json"))
+    return sorted({names[str(e.get("xuid"))] for e in rows if isinstance(e, dict) and e.get("permission") == "operator"
+                   and names.get(str(e.get("xuid")))}, key=str.lower)
+
+
+def turn_on(server, days=7, now=None, why="the panel"):
+    """1.32.1: turns the whitelist (Bedrock: allowlist) on without locking out people you know: the
+    ops and everyone who played in the last `days` days go on it first. A running server is told
+    at once when its console can be reached. Returns {on, already, added, failed, restart, message}."""
+    import time
+    d, java, _ = _paths(server)
+    props = manager.read_properties(d)
+    key = _prop_key(props, java)
+    noun = "whitelist" if java else "allowlist"
+    if str(props.get(key, "false")).strip().lower() == "true":
+        return {"on": True, "already": True, "added": [], "failed": [], "restart": False,
+                "message": f"The {noun} is already on."}
+    now = now or time.time()
+    names = {n.lower(): n for n in ops(server)}
+    for p in playerlog.summary(server).values():
+        if p.get("name") and p.get("last_join") and now - p["last_join"] < days * 86400:
+            names.setdefault(p["name"].lower(), p["name"])
+    added, failed = [], []
+    for n in sorted(names.values(), key=str.lower):
+        try:
+            if "already" not in add(server, n)["message"]:
+                added.append(n)
+        except WhitelistError as e:
+            failed.append(f"{n} ({e})")
+    applied = False
+    live = _console(server, d, java)
+    if live:
+        try:
+            applied = live("whitelist on" if java else "allowlist on") is not None
+        except Exception:           # noqa: BLE001  (RCON or screen trouble: the file still changes)
+            applied = False
+    manager.write_properties(d, {key: "true"})
+    restart = backups._is_active(server) and not applied
+    manager.write_log(f"[PLAYERS] {why} turned the {noun} on for {server}"
+                      + (f", adding {', '.join(added)}" if added else "") + ".")
+    msg = f"The {noun} is on" + (f", with {', '.join(added)} added" if added else "") + "."
+    if failed:
+        msg += f" Not added: {'; '.join(failed)}."
+    if restart:
+        msg += " Restart the server for it to apply."
+    return {"on": True, "already": False, "added": added, "failed": failed, "restart": restart, "message": msg}

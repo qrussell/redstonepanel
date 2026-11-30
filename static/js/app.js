@@ -7729,7 +7729,7 @@ const ServerApp = {
 				<ol class="${note} list-decimal ml-5 mt-2 space-y-1">
 					<li>Set up the bot under <b>Discord</b> above, in your community's Discord server.</li>
 					<li>Recommended: in the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" class="underline text-theme">Developer Portal</a>, under <b>Bot</b>, turn on <b>Server Members Intent</b>, then tick it below. The panel then hears role changes, joins and leaves at once; without it, it reads linked people's roles every 5 minutes.</li>
-					<li>Choose who may play on each server below, tick <b>Turn on Whitelist by Discord</b> and save.</li>
+					<li>Choose who may play on each server below, tick <b>Turn on Whitelist by Discord</b> and save. Each server it covers gets its whitelist (Bedrock: allowlist) turned on, with its ops and the last week's players added first so nobody you know is locked out.</li>
 					<li>Add the bot again with the extra permissions it now needs (see and send messages, Manage Server to tell invites apart, Manage Roles to give roles): ${d.bot_invite ? `<a href="${esc(d.bot_invite)}" target="_blank" rel="noopener" class="underline text-theme">add the bot again ↗</a>` : 'the link appears once the bot is set up'}. In Discord's <b>Roles</b> settings, drag the bot's role above the roles it gives.</li>
 					<li>Post the <b>Link your Minecraft name</b> button in a channel new members see.</li>
 				</ol>
