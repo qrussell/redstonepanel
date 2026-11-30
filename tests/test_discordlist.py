@@ -606,13 +606,17 @@ class Buttons(Fresh):
         self.assertEqual(W.load()["links"][ALICE]["servers"], {})
 
     def test_servers_command_answers_per_person(self):
-        response, _ = self.press(None, roles=[BEDROCK_ROLE], kind=2, name="servers")
-        text = response["data"]["content"]
-        self.assertEqual(response["data"]["flags"], D.EPHEMERAL)
+        def ask(roles):                # answers "thinking…" at once, then fills the private answer in
+            response, after = self.press(None, roles=roles, kind=2, name="servers")
+            self.assertEqual(response["type"], 5)
+            self.assertEqual(response["data"]["flags"], D.EPHEMERAL)
+            with mock.patch("core.discordbot_wl._edit") as edit:
+                after()
+            return edit.call_args[0][1]
+        text = ask([BEDROCK_ROLE])
         self.assertIn("minecraft-bedrock", text)
         self.assertNotIn("minecraft-java", text)
-        response, _ = self.press(None, roles=[], kind=2, name="servers")
-        self.assertIn("no Minecraft server", response["data"]["content"])
+        self.assertIn("no Minecraft server", ask([]))
 
     def test_other_discord_server_refused(self):
         d = {"type": 3, "guild_id": "2" * 18, "member": {"user": {"id": ALICE}, "roles": [MEMBER]},
@@ -621,9 +625,12 @@ class Buttons(Fresh):
         self.assertIn("community's Discord", response["data"]["content"])
 
     def test_bot_routes_list_interactions(self):
-        response, _ = D.answer({"type": 2, "guild_id": GUILD, "member": {"user": {"id": ALICE}, "roles": [MEMBER]},
-                                "data": {"name": "servers"}})
-        self.assertIn("minecraft-java", response["data"]["content"])
+        response, after = D.answer({"type": 2, "guild_id": GUILD, "member": {"user": {"id": ALICE}, "roles": [MEMBER]},
+                                    "data": {"name": "servers"}})
+        self.assertEqual(response["type"], 5)
+        with mock.patch("core.discordbot_wl._edit") as edit:
+            after()
+        self.assertIn("minecraft-java", edit.call_args[0][1])
         self.assertIn(L.SERVERS_COMMAND, D.commands())
 
 

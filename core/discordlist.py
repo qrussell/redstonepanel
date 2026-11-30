@@ -675,7 +675,18 @@ def answer(d, now=None):
     if str(d.get("guild_id") or "") != guild():
         return discordbot._reply("Use this in the community's Discord server.", True), None
     if d.get("type") == 2:
-        return servers_answer(d), None
+        # Reading every server (nodes too) can take longer than the 3 seconds Discord waits, so
+        # /servers answers "thinking…" at once and fills the private answer in afterwards
+        itoken = d.get("token")
+
+        def after():
+            from core import discordbot_wl
+            try:
+                text = servers_answer(d)["data"]["content"]
+            except Exception as e:                   # noqa: BLE001
+                text = f"The server list can't be read right now ({str(e)[:150]})."
+            discordbot_wl._edit(itoken, text)
+        return {"type": 5, "data": {"flags": discordbot.EPHEMERAL}}, after
     cid = str(data.get("custom_id") or "")
     verb, _, key = cid[len(PREFIX):].partition(":")
     target = _target(key)
