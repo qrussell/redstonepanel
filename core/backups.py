@@ -332,14 +332,29 @@ def _screen(server, cmd):
 
 def parse_bedrock_file_list(text):
     """The file list Bedrock prints after BEDROCK_READY, as [(path under worlds/, bytes)].
-    Returns None if the ready line or a usable list isn't there yet."""
+    Returns None if the ready line or a whole, usable list isn't there yet: the list is one long
+    line, and the console log can be read while only part of it is written (a big world's list
+    is thousands of characters), so it counts only once its line has ended and it names the
+    world's level.dat. A list a terminal wrapped (or broke with \\r) is joined again."""
     i = text.find(BEDROCK_READY)
     if i < 0:
         return None
-    lines = [l for l in text[i + len(BEDROCK_READY):].splitlines() if l.strip()]
-    if not lines:
+    rest = text[i + len(BEDROCK_READY):].replace("\r", "")
+    lines = rest.split("\n")
+    k = 1                                        # lines[0] is what follows the ready text on its line
+    while k < len(lines) and not lines[k].strip():
+        k += 1
+    if k >= len(lines):
         return None
-    line = LOG_PREFIX_RE.sub("", lines[0]).strip()
+    parts = [LOG_PREFIX_RE.sub("", lines[k])]
+    k += 1
+    # A wrapped list goes on in lines that aren't a new log line
+    while k < len(lines) and lines[k] and not LOG_PREFIX_RE.match(lines[k]) and re.search(r":\d+(,|$)", lines[k]):
+        parts.append(lines[k])
+        k += 1
+    if k >= len(lines):
+        return None                              # its line hasn't ended yet: more is coming
+    line = "".join(parts).strip()
     entries = re.findall(r"(.+?):(\d+)(?:,\s*|$)", line)
     files = []
     for path, size in entries:
@@ -348,6 +363,8 @@ def parse_bedrock_file_list(text):
         if not path or path.startswith("/") or ".." in parts:
             return None
         files.append(("/".join(parts), int(size)))
+    if not any(p.replace("\\", "/").split("/")[-1] == "level.dat" for p, _ in files):
+        return None                              # not the whole list
     return files or None
 
 def _bedrock_hold(server, d, timeout=60):

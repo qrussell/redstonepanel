@@ -187,6 +187,20 @@ class Backups(unittest.TestCase):
         self.assertIsNone(B.parse_bedrock_file_list(
             "Data saved. Files are now ready to be copied.\n../../etc/passwd:10\n"))
 
+    def test_bedrock_file_list_only_when_whole(self):
+        # A big world's list is one long line; the log can be read while only part is written
+        ready = "[2026-11-30 03:11:05:000 INFO] Data saved. Files are now ready to be copied.\n"
+        whole = ", ".join(f"Bedrock level/db/{n:06d}.ldb:{n}" for n in range(1, 140)) + \
+            ", Bedrock level/level.dat:3056, Bedrock level/db/CURRENT:16"
+        self.assertIsNone(B.parse_bedrock_file_list(ready + whole[:2000]))            # still being written
+        self.assertIsNone(B.parse_bedrock_file_list(ready + whole[:2000] + "\n"))     # no level.dat: cut short
+        got = B.parse_bedrock_file_list(ready + whole + "\n")
+        self.assertEqual(len(got), 141)
+        self.assertIn(("Bedrock level/level.dat", 3056), got)
+        # wrapped by a terminal, with carriage returns
+        wrapped = "\r\n".join(whole[i:i + 80] for i in range(0, len(whole), 80))
+        self.assertEqual(B.parse_bedrock_file_list(ready + wrapped + "\r\n[2026-11-30 03:11:06:000 INFO] x\n"), got)
+
     def test_one_backup_at_a_time(self):
         self.java_server()
         fd = B._lock("minecraft-java")
