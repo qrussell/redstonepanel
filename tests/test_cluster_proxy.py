@@ -348,3 +348,20 @@ class MasterHttpsMode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NodeNameFollows(unittest.TestCase):
+    """1.30.2: the master's regular check takes the node's current name from its hello."""
+    def test_hello_name_reaches_the_server_list(self):
+        from core import cluster, cluster_client as CC
+        saved = []
+        def call(node, method, path, **kw):
+            return {"name": "den-pc", "version": "1.30.2"} if path == "/api/cluster/hello" else []
+        def update(i, **kw):
+            saved.append(kw)
+            return dict(NODE, name=kw.get("reported_name") or NODE["name"])
+        with mock.patch.object(CC, "call_node", call), mock.patch.object(cluster, "update_node", update):
+            CC.forget_cached(NODE["id"])
+            r = CC._node_servers(dict(NODE, last_ok=0), fresh=True)
+        self.assertEqual(saved[0]["reported_name"], "den-pc")
+        self.assertEqual(r["name"], "den-pc")
