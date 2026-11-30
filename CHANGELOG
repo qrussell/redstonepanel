@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.30.1 (2026-11-30)
+
+Release notes: release-notes/v1.30.1.md
+
+- Map drawings: a scheduled drawing that finds another one still running skips its turn instead of failing, and a good drawing clears an earlier failed one, so "redstonepanel-map@NAME has failed" no longer stays in Needs attention after the map was drawn.
+
 ## 1.30.0 (2026-11-30)
 
 Release notes: release-notes/v1.30.0.md

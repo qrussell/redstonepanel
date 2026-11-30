@@ -76,6 +76,10 @@ class DrawError(ValueError):
     """A drawing that can't be done (message is safe to show)."""
 
 
+class Busy(DrawError):
+    """Another drawing of the same map is running: the timer skips its turn, it doesn't fail."""
+
+
 # ---------------------------------------------------------------------------
 # Status
 # ---------------------------------------------------------------------------
@@ -158,6 +162,16 @@ def _tail(server, n=TAIL):
 # ---------------------------------------------------------------------------
 def _timer_name(server):
     return f"redstonepanel-map@{server}.timer"
+
+
+def forget_failures(server):
+    """After a good drawing: systemd keeps a failed timer run as a failed unit, which Needs
+    attention reports until it's cleared, even when a later drawing (Draw now) worked. Draw now
+    runs in a transient unit that is collected anyway."""
+    try:
+        services.reset_failed(f"redstonepanel-map@{server}.service", timeout=10)
+    except Exception:
+        pass
 
 
 def _service_unit():
@@ -612,7 +626,7 @@ def run(server, now=False, run_tool=None):
         system.lock(lock_fd)
     except BlockingIOError:
         os.close(lock_fd)
-        raise DrawError("The map is being drawn right now.")
+        raise Busy("The map is being drawn right now.")
     started = time.time()
     try:
         with open(log_path(server), "w", encoding="utf-8") as f:

@@ -9,6 +9,14 @@ the dashboard.
 
 ---
 
+## 1.30.1: no false map alerts *(November 2026)*
+
+- A scheduled map drawing that starts while another is running skips its turn instead of
+  failing, and a good drawing clears an earlier failure, so Needs attention no longer says
+  `redstonepanel-map@… has failed` when the map is fine.
+
+[Release notes](../../release-notes/v1.30.1.md)
+
 ## 1.30: a world map *(November 2026)*
 
 - **A Map on World & Maps.** Drag and zoom the server's world right in the panel. Add BlueMap or
