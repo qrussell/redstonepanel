@@ -59,6 +59,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.29.3 | **Whole Bedrock backups**: backing up a running Bedrock server no longer misses files of a large world; join pages open to anyone show Start without a reload. | [Backups](#9-backups) |
 | 1.29.2 | **Port forwarding knows where each node is**: a node on another internet connection (a VPS, another house) is reached on its own address, found by itself or typed; its forwards go on its own router, it no longer clashes with your home servers, and its join pages show its address. | [Nodes at other places](#nodes-at-other-places-1292) |
 | 1.29.1 | **One host name per machine** on Cloudflare, shared by its servers with their ports; nodes on other networks (a VPS) get their own, named by the master with the join code. | [Server names](#server-names-on-cloudflare-129-host-names-1291), [Setting up a cluster](#18-clusters) |
 | 1.29.0 | **Cloudflare Tunnel, set up by the panel**: the panel and join pages on your own domain, node dashboards through the master's tunnel, a name per game server, and **Panel Settings in tabs** with Find a setting. | [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129), [Server names](#server-names-on-cloudflare-129-host-names-1291), [Panel Settings](#17-panel-settings-name-https-sign-in) |

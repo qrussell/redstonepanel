@@ -9,6 +9,16 @@ the dashboard.
 
 ---
 
+## 1.29.3: whole Bedrock backups *(November 2026)*
+
+- **Backups of a running Bedrock server are whole again.** The panel could read Bedrock's list
+  of files to copy before it was finished, so a large world could be backed up without some of
+  its files. If you back up a big Bedrock world while it runs, take a fresh backup after
+  updating.
+- Join pages open to anyone show **Start** when the server stops, without a reload.
+
+[Release notes](../../release-notes/v1.29.3.md)
+
 ## 1.29.2: nodes at other places *(November 2026)*
 
 - **Port forwarding knows where each node is.** A cluster node on another internet connection,
