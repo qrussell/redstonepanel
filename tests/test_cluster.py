@@ -510,6 +510,8 @@ class RouteCoverage(unittest.TestCase):
     so each server tab works from the master. Anything else must be listed here on purpose."""
     EXPECTED = {("GET", "/api/cluster/hello"), ("DELETE", "/api/cluster/membership"),
                 ("POST", "/api/cluster/sign-in"),                 # 1.25: Open dashboard, signed in
+                ("GET", "/api/cluster/maps/{server_name}/{path:path}"),   # 1.30: a node's world map
+                ("POST", "/api/cluster/maps/{server_name}/_rp/land"),
                 ("POST", "/api/cluster/cert/csr"), ("PUT", "/api/cluster/cert"),
                 ("GET", "/api/servers"), ("GET", "/api/logs"), ("GET", "/api/templates"), ("GET", "/api/host"),
                 ("GET", "/api/host/history"),

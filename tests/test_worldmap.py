@@ -788,3 +788,22 @@ class MapOnTheJoinPage(unittest.TestCase):
         csp = joinsite.SECURITY_HEADERS["Content-Security-Policy"]
         self.assertIn("frame-src 'self'", csp)
         self.assertIn("frame-ancestors 'none'", csp)
+
+
+class NodeMaps(unittest.TestCase):
+    """1.30: a node lets its master's join site fetch its maps and ask for land (a real cluster
+    refused them: "Not allowed for the cluster master")."""
+
+    def test_master_may_reach_a_nodes_map(self):
+        for m, p in (("GET", "/api/cluster/maps/minecraft-java/"),
+                     ("GET", "/api/cluster/maps/minecraft-java/index.html"),
+                     ("GET", "/api/cluster/maps/minecraft-java/maps/overworld/tiles/1/x-1/z-1.png"),
+                     ("HEAD", "/api/cluster/maps/minecraft-java/settings.json"),
+                     ("POST", "/api/cluster/maps/minecraft-java/_rp/land")):
+            self.assertTrue(cluster.path_allowed(m, p), f"{m} {p}")
+        for m, p in (("GET", "/api/cluster/maps/minecraft-java/../../etc/passwd"),
+                     ("POST", "/api/cluster/maps/minecraft-java/index.html"),
+                     ("GET", "/api/cluster/maps/other/index.html")):
+            self.assertFalse(cluster.path_allowed(m, p), f"{m} {p}")
+        # never through the master's proxy for its users: only the join site fetches maps
+        self.assertFalse(cluster.proxy_allowed("GET", "/api/cluster/maps/minecraft-java/index.html"))
