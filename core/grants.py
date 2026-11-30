@@ -335,6 +335,7 @@ players  GET     {_S}/players/log
 players  GET     {_S}/whitelist
 players  POST    {_S}/whitelist/add
 players  POST    {_S}/whitelist/remove
+players  POST    {_S}/whitelist/on
 players  GET     {_S}/moderation
 players  POST    {_S}/players/kick
 players  POST    {_S}/players/ban
