@@ -341,7 +341,8 @@ class Shooter:
             # The Paper server's page open at Show the world map and its two switches
             page.evaluate("ServerApp.toggleJoinForm('local/minecraft-java')")
             page.wait_for_selector("#join-map-local_minecraft-java", timeout=15000)
-            page.evaluate("document.getElementById('join-map-local_minecraft-java').scrollIntoView({block: 'center'})")
+            # centred on 1.32's Show in Discord's server list, with the map switches still above it
+            page.evaluate("document.getElementById('join-in-discord-local_minecraft-java').scrollIntoView({block: 'center'})")
             shot("join-pages")
             # Who can see this page, by permission, with a See the map tick per row. The demo has
             # no Discord bot, so the sign-in choices and rows are laid over the panel's own answer.
@@ -361,6 +362,7 @@ class Shooter:
             page.locator(box).first.scroll_into_view_if_needed()
             shot("join-access", element=box)
             page.evaluate("ServerApp.loadJoin()")        # back to what the panel has
+            self.make_land()                             # the map's land, when the world map step didn't run
             public = self.ctx.new_page()
             try:
                 public.goto(JOIN_BASE + "/join/survival")
@@ -737,9 +739,11 @@ class Shooter:
                        "channels": [{"id": "555555555555555551", "name": "general"}, {"id": "555555555555555552", "name": "rules"}]}
             canned = {"**/api/settings/discord": bot, "**/api/settings/discord-access": access,
                       "**/api/settings/discord-list": listing}
+            # one-argument handlers: Playwright passes (route, request) to a two-argument one
+            def answer(body):
+                return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
             for route, body in canned.items():
-                page.route(route, lambda r, body=body: r.fulfill(status=200, content_type="application/json",
-                                                                  body=json.dumps(body)))
+                page.route(route, answer(body))
             try:
                 for sec in ("discord-access", "discord-list"):
                     page.evaluate(f"ServerApp.openPanelSettings('{sec}')")
