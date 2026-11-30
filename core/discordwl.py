@@ -305,6 +305,8 @@ def may_play(cfg, did, key):
         return False, "off"
     if row["mode"] == "anyone":
         return True, "in the Discord server"
+    if row.get("from_access") and link.get("admin"):
+        return True, "Discord administrator"
     if row["mode"] == "roles":
         if not roles & set(row["roles"]):
             return False, "no role for this server"
@@ -565,7 +567,7 @@ def _taken(cfg, did, name, uuid=None):
     return False
 
 
-def register(did, who, key, edition, name, roles=None, now=None):
+def register(did, who, key, edition, name, roles=None, now=None, admin=None):
     """1.32: a Discord account registers its name for one server (the Register button on the
     server's message in the Discord server list). One name per Discord account per server;
     registering again replaces it there and only there. Returns (link, may play now, why)."""
@@ -605,6 +607,8 @@ def register(did, who, key, edition, name, roles=None, now=None):
         l.setdefault("servers", {})[key] = dict(new, at=int(now))
         if roles is not None:
             l.update(roles=[str(r) for r in roles][:250], member=True, checked=int(now))
+        if admin is not None:                        # 1.32: Discord administrators open every Discord access server
+            l["admin"] = bool(admin)
         l["changed"] = int(now)
         _save(cfg)
         ok, why = may_play(cfg, did, key)

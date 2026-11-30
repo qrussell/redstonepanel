@@ -733,7 +733,8 @@ def _register(d, target, edition, name):
 
     def after():
         try:
-            link, ok, why = discordwl.register(did, who, key, edition, name, roles=roles)
+            link, ok, why = discordwl.register(did, who, key, edition, name, roles=roles,
+                                               admin=discordbot._discord_admin(d))
         except discordwl.WhitelistError as e:
             discordbot_wl._edit(itoken, str(e))
             return

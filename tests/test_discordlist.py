@@ -557,6 +557,12 @@ class Buttons(Fresh):
         self.assertEqual(self.lists.get("minecraft-bedrock"), ["BobXbox"])
         self.assertFalse(self.lists.get("minecraft-java"))
 
+    def test_discord_admin_without_role_may_play(self):
+        link, ok, why = W.register(BOB, "bob", "minecraft-java", "Java", "Bob", roles=[], admin=True)
+        self.assertTrue(ok, why)
+        link, ok, why = W.register(BOB, "bob", "minecraft-java", "Java", "Bob", roles=[], admin=False)
+        self.assertFalse(ok)
+
     def test_name_belongs_to_one_discord_account(self):
         W.register(ALICE, "alice", "minecraft-java", "Java", "Steve", roles=[MEMBER])
         with self.assertRaises(W.WhitelistError):
