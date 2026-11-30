@@ -861,7 +861,11 @@ def forget_node(node_id):
         _save_nodes([n for n in nodes if n["id"] != node_id])
 
 
-def update_node(node_id, name=None, url=None, verify=None, **fields):
+def update_node(node_id, name=None, url=None, verify=None, reported_name=None, **fields):
+    """name is an admin's rename: it sticks until the admin clears it with "" (then the node's
+    own name is used again). reported_name is the name the node gives for itself (its Panel name,
+    or its host name), from the master's regular check: 1.30.2, a node's name used to be kept
+    from the day it joined, so renaming the machine never showed in the server list."""
     with _lock:
         nodes = load_nodes()
         n = next((x for x in nodes if x["id"] == node_id), None)
@@ -869,9 +873,26 @@ def update_node(node_id, name=None, url=None, verify=None, **fields):
             raise ClusterError("No such node.")
         if name is not None:
             try:
-                n["name"] = panel_settings.clean_panel_name(name) or n["name"]
+                clean = panel_settings.clean_panel_name(name)
             except panel_settings.SettingsError as e:
                 raise ClusterError(str(e))
+            if clean:
+                n["name"] = clean
+                n["name_set"] = clean != n.get("reported_name")
+            else:
+                n["name_set"] = False
+                n["name"] = n.get("reported_name") or n["name"]
+        if reported_name is not None:
+            try:
+                reported = panel_settings.clean_panel_name(reported_name)
+            except panel_settings.SettingsError:
+                reported = ""
+            if reported:
+                n["reported_name"] = reported
+                if n.get("name_set") and n["name"] == reported:
+                    n["name_set"] = False        # the admin's name is the node's own again
+                if not n.get("name_set"):
+                    n["name"] = reported
         if url is not None:
             url = url.strip().rstrip("/")
             if not re.fullmatch(r"https://[A-Za-z0-9.\-\[\]:]+", url):
