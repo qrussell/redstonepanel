@@ -1,7 +1,9 @@
 """World maps (1.30): finding a server's map tool, keeping its web server on this machine,
 serving the map on the join site's address (never the panel's), the map cookie, join page maps
 without players, and the panel's own drawing. Run: python -m unittest discover -s tests"""
+import contextlib
 import gzip
+import io
 import json
 import os
 import shutil
@@ -408,6 +410,26 @@ class Drawing(Base):
             p.start()
             self.addCleanup(p.stop)
         W._store("minecraft-java", drawn=True, accept_download=True)
+
+    def test_the_timer_skips_a_turn_and_clears_old_failures(self):
+        """1.30.1: a timer run that finds a drawing running exits 0 (no "has failed" alert), and a
+        good drawing clears a timer run that failed before."""
+        import run as R
+        self.state_here()
+        os.makedirs(D.STATE_DIR, exist_ok=True)
+        with mock.patch("core.mapdraw.system.lock", side_effect=BlockingIOError), \
+                mock.patch.object(D.services, "reset_failed") as reset:
+            with self.assertRaises(D.Busy):
+                D.run("minecraft-java")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                R.map_draw_cmd("minecraft-java")         # no SystemExit: the unit doesn't fail
+            self.assertIn("skipped", out.getvalue())
+            reset.assert_not_called()
+        with mock.patch.object(D, "_draw", lambda *a: {"stamp": 5.0, "tiles": 3}), \
+                mock.patch.object(D.services, "reset_failed") as reset:
+            with contextlib.redirect_stdout(io.StringIO()):
+                R.map_draw_cmd("minecraft-java", now=True)
+        reset.assert_called_once_with("redstonepanel-map@minecraft-java.service", timeout=10)
 
     def test_a_drawing_keeps_its_tile_count_and_output(self):
         self.state_here()

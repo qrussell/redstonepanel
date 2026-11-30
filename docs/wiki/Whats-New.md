@@ -24,6 +24,13 @@ the dashboard.
 <picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/world-library.png"><img src="../guide/images/world-library.png" alt="The World library page" width="640"></picture>
 
 [Release notes](../../release-notes/v1.31.0.md)
+## 1.30.1: no false map alerts *(November 2026)*
+
+- A scheduled map drawing that starts while another is running skips its turn instead of
+  failing, and a good drawing clears an earlier failure, so Needs attention no longer says
+  `redstonepanel-map@… has failed` when the map is fine.
+
+[Release notes](../../release-notes/v1.30.1.md)
 
 ## 1.30: a world map *(November 2026)*
 

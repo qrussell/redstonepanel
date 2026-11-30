@@ -114,6 +114,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.30
 
+**1.30.1** stops a false "has failed" alert about the map's schedule when one drawing started while another was running. See the [1.30.1 release notes](release-notes/v1.30.1.md).
+
 **1.30** adds a **world map** for every server. The new **Map** card on World & Maps shows the world as a map you can drag and zoom: one click adds BlueMap or squaremap to plugin and mod servers, and the panel draws vanilla and Bedrock maps itself. While you look, a running server makes the land you look at, so a new world's map fills in as you pan. Join pages can show the map too, with player positions hidden unless you choose. Maps never run at the panel's own address, work from outside through the panel's Cloudflare Tunnel, and a cluster node's map goes through the master. See the [1.30.0 release notes](release-notes/v1.30.0.md).
 
 ## What's new in 1.29
