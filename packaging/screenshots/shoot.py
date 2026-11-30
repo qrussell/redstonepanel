@@ -274,7 +274,23 @@ class Shooter:
             page.wait_for_selector("#world-map-frame", timeout=30000)
             page.wait_for_timeout(15000)                 # the frame opens BlueMap, which loads its tiles
             shot("world")
-            shot("world-map", element="#world-map-card")
+            # The Map card whole, with a margin: taller than the screen, so the screen grows for it
+            # (the map stays at its largest, 720 px) and the console dock below is hidden
+            size = page.viewport_size
+            page.evaluate("document.getElementById('console-dock').style.visibility = 'hidden'")
+            page.set_viewport_size({"width": size["width"], "height": 1150})
+            try:
+                page.evaluate("document.getElementById('world-map-card').scrollIntoView({block: 'center'})")
+                page.wait_for_timeout(6000)              # BlueMap fills the bigger view
+                b = page.locator("#world-map-card").bounding_box()
+                pad = 16
+                page.screenshot(path=f"{self.out}/world-map.png",
+                                clip={"x": b["x"] - pad, "y": b["y"] - pad, "width": b["width"] + 2 * pad,
+                                      "height": b["height"] + 2 * pad})
+                taken.append(f"{self.theme}/world-map")
+            finally:
+                page.set_viewport_size(size)
+                page.evaluate("document.getElementById('console-dock').style.visibility = ''")
         step("world map", world_map)
 
         # Join pages (1.21.5): the admin's page, and the master's Java server's public page as a
