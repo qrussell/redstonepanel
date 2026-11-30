@@ -1990,7 +1990,7 @@ while you look at the map in the panel and the server is running, the server mak
 you're looking at, one small square at a time, nearest first, and the map fills in. Pan and it makes the
 land you pan over as you go, about once a second; a drawn (vanilla or Bedrock) map is drawn
 again every few squares, one drawing after another, and the open map shows each new drawing
-when you stop moving. The map opens zoomed in on the land made so far, so it fills the view. **Map settings → Make new land as you look around the map**
+when you stop moving. The map opens flat (top-down), zoomed in on the land made so far, so it fills the view. **Map settings → Make new land as you look around the map**
 sets how much one view may make: Off, or up to 500, 1,000 (the default) or 2,000 blocks around
 the middle of the view; zoomed out further, only the middle is made. The same choice is on the
 map itself (**New land**, bottom right), so you can change it while you look. It needs the server's

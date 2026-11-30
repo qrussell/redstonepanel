@@ -154,7 +154,7 @@ def _remember_id(server, dim, map_id):
 
 
 def start_view(server, dim="overworld"):
-    """The BlueMap address (#map:x:y:z:distance:...) the map opens at: zoomed in on the largest
+    """The BlueMap address (#map:x:y:z:distance:...) the map opens at, flat: zoomed in on the largest
     block of made land around the middle of what's made (or 0,0), so the land fills the view.
     None when too little is made, or the map id isn't known yet."""
     d = _read(server)
@@ -182,8 +182,10 @@ def start_view(server, dim="overworld"):
         return None
     cx, cz, k = best
     x, z = (cx + 0.5) * size, (cz + 0.5) * size
-    distance = (k + 0.5) * size                    # the view shows a little less than this around it
-    return f"#{map_id}:{x:g}:64:{z:g}:{distance:g}:0:0:0:0:perspective"
+    # BlueMap shows about half the distance above and below the middle, and more across: a bit
+    # less than the made land, so it fills the view even when the view is wide. Flat (top-down).
+    distance = round((k + 0.5) * size * 0.85)
+    return f"#{map_id}:{x:g}:64:{z:g}:{distance:g}:0:0:0:1:flat"
 
 
 def _unload_left(server, send, made):

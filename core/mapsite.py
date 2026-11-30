@@ -58,7 +58,7 @@ FRAME_JS = b"""(function () {
   var f = document.getElementById('m'), n = document.getElementById('n');
   var l = document.getElementById('l'), lim = document.getElementById('lim');
   var last = '', moved = 0, sent = 0, sentHash = '', stop = false, busy = false, timer = 0, drawnAt;
-  var started = false, reloadDue = false;
+  var started = false, reloadDue = false, flatDone = false;
   var re = /^#?([A-Za-z0-9_.-]{1,64}):(-?[0-9.]+):(-?[0-9.]+):(-?[0-9.]+):([0-9.]+)/;
   var capped = 'Zoomed out further than the land made at once; zoom in or move to make more.';
   function show(t) { n.textContent = t || ''; n.style.display = t ? 'block' : 'none'; }
@@ -67,7 +67,18 @@ FRAME_JS = b"""(function () {
   function begin(h) {
     if (started) return;
     started = true;
-    f.src = '../' + (location.hash || (h && re.test(h) ? h : ''));
+    var to = location.hash || (h && re.test(h) ? h : '');
+    flatDone = !!to;
+    f.src = '../' + to;
+  }
+  // No made land to open on yet: still open the flat (top-down) map, where BlueMap opened
+  function flat(h) {
+    flatDone = true;
+    var p = h.split(':');
+    if (p.length < 10 || p[9] === 'flat') return false;
+    p[5] = p[6] = p[7] = '0'; p[8] = '1'; p[9] = 'flat';
+    f.src = '../?f=1' + p.join(':');
+    return true;
   }
   setTimeout(begin, 3000);
   function post(body) {
@@ -98,6 +109,7 @@ FRAME_JS = b"""(function () {
   function tick() {
     if (!started) return;
     var h = hash(), now = Date.now();
+    if (!flatDone && re.test(h) && flat(h)) return;
     if (h !== last) { last = h; moved = now; }
     if (reloadDue && now - moved > 1500) {
       reloadDue = false;

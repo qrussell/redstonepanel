@@ -619,7 +619,7 @@ class MakingLand(Base):
         self.assertEqual(m, "world")
         self.assertTrue(abs(x) < 128 and abs(z) < 128)
         self.assertTrue(64 <= d <= 256, d)                             # inside the made land
-        self.assertTrue(h.endswith(":perspective"))
+        self.assertTrue(h.endswith(":1:flat"))
         self.assertEqual(self.G.status("minecraft-java")["start"], h)
         self.G._remember_id("minecraft-java", "overworld", "bad id<")    # never a strange map id
         self.assertEqual(self.G.start_view("minecraft-java"), h)
