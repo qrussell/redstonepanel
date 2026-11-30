@@ -4,6 +4,13 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.29.3 (2026-11-30)
+
+Release notes: release-notes/v1.29.3.md
+
+- Backups and copies of a running Bedrock server could miss files: the panel read Bedrock's list of files to copy before the whole list was written, so a large world was copied from only part of it (sometimes without level.dat). The list now counts only once it is whole and names level.dat; a list a terminal wrapped is joined again.
+- Join pages open to anyone show Start again when they were opened while the server was running and it later stopped or fell asleep.
+
 ## 1.29.2 (2026-11-29)
 
 Release notes: release-notes/v1.29.2.md

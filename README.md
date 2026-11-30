@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.29
 
+**1.29.3** fixes backups of a running Bedrock server, which could miss files of a large world, and keeps **Start** on join pages open to anyone. See the [1.29.3 release notes](release-notes/v1.29.3.md).
+
 **1.29.2** teaches **Port forwarding** where each cluster node is. A node on another internet connection, like a VPS or a friend's house, is reached on its own address: its forwards go on its own router, it no longer clashes with your home servers over a port, **Check from here** tries its address, and its join pages show it, with or without Cloudflare. Nodes find their address by themselves (their network card, their router, or Cloudflare when you use it), or you type it. See the [1.29.2 release notes](release-notes/v1.29.2.md).
 
 **1.29.1** gives each machine one name on Cloudflare, like `minecraft.example.org`, that all its servers share with their ports, instead of a name per server (which is now optional). A record you made yourself is used as it is. In a cluster, nodes find out their own public address: a node on another network, like a VPS, gets its own name, which the master can make when it makes the node's join code. See the [1.29.1 release notes](release-notes/v1.29.1.md).
