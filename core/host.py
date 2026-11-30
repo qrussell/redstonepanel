@@ -579,7 +579,7 @@ def _servers(listed, shown, unit_cpu, fw):
     return rows
 
 
-def _needs_attention(rep, failed, phantoms):
+def _needs_attention(rep, failed, phantoms, listed=None):
     out = []
     for d in rep["disks"]:
         p = d["percent"] or 0
@@ -645,6 +645,12 @@ def _needs_attention(rep, failed, phantoms):
         from core import portaudit
         for level, text, server in portaudit.attention():
             out.append(_attention(level, text, server=server, where="ports"))
+    except Exception:
+        pass
+    try:                                        # 1.33: security risks nobody accepted
+        from core import security
+        for level, text, server in security.attention(listed):
+            out.append(_attention(level, text, server=server, where="security"))
     except Exception:
         pass
     try:                                        # mod ports the panel moved off a shared port
@@ -784,7 +790,7 @@ def _build():
                         "nodes": len(cluster.load_nodes()) if role == "master" else None},
         },
     }
-    rep["attention"] = _needs_attention(rep, failed, phantoms)
+    rep["attention"] = _needs_attention(rep, failed, phantoms, listed)
     return rep
 
 
