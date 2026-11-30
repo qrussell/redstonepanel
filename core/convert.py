@@ -346,35 +346,36 @@ def jar_content(fileobj):
         pass
     return {"reasons": sorted(reasons), "namespaces": sorted(namespaces)}
 
-def _nbt_payload(buf, pos, tag, depth=0):
-    """Reads one NBT payload; returns (value, new position). Only what level.dat needs is kept."""
+def _nbt_payload(buf, pos, tag, depth=0, e=">"):
+    """Reads one NBT payload; returns (value, new position). Only what level.dat needs is kept.
+    e: the byte order, ">" for Java's level.dat, "<" for Bedrock's (1.31's world library)."""
     if depth > 64:
         raise ValueError("nesting")
     if tag == 1:
         return buf[pos], pos + 1
     if tag == 2:
-        return struct.unpack_from(">h", buf, pos)[0], pos + 2
+        return struct.unpack_from(e + "h", buf, pos)[0], pos + 2
     if tag == 3:
-        return struct.unpack_from(">i", buf, pos)[0], pos + 4
+        return struct.unpack_from(e + "i", buf, pos)[0], pos + 4
     if tag == 4:
-        return struct.unpack_from(">q", buf, pos)[0], pos + 8
+        return struct.unpack_from(e + "q", buf, pos)[0], pos + 8
     if tag == 5:
         return None, pos + 4
     if tag == 6:
         return None, pos + 8
     if tag == 7:
-        n = struct.unpack_from(">i", buf, pos)[0]
+        n = struct.unpack_from(e + "i", buf, pos)[0]
         return None, pos + 4 + n
     if tag == 8:
-        n = struct.unpack_from(">H", buf, pos)[0]
+        n = struct.unpack_from(e + "H", buf, pos)[0]
         return buf[pos + 2:pos + 2 + n].decode("utf-8", "replace"), pos + 2 + n
     if tag == 9:
         inner = buf[pos]
-        n = struct.unpack_from(">i", buf, pos + 1)[0]
+        n = struct.unpack_from(e + "i", buf, pos + 1)[0]
         pos += 5
         out = []
         for _ in range(max(n, 0)):
-            v, pos = _nbt_payload(buf, pos, inner, depth + 1)
+            v, pos = _nbt_payload(buf, pos, inner, depth + 1, e)
             out.append(v)
         return out, pos
     if tag == 10:
@@ -384,14 +385,14 @@ def _nbt_payload(buf, pos, tag, depth=0):
             pos += 1
             if t == 0:
                 return out, pos
-            n = struct.unpack_from(">H", buf, pos)[0]
+            n = struct.unpack_from(e + "H", buf, pos)[0]
             name = buf[pos + 2:pos + 2 + n].decode("utf-8", "replace")
-            out[name], pos = _nbt_payload(buf, pos + 2 + n, t, depth + 1)
+            out[name], pos = _nbt_payload(buf, pos + 2 + n, t, depth + 1, e)
     if tag == 11:
-        n = struct.unpack_from(">i", buf, pos)[0]
+        n = struct.unpack_from(e + "i", buf, pos)[0]
         return None, pos + 4 + 4 * n
     if tag == 12:
-        n = struct.unpack_from(">i", buf, pos)[0]
+        n = struct.unpack_from(e + "i", buf, pos)[0]
         return None, pos + 4 + 8 * n
     raise ValueError(f"tag {tag}")
 

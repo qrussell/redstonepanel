@@ -307,6 +307,15 @@ def disks():
     return list(found.values())
 
 
+def _library():
+    """1.31: the world library's size, for the dashboard's disk card."""
+    try:
+        from core import worldlib
+        return worldlib.summary()
+    except Exception:
+        return None
+
+
 def folder_size(path):
     """Bytes in a folder, without following symlinks or crossing into other file systems."""
     total = 0
@@ -759,6 +768,7 @@ def _build():
         "cpu": {"model": cpu_model(), "cores": os.cpu_count(), "load": load, "percent": cpu},
         "memory": memory(),
         "disks": disks(),
+        "library": _library(),
         "network": [{"name": k, **v} for k, v in sorted(net.items())],
         "servers": servers,
         "services": {

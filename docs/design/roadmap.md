@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.30.1 (30 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.31.0 (30 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2758,6 +2758,75 @@ unit. `mapdraw.Busy` makes `redstonepanel map-draw` skip with exit 0, and a good
 `mapdraw.forget_failures` (`reset-failed redstonepanel-map@NAME.service`). Test:
 `test_the_timer_skips_a_turn_and_clears_old_failures`.
 
+### 1.31: a world library *(released 30 Nov 2026)*
+
+43. **A world library: save, archive and reuse worlds** (Quentin, 28 Nov 2026; built 29 Nov on his
+    "Build 1.31"). Planned under Proposed additions (MR !193).
+
+    **As built.** `core/worldlib.py`. Each panel has its own library in `<backups>/library/`
+    (`/var/backups/redstonepanel/library`, the panel's backups folder on Windows through
+    `core.platform.paths`), one `w-<16 hex>.tar.gz` and its `.json` per world, root-only (0600 in
+    a 0700 folder) and never pruned. The archive holds `.redstonepanel-world.json` first, then the
+    world under fixed names, `world/` and for Paper or Purpur worlds `world_nether/` and
+    `world_the_end/` (Bedrock: the contents of `worlds/<level>/` as `world/`). The description
+    has name, note, edition, Minecraft version, loader, build, seed (read from `level.dat`: Java's
+    gzipped NBT, Bedrock's little-endian NBT, through `convert._nbt_payload`, which now takes a
+    byte order), level name, source server and panel, how it got there, size, unpacked size and
+    SHA-256.
+    - **Save to library** (World & Maps, admins; `POST /api/servers/{name}/library`): taken like a
+      backup while the server runs (`save-off`, `save-all flush`, `save-on` over RCON; Bedrock
+      `save hold` and only the bytes it reports), never at the same time as a backup (the same
+      lock). Without RCON it's copied live and marked so.
+    - **Upload a world** (World library page): `.zip`, `.tar.gz`, `.tar` or `.mcworld`, unpacked by
+      `core/archive.py` (its path checks, disk check and Windows name check) into a staging
+      folder inside the library; the world is the shallowest folder with a `level.dat`
+      (Bedrock when `db/` sits next to it), with `<name>_nether` and `<name>_the_end` beside it
+      taken too, so a whole server backup works. Refused without a `level.dat`.
+    - **Put into server / Switch world** (`POST /api/library/{id}/load`): same edition only; a
+      world last opened by a newer Minecraft than the server is refused (409); on Windows, names
+      Windows can't hold are refused first. A `pre-restore` backup is always taken, and the
+      server's own world is saved to the library first (*Save the current world to the library
+      first*, on by default). Unlike the plan, a running server isn't refused: it's stopped for
+      the swap and started again, as Restore does. Every folder of the old world goes (Paper
+      would otherwise pair a new overworld with the old Nether), and a Paper world going into a
+      vanilla or modded server has its `DIM-1` and `DIM1` moved back inside the level folder.
+      Bedrock's chat relay pack is put back if the old world had it.
+    - **New server from world**: New server → Advanced options → World → *Start with*
+      (admins). The world goes in through `deploy_server`'s `prepare` hook before the first start,
+      into the folder a template or *World folder name* will name; seed and world type are greyed
+      out. A world newer than the chosen version is refused before the server is made.
+    - **Removing a server** asks *Keep the world in the library first?* (`library=true` on
+      `DELETE /api/servers/{name}`), for Uninstall and Purge alike; nothing is removed if saving
+      fails.
+    - **Download** as `.tar.gz` (as kept, also what uploads take) or `.zip` (Java) / `.mcworld`
+      (Bedrock, opens in Minecraft), rename, note, delete.
+    - **Backup storage** (1.16.11): *Copy to storage* puts it at `<panel id>/world-library/<id>.tar.gz`
+      with its `.sha256`, beside the backups (the backup sweep and Import → From backup storage
+      ignore it); *From backup storage* lists library worlds of every panel sharing the storage
+      and brings one back, checked.
+    - **Clusters**: the master's World library page shows every member's library (nodes through the
+      proxy; `/api/library…` added to the node allowlist, admins only there too) and **Copy
+      there** streams a world between members through the master
+      (`POST /api/cluster/world-library/copy`; the receiving end
+      `PUT /api/cluster/world-library/in/{id}` is node plumbing, refused to browsers), checked by
+      length and SHA-256 with backup copies' `Receiver`. A copy keeps the world's id, so copying
+      again changes nothing. No cluster contract bump: an older node refuses the routes, which
+      shows as "update it to 1.31".
+    - The dashboard report carries the library's count and size (`library`).
+    - Tests: `tests/test_worldlib.py` (25: saving stopped and running, split dimensions, level.dat
+      for both editions, uploads incl. a server backup, an `.mcworld` and refused ones, switch,
+      Paper ↔ vanilla, Bedrock, refusals, New server, copies, the routes);
+      `packaging/test/test-world-library.sh` (32 checks, master and node in systemd containers with
+      stand-in Bedrock servers: save, upload, download, switch with backup and old world kept,
+      copy both ways, load on the node through the proxy, purge with Keep in library, delete,
+      who may), added to the GitHub `cluster` job. UI checked with canned data at 1280 and 390 px.
+      Real tests on Superman (30 Nov): Paper 26.3 and 1.21.11, vanilla 26.3 and BDS 1.26.66 saved
+      while running, switched, a new server from a library world, a newer world refused on 1.20.1,
+      .zip/.mcworld round trips, removal with Keep in library. They found two 26.x gaps, fixed: the
+      seed now also comes from `world_gen_settings.dat`, and `place` moves Paper 26.x's
+      `PAPER_LEVEL_FILES` back to `<level>/data/minecraft` for vanilla and modded servers. Not
+      tested for real yet: S3/SSH storage.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
@@ -2826,7 +2895,7 @@ until it's agreed.
 - **Scheduled commands and announcements:** a list of commands per server on a schedule
   (`redstonepanel-command@.timer`), for messages, `save-all` or event toggles.
 - ~~**Version update alerts.**~~ *Scheduled with automatic Bedrock updates as 1.16.12 (item 20).*
-- **A world library: save, archive and reuse worlds.** Asked for by Quentin on 28 Nov 2026.
+- ~~**A world library: save, archive and reuse worlds.**~~ *Built as 1.31 (item 43 above).* Asked for by Quentin on 28 Nov 2026.
   Suggested slot: **1.31**, after 1.30's world Map tab. Today a world belongs to one server: its
   backups are pruned by that server's schedule, World & Maps can download or rename only the
   active world, and templates hold settings, not worlds. The library is one list of saved worlds

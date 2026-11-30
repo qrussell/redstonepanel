@@ -210,6 +210,39 @@ class ClusterFlow(unittest.TestCase):
         self.assertEqual(C.list_joins(), [], "the join code is used up")
         self.assertNotIn("token", C.public_node(node))
 
+    def test_renamed_node_shows_its_new_name(self):
+        """1.30.2: the master kept a node's name from the day it joined, so renaming the machine
+        never reached the server list. The name the node reports in hello now follows, unless an
+        admin gave the node a name of their own."""
+        self.p.use("master")
+        nid = C.load_nodes()[0]["id"]
+        C.update_node(nid, reported_name="basement-pc")
+        self.assertEqual(C.find_node(nid)["name"], "basement-pc")
+        C.update_node(nid, reported_name="   ")           # a blank answer changes nothing
+        self.assertEqual(C.find_node(nid)["name"], "basement-pc")
+        C.update_node(nid, name="Basement")                # the admin's own name sticks
+        C.update_node(nid, reported_name="den-pc")
+        self.assertEqual(C.find_node(nid)["name"], "Basement")
+        C.update_node(nid, name="")                         # cleared: the node's own name again
+        self.assertEqual(C.find_node(nid)["name"], "den-pc")
+        C.update_node(nid, reported_name="attic-pc")
+        self.assertEqual(C.find_node(nid)["name"], "attic-pc")
+        C.update_node(nid, name="attic-pc")                 # naming it what it calls itself doesn't pin it
+        C.update_node(nid, reported_name="loft-pc")
+        self.assertEqual(C.find_node(nid)["name"], "loft-pc")
+
+    def test_admin_name_matching_the_node_unpins(self):
+        """A node renamed by hand before 1.30.2 (no reported name yet) follows the node again once
+        the node reports that same name."""
+        self.p.use("master")
+        nid = C.load_nodes()[0]["id"]
+        C.update_node(nid, name="new-host")
+        self.assertTrue(C.find_node(nid)["name_set"])
+        C.update_node(nid, reported_name="new-host")
+        self.assertFalse(C.find_node(nid)["name_set"])
+        C.update_node(nid, reported_name="newer-host")
+        self.assertEqual(C.find_node(nid)["name"], "newer-host")
+
     def test_https_ports_follow_into_the_firewall(self):
         """1.24.1: on Windows, creating, joining and leaving a cluster turn HTTPS on or off, and the
         panel's own firewall rule follows (1.24.0 left 8443 closed on a fresh Windows node)."""
@@ -540,7 +573,14 @@ class RouteCoverage(unittest.TestCase):
                 ("PUT", "/api/cluster/held-backups/into/{server_name}/{filename}"),
                 # 1.16.14: a node's own port forwarding rows (read-only, admins)
                 ("GET", "/api/port-forwarding/local"),
-                ("GET", "/api/cluster/public-ip")}                 # 1.29.1: the node's own public address
+                ("GET", "/api/cluster/public-ip"),                 # 1.29.1: the node's own public address
+                # 1.31: the node's world library (admins, through the proxy) and a world copied there
+                ("GET", "/api/library"), ("POST", "/api/library/upload"),
+                ("GET", "/api/library/storage/{target_id}"), ("POST", "/api/library/storage/{target_id}/fetch"),
+                ("GET", "/api/library/{world_id}"), ("PUT", "/api/library/{world_id}"),
+                ("DELETE", "/api/library/{world_id}"), ("GET", "/api/library/{world_id}/file"),
+                ("GET", "/api/library/{world_id}/zip"), ("POST", "/api/library/{world_id}/load"),
+                ("POST", "/api/library/{world_id}/storage"), ("PUT", "/api/cluster/world-library/in/{world_id}")}
     NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/panel", "/api/cluster/overview",
              "/api/cluster/nodes", "/api/cluster/join", "/api/templates/", "/api/cluster/backup-copies",
              "/api/port-forwarding/settings", "/api/port-forwarding/lookup", "/api/port-forwarding/check",
@@ -553,7 +593,7 @@ class RouteCoverage(unittest.TestCase):
     @staticmethod
     def _sample(path):
         return (path.replace("{server_name}", "minecraft-x").replace("{path:path}", "x").replace("{tid}", "a" * 32)
-                .replace("{panel}", "n-abc123").replace("{", "").replace("}", ""))
+                .replace("{panel}", "n-abc123").replace("{world_id}", "w-" + "a" * 16).replace("{", "").replace("}", ""))
 
     def _reachable(self):
         import main
