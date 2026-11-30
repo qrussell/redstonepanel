@@ -86,8 +86,11 @@ FRAME_JS = b"""(function () {
 """
 
 
+PING_PATH = "/map/_rp/ping"     # the Map card checks it can reach (and trusts) this address
+
+
 def is_map_path(path):
-    return bool(PANEL_RE.match(path) or JOIN_RE.match(path))
+    return path == PING_PATH or bool(PANEL_RE.match(path) or JOIN_RE.match(path))
 
 
 def _allowed(ip, now=None):
@@ -225,6 +228,12 @@ def handle(method, path, query, ip, cookie_header, headers, secure, s=None, body
         return _finish(_text(405, "Maps can only be looked at."))
     if not _allowed(ip or "?"):
         return _finish(_text(429, "Too many requests. Try again in a minute."))
+    if path == PING_PATH:
+        # Fetched from the panel's own address, so it may be read from another origin (the rest
+        # of the site is same-origin only); it says nothing but "here".
+        r = _finish(worldmap.Reply(204, {"Cache-Control": "no-store"}))
+        r.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+        return r
     cookies = joinsite._cookies(cookie_header)
     m = PANEL_RE.match(path)
     if m:

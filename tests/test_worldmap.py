@@ -308,6 +308,13 @@ class Cookie(Base):
         self.assertEqual(other.status, 403)
         self.assertEqual(S.handle("POST", base, "", "198.51.100.1", "", {}, True).status, 405)
 
+    def test_ping_for_the_map_card(self):
+        S._rate.clear()
+        r = S.handle("GET", "/map/_rp/ping", "", "198.51.100.1", "", {}, True)
+        self.assertEqual(r.status, 204)
+        self.assertEqual(r.headers["Cross-Origin-Resource-Policy"], "cross-origin")
+        self.assertEqual(S.handle("POST", "/map/_rp/ping", "", "198.51.100.1", "", {}, True).status, 405)
+
     def test_paths(self):
         self.assertTrue(S.is_map_path("/map/local/minecraft-java/"))
         self.assertTrue(S.is_map_path("/join/survival/map/"))

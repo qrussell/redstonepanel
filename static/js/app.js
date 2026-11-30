@@ -5922,7 +5922,7 @@ const ServerApp = {
 		// A frame can't show the browser's certificate warning, only an empty error. When the
 		// browser doesn't trust the map's address yet (a self-signed certificate is trusted one
 		// address and port at a time), say so and offer the new tab, where it can be accepted.
-		const reachable = await fetch(origin + '/map/', { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false);
+		const reachable = await fetch(origin + '/map/_rp/ping', { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false);
 		const warn = document.getElementById('world-map-unreachable');
 		// The check can say no where the frame still works (a browser that accepted the
 		// certificate for pages but not for this check), so the map is always loaded and the
