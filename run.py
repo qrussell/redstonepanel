@@ -684,11 +684,15 @@ def map_draw_cmd(name, now=False):
     from core import mapdraw, manager
     try:
         st = mapdraw.run(name, now=now)
+    except mapdraw.Busy as e:
+        print(f"{name}: {e} This run is skipped.")     # 1.30.1: an overlap isn't a failure
+        return
     except (mapdraw.DrawError, manager.ServerError) as e:
         sys.exit(str(e))
     print(f"{name}: {mapdraw.describe(st)}.")
     if st.get("state") == "failed":
         sys.exit(1)
+    mapdraw.forget_failures(name)
 
 
 def ports_cmd():
