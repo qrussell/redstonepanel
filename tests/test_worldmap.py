@@ -610,6 +610,28 @@ class MakingLand(Base):
         self.G.request("minecraft-java", "world", 0, 0, 100, visitor=True)
         self.assertNotIn("minecraft-java", self.G._jobs)
 
+    def test_opens_zoomed_in_on_the_land(self):
+        self.assertIsNone(self.G.start_view("minecraft-java"))
+        self.G.request("minecraft-java", "world", 0, 0, 200)          # 8 x 8 squares around 0,0
+        self.wait()
+        h = self.G.start_view("minecraft-java")
+        m, x, z, d = self.G.parse_bluemap_hash(h)
+        self.assertEqual(m, "world")
+        self.assertTrue(abs(x) < 128 and abs(z) < 128)
+        self.assertTrue(64 <= d <= 256, d)                             # inside the made land
+        self.assertTrue(h.endswith(":perspective"))
+        self.assertEqual(self.G.status("minecraft-java")["start"], h)
+        self.G._remember_id("minecraft-java", "overworld", "bad id<")    # never a strange map id
+        self.assertEqual(self.G.start_view("minecraft-java"), h)
+
+    def test_drawn_while_panning(self):
+        drawn = []
+        with mock.patch.object(self.G, "_redraw", lambda s: drawn.append(s) or True), \
+                mock.patch.object(self.G, "REDRAW_EVERY", 4):
+            self.G.request("minecraft-java", "world", 0, 0, 200)
+            self.wait()
+        self.assertGreaterEqual(len(drawn), 64 // 4)
+
     def test_bluemap_address(self):
         self.assertEqual(self.G.parse_bluemap_hash("#world:12:64:-30:500:0:0:0:0:perspective"),
                          ("world", 12.0, -30.0, 500.0))
@@ -632,7 +654,7 @@ class LandRoute(Cookie):
         S._rate.clear()
         r = S.handle("GET", "/map/local/minecraft-java/_rp/frame", "", "198.51.100.1", self.cookie(), {}, True)
         self.assertEqual(r.status, 200)
-        self.assertIn(b'src="../"', r.body)
+        self.assertIn(b'<iframe id=m', r.body)
         got = []
         with mock.patch("core.mapgen.request", lambda *a, **k: got.append(a) or {"working": True}):
             r = self.post(self.cookie())
@@ -684,10 +706,14 @@ class VisitorLand(unittest.TestCase):
 
     def test_off_by_default(self):
         self.assertFalse(J.defaults("minecraft-java")["map_land"])
-        with mock.patch("core.mapgen.request", lambda *a, **k: self.fail("asked")):
-            self.assertEqual(self.post().status, 404)
+        with mock.patch("core.mapgen.request", lambda *a, **k: self.fail("asked")), \
+                mock.patch("core.mapgen.status", lambda s: {"start": "#world:32:64:32:96:0:0:0:0:perspective",
+                                                            "limit": 1000}):
+            r = self.post()
+            self.assertEqual(r.status, 200)                 # where the map opens, and nothing more
+            self.assertEqual(json.loads(r.body), {"start": "#world:32:64:32:96:0:0:0:0:perspective", "land": False})
             r = S.handle("GET", "/join/survival/map/_rp/frame", "", "198.51.100.7", "", {}, True)
-            self.assertEqual(r.status, 404)
+            self.assertEqual(r.status, 200)
 
     def test_on(self):
         self.cfg["map_land"] = True
@@ -736,10 +762,8 @@ class MapOnTheJoinPage(unittest.TestCase):
     def test_map_in_the_page(self):
         from core import joinsite
         html = joinsite.render_page(self.view())
-        self.assertIn('<iframe src="/join/survival/map/"', html)
+        self.assertIn('<iframe src="/join/survival/map/_rp/frame"', html)      # opens zoomed in on the land
         self.assertIn("Open the map full screen", html)
-        html = joinsite.render_page(self.view(map_land=True))
-        self.assertIn('<iframe src="/join/survival/map/_rp/frame"', html)
         self.assertNotIn("<iframe", joinsite.render_page(self.view(map=False)))
 
     def test_page_may_frame_only_its_own_map(self):

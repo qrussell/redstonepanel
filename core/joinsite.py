@@ -481,7 +481,8 @@ def render_page(view, ctx=None):
             body += _bedrock_block(view, "Playing on a phone, tablet or Windows (Bedrock)?")
     if view.get("map"):
         # 1.30: the map shows on the page, after how to join, wide like the panel's Map tab, with a link to open it alone
-        src = f'/join/{e(quote(view["path"], safe=""))}/map/{"_rp/frame" if view.get("map_land") else ""}'
+        # (the frame opens it zoomed in on the land made, and makes land if the page lets visitors)
+        src = f'/join/{e(quote(view["path"], safe=""))}/map/_rp/frame'
         body += (f'<section class="card mapcard"><h2>World map</h2>'
                  f'<div class="mapbox"><iframe src="{src}" title="World map" loading="lazy" '
                  f'referrerpolicy="same-origin" allow="fullscreen"></iframe></div>'

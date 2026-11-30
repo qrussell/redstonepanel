@@ -15,8 +15,9 @@ makes that land: one square at a time, nearest first, with a pause between squar
   the new land, anywhere in the world. Join page visitors never trigger it.
 - Only the latest view counts: a new view replaces what was still queued.
 - Squares already made are remembered (DATA_DIR/map-gen/NAME.json) and never asked for twice.
-- A map the panel draws (vanilla, Bedrock) is drawn again when a run ends; BlueMap in the
-  server draws new land on its own.
+- A map the panel draws (vanilla, Bedrock) is drawn again while the land is made, one drawing
+  after another, and once more when a run ends; BlueMap in the server draws new land on its own.
+- The map opens zoomed in on the land made around its middle (start_view), so it fills the view.
 """
 import json
 import math
@@ -36,7 +37,10 @@ WAIT = {"java": 0.3, "bedrock": 12.0}          # seconds a square stays loaded a
                                                # forceload makes the chunks before it answers)
 PAUSE = 0.3                                    # the shortest pause between squares; the pause
                                                # grows with how long the last square took (pace)
-REDRAW_EVERY = 40                              # squares between redraws of a map the panel draws
+REDRAW_EVERY = 4                               # new squares that start a redraw of a map the panel
+                                               # draws, as soon as the last drawing is done, so the
+                                               # map fills in while you pan
+DRAW_WAIT = 900                                # seconds the last land waits for a drawing to finish
 COMMAND_TIMEOUT = 60
 MAX_QUEUE = 4000
 DIMENSIONS = ("overworld", "nether", "end")
@@ -127,8 +131,59 @@ def _save(server, made, loaded=None):
     os.makedirs(STATE_DIR, exist_ok=True)
     tmp = _state_path(server) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"made": {k: sorted(v) for k, v in made.items()}, "loaded": loaded}, f)
+        json.dump({"made": {k: sorted(v) for k, v in made.items()}, "loaded": loaded,
+                   "ids": _read(server).get("ids") or {}}, f)
     os.replace(tmp, _state_path(server))
+
+
+def _remember_id(server, dim, map_id):
+    """The BlueMap map id of a dimension, for the address the map opens at (start_view)."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", str(map_id or "")):
+        return
+    d = _read(server)
+    ids = d.get("ids") if isinstance(d.get("ids"), dict) else {}
+    if ids.get(dim) == map_id:
+        return
+    ids[dim] = map_id
+    d["ids"] = ids
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = _state_path(server) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f)
+    os.replace(tmp, _state_path(server))
+
+
+def start_view(server, dim="overworld"):
+    """The BlueMap address (#map:x:y:z:distance:...) the map opens at: zoomed in on the largest
+    block of made land around the middle of what's made (or 0,0), so the land fills the view.
+    None when too little is made, or the map id isn't known yet."""
+    d = _read(server)
+    map_id = (d.get("ids") or {}).get(dim) if isinstance(d.get("ids"), dict) else None
+    if not map_id or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", str(map_id)):
+        return None
+    try:
+        size = SQUARE[_edition(server)]
+        made = _load(server).get(dim) or set()
+        pts = [tuple(int(v) for v in sq.split(",")) for sq in made]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if len(pts) < 9:
+        return None
+    xs, zs = sorted(p[0] for p in pts), sorted(p[1] for p in pts)
+    best = None
+    for cx, cz in ((xs[len(xs) // 2], zs[len(zs) // 2]), (0, 0), (-1, -1)):
+        k = 0
+        while k < 64 and all(f"{cx + i},{cz + j}" in made for i in range(-k - 1, k + 2)
+                             for j in range(-k - 1, k + 2) if max(abs(i), abs(j)) == k + 1):
+            k += 1
+        if (f"{cx},{cz}" in made) and (best is None or k > best[2]):
+            best = (cx, cz, k)
+    if not best or best[2] < 1:
+        return None
+    cx, cz, k = best
+    x, z = (cx + 0.5) * size, (cz + 0.5) * size
+    distance = (k + 0.5) * size                    # the view shows a little less than this around it
+    return f"#{map_id}:{x:g}:64:{z:g}:{distance:g}:0:0:0:0:perspective"
 
 
 def _unload_left(server, send, made):
@@ -222,6 +277,10 @@ def request(server, map_id, x, z, radius, actor="?", visitor=False):
     edition = _edition(server)
     dim = dimension_of(map_id)
     size = SQUARE[edition]
+    try:
+        _remember_id(server, dim, map_id)
+    except OSError:
+        pass
     with _lock:
         job = _jobs.setdefault(server, {"queue": [], "thread": None, "state": "idle", "error": None,
                                         "made": None, "count": 0, "actor": actor, "drawn": False})
@@ -245,7 +304,8 @@ def status(server):
         job = _jobs.get(server) or {}
         working = bool(job.get("thread") and job["thread"].is_alive())
         out = {"limit": limit_of(server), "working": working, "queued": len(job.get("queue") or []),
-               "made": job.get("count", 0), "error": job.get("error"), "drawing": False, "drawn_at": None}
+               "made": job.get("count", 0), "error": job.get("error"), "drawing": False, "drawn_at": None,
+               "start": start_view(server)}
     # A map the panel draws shows new land only after it's drawn again: the map frame reloads
     # the map when drawn_at changes (core/mapsite.py FRAME_JS)
     try:
@@ -284,6 +344,7 @@ def _work(server, sleep=time.sleep):
             _jobs[server]["queue"] = []
         return
     made_any = False
+    undrawn = count = 0
     with _lock:
         made = _jobs[server]["made"]
     if not _unload_left(server, send, made):
@@ -331,24 +392,39 @@ def _work(server, sleep=time.sleep):
             _save(server, job["made"])
             count = job["count"]
         made_any = True
-        if count % REDRAW_EVERY == 0:
-            _redraw(server)
+        undrawn += 1
+        if undrawn >= REDRAW_EVERY and _redraw(server):
+            undrawn = 0
         sleep(pace(took))
     if made_any:
-        manager.write_log(f"[MAP] {server}: new land made for the map ({_jobs[server]['count']} squares so far).")
-        _redraw(server)
+        manager.write_log(f"[MAP] {server}: new land made for the map ({count} squares so far).")
+        # The last land: drawn once the drawing that's running (if any) is done
+        waited = 0
+        while undrawn and not _redraw(server) and _drawn_map(server) and waited < DRAW_WAIT:
+            sleep(5)
+            waited += 5
+
+
+def _drawn_map(server):
+    try:
+        cur = worldmap.current(server)
+        return bool(cur and cur.get("drawn"))
+    except Exception:
+        return False
 
 
 def _redraw(server):
-    """The panel's own drawing doesn't see new land until it draws again."""
+    """The panel's own drawing doesn't see new land until it draws again. True when a drawing
+    started (BlueMap only draws the parts of the world that changed)."""
     try:
-        cur = worldmap.current(server)
-        if cur and cur.get("drawn"):
+        if _drawn_map(server):
             from core import mapdraw
             if mapdraw.status(server).get("state") != "drawing":
                 mapdraw.start(server, actor="map")
+                return True
     except Exception as e:
         manager.write_log(f"[MAP] {server}: couldn't start drawing the new land: {e}")
+    return False
 
 
 # ---------------------------------------------------------------------------

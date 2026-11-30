@@ -43,42 +43,49 @@ FRAME_HTML = b"""<!doctype html><meta charset=utf-8><meta name=viewport content=
 border-radius:6px;background:rgba(17,24,39,.85);color:#e5e7eb;font:13px system-ui,sans-serif;display:none}
 #l{position:fixed;right:56px;bottom:8px;padding:4px 8px;border-radius:6px;background:rgba(17,24,39,.85);
 color:#e5e7eb;font:13px system-ui,sans-serif;display:none}#l select{font:inherit;margin-left:4px}</style>
-<iframe id=m src="../" title="World map" allow="fullscreen"></iframe><div id=n role=status></div>
+<iframe id=m title="World map" allow="fullscreen"></iframe><div id=n role=status></div>
 <label id=l title="How much new land one view of the map may make">New land <select id=lim>
 <option value=0>Off</option><option value=500>500 blocks</option><option value=1000>1,000 blocks</option>
 <option value=2000>2,000 blocks</option></select></label>
 <script src="frame.js"></script>
 """
 
-# Reads BlueMap's view from its address (#map:x:y:z:distance:...) once it has held still for a
-# moment, and asks for that land; shows what the server is doing. Other map tools have no such
-# address, so nothing is asked for them.
+# Opens the map zoomed in on the land made (mapgen.start_view), reads BlueMap's view from its
+# address (#map:x:y:z:distance:...) while it moves, about once a second, and asks for that land;
+# shows what the server is doing, and reloads a drawn map when its new drawing is done. Other map
+# tools have no such address, so nothing is asked for them.
 FRAME_JS = b"""(function () {
   var f = document.getElementById('m'), n = document.getElementById('n');
   var l = document.getElementById('l'), lim = document.getElementById('lim');
-  var last = '', since = 0, stop = false, busy = false, timer = 0, drawnAt;
+  var last = '', moved = 0, sent = 0, sentHash = '', stop = false, busy = false, timer = 0, drawnAt;
+  var started = false, reloadDue = false;
   var re = /^#?([A-Za-z0-9_.-]{1,64}):(-?[0-9.]+):(-?[0-9.]+):(-?[0-9.]+):([0-9.]+)/;
   var capped = 'Zoomed out further than the land made at once; zoom in or move to make more.';
   function show(t) { n.textContent = t || ''; n.style.display = t ? 'block' : 'none'; }
   function hash() { try { return f.contentWindow.location.hash || ''; } catch (e) { return ''; } }
+  // The map opens zoomed in on the land made, so it fills the view (or where it was, on a reload)
+  function begin(h) {
+    if (started) return;
+    started = true;
+    f.src = '../' + (location.hash || (h && re.test(h) ? h : ''));
+  }
+  setTimeout(begin, 3000);
   function post(body) {
     return fetch('land', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) {
-        if (r.status === 403 || r.status === 404) { stop = true; show(''); return null; }
-        return r.json();
+        if (r.status === 403 || r.status === 404) { stop = true; show(''); begin(); return null; }
+        return r.status === 200 ? r.json() : null;
       }).then(function (s) {
         if (!s) return;
+        begin(s.start);
+        if (s.land === false) { stop = true; return; }
         if (s.limit !== undefined && document.activeElement !== lim) { lim.value = String(s.limit); l.style.display = 'block'; }
         busy = !!(s.working || s.drawing);
-        // A map the panel draws was drawn again with the new land: reload it where it was
+        // A map the panel draws was drawn again with the new land: reload it where it is, once
+        // the view holds still (a reload while dragging would drop the drag)
         if (drawnAt === undefined) drawnAt = s.drawn_at;
-        else if (s.drawn_at && s.drawn_at !== drawnAt) {
-          drawnAt = s.drawn_at;
-          var h = hash();
-          f.src = '../?r=' + Date.now() + h;
-          last = h;
-        }
+        else if (s.drawn_at && s.drawn_at !== drawnAt) { drawnAt = s.drawn_at; reloadDue = true; }
         if (s.error) show(s.error);
         else if (s.working) show('Making new land for the map' + (s.queued ? ' (' + s.queued + ' squares to go)' : '') +
           (s.capped ? '. ' + capped : '...'));
@@ -86,23 +93,29 @@ FRAME_JS = b"""(function () {
         else if (s.capped) show(capped);
         else if (s.note) show(s.note);
         else show('');
-      }).catch(function () {});
+      }).catch(function () { begin(); });
   }
   function tick() {
-    if (stop) return;
+    if (!started) return;
     var h = hash(), now = Date.now();
-    if (h !== last) { last = h; since = now; }
-    else if (h && since && now - since > 1500) {
-      since = 0;
+    if (h !== last) { last = h; moved = now; }
+    if (reloadDue && now - moved > 1500) {
+      reloadDue = false;
+      f.src = '../?r=' + now + h;
+      return;
+    }
+    if (stop) return;
+    // While the view moves, ask for the land it shows about once a second, so it fills in as you pan
+    if (h && h !== sentHash && now - sent > 1000) {
       var m = re.exec(h);
-      if (m) post({ map: m[1], x: +m[2], z: +m[4], r: +m[5] * 0.8 });
-    } else if (busy && now - timer > 5000) { timer = now; post({}); }
+      if (m) { sent = now; sentHash = h; post({ map: m[1], x: +m[2], z: +m[4], r: +m[5] * 0.8 }); }
+    } else if (busy && now - timer > 3000) { timer = now; post({}); }
   }
   lim.addEventListener('change', function () {
-    post({ explore: +lim.value }).then(function () { since = Date.now() - 2000; last = hash(); });
+    post({ explore: +lim.value }).then(function () { sentHash = ''; });
   });
   post({});
-  setInterval(tick, 500);
+  setInterval(tick, 250);
 })();
 """
 
@@ -205,8 +218,7 @@ def _land(member, server, method, headers, secure, viewer, body):
     origin = headers.get("origin") or ""
     if not host or origin != ("https://" if secure else "http://") + host:
         return _text(403, "Not from this map.")
-    if not worldmap.may_change(viewer, member, server):
-        return _text(403, "Making land needs the server's Settings permission.")
+    may = worldmap.may_change(viewer, member, server)
     try:
         req = json.loads((body or b"{}")[:LAND_BODY_MAX].decode("utf-8") or "{}")
         if not isinstance(req, dict):
@@ -216,25 +228,35 @@ def _land(member, server, method, headers, secure, viewer, body):
     view = {k: req.get(k) for k in ("map", "x", "z", "r")} if "x" in req else {}
     if "explore" in req:
         view = {"explore": req.get("explore")}
-    if member != "local":
-        from core import cluster, cluster_client
-        node = cluster.find_node(member) if cluster.role() == "master" else None
-        if not node:
-            return _text(404, "Not found")
-        try:
-            got = cluster_client.call_node(node, "POST", f"/api/cluster/maps/{quote(server, safe='')}/_rp/land",
-                                           view, actor=viewer["username"], role="admin")
-        except Exception as e:
-            return _json(200, {"error": f"The machine this server runs on didn't answer: {e}"})
-        return _json(200, got)
-    return _json(200, land_local(server, view, viewer["username"]))
+    if not may:
+        # Looking only: where the map opens, and no land
+        if view:
+            return _text(403, "Making land needs the server's Settings permission.")
+        got = _ask(member, server, {}, viewer["username"], "admin", False)
+        return _json(200, {"start": got.get("start"), "land": False})
+    return _json(200, _ask(member, server, view, viewer["username"], "admin", False))
 
 
-VISITOR_LAND_RATE = 30          # a visitor's land requests a minute (one every 2 s; the frame sends far fewer)
+def _ask(member, server, view, actor, role, visitor):
+    """land_local here, or on the node the server runs on."""
+    if member == "local":
+        return land_local(server, view, actor, visitor=visitor)
+    from core import cluster, cluster_client
+    node = cluster.find_node(member) if cluster.role() == "master" else None
+    if not node:
+        return {"error": "Not found"}
+    try:
+        return cluster_client.call_node(node, "POST", f"/api/cluster/maps/{quote(server, safe='')}/_rp/land",
+                                        dict(view, visitor=1) if visitor else view, actor=actor, role=role) or {}
+    except Exception as e:
+        return {"error": f"The machine this server runs on didn't answer: {e}"}
+
+
+VISITOR_LAND_RATE = 90          # a visitor's land requests a minute (the frame sends at most one a second)
 _land_rate = {}
 
 
-def _visitor_land(member, server, method, headers, secure, ip, body):
+def _visitor_land(member, server, method, headers, secure, ip, body, may_land=True):
     """A join page visitor's view: land up to mapgen.VISITOR_LAND around it. Never changes the
     setting, and the answer leaves out the panel's own limit."""
     import json
@@ -259,20 +281,11 @@ def _visitor_land(member, server, method, headers, secure, ip, body):
             raise ValueError
     except (ValueError, UnicodeDecodeError):
         return _text(400, "Bad request")
-    view = {k: req.get(k) for k in ("map", "x", "z", "r")} if "x" in req else {}
-    if member != "local":
-        from core import cluster, cluster_client
-        node = cluster.find_node(member) if cluster.role() == "master" else None
-        if not node:
-            return _text(404, "Not found")
-        try:
-            got = cluster_client.call_node(node, "POST", f"/api/cluster/maps/{quote(server, safe='')}/_rp/land",
-                                           dict(view, visitor=1), actor="join page", role="user")
-        except Exception:
-            got = {}
-    else:
-        got = land_local(server, view, "join page", visitor=True)
-    return _json(200, {k: got.get(k) for k in ("working", "queued", "drawing", "drawn_at", "capped", "note")})
+    view = {k: req.get(k) for k in ("map", "x", "z", "r")} if ("x" in req and may_land) else {}
+    got = _ask(member, server, view, "join page", "user", True)
+    if not may_land:
+        return _json(200, {"start": got.get("start"), "land": False})
+    return _json(200, {k: got.get(k) for k in ("working", "queued", "drawing", "drawn_at", "capped", "note", "start")})
 
 
 def land_local(server, view, actor, visitor=False):
@@ -363,9 +376,8 @@ def handle(method, path, query, ip, cookie_header, headers, secure, s=None, body
         return _finish(_text(404, "Not found"))
     member, server = joinpage.split_key(key)
     if sub.startswith("_rp/"):
-        # 1.30: the frame that makes the land a visitor looks at, when the page lets them
-        if not cfg.get("map_land"):
-            return _finish(_text(404, "Not found"))
+        # 1.30: the frame around the map: it opens zoomed in on the made land, and makes the land
+        # a visitor looks at when the page lets them
         if sub == "_rp/frame":
             return _finish(worldmap.Reply(200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"},
                                           FRAME_HTML))
@@ -373,6 +385,7 @@ def handle(method, path, query, ip, cookie_header, headers, secure, s=None, body
             return _finish(worldmap.Reply(200, {"Content-Type": "text/javascript; charset=utf-8",
                                                 "Cache-Control": "no-store"}, FRAME_JS))
         if sub == "_rp/land":
-            return _finish(_visitor_land(member, server, method, headers, secure, ip, body))
+            return _finish(_visitor_land(member, server, method, headers, secure, ip, body,
+                                         bool(cfg.get("map_land"))))
         return _finish(_text(404, "Not found"))
     return _finish(_serve(member, server, sub, method, headers, query, bool(cfg.get("map_players"))))
