@@ -5999,8 +5999,7 @@ const ServerApp = {
 		const explore = settings && m.id === 'bluemap' ? `<label class="block ${small}">Make new land as you look around the map<select id="map-explore" class="w-full md:w-auto mt-1 p-2 rounded bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-base md:text-sm">${[[0, 'Off'], [500, 'Up to 500 blocks around the view'], [1000, 'Up to 1,000 blocks around the view'], [2000, 'Up to 2,000 blocks around the view']].map(([k, v]) => `<option value="${k}" ${Number(s.explore ?? 1000) === k ? 'selected' : ''}>${v}</option>`).join('')}</select><span class="block mt-1">While you look at the map here and the server is running, it makes the land you're looking at that nobody has explored yet, one square at a time. Zoomed out further, only the middle of the view is made. Join page visitors never make land.</span></label>` : '';
 		const settingsBox = (sched || local || explore) ? `<details class="mt-3"><summary class="cursor-pointer text-sm font-bold text-gray-900 dark:text-white min-h-[44px] md:min-h-0">Map settings</summary><div class="space-y-3 mt-3">${sched}${explore}${local}
 				<button onclick="ServerApp.saveMapForm(this)" class="${grey}">Save</button></div></details>` : '';
-		box.innerHTML = `${warn}${frame}
-			<div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+		const rest = `			<div class="flex flex-wrap items-center justify-between gap-2 mt-2">
 				<p class="${small}">${esc(m.name)}${m.drawn ? ' (drawn by the panel)' : ''} · ${status}${d.size ? ` · ${this.mapSize(d.size)}` : ''}</p>
 				<div class="flex flex-wrap gap-2">
 					${drawnOnce ? `<button onclick="ServerApp.openMapFrame(true)" class="${grey}">Open in a new tab ↗</button>` : ''}
@@ -6012,7 +6011,20 @@ const ServerApp = {
 			${settingsBox}
 			${admin && (m.drawn || d.size) ? `<div class="flex flex-wrap gap-2 mt-3">${d.size ? `<button onclick="ServerApp.deleteMapFiles(this)" class="${grey}">Delete the map</button>` : ''}${m.drawn ? `<button onclick="ServerApp.mapOff(this)" class="${grey}">Turn the map off</button>` : ''}</div>` : ''}
 			<p id="map-msg" class="${small} mt-2"></p>`;
-		// Re-rendering makes a new iframe; it gets a fresh ticket (a ticket works for one minute)
+		// While a drawing runs this is called every 10 s: the open map keeps its frame (a new
+		// frame would jump back to where the map opens), and the settings keep what's being typed
+		const keep = keepFrame && drawnOnce && document.getElementById('world-map-frame') && document.getElementById('world-map-rest');
+		if (keep) {
+			document.getElementById('world-map-warn').innerHTML = warn;
+			const restBox = document.getElementById('world-map-rest');
+			const open = restBox.querySelector('details[open]');
+			if (open && open.contains(document.activeElement)) return;
+			restBox.innerHTML = rest;
+			if (open) { const dd = restBox.querySelector('details'); if (dd) dd.open = true; }
+			return;
+		}
+		box.innerHTML = `<div id="world-map-warn">${warn}</div>${frame}<div id="world-map-rest">${rest}</div>`;
+		// A new iframe gets a fresh ticket (a ticket works for one minute)
 		if (drawnOnce) this.openMapFrame(false);
 	},
 
