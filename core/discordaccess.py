@@ -98,7 +98,12 @@ def guild():
     if g:
         return g
     guilds = discordbot.load()["guilds"]
-    return guilds[0] if len(guilds) == 1 else ""
+    if len(guilds) == 1:
+        return guilds[0]
+    if not guilds:                                 # none ticked: the only Discord server the bot is in
+        joined = list(discordbot._status.get("guilds") or {})
+        return joined[0] if len(joined) == 1 else ""
+    return ""
 
 
 # ---------------------------------------------------------------------------
