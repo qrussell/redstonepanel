@@ -8,6 +8,7 @@ A "pick" is the build to install for a server, normalised for both sources:
      "file": {"url": ..., "filename": ..., "size": ..., "hash": ..., "algorithm": "sha512"},
      "requires": [{"source": "modrinth", "project": "..."}], "notes": []}
 """
+import datetime
 import json
 import os
 import urllib.parse
@@ -190,7 +191,30 @@ def resolve(project, kind, minecraft):
         what = NAMES[kind]
         raise SourceError(f"{p.get('title') or project} has no release or beta build for {what}"
                           f"{' ' + minecraft if minecraft else ''}.", 404)
-    return normalise(v, {"slug": p.get("slug"), "title": p.get("title")})
+    return normalise(_closest_loader(v, versions, kind), {"slug": p.get("slug"), "title": p.get("title")})
+
+
+def _published(x):
+    try:
+        return datetime.datetime.fromisoformat(str(x.get("date_published") or "").replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _closest_loader(v, versions, kind):
+    """A project that publishes one build per loader for each release (BlueMap: 5.29-paper and
+    5.29-spigot, minutes apart): the build for the server's own loader, not whichever of them
+    Modrinth lists first."""
+    order = LOADERS[kind]
+
+    def rank(x):
+        return min((order.index(l) for l in (x.get("loaders") or []) if l in order), default=len(order))
+    at = _published(v)
+    if rank(v) == 0 or at is None:
+        return v
+    same = [x for x in versions if x.get("version_type") == v.get("version_type") and _primary(x)
+            and _published(x) is not None and abs(_published(x) - at) <= 3600]
+    return min(same, key=rank, default=v)
 
 
 def by_hashes(hashes):

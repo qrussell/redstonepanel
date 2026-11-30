@@ -108,7 +108,13 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.30
+
+**1.30** adds a **world map** for every server. The new **Map** card on World & Maps shows the world as a map you can drag and zoom: one click adds BlueMap or squaremap to plugin and mod servers, and the panel draws vanilla and Bedrock maps itself. While you look, a running server makes the land you look at, so a new world's map fills in as you pan. Join pages can show the map too, with player positions hidden unless you choose. Maps never run at the panel's own address, work from outside through the panel's Cloudflare Tunnel, and a cluster node's map goes through the master. See the [1.30.0 release notes](release-notes/v1.30.0.md).
+
 ## What's new in 1.29
+
+**1.29.3** fixes backups of a running Bedrock server, which could miss files of a large world, and keeps **Start** on join pages open to anyone. See the [1.29.3 release notes](release-notes/v1.29.3.md).
 
 **1.29.2** teaches **Port forwarding** where each cluster node is. A node on another internet connection, like a VPS or a friend's house, is reached on its own address: its forwards go on its own router, it no longer clashes with your home servers over a port, **Check from here** tries its address, and its join pages show it, with or without Cloudflare. Nodes find their address by themselves (their network card, their router, or Cloudflare when you use it), or you type it. See the [1.29.2 release notes](release-notes/v1.29.2.md).
 
@@ -276,6 +282,8 @@ and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
   mods, and updates the pack later with a backup first, keeping the world
 - live chat and console commands (over RCON)
 - a `server.properties` editor
+- a world map for every server (1.30): BlueMap or squaremap in one click, or drawn by the panel
+  for vanilla and Bedrock; the land you look at is made as you pan, and join pages can show it
 - per-server permissions for helpers (1.18): give a user account View, Console & chat,
   Start/stop/restart, Players, Files, Mods & plugins, Settings or Backups on the servers you
   pick, with **Moderator** and **Co-owner** presets (**Users → Servers**)

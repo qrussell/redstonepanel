@@ -60,6 +60,8 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.30 | **World map**: drag and zoom the world on World & Maps; BlueMap or squaremap in one click, or drawn by the panel for vanilla and Bedrock; the land you look at is made as you pan; join pages can show it. | [World map](#world-map-130) |
+| 1.29.3 | **Whole Bedrock backups**: backing up a running Bedrock server no longer misses files of a large world; join pages open to anyone show Start without a reload. | [Backups](#9-backups) |
 | 1.29.2 | **Port forwarding knows where each node is**: a node on another internet connection (a VPS, another house) is reached on its own address, found by itself or typed; its forwards go on its own router, it no longer clashes with your home servers, and its join pages show its address. | [Nodes at other places](#nodes-at-other-places-1292) |
 | 1.29.1 | **One host name per machine** on Cloudflare, shared by its servers with their ports; nodes on other networks (a VPS) get their own, named by the master with the join code. | [Server names](#server-names-on-cloudflare-129-host-names-1291), [Setting up a cluster](#18-clusters) |
 | 1.29.0 | **Cloudflare Tunnel, set up by the panel**: the panel and join pages on your own domain, node dashboards through the master's tunnel, a name per game server, and **Panel Settings in tabs** with Find a setting. | [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129), [Server names](#server-names-on-cloudflare-129-host-names-1291), [Panel Settings](#17-panel-settings-name-https-sign-in) |
@@ -118,6 +120,7 @@ Every release's highlights are on the [What's New](../wiki/Whats-New.md) page.
    - [Off-site copies (SSH or S3 storage)](#off-site-copies-ssh-or-s3-storage)
    - [Scheduled restarts](#scheduled-restarts)
 10. [World & Maps](#10-world--maps)
+   - [World map](#world-map)
 11. [Files](#11-files)
 12. [Mods, plugins and add-ons](#12-mods-plugins-and-add-ons)
 13. [Console](#13-console)
@@ -218,6 +221,10 @@ system instead of 1 GB, so the default 1 GB heap still fits. Updates and moves k
 **Java.** Raspberry Pi OS (like Debian 13) packages Java 21 and 25, which run Minecraft 1.17 and
 newer. For older versions, which ask for Java 8, the panel says the Pi doesn't have it and
 offers Java 21, which some old versions and modpacks don't start on.
+
+**World maps.** For a plugin server use squaremap, which is light enough for a Pi; the panel
+suggests it there. Drawing a vanilla server's map works on a Pi 4 or 5 with 4 GB or more, but
+the first drawing can take hours (see [World map](#world-map)).
 
 **Cooling.** A Pi 5 needs its active cooler (or a case with a fan) to run a server all day
 without slowing itself down.
@@ -1944,6 +1951,84 @@ and the restart happens at the time you chose. Things to know:
 - **Rename World**: renames the world folder, updates `level-name` in `server.properties`, and
   restarts the server.
 
+### World map *(1.30)*
+
+The **Map** card at the top of World & Maps shows the server's world as a map you can drag and
+zoom, right in the panel.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/world-map.png"><img src="images/world-map.png" alt="The Map card on World &amp; Maps"></picture>
+
+**Paper, Purpur, Fabric, Forge and NeoForge servers.** Press **Add BlueMap** (3D, the
+best looking) or **Add squaremap** (flat, very light; the panel suggests it on a Raspberry Pi). The panel installs it from Modrinth like any other plugin or mod, and the map
+appears after the next restart. BlueMap downloads Minecraft's textures from Mojang the first
+time; the panel asks you to agree to that first, because it's Mojang's rule.
+
+**A map you added yourself.** BlueMap, squaremap, Pl3xMap and Dynmap are found on their own.
+If its web map is reachable from the network, the card offers **Show it only through the
+panel**, which makes it listen on this machine only so its port no longer needs to be open or
+forwarded.
+
+**Vanilla and Bedrock servers.** These have no plugins, so after **Draw a map** the panel draws
+the map itself: every night at 03:00 by default, after each scheduled backup, or only when you press **Draw
+now** (**Map settings** has the time and which worlds to draw: Overworld, Nether, End). The
+first drawing of a big world can take an hour or more; later ones only redraw what changed,
+and nothing is drawn when nobody played. It runs at the lowest priority, so players don't
+notice. For Bedrock, the panel first converts a copy of the world with Chunker (it needs about
+three times the world's size in free disk space); Bedrock maps are drawn evenly lit, without
+night-time shadows, because converted worlds carry no light. Drawing needs Java 25 or newer
+(for BlueMap); if the machine doesn't have it, the card offers **Install Java 25**. A world
+nobody has explored yet has nothing to draw: the map fills in as players walk around. **Output** shows the drawing's log.
+
+**Who can see it.** The map opens at the panel machine's join page address (port 8444 by
+default, the same as [join pages](#join-pages)), never at the panel's own address, so a map's
+web page can't touch your panel session. Anyone who can see the server in the panel can see
+its map. If the panel uses its own (self-signed) certificate, the browser asks once more for
+the join page address: the card says so, and **Open in a new tab** lets you accept it. To show it to players, tick **Show the world map** on the server's join page: the map shows
+right on the page, below how to join, wide like the Map tab, with a link to open it full screen. Player
+positions are hidden there unless you also tick **Show where players are on that map**. On a join page by
+permission, the **See the map** tick in each row says who may open it. Opening a map never
+starts a sleeping server: a stopped server shows its last map.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-page-map.png"><img src="images/join-page-map.png" alt="A join page showing the world map"></picture>
+
+**Making the land you look at.** Minecraft only makes the world where players have been, so a
+new world's map is a small patch. With BlueMap (the panel's own drawings, and BlueMap on Paper),
+while you look at the map in the panel and the server is running, the server makes the land
+you're looking at, one small square at a time, nearest first, and the map fills in. Pan and it makes the
+land you pan over as you go, about once a second; a drawn (vanilla or Bedrock) map is drawn
+again every few squares, one drawing after another, and the open map shows each new drawing
+when you stop moving. The map opens flat (top-down), zoomed in on the land made so far, so it fills the view. **Map settings → Make new land as you look around the map**
+sets how much one view may make: Off, or up to 500, 1,000 (the default) or 2,000 blocks around
+the middle of the view; zoomed out further, only the middle is made. The same choice is on the
+map itself (**New land**, bottom right), so you can change it while you look. It needs the server's
+Settings permission. Java servers need RCON for it (sending any command from Live Chat once
+turns it on). Each square waits
+as long as the last one took, so a busy server makes land more slowly instead of lagging.
+
+Join page visitors make no land unless you switch on **Let visitors make new land as they look
+around** in that join page's settings (under Show the world map). Then they make up to 500 blocks
+around their view, never more than the server's own setting (Off stays off), and each visitor
+can ask at most 90 times a minute.
+
+**Backups.** Map tiles are never put in backups: they can be drawn again, and they can be
+bigger than the world.
+
+**From outside your network (Cloudflare Tunnel).** When the panel set up Cloudflare Tunnel
+with a join pages name, maps go through it too: join page maps under that name, and the Map
+tab, opened from the panel's own name, loads the map from the join pages name. No port needs
+forwarding, and Cloudflare's certificate means no browser warning. A tunnel set up before 1.30
+gets the map's route by itself a few minutes after the update. Keep both names under the same
+domain (like panel.example.org and play.example.org): the browser only signs the Map tab in to a
+map on a name of the same domain; otherwise use **Open in a new tab**.
+
+**Clusters.** A node's map opens through the master like its other servers; the node's map
+stays private to the cluster. A node's own panel opened from outside (Open dashboard, through the
+master's Cloudflare Tunnel) shows its maps through the master's join pages name too.
+
+**On a Raspberry Pi.** Use squaremap for plugin servers. Drawing a vanilla map with BlueMap
+works on a Pi 4 or 5 with 4 GB or more, but the first drawing is slow; choose **Only when I
+press Draw now** or the nightly time.
+
 ## 11. Files
 
 **Files** (admins, and users given **Files** on the server) shows the server's folder in `/opt/minecraft-…`, so you can change
@@ -2984,6 +3069,7 @@ Everything below runs as root (`sudo`). `man redstonepanel` has the details.
 | `redstonepanel restore NAME` | Restore a removed server. |
 | `redstonepanel backup NAME` | Back up a server now. |
 | `redstonepanel restart-server NAME` | Warn players, then restart a server (what its restart timer runs). |
+| `redstonepanel map-draw NAME [--now]` | Draw a vanilla or Bedrock server's [world map](#world-map) (what its map timer runs; `--now` draws even when the world hasn't changed). |
 | `redstonepanel check-updates` | Look for newer server versions and update the Bedrock servers set to update automatically (what the update timer runs every 6 hours). |
 | `redstonepanel notify-test` | Send a test notification. |
 | `redstonepanel uninstall` | [Remove the panel safely](#removing-redstonepanel): choose what happens to each server first. |
@@ -3074,6 +3160,7 @@ Every screenshot in this manual, in the theme you pick:
 <tr><td><img src="images/panel-settings.png" width="280" alt="Panel Settings: name, notifications and cluster (dark theme)"><br>Panel Settings: name, notifications and cluster</td><td><img src="images/panel-settings-1.png" width="280" alt="Panel Settings on a cluster master: connection and sign-in (dark theme)"><br>Panel Settings on a cluster master: connection and sign-in</td><td><img src="images/notifications.png" width="280" alt="Notification settings (dark theme)"><br>Notification settings</td></tr>
 <tr><td><img src="images/cluster.png" width="280" alt="The Cluster page (dark theme)"><br>The Cluster page</td><td><img src="images/node-server.png" width="280" alt="A node's Fabric server opened from the master (dark theme)"><br>A node's Fabric server opened from the master</td><td><img src="images/cluster-move.png" width="280" alt="Moving a server to another cluster member (dark theme)"><br>Moving a server to another cluster member</td></tr>
 <tr><td><img src="images/cluster-moved.png" width="280" alt="A finished move, with the old copy still kept (dark theme)"><br>A finished move, with the old copy still kept</td><td><img src="images/port-forwarding.png" width="280" alt="The Port forwarding page (dark theme)"><br>The Port forwarding page</td><td><img src="images/overview-crash.png" width="280" alt="The Last crash card (dark theme)"><br>The Last crash card</td></tr>
+<tr><td><img src="images/world-map.png" width="280" alt="The world map on World & Maps (dark theme)"><br>The world map on World & Maps</td><td><img src="images/join-page-map.png" width="280" alt="A join page showing the world map (dark theme)"><br>A join page showing the world map</td><td></td></tr>
 </table>
 
 </details>
@@ -3093,6 +3180,7 @@ Every screenshot in this manual, in the theme you pick:
 <tr><td><img src="images/light/panel-settings.png" width="280" alt="Panel Settings: name, notifications and cluster (light theme)"><br>Panel Settings: name, notifications and cluster</td><td><img src="images/light/panel-settings-1.png" width="280" alt="Panel Settings on a cluster master: connection and sign-in (light theme)"><br>Panel Settings on a cluster master: connection and sign-in</td><td><img src="images/light/notifications.png" width="280" alt="Notification settings (light theme)"><br>Notification settings</td></tr>
 <tr><td><img src="images/light/cluster.png" width="280" alt="The Cluster page (light theme)"><br>The Cluster page</td><td><img src="images/light/node-server.png" width="280" alt="A node's Fabric server opened from the master (light theme)"><br>A node's Fabric server opened from the master</td><td><img src="images/light/cluster-move.png" width="280" alt="Moving a server to another cluster member (light theme)"><br>Moving a server to another cluster member</td></tr>
 <tr><td><img src="images/light/cluster-moved.png" width="280" alt="A finished move, with the old copy still kept (light theme)"><br>A finished move, with the old copy still kept</td><td><img src="images/light/port-forwarding.png" width="280" alt="The Port forwarding page (light theme)"><br>The Port forwarding page</td><td><img src="images/light/overview-crash.png" width="280" alt="The Last crash card (light theme)"><br>The Last crash card</td></tr>
+<tr><td><img src="images/light/world-map.png" width="280" alt="The world map on World & Maps (light theme)"><br>The world map on World & Maps</td><td><img src="images/light/join-page-map.png" width="280" alt="A join page showing the world map (light theme)"><br>A join page showing the world map</td><td></td></tr>
 </table>
 
 </details>

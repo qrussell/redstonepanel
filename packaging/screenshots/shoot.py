@@ -16,6 +16,12 @@ for the Bedrock server and runs the update check.
 terminal.png and phone-terminal.png (1.21.10) log in to the master's terminal as steve, the
 Linux account demo.sh adds with the demo admin's password, and run a few commands.
 
+The world map (1.30): demo.sh adds BlueMap to the master's Paper server. Before the first map
+picture, make_land asks for the land around spawn the way the panel's map does (core/mapgen.py)
+and waits for BlueMap to draw it, so world.png, world-map.png and the join page's map
+(join-page-map.png) show real land. The join page shows the map, and join-pages.png and
+join-access.png show its See the map tick and the visitors' New land switch.
+
 The last step moves the demo's Bedrock server to the node and back (cluster-moved.png), with a
 pre-copy (1.16.13) so the picture shows how long it was down, so it runs after everything else.
 """
@@ -35,6 +41,7 @@ THEMES = os.environ.get("THEMES", "dark light").split()
 # pictures on a demo kept with KEEP=1. The sign-in picture and the move are skipped too.
 ONLY = [s.strip() for s in os.environ.get("ONLY", "").split(",") if s.strip()]
 taken, failed, skipped = [], [], []
+LAND = {"made": False}          # the map's land is made once, before the first map picture
 
 
 def folder(theme):
@@ -158,6 +165,53 @@ class Shooter:
         self.page.evaluate("document.querySelectorAll('.rp-terminal [data-act=close]').forEach(b => b.click())")
         self.page.wait_for_timeout(500)
 
+    def make_land(self, radius=500):
+        """1.30: makes the land within `radius` blocks of 0,0 on the Paper server's map, through
+        the map frame's own land request (forceload, one 64-block square at a time), then waits
+        for BlueMap in the server to draw it. Once per run."""
+        if LAND["made"]:
+            return
+        r, srv = self.ctx.request, BASE + "/api/servers/minecraft-java"
+        d = r.get(srv + "/map").json()
+        if not d.get("map"):
+            raise RuntimeError("the Paper server has no map (demo.sh adds BlueMap)")
+        if d.get("needs_restart") or d.get("restart_for_settings"):
+            r.post(srv + "/action", data={"action": "restart"})
+            time.sleep(90)
+        t = r.post(srv + "/map/ticket").json()
+        p = self.ctx.new_page()
+        land = """(body) => fetch('land', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store'})
+                    .then(r => r.ok ? r.json() : r.text().then(t => ({error: r.status + ' ' + t})))"""
+        try:
+            p.goto(JOIN_BASE + t["frame"])
+            p.wait_for_timeout(1000)
+            # Only this request: the frame's own map would ask for its view instead
+            p.evaluate("document.getElementById('m').remove()")
+            got = p.evaluate(land, {"map": "world", "x": 0, "z": 0, "r": radius})
+            print("land:", got, flush=True)
+            for _ in range(180):                         # up to 30 minutes
+                p.wait_for_timeout(10000)
+                got = p.evaluate(land, {})
+                if got.get("error"):
+                    raise RuntimeError(f"making land: {got['error']}")
+                if not got.get("working"):
+                    break
+                print(f"land: {got.get('queued')} squares to go", flush=True)
+        finally:
+            p.close()
+        # BlueMap draws the new chunks as the server saves them: wait until its files stop growing
+        last, still = None, 0
+        for _ in range(90):
+            size = r.get(srv + "/map").json().get("size")
+            still = still + 1 if size == last else 0
+            last = size
+            if still >= 6:
+                break
+            time.sleep(10)
+        print("map drawn:", last, "bytes", flush=True)
+        LAND["made"] = True
+
     # ---------------------------------------------------------------------------
     def everything(self):
         page, step, shot = self.page, self.step, self.shot
@@ -212,8 +266,36 @@ class Shooter:
             page.set_viewport_size(size)
         step("port forwarding", port_forwarding)
 
+        # 1.30: the World tab with the Paper server's map (BlueMap, from demo.sh) on the land
+        # make_land made, and the Map card alone
+        def world_map():
+            self.make_land()
+            self.open_server("minecraft-java", tab="world")
+            page.wait_for_selector("#world-map-frame", timeout=30000)
+            page.wait_for_timeout(15000)                 # the frame opens BlueMap, which loads its tiles
+            shot("world")
+            # The Map card whole, with a margin: taller than the screen, so the screen grows for it
+            # (the map stays at its largest, 720 px) and the console dock below is hidden
+            size = page.viewport_size
+            page.evaluate("document.getElementById('console-dock').style.visibility = 'hidden'")
+            page.set_viewport_size({"width": size["width"], "height": 1150})
+            try:
+                page.evaluate("document.getElementById('world-map-card').scrollIntoView({block: 'center'})")
+                page.wait_for_timeout(6000)              # BlueMap fills the bigger view
+                b = page.locator("#world-map-card").bounding_box()
+                pad = 16
+                page.screenshot(path=f"{self.out}/world-map.png",
+                                clip={"x": b["x"] - pad, "y": b["y"] - pad, "width": b["width"] + 2 * pad,
+                                      "height": b["height"] + 2 * pad})
+                taken.append(f"{self.theme}/world-map")
+            finally:
+                page.set_viewport_size(size)
+                page.evaluate("document.getElementById('console-dock').style.visibility = ''")
+        step("world map", world_map)
+
         # Join pages (1.21.5): the admin's page, and the master's Java server's public page as a
-        # player sees it (on the join port, 8444, same host as the panel)
+        # player sees it (on the join port, 8444, same host as the panel), with the world map
+        # (1.30) that visitors may make new land on
         def join_pages():
             put = """async ([path, body]) => (await fetch(path, {method: 'PUT',
                      headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).status"""
@@ -222,19 +304,47 @@ class Shooter:
                                                          "slug": "survival", "address": "play.example.org",
                                                          "note": "We play most evenings. Be kind, no griefing.",
                                                          "link_url": "https://discord.gg/example",
-                                                         "link_label": "Join our Discord"})):
+                                                         "link_label": "Join our Discord",
+                                                         "show_map": True, "map_players": True, "map_land": True})):
                 code = page.evaluate(put, [path, body])
                 if code != 200:
                     raise RuntimeError(f"{path} answered {code}")
             page.evaluate("ServerApp.openJoin()")
             page.wait_for_selector("text=The public port", timeout=30000)
             page.wait_for_timeout(1500)
+            # The Paper server's page open at Show the world map and its two switches
+            page.evaluate("ServerApp.toggleJoinForm('local/minecraft-java')")
+            page.wait_for_selector("#join-map-local_minecraft-java", timeout=15000)
+            page.evaluate("document.getElementById('join-map-local_minecraft-java').scrollIntoView({block: 'center'})")
             shot("join-pages")
+            # Who can see this page, by permission, with a See the map tick per row. The demo has
+            # no Discord bot, so the sign-in choices and rows are laid over the panel's own answer.
+            page.evaluate("""() => {
+                const d = ServerApp.joinData, m = d.members.find(m => m.local) || d.members[0];
+                const s = m.servers.find(s => s.name === 'minecraft-java');
+                d.signin = Object.assign({}, d.signin, {discord: true, guild: true, discord_setup: true,
+                    roles: [{id: '333333333333333333', name: 'Moderators'}, {id: '444444444444444444', name: 'Players'}]});
+                Object.assign(s.page, {access: 'permission', signin_panel: true, signin_discord: true, discord_member: true,
+                    discord_invite: 'https://discord.gg/example', rules: [
+                        {who: 'discord_member', see: true, map: true, start: true, stop: false},
+                        {who: 'discord_role:333333333333333333', name: 'Moderators', see: true, map: true, start: true, stop: true},
+                        {who: 'panel_perms', see: true, map: true, start: true, stop: true}]});
+                ServerApp.renderJoin();
+            }""")
+            box = "div.rounded:has(> p:text-is('Who can see this page'))"
+            page.locator(box).first.scroll_into_view_if_needed()
+            shot("join-access", element=box)
+            page.evaluate("ServerApp.loadJoin()")        # back to what the panel has
             public = self.ctx.new_page()
             try:
                 public.goto(JOIN_BASE + "/join/survival")
                 public.wait_for_selector("text=How to join", timeout=30000)
-                public.wait_for_timeout(700)
+                public.locator(".mapcard").scroll_into_view_if_needed()
+                public.wait_for_timeout(15000)           # the map frame loads when it comes into view
+                public.screenshot(path=f"{self.out}/join-page-map.png")
+                taken.append(f"{self.theme}/join-page-map")
+                public.evaluate("window.scrollTo(0, 0)")  # the top, with the map's first rows drawn
+                public.wait_for_timeout(1500)
                 public.screenshot(path=f"{self.out}/join-page.png")
                 taken.append(f"{self.theme}/join-page")
             finally:
@@ -245,7 +355,7 @@ class Shooter:
             self.open_server("minecraft-java")
             shot("overview")
             for tab, name in (("chat", "live-chat"), ("properties", "configuration"), ("maintenance", "maintenance"),
-                              ("backups", "backups"), ("world", "world"), ("files", "files"), ("addons", "plugins")):
+                              ("backups", "backups"), ("files", "files"), ("addons", "plugins")):
                 self.open_server("minecraft-java", tab=tab)
                 shot(name)
         step("master java tabs", master_java)
@@ -725,6 +835,9 @@ class Shooter:
             try:
                 public.goto(JOIN_BASE + "/join/survival")
                 public.wait_for_selector("text=How to join", timeout=30000)
+                public.locator(".mapcard").scroll_into_view_if_needed()   # the map (1.30) loads in view
+                public.wait_for_timeout(15000)
+                public.evaluate("window.scrollTo(0, 0)")
                 public.wait_for_timeout(700)
                 public.screenshot(path=f"{self.out}/phone-join-page.png", full_page=True)
                 taken.append(f"{self.theme}/phone-join-page")

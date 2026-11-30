@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.29.2 (29 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.30.0 (30 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2706,6 +2706,48 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     `test-port-forwarding.sh` moves the node behind a stand-in router answering NAT-PMP with another
     address and checks the join page, the per-node choice and the clash. Not tested for real: a
     router answering UPnP, a real VPS.
+
+### 1.29.3: whole Bedrock backups *(released 30 Nov 2026)*
+
+An unplanned fix release (Quentin, 30 Nov 2026: "Release 1.29.3 now"), found while testing the
+1.30 Map on the master's 229 MB Bedrock world. `save query` prints the held files on one long
+console line (5,325 characters there); the screen log is flushed in about 4 KB pieces, and
+`parse_bedrock_file_list` took the first piece as the whole list (108 of 146 files, no
+`level.dat`). It now returns nothing until the list's line has ended and it names `level.dat`,
+strips `\r` and joins wrapped lines; `_bedrock_hold` keeps asking until then. It also carries the
+join page Start fix (!207: the button is always in pages open to anyone, hidden while the
+server runs). Tests: `test_bedrock_file_list_only_when_whole` in `tests/test_backups.py`.
+
+### 1.30: a world map *(released 30 Nov 2026)*
+
+42. **World map** (Quentin, 27 Nov 2026: "How can you put a world map view in the panel?"; built
+    28-30 Nov, MR !190). A **Map** card on World & Maps. One-click BlueMap and squaremap from
+    Modrinth (Paper, Purpur, Fabric, Forge, NeoForge; squaremap suggested on a Pi); BlueMap,
+    squaremap, Pl3xMap and Dynmap added by hand are found, and their web server can be moved to
+    127.0.0.1 (`core/worldmap.py`, ports from `core/modports.py`). Vanilla and Bedrock:
+    `core/mapdraw.py` draws with the BlueMap CLI 5.29 (Java 25; Install Java 25 on the card),
+    Bedrock converted first with Chunker 1.21.0 to JAVA_26_3 (no light data: drawn with
+    ambient light 1.0), pinned by SHA-256; `redstonepanel map-draw NAME [--now]` on a
+    `redstonepanel-map@NAME.timer` (systemd) or a Task Scheduler task, lowest priority, nightly /
+    after each scheduled backup / Draw now, skipped when the world hasn't changed. **Maps never
+    run at the panel's origin** (BlueMap needs `unsafe-eval`): `core/mapsite.py` serves them on
+    the join site listener at `/map/<member>/<server>/` and `/join/<link>/map/` with a one-minute
+    ticket -> `rp_map` cookie (HttpOnly, per-map Path, own CSP, GET/HEAD only), proxied while
+    running and from files when stopped (never wakes a sleeping server). **Map land**
+    (`core/mapgen.py`): the frame `/_rp/frame` posts the view about once a second and the server
+    makes the land around it, nearest first (Java `forceload` 64-block squares over RCON, Bedrock
+    `tickingarea` 160), pace = the last square's time (0.3-30 s), Off/500/1,000/2,000 blocks
+    (Settings permission); drawn maps are redrawn every 4 squares and the open map calls
+    BlueMap's `updateMap()` once the view holds still; it opens flat on the largest made block.
+    Join pages: Show the world map (embedded card, `frame-src 'self'`), player positions off
+    by default, See the map per permission row, visitor land only with `map_land` (500 max, 90
+    a minute per IP). Cloudflare Tunnel: the join route covers `/map`, the Map tab loads from the
+    join pages name. Clusters: `/api/cluster/maps/...` node routes (NODE_ROUTES), the master
+    sends its join site in `X-RedstonePanel-Map-Site`, and a node's own panel opened from outside
+    uses the master's site with a node-signed ticket. Map tiles are left out of backups. Tests:
+    `tests/test_worldmap.py`; real tests on Superman (Paper + BlueMap, vanilla 26.3, BDS
+    1.26.66) and master 10.0.0.36 with a Windows node from outside. Not tested for real:
+    squaremap, Fabric/Forge BlueMap, the overnight schedule.
 
 ## Groundwork (do alongside, before promoting)
 
