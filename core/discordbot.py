@@ -649,6 +649,9 @@ def _start(d, cfg, target, now, ephemeral=False, where="Discord"):
         from core import discordlist                 # 1.32: the server list shows Starting, then Online
         discordlist.changed()
         if not ok:
+            with _lock:                              # 1.32: no "already starting" or Starting for a start that failed
+                _starts.pop(key, None)
+            discordlist.changed()
             _edit(token, f"**{label}** couldn't be started. An admin can see why in the panel's log.")
             return
         _wait_ready(token, key, label)
