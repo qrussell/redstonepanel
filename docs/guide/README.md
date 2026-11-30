@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.30.1 | **No false map alerts**: a scheduled drawing that overlaps another skips its turn, and a good drawing clears an old failure. | [World map](#world-map-130) |
 | 1.30 | **World map**: drag and zoom the world on World & Maps; BlueMap or squaremap in one click, or drawn by the panel for vanilla and Bedrock; the land you look at is made as you pan; join pages can show it. | [World map](#world-map-130) |
 | 1.29.3 | **Whole Bedrock backups**: backing up a running Bedrock server no longer misses files of a large world; join pages open to anyone show Start without a reload. | [Backups](#9-backups) |
 | 1.29.2 | **Port forwarding knows where each node is**: a node on another internet connection (a VPS, another house) is reached on its own address, found by itself or typed; its forwards go on its own router, it no longer clashes with your home servers, and its join pages show its address. | [Nodes at other places](#nodes-at-other-places-1292) |
