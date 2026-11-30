@@ -185,9 +185,10 @@ def start_view(server, dim="overworld"):
         return None
     cx, cz, k = best
     x, z = (cx + 0.5) * size, (cz + 0.5) * size
-    # BlueMap shows about half the distance above and below the middle, and more across: a bit
-    # less than the made land, so it fills the view even when the view is wide. Flat (top-down).
-    distance = round((k + 0.5) * size * 0.85)
+    # BlueMap shows about half the distance above and below the middle, and more across (about
+    # 1.2 times the distance each side in a 16:10 view): open a bit closer than the made land, so
+    # it fills the view to its sides too, even in a wide one. Flat (top-down).
+    distance = round((k + 0.5) * size * 0.75)
     return f"#{map_id}:{x:g}:64:{z:g}:{distance:g}:0:0:0:1:flat"
 
 
