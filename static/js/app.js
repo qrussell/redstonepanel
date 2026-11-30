@@ -97,6 +97,7 @@ const ServerApp = {
 
     // On a cluster master: the nodes from the last overview, [{id, name, state, error, ...}]
     clusterNodes: [],
+    clusterLocal: null,         // a master's own entry in /api/cluster/overview (its name)
 
     isMaster() {
         const u = this.currentUser;
@@ -257,6 +258,7 @@ const ServerApp = {
                 if (res.ok) {
                     const ov = await res.json();
                     this.clusterNodes = ov.nodes.filter(n => !n.local);
+                    this.clusterLocal = ov.nodes.find(n => n.local) || null;
                     servers = ov.nodes.flatMap(n => (n.servers || []).map(s => n.local ? { ...s, node: null }
                         : { ...s, node: n.id, nodeName: n.name, nodeApi: n.cluster_api || 1 }));
                 }
@@ -450,7 +452,18 @@ const ServerApp = {
                 + (this.collapsedGroups.has(key) ? '' : `<div class="${sub ? 'pl-3' : ''}">${group.map(serverRow).join('')}</div>`);
         }).join('');
 
-        let html = editionGroups(this.servers.filter(s => !s.node), '', false);
+        // A cluster master with nodes: its own servers sit under its own name (its Panel name, or
+        // else its host name) like each node's, so every machine in the list is named (1.33).
+        const own = this.servers.filter(s => !s.node);
+        let html;
+        if (this.clusterNodes.length && this.clusterLocal) {
+            const key = 'node:local';
+            html = heading(key, `🌐 ${esc(this.clusterLocal.name)} <span class="normal-case tracking-normal font-normal text-gray-500">(master)</span>`, own, 'node');
+            if (!own.length) html += '<div class="text-xs text-yellow-600 dark:text-yellow-500 px-3 mb-1">No servers yet.</div>';
+            if (!this.collapsedGroups.has(key)) html += editionGroups(own, `${key}:`, true);
+        } else {
+            html = editionGroups(own, '', false);
+        }
         // A cluster master: each node's servers under the node's name, split by edition like this machine's
         this.clusterNodes.forEach(n => {
             const servers = this.servers.filter(s => s.node === n.id);
