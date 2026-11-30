@@ -32,8 +32,10 @@ STATE_DIR = os.path.join(manager.DATA_DIR, "map-gen")
 LIMITS = worldmap.EXPLORE_LIMITS
 DEFAULT_LIMIT = 1000
 SQUARE = {"java": 64, "bedrock": 160}
-WAIT = {"java": 1.0, "bedrock": 12.0}          # seconds a square stays loaded while it's made
-PAUSE = 1.5                                    # seconds between squares
+WAIT = {"java": 0.3, "bedrock": 12.0}          # seconds a square stays loaded after its add (Java's
+                                               # forceload makes the chunks before it answers)
+PAUSE = 0.7                                    # seconds between squares
+REDRAW_EVERY = 40                              # squares between redraws of a map the panel draws
 COMMAND_TIMEOUT = 60
 MAX_QUEUE = 4000
 DIMENSIONS = ("overworld", "nether", "end")
@@ -234,8 +236,20 @@ def status(server):
     with _lock:
         job = _jobs.get(server) or {}
         working = bool(job.get("thread") and job["thread"].is_alive())
-        return {"limit": limit_of(server), "working": working, "queued": len(job.get("queue") or []),
-                "made": job.get("count", 0), "error": job.get("error")}
+        out = {"limit": limit_of(server), "working": working, "queued": len(job.get("queue") or []),
+               "made": job.get("count", 0), "error": job.get("error"), "drawing": False, "drawn_at": None}
+    # A map the panel draws shows new land only after it's drawn again: the map frame reloads
+    # the map when drawn_at changes (core/mapsite.py FRAME_JS)
+    try:
+        cur = worldmap.current(server)
+        if cur and cur.get("drawn"):
+            from core import mapdraw
+            st = mapdraw.status(server)
+            out["drawing"] = st.get("state") == "drawing"
+            out["drawn_at"] = st.get("finished")
+    except Exception:
+        pass
+    return out
 
 
 def _work(server, sleep=time.sleep):
@@ -292,7 +306,10 @@ def _work(server, sleep=time.sleep):
             job["made"].setdefault(dim, set()).add(f"{sx},{sz}")
             job["count"] += 1
             _save(server, job["made"])
+            count = job["count"]
         made_any = True
+        if count % REDRAW_EVERY == 0:
+            _redraw(server)
         sleep(PAUSE)
     if made_any:
         manager.write_log(f"[MAP] {server}: new land made for the map ({_jobs[server]['count']} squares so far).")

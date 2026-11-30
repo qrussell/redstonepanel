@@ -50,8 +50,9 @@ border-radius:6px;background:rgba(17,24,39,.85);color:#e5e7eb;font:13px system-u
 # address, so nothing is asked for them.
 FRAME_JS = b"""(function () {
   var f = document.getElementById('m'), n = document.getElementById('n');
-  var last = '', since = 0, stop = false, working = false, timer = 0;
+  var last = '', since = 0, stop = false, busy = false, timer = 0, drawnAt;
   var re = /^#?([A-Za-z0-9_.-]{1,64}):(-?[0-9.]+):(-?[0-9.]+):(-?[0-9.]+):([0-9.]+)/;
+  var capped = 'Zoomed out further than the land made at once; zoom in or move to make more.';
   function show(t) { n.textContent = t || ''; n.style.display = t ? 'block' : 'none'; }
   function hash() { try { return f.contentWindow.location.hash || ''; } catch (e) { return ''; } }
   function post(body) {
@@ -62,11 +63,20 @@ FRAME_JS = b"""(function () {
         return r.json();
       }).then(function (s) {
         if (!s) return;
-        working = !!s.working;
+        busy = !!(s.working || s.drawing);
+        // A map the panel draws was drawn again with the new land: reload it where it was
+        if (drawnAt === undefined) drawnAt = s.drawn_at;
+        else if (s.drawn_at && s.drawn_at !== drawnAt) {
+          drawnAt = s.drawn_at;
+          var h = hash();
+          f.src = '../?r=' + Date.now() + h;
+          last = h;
+        }
         if (s.error) show(s.error);
         else if (s.working) show('Making new land for the map' + (s.queued ? ' (' + s.queued + ' squares to go)' : '') +
-          (s.capped ? '. Zoomed out further than the land made at once; zoom in or move to make more.' : '...'));
-        else if (s.capped) show('Zoomed out further than the land made at once; zoom in or move to make more.');
+          (s.capped ? '. ' + capped : '...'));
+        else if (s.drawing) show('Drawing the new land...');
+        else if (s.capped) show(capped);
         else if (s.note) show(s.note);
         else show('');
       }).catch(function () {});
@@ -79,7 +89,7 @@ FRAME_JS = b"""(function () {
       since = 0;
       var m = re.exec(h);
       if (m) post({ map: m[1], x: +m[2], z: +m[4], r: +m[5] * 0.8 });
-    } else if (working && now - timer > 5000) { timer = now; post({}); }
+    } else if (busy && now - timer > 5000) { timer = now; post({}); }
   }
   setInterval(tick, 500);
 })();
