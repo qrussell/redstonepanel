@@ -1950,6 +1950,39 @@ and the restart happens at the time you chose. Things to know:
   single-player or a map viewer.
 - **Rename World**: renames the world folder, updates `level-name` in `server.properties`, and
   restarts the server.
+- **World library** (admins, 1.31): **Save to library** keeps a copy of this world apart from
+  the server, with a name and a note. It's safe while the server runs (saving pauses while the
+  world is copied; Java needs RCON, as backups do). **Switch world** puts a saved world into
+  this server: a backup is taken first, the current world is saved to the library (untick
+  *Save the current world to the library first* to skip that), and a running server is stopped
+  for the swap and started again. A world from a newer Minecraft version than the server is
+  refused, and Java and Bedrock worlds never mix.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/world-library-card.png"><img src="images/world-library-card.png" alt="The World library card on World &amp; Maps"></picture>
+
+### The World library page
+
+**🌍 World library** in the sidebar (admins) lists every saved world: its edition, Minecraft
+version and server type, size, seed and where it came from.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/world-library.png"><img src="images/world-library.png" alt="The World library page"></picture>
+ Library worlds are kept in
+`/var/backups/redstonepanel/library` (the panel's backups folder on Windows), outside every
+server folder, and are never pruned like backups.
+
+- **Upload a world**: a world folder as a `.zip` or `.tar.gz`, a whole server backup (its world is
+  taken out), or a Bedrock `.mcworld`. It needs a `level.dat`.
+- **Put into server…**: the same as Switch world, for the server you pick.
+- **New server with a world**: ➕ New Server → Advanced options → World → **Start with**.
+- **⬇ .tar.gz** downloads it as kept; **⬇ .zip** (Java) or **⬇ .mcworld** (Bedrock, opens in
+  Minecraft with a double-click) for playing it yourself.
+- **Rename / note**, **Delete**.
+- **Copy to storage** copies it to your [backup storage](#9-backups) (SSH or S3), and
+  **From backup storage** brings one back, also on a new machine.
+- Removing a server asks whether to **keep its world in the library** first (a running server is
+  stopped, so the world is saved whole). **Cancel** keeps the server.
+- In a cluster, the master shows every member's library, and **Copy there** copies a world to
+  another member, checked on arrival. Each member keeps its own library.
 
 ### World map *(1.30)*
 
@@ -3101,7 +3134,8 @@ Every screenshot in this manual, in the theme you pick:
 <tr><td><img src="images/panel-settings.png" width="280" alt="Panel Settings: name, notifications and cluster (dark theme)"><br>Panel Settings: name, notifications and cluster</td><td><img src="images/panel-settings-1.png" width="280" alt="Panel Settings on a cluster master: connection and sign-in (dark theme)"><br>Panel Settings on a cluster master: connection and sign-in</td><td><img src="images/notifications.png" width="280" alt="Notification settings (dark theme)"><br>Notification settings</td></tr>
 <tr><td><img src="images/cluster.png" width="280" alt="The Cluster page (dark theme)"><br>The Cluster page</td><td><img src="images/node-server.png" width="280" alt="A node's Fabric server opened from the master (dark theme)"><br>A node's Fabric server opened from the master</td><td><img src="images/cluster-move.png" width="280" alt="Moving a server to another cluster member (dark theme)"><br>Moving a server to another cluster member</td></tr>
 <tr><td><img src="images/cluster-moved.png" width="280" alt="A finished move, with the old copy still kept (dark theme)"><br>A finished move, with the old copy still kept</td><td><img src="images/port-forwarding.png" width="280" alt="The Port forwarding page (dark theme)"><br>The Port forwarding page</td><td><img src="images/overview-crash.png" width="280" alt="The Last crash card (dark theme)"><br>The Last crash card</td></tr>
-<tr><td><img src="images/world-map.png" width="280" alt="The world map on World & Maps (dark theme)"><br>The world map on World & Maps</td><td><img src="images/join-page-map.png" width="280" alt="A join page showing the world map (dark theme)"><br>A join page showing the world map</td><td></td></tr>
+<tr><td><img src="images/world-map.png" width="280" alt="The world map on World & Maps (dark theme)"><br>The world map on World & Maps</td><td><img src="images/join-page-map.png" width="280" alt="A join page showing the world map (dark theme)"><br>A join page showing the world map</td><td><img src="images/world-library.png" width="280" alt="The World library page (dark theme)"><br>The World library page</td></tr>
+<tr><td><img src="images/world-library-card.png" width="280" alt="The World library card on World & Maps (dark theme)"><br>The World library card on World & Maps</td><td></td><td></td></tr>
 </table>
 
 </details>
@@ -3121,7 +3155,8 @@ Every screenshot in this manual, in the theme you pick:
 <tr><td><img src="images/light/panel-settings.png" width="280" alt="Panel Settings: name, notifications and cluster (light theme)"><br>Panel Settings: name, notifications and cluster</td><td><img src="images/light/panel-settings-1.png" width="280" alt="Panel Settings on a cluster master: connection and sign-in (light theme)"><br>Panel Settings on a cluster master: connection and sign-in</td><td><img src="images/light/notifications.png" width="280" alt="Notification settings (light theme)"><br>Notification settings</td></tr>
 <tr><td><img src="images/light/cluster.png" width="280" alt="The Cluster page (light theme)"><br>The Cluster page</td><td><img src="images/light/node-server.png" width="280" alt="A node's Fabric server opened from the master (light theme)"><br>A node's Fabric server opened from the master</td><td><img src="images/light/cluster-move.png" width="280" alt="Moving a server to another cluster member (light theme)"><br>Moving a server to another cluster member</td></tr>
 <tr><td><img src="images/light/cluster-moved.png" width="280" alt="A finished move, with the old copy still kept (light theme)"><br>A finished move, with the old copy still kept</td><td><img src="images/light/port-forwarding.png" width="280" alt="The Port forwarding page (light theme)"><br>The Port forwarding page</td><td><img src="images/light/overview-crash.png" width="280" alt="The Last crash card (light theme)"><br>The Last crash card</td></tr>
-<tr><td><img src="images/light/world-map.png" width="280" alt="The world map on World & Maps (light theme)"><br>The world map on World & Maps</td><td><img src="images/light/join-page-map.png" width="280" alt="A join page showing the world map (light theme)"><br>A join page showing the world map</td><td></td></tr>
+<tr><td><img src="images/light/world-map.png" width="280" alt="The world map on World & Maps (light theme)"><br>The world map on World & Maps</td><td><img src="images/light/join-page-map.png" width="280" alt="A join page showing the world map (light theme)"><br>A join page showing the world map</td><td><img src="images/light/world-library.png" width="280" alt="The World library page (light theme)"><br>The World library page</td></tr>
+<tr><td><img src="images/light/world-library-card.png" width="280" alt="The World library card on World & Maps (light theme)"><br>The World library card on World & Maps</td><td></td><td></td></tr>
 </table>
 
 </details>

@@ -22,6 +22,10 @@ and waits for BlueMap to draw it, so world.png, world-map.png and the join page'
 (join-page-map.png) show real land. The join page shows the map, and join-pages.png and
 join-access.png show its See the map tick and the visitors' New land switch.
 
+The world library (1.31): world-library.png saves the master's Paper and Bedrock servers' worlds
+to the library (they stay there for later pictures) and shows the World library page;
+world-library-card.png is its card on World & Maps.
+
 The last step moves the demo's Bedrock server to the node and back (cluster-moved.png), with a
 pre-copy (1.16.13) so the picture shows how long it was down, so it runs after everything else.
 """
@@ -292,6 +296,28 @@ class Shooter:
                 page.set_viewport_size(size)
                 page.evaluate("document.getElementById('console-dock').style.visibility = ''")
         step("world map", world_map)
+
+        # 1.31: the World library page with a world from each of the master's servers, and the
+        # World library card on World & Maps. The worlds stay for the pictures after this one.
+        def world_library():
+            have = self.ctx.request.get(BASE + "/api/library").json()
+            names = {w.get("name") for w in have.get("worlds") or []}
+            for server, name, note in (("minecraft-java", "Season 1", "The first summer, before the reset"),
+                                       ("minecraft-bedrock", "Island start", "Clean start for the Bedrock crew")):
+                if name not in names:
+                    r = self.ctx.request.post(BASE + f"/api/servers/{server}/library",
+                                              data={"name": name, "note": note}, timeout=180000)
+                    if not r.ok:
+                        raise RuntimeError(f"saving {server}: {r.status} {r.text()[:200]}")
+            page.evaluate("ServerApp.openWorlds()")
+            page.wait_for_selector("#worlds-body :text('Season 1')", timeout=30000)
+            shot("world-library")
+            page.evaluate("ServerApp.closeWorlds()")
+            self.open_server("minecraft-java", tab="world")
+            page.wait_for_selector("#world-library-card:not(.hidden)", timeout=15000)
+            page.evaluate("document.getElementById('world-library-card').scrollIntoView({block: 'center'})")
+            shot("world-library-card", element="#world-library-card")
+        step("world library", world_library)
 
         # Join pages (1.21.5): the admin's page, and the master's Java server's public page as a
         # player sees it (on the join port, 8444, same host as the panel), with the world map

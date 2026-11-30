@@ -274,7 +274,8 @@ const ServerApp = {
 
         // Nothing selected: show the dashboard (unless the cluster page is open)
         if (!this.activeServer && document.getElementById('dashboard').classList.contains('hidden')
-            && document.getElementById('cluster-view').classList.contains('hidden')) {
+            && document.getElementById('cluster-view').classList.contains('hidden')
+            && document.getElementById('worlds-view').classList.contains('hidden')) {
             this.showDashboard();
         }
 
@@ -692,7 +693,7 @@ const ServerApp = {
         
         if (tabId === 'properties') this.switchConfigSubTab(this.firstConfigSubTab());
         if (tabId === 'maintenance') { this.refreshApplyTemplates(); this.loadBoot(); this.loadSleep(); this.loadRestarts(); this.loadUpdateOptions().then(() => this.loadModpack()); this.loadAutoUpdate(); this.loadConvert(); this.loadJavaChoice(); this.loadResources(); }
-        if (tabId === 'world') { this.loadWorldName(); this.loadMap(); } else this.stopMapPolling();
+        if (tabId === 'world') { this.loadWorldName(); this.loadMap(); this.loadWorldLibraryCard(); } else this.stopMapPolling();
         if (tabId === 'backups') this.loadBackups();
         if (tabId === 'files') this.loadFiles(this.filesServer === this.serverKey(this.activeServer) ? this.filesPath : '');
         if (tabId === 'addons') this.loadAddons();
@@ -1893,6 +1894,9 @@ const ServerApp = {
             <p class="text-xs text-gray-500 mt-1">So one busy server can't slow the others. At the memory limit the server is stopped, so leave room above the heap.</p>
 
             <h4 class="${head}">World</h4>
+            ${this.isAdmin() ? `<div class="mb-2"><label class="${label}" for="adv-world">Start with</label>
+                <select id="adv-world" class="${input}" onchange="ServerApp.advancedWorldChanged()"><option value="">A new world</option></select>
+                <p id="adv-world-note" class="text-xs text-gray-500 mt-1">A world from the 🌍 World library goes in before the first start; seed and world type then don't apply.</p></div>` : ''}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div><label class="${label}" for="adv-seed">Seed</label>
                     <input id="adv-seed" type="text" maxlength="64" placeholder="random" class="${input}"></div>
@@ -1957,6 +1961,7 @@ const ServerApp = {
         note.innerText = old ? `Update RedstonePanel on ${node.name} to use Advanced options there.` : '';
         document.getElementById('adv-fields').classList.toggle('hidden', !!old);
         this.advancedTemplateHints();
+        this.loadAdvancedWorlds(edition);
         if (java) { this.loadAdvancedBuilds(); this.loadAdvancedJavas(); }
     },
 
@@ -2054,8 +2059,9 @@ const ServerApp = {
         }
         if (v('adv-memory-limit') && v('adv-memory-limit') !== 'auto') a.memory_limit = v('adv-memory-limit');
         if (v('adv-cpu') && +v('adv-cpu') > 0) a.cpu = +v('adv-cpu');
-        if (v('adv-seed')) a.seed = v('adv-seed');
-        if (v('adv-level-type') && v('adv-level-type') !== 'default') a.level_type = v('adv-level-type');
+        const fromLibrary = !!v('adv-world');
+        if (v('adv-seed') && !fromLibrary) a.seed = v('adv-seed');
+        if (v('adv-level-type') && v('adv-level-type') !== 'default' && !fromLibrary) a.level_type = v('adv-level-type');
         if (v('adv-level-name')) a.level_name = v('adv-level-name');
         if (v('adv-motd')) a.motd = v('adv-motd');
         if (v('adv-gamemode')) a.gamemode = v('adv-gamemode');
@@ -5395,6 +5401,8 @@ const ServerApp = {
         }
         const advanced = this.advancedPayload(edition);
         if (advanced) payload.advanced = advanced;
+        const world = document.getElementById('adv-world');
+        if (world && world.value && !document.getElementById('adv-fields').classList.contains('hidden')) payload.world = world.value;
         const node = this.deployNode;
         if (node && tempId && !await this.pushTemplate(node, tempId)) return;
         document.getElementById('modal-overlay').classList.add('hidden');
@@ -5844,14 +5852,31 @@ const ServerApp = {
     },
 
     async uninstallServer(keepWorld) {
-        if(confirm(`WARNING: ${keepWorld ? 'Uninstall' : 'Completely purge'} ${this.activeServer.name}?`)) {
-            this.toggleConsole(true);
-            const res = await api(`/api/servers/${this.activeServer.name}?keep_world=${keepWorld}`, { method: 'DELETE' });
-            if (!res.ok) return alert(`Uninstall failed: ${await this.apiError(res)}`);
-            this.activeServer = null;
-            this.showDashboard();
-            this.loadServers();
-        }
+        if (!this.activeServer || !confirm(`WARNING: ${keepWorld ? 'Uninstall' : 'Completely purge'} ${this.activeServer.name}?`)) return;
+        // 1.31: the world can be kept in the world library, apart from the server's files. Three
+        // buttons, so backing out (Cancel) never removes the server
+        const name = this.escapeHtml(this.activeServer.name), verb = keepWorld ? 'Uninstall' : 'Purge';
+        const btn = 'w-full px-4 py-2 rounded font-bold transition';
+        document.getElementById('modal-content').innerHTML = `
+            <h3 class="text-xl font-bold mb-2">Keep ${name}'s world?</h3>
+            <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">The world library keeps worlds apart from any server, so you can put this one into another server or start a new server with it later. A running server is stopped first, so its world is saved whole.</p>
+            <div class="flex flex-col gap-2">
+                <button onclick="ServerApp.removeServer(${keepWorld}, true)" class="${btn} bg-theme hover-bg-theme text-white">Save to the library, then ${verb.toLowerCase()}</button>
+                <button onclick="ServerApp.removeServer(${keepWorld}, false)" class="${btn} bg-red-600 hover:bg-red-700 text-white">${verb} without saving it</button>
+                <button onclick="ServerApp.closeModal()" class="${btn} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Cancel: keep the server</button>
+            </div>`;
+        document.getElementById('modal-overlay').classList.remove('hidden');
+    },
+
+    async removeServer(keepWorld, library) {
+        this.closeModal();
+        if (!this.activeServer) return;
+        this.toggleConsole(true);
+        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}`, { method: 'DELETE' });
+        if (!res.ok) return alert(`Uninstall failed: ${await this.apiError(res)}`);
+        this.activeServer = null;
+        this.showDashboard();
+        this.loadServers();
     },
 	// Add inside your ServerApp object:
 
@@ -8463,6 +8488,397 @@ const ServerApp = {
 	portsCheck: null,
 	portsRouter: (() => { try { return localStorage.getItem('rp_portsRouter') || 'pfsense'; } catch (e) { return 'pfsense'; } })(),
 
+	// --- World library (1.31, admins): saved worlds kept apart from any server (core/worldlib.py).
+	// On a cluster master every member's library is shown; a node's through the master's proxy.
+	worldsData: null,
+
+	openWorlds() {
+		this.hideDashboard();
+		this.closeCluster();
+		this.activeServer = null;
+		this.renderSidebar();
+		document.getElementById('workspace').classList.add('hidden');
+		document.getElementById('worlds-view').classList.remove('hidden');
+		this.setMobileTitle('🌍 World library', this.panelName);
+		this.loadWorlds();
+	},
+
+	closeWorlds() {
+		const v = document.getElementById('worlds-view');
+		if (v) v.classList.add('hidden');
+	},
+
+	// One member's library: { worlds, targets, ... } or throws with the reason
+	async fetchLibrary(node) {
+		const res = await api('/api/library', { node: node || null });
+		if (!res.ok) throw new Error(await this.apiError(res));
+		return res.json();
+	},
+
+	async loadWorlds() {
+		const body = document.getElementById('worlds-body');
+		if (!this.worldsData) body.innerHTML = '<p class="text-gray-500">Loading...</p>';
+		let local;
+		try {
+			local = await this.fetchLibrary(null);
+		} catch (e) {
+			body.innerHTML = `<p class="text-red-500">Couldn't load the world library: ${this.escapeHtml(e.message)}</p>`;
+			return;
+		}
+		const members = [{ id: 'local', name: local.panel, data: local }];
+		const nodes = (local.members || []).filter(m => m.id !== 'local');
+		const answers = await Promise.all(nodes.map(n => this.fetchLibrary(n.id).then(d => ({ data: d }), e => ({ error: e.message }))));
+		nodes.forEach((n, i) => members.push({ id: n.id, name: n.name, ...answers[i] }));
+		this.worldsData = { members, targets: local.targets || [], role: local.role };
+		this.renderWorlds();
+	},
+
+	worldServers(memberId, edition) {
+		return (this.servers || []).filter(s => (s.node || 'local') === memberId
+			&& String(s.edition || '').toLowerCase() === edition);
+	},
+
+	worldLine(w) {
+		const esc = t => this.escapeHtml(String(t));
+		const bits = [];
+		if (w.loader && w.loader !== 'vanilla') bits.push(this.loaderName ? this.loaderName(w.loader) : w.loader);
+		if (w.minecraft) bits.push(w.minecraft);
+		const made = w.created ? new Date(w.created * 1000).toLocaleString() : '';
+		const from = { server: 'Saved from', switch: 'Swapped out of', removed: 'Kept when removing' }[w.origin];
+		const where = from && w.source_server ? `${from} ${esc(w.source_server)}` : w.origin === 'upload' ? 'Uploaded'
+			: w.origin === 'copy' ? `Copied from ${esc(w.source_panel || 'another member')}` : w.origin === 'storage' ? 'From backup storage' : '';
+		return `<span class="inline-block text-xs font-bold px-1.5 py-0.5 rounded ${w.edition === 'java' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'}">${w.edition === 'java' ? 'Java' : 'Bedrock'}</span>
+			${bits.length ? `<span class="text-sm text-gray-600 dark:text-gray-300">${esc(bits.join(' '))}</span>` : ''}
+			<span class="text-sm text-gray-500">· ${this.fmtBytes(w.size)}${made ? ' · ' + esc(made) : ''}</span>
+			<p class="text-xs text-gray-500 mt-1">${where}${w.seed ? `${where ? ' · ' : ''}seed <span class="font-mono">${esc(w.seed)}</span>` : ''}${w.consistent === false ? ' · ⚠️ copied while the server was writing (no RCON)' : ''}</p>`;
+	},
+
+	renderWorlds() {
+		const body = document.getElementById('worlds-body');
+		const d = this.worldsData;
+		if (!body || !d) return;
+		const esc = t => this.escapeHtml(String(t));
+		const card = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-4 shadow-sm';
+		const input = 'bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-2 text-gray-900 dark:text-white';
+		const btn = 'px-3 py-2 rounded text-sm font-bold';
+		const grey = `${btn} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white`;
+		const many = d.members.length > 1;
+		const reachable = d.members.filter(m => m.data);
+		const upload = `<section class="${card} max-w-3xl">
+			<h3 class="font-bold text-gray-900 dark:text-white mb-1">Upload a world</h3>
+			<p class="text-sm text-gray-500 mb-3">A world folder as a .zip or .tar.gz, a whole server backup (its world is taken out), or a Bedrock .mcworld. It needs a level.dat.</p>
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+				<input id="wl-up-file" type="file" accept=".zip,.tar.gz,.tgz,.tar,.mcworld" class="sm:col-span-2 text-sm">
+				<input id="wl-up-name" type="text" maxlength="80" placeholder="Name (from the file if empty)" class="${input}">
+				<input id="wl-up-note" type="text" maxlength="500" placeholder="Note (optional)" class="${input}">
+				${many ? `<select id="wl-up-member" class="${input}" aria-label="Library to upload to">${reachable.map(m => `<option value="${esc(m.id)}">Into ${esc(m.name)}'s library</option>`).join('')}</select>` : ''}
+				<button id="wl-up-btn" onclick="ServerApp.uploadWorld(this)" class="${btn} bg-theme hover-bg-theme text-white">Upload</button>
+			</div>
+			<p id="wl-up-status" class="text-sm mt-2 hidden"></p>
+		</section>`;
+		const sections = d.members.map(m => {
+			const head = many ? `<h3 class="text-lg font-bold text-gray-900 dark:text-white">${m.id === 'local' ? '🖥️' : '🌐'} ${esc(m.name)}</h3>` : '';
+			if (!m.data) return `<section class="space-y-2">${head}<p class="text-sm text-red-500">Couldn't read this member's library: ${esc(m.error || 'no answer')}</p></section>`;
+			const worlds = m.data.worlds || [];
+			const free = m.data.free !== null && m.data.free !== undefined ? ` · ${this.fmtBytes(m.data.free)} free` : '';
+			const info = `<p class="text-sm text-gray-500">${worlds.length} ${worlds.length === 1 ? 'world' : 'worlds'}, ${this.fmtBytes(m.data.size || 0)}${free} · kept in <span class="font-mono break-all">${esc(m.data.folder)}</span></p>`;
+			const rows = worlds.map(w => this.worldCard(m, w)).join('') ||
+				`<div class="${card} text-sm text-gray-500">No worlds yet. Save one from a server's 🌍 World &amp; Maps tab, or upload one above.</div>`;
+			return `<section class="space-y-2">${head}${info}${rows}</section>`;
+		}).join('');
+		const storage = d.targets.length ? `<section class="${card} max-w-3xl">
+			<h3 class="font-bold text-gray-900 dark:text-white mb-1">From backup storage</h3>
+			<p class="text-sm text-gray-500 mb-2">Library worlds copied to your backup storage, from this machine or another one that shares it.</p>
+			<div class="flex flex-wrap gap-2"><select id="wl-st-target" class="${input}">${d.targets.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>
+			<button onclick="ServerApp.listStorageWorlds(this)" class="${grey}">Look</button></div>
+			<div id="wl-st-list" class="mt-2 space-y-1"></div>
+		</section>` : '';
+		body.innerHTML = upload + sections + storage;
+	},
+
+	worldCard(m, w) {
+		const esc = t => this.escapeHtml(String(t));
+		const card = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-4 shadow-sm';
+		const input = 'bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-2 text-sm text-gray-900 dark:text-white min-w-0';
+		const btn = 'px-3 py-2 rounded text-sm font-bold whitespace-nowrap';
+		const grey = `${btn} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white`;
+		const key = `${m.id}-${w.id}`;
+		const servers = this.worldServers(m.id, w.edition);
+		const others = this.worldsData.members.filter(x => x.id !== m.id && x.data);
+		const targets = m.id === 'local' ? this.worldsData.targets : [];
+		const node = m.id === 'local' ? null : m.id;
+		const file = apiUrl(`/api/library/${w.id}/file`, node), zip = apiUrl(`/api/library/${w.id}/zip`, node);
+		return `<div class="${card}">
+			<div class="flex flex-wrap items-start justify-between gap-2">
+				<div class="min-w-0"><p class="font-bold text-gray-900 dark:text-white break-words">${esc(w.name)}</p>${this.worldLine(w)}</div>
+			</div>
+			${w.note ? `<p class="text-sm text-gray-700 dark:text-gray-300 mt-2 whitespace-pre-line break-words">${esc(w.note)}</p>` : ''}
+			<div class="flex flex-wrap gap-2 mt-3">
+				${servers.length ? `<select id="wl-srv-${key}" class="${input}" aria-label="Server to put it into">${servers.map(s => `<option value="${esc(s.name)}">${esc(s.name)}${s.status === 'online' ? ' (running)' : ''}</option>`).join('')}</select>
+				<button onclick="ServerApp.loadWorldInto('${m.id}', '${w.id}')" class="${btn} bg-theme hover-bg-theme text-white">Put into server…</button>`
+				: `<span class="text-sm text-gray-500 self-center">No ${w.edition === 'java' ? 'Java' : 'Bedrock'} server here to put it into; New server → Advanced options → World starts one with it.</span>`}
+			</div>
+			<div class="flex flex-wrap gap-2 mt-2">
+				<a href="${file}" class="${grey}">⬇ .tar.gz</a>
+				<a href="${zip}" class="${grey}">⬇ ${w.edition === 'bedrock' ? '.mcworld' : '.zip'}</a>
+				<button onclick="ServerApp.editWorld('${m.id}', '${w.id}')" class="${grey}">Rename / note</button>
+				${others.length ? `<select id="wl-to-${key}" class="${input}" aria-label="Member to copy it to">${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>
+				<button onclick="ServerApp.copyWorld('${m.id}', '${w.id}', this)" class="${grey}">Copy there</button>` : ''}
+				${targets.length ? `<select id="wl-tg-${key}" class="${input}" aria-label="Backup storage">${targets.map(t => `<option value="${esc(t.id)}">${esc(t.name)}${(w.storage || {})[t.id] ? ' ✓' : ''}</option>`).join('')}</select>
+				<button onclick="ServerApp.worldToStorage('${w.id}', this)" class="${grey}">Copy to storage</button>` : ''}
+				<button onclick="ServerApp.deleteWorld('${m.id}', '${w.id}')" class="${btn} bg-red-600 hover:bg-red-700 text-white">Delete</button>
+			</div>
+		</div>`;
+	},
+
+	findWorld(memberId, wid) {
+		const m = (this.worldsData?.members || []).find(x => x.id === memberId);
+		return m && m.data ? (m.data.worlds || []).find(w => w.id === wid) : null;
+	},
+
+	async uploadWorld(button) {
+		const input = document.getElementById('wl-up-file');
+		if (!input.files.length) return alert('Choose a world file first.');
+		const member = document.getElementById('wl-up-member')?.value || 'local';
+		const form = new FormData();
+		form.append('file', input.files[0]);
+		form.append('name', document.getElementById('wl-up-name').value.trim());
+		form.append('note', document.getElementById('wl-up-note').value.trim());
+		const status = document.getElementById('wl-up-status');
+		button.disabled = true;
+		status.className = 'text-sm mt-2 text-gray-500';
+		status.innerText = 'Uploading and checking the world…';
+		try {
+			const res = await api('/api/library/upload', { node: member === 'local' ? null : member, method: 'POST', body: form });
+			if (!res.ok) throw new Error(await this.apiError(res));
+			const w = await res.json();
+			status.className = 'text-sm mt-2 text-green-600 dark:text-green-400';
+			status.innerText = `Added '${w.name}' (${w.edition === 'java' ? 'Java' : 'Bedrock'}${w.minecraft ? ' ' + w.minecraft : ''}).`;
+			await this.loadWorlds();
+		} catch (e) {
+			status.className = 'text-sm mt-2 text-red-500';
+			status.innerText = `Not added: ${e.message}`;
+		} finally {
+			button.disabled = false;
+		}
+	},
+
+	async loadWorldInto(memberId, wid) {
+		const w = this.findWorld(memberId, wid);
+		const server = document.getElementById(`wl-srv-${memberId}-${wid}`)?.value;
+		if (!w || !server) return;
+		const srv = this.servers.find(s => s.name === server && (s.node || 'local') === memberId);
+		const running = srv && srv.status === 'online';
+		if (!confirm(`Put '${w.name}' into ${server}?\n\n${server}'s world is backed up first and also saved to the library, `
+			+ `so nothing is lost.${running ? ` ${server} is stopped for the swap and started again.` : ''}`)) return;
+		await this.sendWorldLoad(memberId === 'local' ? null : memberId, wid, server, true);
+		this.loadWorlds();
+	},
+
+	async sendWorldLoad(node, wid, server, saveCurrent) {
+		this.toggleConsole(true, node);
+		const res = await api(`/api/library/${wid}/load`, {
+			node, method: 'POST', headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ server, save_current: saveCurrent })
+		});
+		if (!res.ok) { alert(`World not changed: ${await this.apiError(res)}`); return null; }
+		const out = await res.json();
+		alert(`${server} now has '${out.name}'. Its old world is in the backup ${out.pre_backup}`
+			+ (out.saved ? ` and in the library as '${out.saved.name}'.` : '.'));
+		return out;
+	},
+
+	async editWorld(memberId, wid) {
+		const w = this.findWorld(memberId, wid);
+		if (!w) return;
+		const name = prompt('Name of this world:', w.name);
+		if (name === null) return;
+		const note = prompt('Note (what it is, who it was for, when):', w.note || '');
+		if (note === null) return;
+		const res = await api(`/api/library/${wid}`, {
+			node: memberId === 'local' ? null : memberId, method: 'PUT',
+			headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, note })
+		});
+		if (!res.ok) return alert(`Not changed: ${await this.apiError(res)}`);
+		this.loadWorlds();
+	},
+
+	async deleteWorld(memberId, wid) {
+		const w = this.findWorld(memberId, wid);
+		if (!w || !confirm(`Delete '${w.name}' from the library for good? Servers that use it keep their own copy.`)) return;
+		const res = await api(`/api/library/${wid}`, { node: memberId === 'local' ? null : memberId, method: 'DELETE' });
+		if (!res.ok) return alert(`Not deleted: ${await this.apiError(res)}`);
+		this.loadWorlds();
+	},
+
+	async copyWorld(memberId, wid, button) {
+		const to = document.getElementById(`wl-to-${memberId}-${wid}`)?.value;
+		if (!to) return;
+		button.disabled = true;
+		button.innerText = 'Copying…';
+		try {
+			const res = await fetch('/api/cluster/world-library/copy', {
+				method: 'POST', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ from_member: memberId, id: wid, to_member: to })
+			});
+			if (!res.ok) throw new Error(await this.apiError(res));
+			const out = await res.json();
+			alert(out.existed ? `${out.to_name} already has this world.` : `Copied to ${out.to_name}'s library.`);
+			this.loadWorlds();
+		} catch (e) {
+			alert(`Not copied: ${e.message}`);
+		} finally {
+			button.disabled = false;
+			button.innerText = 'Copy there';
+		}
+	},
+
+	async worldToStorage(wid, button) {
+		const target = document.getElementById(`wl-tg-local-${wid}`)?.value;
+		if (!target) return;
+		button.disabled = true;
+		button.innerText = 'Copying…';
+		try {
+			const res = await api(`/api/library/${wid}/storage`, {
+				node: null, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target })
+			});
+			if (!res.ok) throw new Error(await this.apiError(res));
+			this.loadWorlds();
+		} catch (e) {
+			alert(`Not copied: ${e.message}`);
+			button.disabled = false;
+			button.innerText = 'Copy to storage';
+		}
+	},
+
+	async listStorageWorlds(button) {
+		const target = document.getElementById('wl-st-target').value;
+		const box = document.getElementById('wl-st-list');
+		const esc = t => this.escapeHtml(String(t));
+		box.innerHTML = '<p class="text-sm text-gray-500">Looking…</p>';
+		button.disabled = true;
+		try {
+			const res = await api(`/api/library/storage/${encodeURIComponent(target)}`, { node: null });
+			if (!res.ok) throw new Error(await this.apiError(res));
+			const d = await res.json();
+			box.innerHTML = d.worlds.length ? d.worlds.map(w => `<div class="flex flex-wrap items-center gap-2 text-sm">
+				<span class="font-mono">${esc(w.id)}</span><span class="text-gray-500">${esc(w.panel === d.panel_id ? 'this machine' : w.panel)} · ${this.fmtBytes(w.size)}</span>
+				${w.here ? '<span class="text-gray-500">(in the library)</span>' : `<button onclick="ServerApp.fetchStorageWorld('${esc(target)}', '${esc(w.panel)}', '${esc(w.file)}', this)" class="px-2 py-1 rounded font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600">Bring back</button>`}
+			</div>`).join('') : '<p class="text-sm text-gray-500">No library worlds on this storage yet.</p>';
+		} catch (e) {
+			box.innerHTML = `<p class="text-sm text-red-500">${esc(e.message)}</p>`;
+		} finally {
+			button.disabled = false;
+		}
+	},
+
+	async fetchStorageWorld(target, panel, file, button) {
+		button.disabled = true;
+		button.innerText = 'Downloading…';
+		const res = await api(`/api/library/storage/${encodeURIComponent(target)}/fetch`, {
+			node: null, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ panel, file })
+		});
+		if (!res.ok) { button.disabled = false; button.innerText = 'Bring back'; return alert(`Not brought back: ${await this.apiError(res)}`); }
+		this.loadWorlds();
+	},
+
+	// World & Maps tab: save this server's world to the library, or switch to a saved one
+	async loadWorldLibraryCard() {
+		const box = document.getElementById('world-library-body');
+		if (!box || !this.activeServer || !this.isAdmin()) return;
+		const srv = this.activeServer;
+		const node = srv.node || null;
+		const esc = t => this.escapeHtml(String(t));
+		const input = 'bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-2 text-gray-900 dark:text-white min-w-0';
+		const btn = 'px-4 py-2 rounded font-bold whitespace-nowrap';
+		let lib;
+		try {
+			lib = await this.fetchLibrary(node);
+		} catch (e) {
+			box.innerHTML = `<p class="text-sm text-gray-500">${node ? `Update RedstonePanel on ${esc(srv.nodeName || 'this node')} to 1.31 to use the world library there.` : `The world library isn't available: ${esc(e.message)}`}</p>`;
+			return;
+		}
+		if (!this.activeServer || !this.sameServer(this.activeServer, srv)) return;
+		const edition = String(srv.edition || '').toLowerCase();
+		const worlds = (lib.worlds || []).filter(w => w.edition === edition);
+		box.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Keep a copy of this world apart from the server (never pruned like backups), or swap in a saved one: for seasons, events, or a fresh start.</p>
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+				<input id="wl-save-name" type="text" maxlength="80" placeholder="Name (optional)" class="${input}">
+				<input id="wl-save-note" type="text" maxlength="500" placeholder="Note (optional)" class="${input}">
+			</div>
+			<button id="wl-save-btn" onclick="ServerApp.saveWorldToLibrary(this)" class="mt-2 ${btn} bg-theme hover-bg-theme text-white">Save to library</button>
+			<p class="text-xs text-gray-500 mt-1">Safe while the server runs: saving is paused while the world is copied${edition === 'java' ? ' (needs RCON, as backups do)' : ''}.</p>
+			<h4 class="font-bold text-gray-900 dark:text-white mt-5 mb-2">Switch world</h4>
+			${worlds.length ? `<div class="flex flex-col sm:flex-row gap-2">
+				<select id="wl-switch" class="flex-1 ${input}" aria-label="World to switch to">${worlds.map(w => `<option value="${esc(w.id)}">${esc(w.name)}${w.minecraft ? ' · ' + esc(w.minecraft) : ''}</option>`).join('')}</select>
+				<button onclick="ServerApp.switchWorld()" class="${btn} bg-blue-600 hover:bg-blue-700 text-white">Switch world</button>
+			</div>
+			<label class="flex items-center gap-2 text-sm mt-2"><input id="wl-switch-save" type="checkbox" checked> Save the current world to the library first</label>
+			<p class="text-xs text-gray-500 mt-1">A backup is always taken first. The server stops for the swap and starts again if it was running.</p>`
+			: `<p class="text-sm text-gray-500">No ${edition === 'java' ? 'Java' : 'Bedrock'} worlds in the library yet.</p>`}
+			<button onclick="ServerApp.openWorlds()" class="mt-4 text-sm underline text-theme">Open the 🌍 World library</button>`;
+	},
+
+	async saveWorldToLibrary(button) {
+		const srv = this.activeServer;
+		if (!srv) return;
+		button.disabled = true;
+		button.innerText = 'Saving…';
+		this.toggleConsole(true, srv.node || null);
+		try {
+			const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/library`, {
+				method: 'POST', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ name: document.getElementById('wl-save-name').value.trim() || null,
+					note: document.getElementById('wl-save-note').value.trim() })
+			});
+			if (!res.ok) throw new Error(await this.apiError(res));
+			const w = await res.json();
+			alert(`Saved '${w.name}' to the world library (${this.fmtBytes(w.size)}).`
+				+ (w.consistent === false ? '\n\nIt was copied while the server was writing, since RCON is off. Open Live Chat once to set RCON up.' : ''));
+			this.loadWorldLibraryCard();
+		} catch (e) {
+			alert(`Not saved: ${e.message}`);
+		} finally {
+			button.disabled = false;
+			button.innerText = 'Save to library';
+		}
+	},
+
+	async switchWorld() {
+		const srv = this.activeServer;
+		const select = document.getElementById('wl-switch');
+		if (!srv || !select || !select.value) return;
+		const name = select.selectedOptions[0].innerText;
+		const save = document.getElementById('wl-switch-save').checked;
+		if (!confirm(`Switch ${srv.name} to '${name}'?\n\nA backup of the current world is taken first`
+			+ (save ? ', and it is saved to the library' : '') + '. The server stops for the swap.')) return;
+		await this.sendWorldLoad(srv.node || null, select.value, srv.name, save);
+		this.loadWorldName();
+		this.loadWorldLibraryCard();
+		this.loadServers();
+	},
+
+	// New server → Advanced options → World: the worlds in the chosen member's library
+	async loadAdvancedWorlds(edition) {
+		const select = document.getElementById('adv-world');
+		if (!select) return;
+		const keep = select.value;
+		let worlds = [];
+		try { worlds = ((await this.fetchLibrary(this.deployNode || null)).worlds || []).filter(w => w.edition === edition); }
+		catch (e) { worlds = []; }
+		const esc = t => this.escapeHtml(String(t));
+		select.innerHTML = '<option value="">A new world</option>' + worlds.map(w =>
+			`<option value="${esc(w.id)}">${esc(w.name)}${w.minecraft ? ' (' + esc(w.minecraft) + ')' : ''}</option>`).join('');
+		if (worlds.some(w => w.id === keep)) select.value = keep;
+		this.advancedWorldChanged();
+	},
+
+	advancedWorldChanged() {
+		const select = document.getElementById('adv-world');
+		const fromLibrary = !!(select && select.value);
+		['adv-seed', 'adv-level-type'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = fromLibrary; });
+	},
+
 	openPorts() {
 		this.closeJoin();
 		this.hideDashboard();
@@ -8479,6 +8895,7 @@ const ServerApp = {
 		const v = document.getElementById('ports-view');
 		if (v) v.classList.add('hidden');
 		this.closeJoin();
+		this.closeWorlds();
 	},
 
 	// --- Join pages (1.21.5, admins): a public page per server that tells players how to join,

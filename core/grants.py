@@ -496,6 +496,22 @@ node     GET     /api/cluster/held-backups/{{panel}}/{{server_name}}/{{filename}
 node     PUT     /api/cluster/held-backups/into/{{server_name}}/{{filename}}
 node     PUT     /api/cluster/held-backups/{{panel}}/{{server_name}}/{{filename}}
 node     DELETE  /api/cluster/held-backups/{{panel}}/{{server_name}}/{{filename}}
+node     PUT     /api/cluster/world-library/in/{{world_id}}
+
+
+admin    GET     /api/library
+admin    POST    /api/library/upload
+admin    GET     /api/library/storage/{{target_id}}
+admin    POST    /api/library/storage/{{target_id}}/fetch
+admin    GET     /api/library/{{world_id}}
+admin    PUT     /api/library/{{world_id}}
+admin    DELETE  /api/library/{{world_id}}
+admin    GET     /api/library/{{world_id}}/file
+admin    GET     /api/library/{{world_id}}/zip
+admin    POST    /api/library/{{world_id}}/load
+admin    POST    /api/library/{{world_id}}/storage
+admin    POST    {_S}/library
+admin    POST    /api/cluster/world-library/copy
 """
 # /api/users* and /api/settings* are admin-only by prefix (main.ADMIN_API), whatever is added there.
 ADMIN_PREFIXES = ("/api/users", "/api/settings")
