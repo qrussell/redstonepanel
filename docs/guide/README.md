@@ -2861,6 +2861,8 @@ that gives the role and never expires, so a person who joins through the Java se
 **minecraft-java** straight away. The panel never knows anyone's age: you and your moderators give
 the roles, or the invites do.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-access.png"><img src="images/discord-access.png" alt="Discord access: the Member role with its invite, an Ages 10-16 group opening two servers, and each server's own role, list setting and the roles that open it"></picture>
+
 What follows from it:
 
 - **Whitelist by Discord** uses the same roles for these servers (**These roles**, or **A moderator
@@ -2886,6 +2888,8 @@ Discord, or choose **Use an existing channel instead** for one; with **Post in a
 choose** there's one channel and only servers everyone may see. **Tidy up now** posts the whole list
 again in order. Turning the list off removes its messages and, if you tick it, the channels it made;
 it never deletes anything it didn't post or make.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-list.png"><img src="images/discord-list.png" alt="Server list in Discord: the panel makes the channels, shows the address, players and a Start button, with a channel per server and the roles that open it"></picture>
 
 **Start and Stop** check the person who pressed them: their roles must open the server (or give
 Start on its join page). Starts share `/start`'s limits. **Stop** appears only in a channel where

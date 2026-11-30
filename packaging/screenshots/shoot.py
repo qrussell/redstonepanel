@@ -700,6 +700,63 @@ class Shooter:
                 page.unroute(route)
         step("discord", discord_settings)
 
+        # 1.32: Discord access and the server list in Discord, also from canned data: the same
+        # bot, with Member, an Ages 10-16 group and a role per server.
+        def discord_list():
+            R = {"member": "333333333333333333", "kids": "333333333333333334", "java": "333333333333333336",
+                 "bedrock": "333333333333333337", "mods": "444444444444444444"}
+            roles = [{"id": R["member"], "name": "Member"}, {"id": R["kids"], "name": "Ages 10-16"},
+                     {"id": R["java"], "name": "minecraft-java"}, {"id": R["bedrock"], "name": "minecraft-bedrock"},
+                     {"id": R["mods"], "name": "Moderators"}]
+            bot = {"enabled": True, "has_token": True, "token_hint": "x7Qa", "servers": ["*"],
+                   "guilds": ["111111111111111111"], "roles": [], "updated": None, "updated_by": "steve",
+                   "invite": "https://discord.com/oauth2/authorize?client_id=999999999999999999",
+                   "status": {"state": "online", "error": None, "user": "Redstone Bot", "app_id": "999999999999999999",
+                              "since": None, "guilds": [{"id": "111111111111111111", "name": "Basement Crew", "roles": roles}]}}
+            known = [{"key": "minecraft-java", "name": "minecraft-java", "where": "", "edition": "Java",
+                      "roles": [R["java"], R["kids"], R["member"]], "invite": "mcJava7Q", "category": "Ages 10-16"},
+                     {"key": "minecraft-bedrock", "name": "minecraft-bedrock", "where": "", "edition": "Bedrock",
+                      "roles": [R["bedrock"], R["member"]], "invite": "clubMemb", "category": "Minecraft servers"}]
+            access = {"enabled": True, "member_role": R["member"], "member_all": False,
+                      "groups": [{"id": "ages-10-16", "name": "Ages 10-16", "role": R["kids"], "servers": ["minecraft-java"]}],
+                      "servers": {"minecraft-java": {"role": R["java"], "member": True, "listed": True, "approval": False},
+                                  "minecraft-bedrock": {"role": R["bedrock"], "member": True, "listed": True, "approval": False}},
+                      "invites": {R["java"]: "mcJava7Q", R["member"]: "clubMemb"}, "updated": None, "updated_by": "steve",
+                      "guild_used": "111111111111111111", "servers_known": known, "roles": roles, "bot_on": True,
+                      "bot_invite": bot["invite"], "role_problems": []}
+            listing = {"enabled": True, "where": "make", "channel": "", "picked": {}, "show_address": True,
+                       "show_players": True, "show_start": True, "warning": None, "last_sync": time.time() - 40,
+                       "updated": None, "updated_by": "steve", "guild_used": "111111111111111111",
+                       "plan": [{"key": "server:minecraft-bedrock", "name": "minecraft-bedrock", "category": "Minecraft servers",
+                                 "roles": [R["bedrock"], R["member"]], "role_names": ["minecraft-bedrock", "Member"],
+                                 "channel": "1", "servers": ["minecraft-bedrock"]},
+                                {"key": "server:minecraft-java", "name": "minecraft-java", "category": "Ages 10-16",
+                                 "roles": [R["java"], R["kids"], R["member"]], "role_names": ["minecraft-java", "Ages 10-16", "Member"],
+                                 "channel": "2", "servers": ["minecraft-java"]}],
+                       "skipped": [], "bot_on": True, "bot": {"state": "online"}, "bot_invite": bot["invite"],
+                       "channels": [{"id": "555555555555555551", "name": "general"}, {"id": "555555555555555552", "name": "rules"}]}
+            canned = {"**/api/settings/discord": bot, "**/api/settings/discord-access": access,
+                      "**/api/settings/discord-list": listing}
+            for route, body in canned.items():
+                page.route(route, lambda r, body=body: r.fulfill(status=200, content_type="application/json",
+                                                                  body=json.dumps(body)))
+            try:
+                for sec in ("discord-access", "discord-list"):
+                    page.evaluate(f"ServerApp.openPanelSettings('{sec}')")
+                    page.wait_for_selector(f"#set-section-{sec}", timeout=20000)
+                    page.wait_for_timeout(1500)
+                    # the settings' sticky search and tabs would cover the top of a tall card
+                    page.evaluate("document.querySelectorAll('body *').forEach(e => { if (getComputedStyle(e)"
+                                  ".position === 'sticky') e.style.position = 'static' })")
+                    page.evaluate(f"document.getElementById('set-section-{sec}').scrollIntoView({{block: 'start'}})")
+                    page.wait_for_timeout(500)
+                    shot(sec, element=f"#set-{sec}")
+                    self.close_modals()
+            finally:
+                for route in canned:
+                    page.unroute(route)
+        step("discord list", discord_list)
+
         # 1.29: the Cloudflare Tunnel card and Server names, on Players & internet. The demo has
         # no Cloudflare account (or tunnel), so both come from the panel's own answer with a
         # tunnel the panel set up laid over it: example.org names, and Creative Lab's dashboard
