@@ -1,6 +1,6 @@
 # A server list in Discord, kept up to date by the panel
 
-Status: **built, not released** (branch feature/discord-server-list, 29 Nov 2026) · Suggested slot: **1.32** (after 1.30's world Map and 1.31's world
+Status: **released in 1.32.0** (branch feature/discord-server-list, 29 Nov 2026) · Suggested slot: **1.32** (after 1.30's world Map and 1.31's world
 library) · Written 29 Nov 2026 · Registering per server and Discord access (Member, groups, server roles) added 29 Nov 2026
 
 Asked for by Quentin on 29 Nov 2026: "Can the servers channel auto create based on the servers that
@@ -265,7 +265,7 @@ and a person may use a different name on each server.
 
 *Size: about two weeks with registering, plus about a week for Discord access (groups, roles, channels and invites without join pages). No new dependencies.*
 
-## Built (29 Nov 2026, not released)
+## Built (29 Nov 2026, released in 1.32.0 on 30 Nov 2026)
 
 `core/discordaccess.py` (Discord access: Member, groups, server roles, making roles and trusted
 invites, the bot's role check), `core/discordlist.py` (plan, channels, slots, the sweep, buttons,

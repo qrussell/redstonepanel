@@ -1,3 +1,25 @@
+redstonepanel (1.32.0) noble; urgency=medium
+
+  * Server list in Discord: the panel's bot keeps one message per server in
+    Discord (status, players, address, Join page link, Start and Register
+    buttons), edited in place when something changes, in #servers or a
+    channel per server or set of roles that only those roles can open.
+  * Discord access (Panel Settings > Discord): a Member role that opens
+    every server, groups of servers opened by one role (for example Ages
+    10-16 and Adults), a role per server, or a mix. Roles are picked from a
+    list or made by the panel, with an invite per role that gives it.
+  * Register from Discord: members type their Java name or Bedrock gamertag
+    on a server's message and are whitelisted on that server, one name per
+    Discord account per server. Change name and Leave this server too.
+  * /servers: a private list of the servers the person's roles open.
+  * Join pages: Same as Discord access, Show in Discord's server list, and
+    the server's own Discord invite.
+  * Stopping a server in the panel clears a leftover Starting on its join
+    page and in Discord, and a start from Discord that failed no longer
+    blocks the next /start.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Mon, 30 Nov 2026 22:15:00 +0000
+
 redstonepanel (1.31.0) noble; urgency=medium
 
   * World library: worlds kept apart from any server and never pruned, on

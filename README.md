@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.32
+
+**1.32** puts your servers in **Discord**. The panel's bot keeps one message per server, with its status, players, address and **Start** and **Register** buttons, and edits it by itself when something changes. **Discord access** decides which roles open which servers: a Member role for all of them, groups (for example Ages 10-16 and Adults), a role per server, or a mix, each with its own channel and invite. Members register their Java name or Bedrock gamertag right on a server's message to be whitelisted there, and `/servers` shows each person what they can play. See the [1.32.0 release notes](release-notes/v1.32.0.md).
+
 ## What's new in 1.31
 
 **1.31** adds a **world library**: worlds kept apart from any server and never pruned. Save a server's world to it (safely, while it runs), upload one, or keep a removed server's world. Put a saved world into any server of the same edition with **Switch world** (a backup first, and the old world goes into the library too), or start a new server with it. Library worlds download as `.zip` or Bedrock `.mcworld`, can be copied to your backup storage, and in a cluster can be copied between machines. See the [1.31.0 release notes](release-notes/v1.31.0.md).
