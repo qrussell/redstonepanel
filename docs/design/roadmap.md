@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.29.2 (29 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.29.3 (30 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2707,6 +2707,17 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     address and checks the join page, the per-node choice and the clash. Not tested for real: a
     router answering UPnP, a real VPS.
 
+### 1.29.3: whole Bedrock backups *(released 30 Nov 2026)*
+
+An unplanned fix release (Quentin, 30 Nov 2026: "Release 1.29.3 now"), found while testing the
+1.30 Map on the master's 229 MB Bedrock world. `save query` prints the held files on one long
+console line (5,325 characters there); the screen log is flushed in about 4 KB pieces, and
+`parse_bedrock_file_list` took the first piece as the whole list (108 of 146 files, no
+`level.dat`). It now returns nothing until the list's line has ended and it names `level.dat`,
+strips `\r` and joins wrapped lines; `_bedrock_hold` keeps asking until then. It also carries the
+join page Start fix (!207: the button is always in pages open to anyone, hidden while the
+server runs). Tests: `test_bedrock_file_list_only_when_whole` in `tests/test_backups.py`.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
@@ -2829,9 +2840,18 @@ until it's agreed.
   some Discord roles go in a channel only those roles can open (for example #servers-moderator),
   and pages only panel accounts see aren't listed. Button presses are checked against the
   presser's own roles and share `/start`'s limits; `/servers` answers privately with what that
-  person may see. Messages are edited in place (no notifications), only when something changed.
+  person may see. With Whitelist by Discord, each message has a **Register** button: a Member types
+  their Java name or Bedrock gamertag and is whitelisted on that server, one name per Discord
+  account per server (a different name on each server is fine; the 1.28 panel-wide name still
+  covers servers without one). A **Discord access** section decides which roles open each
+  server, with or without join pages: a **Member** role that opens every server, **groups** whose
+  role opens several servers (for example Ages 10-16 and Adults), a **role per server**
+  (minecraft-java), or a mix; roles are picked from a list or made by the panel. Each listed
+  server gets its own channel visible to those roles, and the whitelist rules, invites and (when
+  asked) join pages follow. Messages are edited in place (no notifications), only when
+  something changed.
   On a cluster the master lists every node's servers. Plan:
-  [discord-server-list.md](discord-server-list.md). *Size: about a week and a half. No new
+  [discord-server-list.md](discord-server-list.md). *Size: about three weeks. No new
   dependencies; Linux and Windows.*
 - **Discord two-way chat bridge** on top of the 1.8 webhooks, using a bot token stored like the
   webhook URL.

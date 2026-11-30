@@ -1,3 +1,15 @@
+redstonepanel (1.29.3) noble; urgency=medium
+
+  * Backups and copies of a running Bedrock server could miss
+    files: the panel read Bedrock's list of files to copy before the whole
+    list was written, so a large world was copied from only part of it
+    (sometimes without level.dat). The list now counts only once it is
+    whole and names level.dat; a list a terminal wrapped is joined again.
+  * Join pages open to anyone show Start again when they were opened while
+    the server was running and it later stopped or fell asleep.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Mon, 30 Nov 2026 03:19:32 +0000
+
 redstonepanel (1.29.2) noble; urgency=medium
 
   * Port forwarding knows where each cluster node is: a node on another
