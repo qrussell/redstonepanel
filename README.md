@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.32
 
+**1.32.1** names the cluster master in the server list: its own servers now sit under its name, like each node's. See the [1.32.1 release notes](release-notes/v1.32.1.md).
+
 **1.32** puts your servers in **Discord**. The panel's bot keeps one message per server, with its status, players, address and **Start** and **Register** buttons, and edits it by itself when something changes. **Discord access** decides which roles open which servers: a Member role for all of them, groups (for example Ages 10-16 and Adults), a role per server, or a mix, each with its own channel and invite. Members register their Java name or Bedrock gamertag right on a server's message to be whitelisted there, and `/servers` shows each person what they can play. See the [1.32.0 release notes](release-notes/v1.32.0.md).
 
 ## What's new in 1.31

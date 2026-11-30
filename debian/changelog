@@ -1,3 +1,11 @@
+redstonepanel (1.32.1) noble; urgency=medium
+
+  * Server list: on a cluster master, the master's own servers sit under its
+    name (its Panel name, or else its host name), marked (master), like each
+    node's servers under the node's name.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Mon, 30 Nov 2026 23:40:00 +0000
+
 redstonepanel (1.32.0) noble; urgency=medium
 
   * Server list in Discord: the panel's bot keeps one message per server in
