@@ -102,6 +102,9 @@ for _ in $(seq 1 90); do
 done
 api POST /api/servers/minecraft-java/chat/setup
 api POST "$P/api/servers/minecraft-java/chat/setup"
+# The world map (1.30): BlueMap from Modrinth on the master's Paper server, started by the
+# restart below; shoot.py makes the land around spawn before its map pictures
+api POST /api/servers/minecraft-java/map/add '{"tool":"bluemap","accept_download":true}' >/dev/null
 api POST /api/servers/minecraft-java/action '{"action":"restart"}'
 api POST "$P/api/servers/minecraft-java/action" '{"action":"restart"}'
 sleep 40
