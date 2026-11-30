@@ -34,7 +34,8 @@ DEFAULT_LIMIT = 1000
 SQUARE = {"java": 64, "bedrock": 160}
 WAIT = {"java": 0.3, "bedrock": 12.0}          # seconds a square stays loaded after its add (Java's
                                                # forceload makes the chunks before it answers)
-PAUSE = 0.7                                    # seconds between squares
+PAUSE = 0.3                                    # the shortest pause between squares; the pause
+                                               # grows with how long the last square took (pace)
 REDRAW_EVERY = 40                              # squares between redraws of a map the panel draws
 COMMAND_TIMEOUT = 60
 MAX_QUEUE = 4000
@@ -197,10 +198,17 @@ def limit_of(server):
     return v if v in LIMITS else DEFAULT_LIMIT
 
 
-def request(server, map_id, x, z, radius, actor="?"):
-    """A view of the map: makes the land it shows that isn't made yet. Returns status()."""
+VISITOR_LAND = 500                             # blocks around a join page visitor's view
+
+
+def request(server, map_id, x, z, radius, actor="?", visitor=False):
+    """A view of the map: makes the land it shows that isn't made yet. Returns status().
+    visitor: a join page visitor's view (the page lets them), at most VISITOR_LAND around it, and
+    never more than the panel's own limit (off there is off here)."""
     manager._check_server(server)
     limit = limit_of(server)
+    if visitor:
+        limit = min(limit, VISITOR_LAND)
     if not limit:
         return status(server)
     if not _running(server):
@@ -252,6 +260,19 @@ def status(server):
     return out
 
 
+def pace(took):
+    """The pause after a square that took `took` seconds to make: as long again, so the server
+    spends at most about half its time making land. A quiet server goes fast; a busy one (players
+    online, a slow disk) slows the land down instead of the game."""
+    return max(PAUSE, min(float(took), 30.0))
+
+
+def set_limit(server, value, actor="?"):
+    """The zoom-out limit, chosen on the map itself."""
+    worldmap.update(server, {"explore": value}, actor=actor)
+    return status(server)
+
+
 def _work(server, sleep=time.sleep):
     edition = _edition(server)
     size = SQUARE[edition]
@@ -285,8 +306,10 @@ def _work(server, sleep=time.sleep):
         error = None
         with _lock:
             _save(server, job["made"], remove)
+        started = time.monotonic()
         try:
             send(add)
+            took = time.monotonic() - started
             sleep(WAIT[edition])
         except Exception as e:
             error = e
@@ -310,7 +333,7 @@ def _work(server, sleep=time.sleep):
         made_any = True
         if count % REDRAW_EVERY == 0:
             _redraw(server)
-        sleep(PAUSE)
+        sleep(pace(took))
     if made_any:
         manager.write_log(f"[MAP] {server}: new land made for the map ({_jobs[server]['count']} squares so far).")
         _redraw(server)

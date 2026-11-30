@@ -587,6 +587,29 @@ class MakingLand(Base):
         with mock.patch.object(W, "sync", lambda *a, **k: []):
             self.assertEqual(W.update("minecraft-java", {"explore": 500})["explore"], 500)
 
+    def test_pace_follows_the_server(self):
+        with mock.patch.object(self.G, "PAUSE", 0.3):
+            self.assertEqual(self.G.pace(0.01), 0.3)
+        self.assertEqual(self.G.pace(2.5), 2.5)
+        self.assertEqual(self.G.pace(500), 30.0)
+
+    def test_limit_chosen_on_the_map(self):
+        with mock.patch.object(W, "sync", lambda *a, **k: []):
+            self.G.set_limit("minecraft-java", 2000)
+        self.assertEqual(self.G.limit_of("minecraft-java"), 2000)
+        with self.assertRaises(W.MapError):
+            self.G.set_limit("minecraft-java", 7)
+
+    def test_visitor_gets_at_most_500(self):
+        W._store("minecraft-java", explore=2000)
+        st = self.G.request("minecraft-java", "world", 0, 0, 1500, visitor=True)
+        self.assertTrue(st["capped"])
+        self.wait()
+        W._store("minecraft-java", explore=0)                          # off in the panel is off here
+        self.G._jobs.clear()
+        self.G.request("minecraft-java", "world", 0, 0, 100, visitor=True)
+        self.assertNotIn("minecraft-java", self.G._jobs)
+
     def test_bluemap_address(self):
         self.assertEqual(self.G.parse_bluemap_hash("#world:12:64:-30:500:0:0:0:0:perspective"),
                          ("world", 12.0, -30.0, 500.0))
@@ -627,7 +650,7 @@ class LandRoute(Cookie):
                 self.assertEqual(self.post(self.cookie(helper)).status, 403)
             S._rate.clear()
             r = S.handle("POST", "/join/survival/map/_rp/land", "", "198.51.100.1", self.cookie(), {}, True)
-            self.assertEqual(r.status, 405)                                               # never on join pages
+            self.assertEqual(r.status, 404)                                               # no such join page
             r = S.handle("POST", "/map/local/minecraft-java/index.html", "", "198.51.100.1", self.cookie(), {}, True)
             self.assertEqual(r.status, 405)
 
@@ -637,3 +660,64 @@ class LandRoute(Cookie):
         r = S.handle("GET", "/map/local/minecraft-java/_rp/frame", "t=" + t, "198.51.100.1", "", {}, True)
         self.assertEqual(r.status, 303)
         self.assertEqual(r.headers["Location"], "/map/local/minecraft-java/_rp/frame")
+
+
+class VisitorLand(unittest.TestCase):
+    """1.30: a join page may let visitors make land too, only when switched on, 500 at most."""
+
+    PATH = "/join/survival/map/_rp/land"
+    HDR = {"host": "join.example:8444", "origin": "https://join.example:8444"}
+
+    def setUp(self):
+        self.cfg = dict(J.defaults("minecraft-java"), show_map=True)
+        patches = [mock.patch.object(J, "find", lambda path: ("local/minecraft-java", self.cfg)),
+                   mock.patch("core.joinsite.panel_settings.load", lambda: {"join_enabled": True})]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        S._rate.clear()
+        S._land_rate.clear()
+
+    def post(self, headers=None, body=b'{"map":"world","x":0,"z":0,"r":900}'):
+        S._rate.clear()
+        return S.handle("POST", self.PATH, "", "198.51.100.7", "", headers or self.HDR, True, body=body)
+
+    def test_off_by_default(self):
+        self.assertFalse(J.defaults("minecraft-java")["map_land"])
+        with mock.patch("core.mapgen.request", lambda *a, **k: self.fail("asked")):
+            self.assertEqual(self.post().status, 404)
+            r = S.handle("GET", "/join/survival/map/_rp/frame", "", "198.51.100.7", "", {}, True)
+            self.assertEqual(r.status, 404)
+
+    def test_on(self):
+        self.cfg["map_land"] = True
+        r = S.handle("GET", "/join/survival/map/_rp/frame", "", "198.51.100.7", "", {}, True)
+        self.assertEqual(r.status, 200)
+        got = []
+        with mock.patch("core.mapgen.request",
+                        lambda *a, **k: got.append(k) or {"working": True, "limit": 2000, "made": 3}):
+            r = self.post()
+        self.assertEqual(r.status, 200)
+        self.assertTrue(got[0]["visitor"])
+        self.assertEqual(got[0]["actor"], "join page")
+        body = json.loads(r.body)
+        self.assertTrue(body["working"])
+        self.assertNotIn("limit", body)                     # the panel's own setting stays private
+
+    def test_visitor_cannot_change_the_setting(self):
+        self.cfg["map_land"] = True
+        with mock.patch("core.mapgen.set_limit", lambda *a, **k: self.fail("changed")), \
+                mock.patch("core.mapgen.status", lambda s: {}):
+            self.assertEqual(self.post(body=b'{"explore":2000}').status, 200)
+
+    def test_refused(self):
+        self.cfg["map_land"] = True
+        with mock.patch("core.mapgen.request", lambda *a, **k: {}):
+            self.assertEqual(self.post({"host": "join.example:8444", "origin": "https://evil.example"}).status, 403)
+            self.assertEqual(self.post(body=b"[").status, 400)
+            S._land_rate.clear()
+            codes = [self.post().status for _ in range(S.VISITOR_LAND_RATE + 1)]
+        self.assertEqual(codes[-1], 429)
+        self.assertEqual(codes[0], 200)
+        r = S.handle("POST", "/join/survival/map/index.html", "", "198.51.100.7", "", self.HDR, True)
+        self.assertEqual(r.status, 405)

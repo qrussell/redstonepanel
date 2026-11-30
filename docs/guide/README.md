@@ -1989,10 +1989,16 @@ while you look at the map in the panel and the server is running, the server mak
 you're looking at, one small square at a time, nearest first, and the map fills in. Move past
 the edge and it makes more there. **Map settings → Make new land as you look around the map**
 sets how much one view may make: Off, or up to 500, 1,000 (the default) or 2,000 blocks around
-the middle of the view; zoomed out further, only the middle is made. It needs the server's
-Settings permission, and join page visitors never make land. Java servers need RCON for it
-(sending any command from Live Chat once turns it on). A vanilla or Bedrock map is drawn again
-when the new land is made.
+the middle of the view; zoomed out further, only the middle is made. The same choice is on the
+map itself (**New land**, top left), so you can change it while you look. It needs the server's
+Settings permission. Java servers need RCON for it (sending any command from Live Chat once
+turns it on). A vanilla or Bedrock map is drawn again as the new land is made. Each square waits
+as long as the last one took, so a busy server makes land more slowly instead of lagging.
+
+Join page visitors make no land unless you switch on **Let visitors make new land as they look
+around** in that join page's settings (under Show the world map). Then they make up to 500 blocks
+around their view, never more than the server's own setting (Off stays off), and each visitor
+can ask at most 30 times a minute.
 
 **Backups.** Map tiles are never put in backups: they can be drawn again, and they can be
 bigger than the world.

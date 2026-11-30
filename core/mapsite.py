@@ -40,8 +40,13 @@ LAND_BODY_MAX = 2048
 FRAME_HTML = b"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>World map</title><style>html,body{margin:0;height:100%;background:#111827;overflow:hidden}
 #m{border:0;width:100%;height:100%}#n{position:fixed;left:8px;bottom:8px;max-width:70%;padding:6px 10px;
-border-radius:6px;background:rgba(17,24,39,.85);color:#e5e7eb;font:13px system-ui,sans-serif;display:none}</style>
+border-radius:6px;background:rgba(17,24,39,.85);color:#e5e7eb;font:13px system-ui,sans-serif;display:none}
+#l{position:fixed;right:56px;bottom:8px;padding:4px 8px;border-radius:6px;background:rgba(17,24,39,.85);
+color:#e5e7eb;font:13px system-ui,sans-serif;display:none}#l select{font:inherit;margin-left:4px}</style>
 <iframe id=m src="../" title="World map" allow="fullscreen"></iframe><div id=n role=status></div>
+<label id=l title="How much new land one view of the map may make">New land <select id=lim>
+<option value=0>Off</option><option value=500>500 blocks</option><option value=1000>1,000 blocks</option>
+<option value=2000>2,000 blocks</option></select></label>
 <script src="frame.js"></script>
 """
 
@@ -50,6 +55,7 @@ border-radius:6px;background:rgba(17,24,39,.85);color:#e5e7eb;font:13px system-u
 # address, so nothing is asked for them.
 FRAME_JS = b"""(function () {
   var f = document.getElementById('m'), n = document.getElementById('n');
+  var l = document.getElementById('l'), lim = document.getElementById('lim');
   var last = '', since = 0, stop = false, busy = false, timer = 0, drawnAt;
   var re = /^#?([A-Za-z0-9_.-]{1,64}):(-?[0-9.]+):(-?[0-9.]+):(-?[0-9.]+):([0-9.]+)/;
   var capped = 'Zoomed out further than the land made at once; zoom in or move to make more.';
@@ -63,6 +69,7 @@ FRAME_JS = b"""(function () {
         return r.json();
       }).then(function (s) {
         if (!s) return;
+        if (s.limit !== undefined && document.activeElement !== lim) { lim.value = String(s.limit); l.style.display = 'block'; }
         busy = !!(s.working || s.drawing);
         // A map the panel draws was drawn again with the new land: reload it where it was
         if (drawnAt === undefined) drawnAt = s.drawn_at;
@@ -91,6 +98,10 @@ FRAME_JS = b"""(function () {
       if (m) post({ map: m[1], x: +m[2], z: +m[4], r: +m[5] * 0.8 });
     } else if (busy && now - timer > 5000) { timer = now; post({}); }
   }
+  lim.addEventListener('change', function () {
+    post({ explore: +lim.value }).then(function () { since = Date.now() - 2000; last = hash(); });
+  });
+  post({});
   setInterval(tick, 500);
 })();
 """
@@ -203,6 +214,8 @@ def _land(member, server, method, headers, secure, viewer, body):
     except (ValueError, UnicodeDecodeError):
         return _text(400, "Bad request")
     view = {k: req.get(k) for k in ("map", "x", "z", "r")} if "x" in req else {}
+    if "explore" in req:
+        view = {"explore": req.get("explore")}
     if member != "local":
         from core import cluster, cluster_client
         node = cluster.find_node(member) if cluster.role() == "master" else None
@@ -217,14 +230,62 @@ def _land(member, server, method, headers, secure, viewer, body):
     return _json(200, land_local(server, view, viewer["username"]))
 
 
-def land_local(server, view, actor):
-    """mapgen for this panel's server: a view to make, or ({}) what it is doing."""
-    from core import mapgen
+VISITOR_LAND_RATE = 30          # a visitor's land requests a minute (one every 2 s; the frame sends far fewer)
+_land_rate = {}
+
+
+def _visitor_land(member, server, method, headers, secure, ip, body):
+    """A join page visitor's view: land up to mapgen.VISITOR_LAND around it. Never changes the
+    setting, and the answer leaves out the panel's own limit."""
+    import json
+    if method != "POST":
+        return _text(405, "Use POST.")
+    host = headers.get("host") or ""
+    if not host or (headers.get("origin") or "") != ("https://" if secure else "http://") + host:
+        return _text(403, "Not from this map.")
+    now = time.monotonic()
+    q = _land_rate.setdefault(ip or "?", [])
+    if len(_land_rate) > 5000:
+        _land_rate.clear()
+        q = _land_rate.setdefault(ip or "?", [])
+    while q and now - q[0] > 60:
+        q.pop(0)
+    if len(q) >= VISITOR_LAND_RATE:
+        return _text(429, "Too many requests. Try again in a minute.")
+    q.append(now)
     try:
+        req = json.loads((body or b"{}")[:LAND_BODY_MAX].decode("utf-8") or "{}")
+        if not isinstance(req, dict):
+            raise ValueError
+    except (ValueError, UnicodeDecodeError):
+        return _text(400, "Bad request")
+    view = {k: req.get(k) for k in ("map", "x", "z", "r")} if "x" in req else {}
+    if member != "local":
+        from core import cluster, cluster_client
+        node = cluster.find_node(member) if cluster.role() == "master" else None
+        if not node:
+            return _text(404, "Not found")
+        try:
+            got = cluster_client.call_node(node, "POST", f"/api/cluster/maps/{quote(server, safe='')}/_rp/land",
+                                           dict(view, visitor=1), actor="join page", role="user")
+        except Exception:
+            got = {}
+    else:
+        got = land_local(server, view, "join page", visitor=True)
+    return _json(200, {k: got.get(k) for k in ("working", "queued", "drawing", "drawn_at", "capped", "note")})
+
+
+def land_local(server, view, actor, visitor=False):
+    """mapgen for this panel's server: a view to make, or ({}) what it is doing."""
+    from core import mapgen, worldmap as W
+    try:
+        if "explore" in view and not visitor:
+            return mapgen.set_limit(server, view["explore"], actor=actor)
         if view:
-            return mapgen.request(server, view.get("map"), view.get("x"), view.get("z"), view.get("r"), actor=actor)
+            return mapgen.request(server, view.get("map"), view.get("x"), view.get("z"), view.get("r"), actor=actor,
+                                  visitor=visitor)
         return mapgen.status(server)
-    except mapgen.GenError as e:
+    except (mapgen.GenError, W.MapError) as e:
         return dict(mapgen.status(server), error=str(e))
     except Exception:
         return {"error": "No such server."}
@@ -279,8 +340,6 @@ def handle(method, path, query, ip, cookie_header, headers, secure, s=None, body
         if land:
             return _finish(_text(405, "Maps can only be looked at."))
         return _finish(_serve(member, server, sub, method, headers, query, True))
-    if land:
-        return _finish(_text(405, "Maps can only be looked at."))
     m = JOIN_RE.match(path)
     if not m:
         return _finish(_text(404, "Not found"))
@@ -296,9 +355,24 @@ def handle(method, path, query, ip, cookie_header, headers, secure, s=None, body
     sub = _sub(m.group(2))
     if sub is None:
         return _finish(_text(404, "Not found"))
+    if land and sub != "_rp/land":
+        return _finish(_text(405, "Maps can only be looked at."))
     gated = cfg.get("access", "anyone") != "anyone"
     visitor = joinsite.read_visitor(cookies.get(joinsite.VISITOR_COOKIE))[0] if gated else None
     if not joinpage.abilities(cfg, key, visitor)["map"]:
         return _finish(_text(404, "Not found"))
     member, server = joinpage.split_key(key)
+    if sub.startswith("_rp/"):
+        # 1.30: the frame that makes the land a visitor looks at, when the page lets them
+        if not cfg.get("map_land"):
+            return _finish(_text(404, "Not found"))
+        if sub == "_rp/frame":
+            return _finish(worldmap.Reply(200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"},
+                                          FRAME_HTML))
+        if sub == "_rp/frame.js":
+            return _finish(worldmap.Reply(200, {"Content-Type": "text/javascript; charset=utf-8",
+                                                "Cache-Control": "no-store"}, FRAME_JS))
+        if sub == "_rp/land":
+            return _finish(_visitor_land(member, server, method, headers, secure, ip, body))
+        return _finish(_text(404, "Not found"))
     return _finish(_serve(member, server, sub, method, headers, query, bool(cfg.get("map_players"))))

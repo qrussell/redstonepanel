@@ -8548,7 +8548,7 @@ const ServerApp = {
 				unlisted: id('unlisted').checked, new_link: !!newLink, address: id('address').value.trim(),
 				note: id('note').value, link_url: id('link-url').value.trim(), link_label: id('link-label').value.trim(),
 				pack_url: id('pack-url') ? id('pack-url').value.trim() : '', show_players: id('players').checked,
-				allow_start: id('start').checked, show_map: id('map').checked, map_players: id('map-players').checked,
+				allow_start: id('start').checked, show_map: id('map').checked, map_players: id('map-players').checked, map_land: id('map-land').checked,
 				...this.joinAccessValues(key) }) });
 		if (!res.ok) {
 			button.disabled = false;
@@ -8796,6 +8796,10 @@ const ServerApp = {
 				<label class="flex items-start gap-2 text-sm cursor-pointer ml-6">
 					<input type="checkbox" id="join-map-players-${id}" ${p.map_players ? 'checked' : ''} class="mt-1">
 					<span>Show where players are on that map<br><span class="${note}">Off: visitors see the world, never where anyone is right now.</span></span>
+				</label>
+				<label class="flex items-start gap-2 text-sm cursor-pointer ml-6">
+					<input type="checkbox" id="join-map-land-${id}" ${p.map_land ? 'checked' : ''} class="mt-1">
+					<span>Let visitors make new land as they look around<br><span class="${note}">While the server runs, the land a visitor looks at that nobody has explored yet is made, up to 500 blocks around their view (BlueMap maps). Off: only people in the panel make land.</span></span>
 				</label>
 				${this.joinAccessHtml(key, id, p, d.signin || {})}
 				<label class="${note} block">A note for players (rules, when you play)<textarea id="join-note-${id}" rows="3" maxlength="600" class="${field} w-full mt-1">${esc(p.note)}</textarea></label>

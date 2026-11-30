@@ -1453,6 +1453,8 @@ class MapLand(BaseModel):
     x: Optional[float] = None
     z: Optional[float] = None
     r: Optional[float] = None
+    explore: Optional[int] = None
+    visitor: Optional[int] = None
 
 @app.post("/api/cluster/maps/{server_name}/_rp/land")
 def map_land(request: Request, server_name: str, req: MapLand):
@@ -1460,9 +1462,13 @@ def map_land(request: Request, server_name: str, req: MapLand):
     master checked the viewer's Settings permission; only its node token reaches this."""
     if request.state.user.get("source") != "cluster":
         raise HTTPException(status_code=403, detail="Open maps from the Map tab.")
-    view = {k: v for k, v in req.dict().items() if v is not None} if req.x is not None else {}
+    view = {k: v for k, v in req.dict().items() if v is not None and k not in ("explore", "visitor")} \
+        if req.x is not None else {}
+    visitor = bool(req.visitor)                # a join page visitor on the master: never the setting
+    if req.explore is not None and not visitor:
+        view = {"explore": req.explore}
     from core import mapsite
-    return mapsite.land_local(server_name, view, request.state.user.get("username", "?"))
+    return mapsite.land_local(server_name, view, request.state.user.get("username", "?"), visitor=visitor)
 
 @app.get("/api/cluster/maps/{server_name}/{path:path}")
 def map_raw(request: Request, server_name: str, path: str, players: int = 1):

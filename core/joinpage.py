@@ -106,7 +106,10 @@ def defaults(server):
             "discord_invite": "", "rules": [],
             # 1.30: a Map button on the page (the server's world map, core/worldmap.py), and
             # whether that map shows where players are
-            "show_map": False, "map_players": False}
+            "show_map": False, "map_players": False,
+            # 1.30: visitors looking at the map make new land too (core/mapgen.py), up to
+            # VISITOR_LAND blocks around their view; off unless the admin switches it on
+            "map_land": False}
 
 
 def page(key, pages=None):
@@ -176,6 +179,7 @@ def save_page(member, server, new, actor="?"):
         if "show_map" in new:                                     # 1.30; older forms leave it as it was
             cfg["show_map"] = bool(new.get("show_map"))
             cfg["map_players"] = bool(new.get("map_players"))
+            cfg["map_land"] = bool(new.get("map_land"))
         slug = str(new.get("slug") or "").strip().lower() or default_slug(server)
         if not SLUG_RE.match(slug) or slug in RESERVED_SLUGS:
             raise JoinError("The link name can use small letters, numbers and dashes, up to 40 characters "

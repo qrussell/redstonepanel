@@ -457,7 +457,7 @@ def render_page(view, ctx=None):
         body += f'<section class="card"><h2>Our Discord</h2>{_invite(ctx)}</section>'
     if view.get("map"):
         body += (f'<section class="card"><h2>World map</h2><p>See the world from above.</p><p><a class="btn" '
-                 f'href="/join/{e(quote(view["path"], safe=""))}/map/">Open the map</a></p></section>')
+                 f'href="/join/{e(quote(view["path"], safe=""))}/map/{"_rp/frame" if view.get("map_land") else ""}">Open the map</a></p></section>')
     if view["note"] or view["link"]:
         body += '<section class="card note">'
         if view["note"]:
@@ -511,6 +511,7 @@ def _view(key, cfg, visitor=None):
     can = joinpage.abilities(cfg, key, visitor)
     view = joinpage.public_view(cfg, joinpage.summary(key), key=key, can=can)
     view["map"] = bool(can.get("map"))            # 1.30: a Map button
+    view["map_land"] = view["map"] and bool(cfg.get("map_land"))
     # The buttons this visitor may press, kept on the page (hidden) while the server runs, so they
     # show when it stops or falls asleep without a reload (status.json says which to show). 1.30:
     # on a page open to anyone too; before, a page opened while the server ran never showed Start.
