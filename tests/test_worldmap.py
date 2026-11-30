@@ -676,6 +676,22 @@ class LandRoute(Cookie):
             r = S.handle("POST", "/map/local/minecraft-java/index.html", "", "198.51.100.1", self.cookie(), {}, True)
             self.assertEqual(r.status, 405)
 
+    def test_behind_cloudflare_tunnel(self):
+        # The browser is on https://play.example.org; the tunnel reaches the listener over http
+        got = []
+        with mock.patch("core.mapgen.request", lambda *a, **k: got.append(a) or {"working": True}):
+            S._rate.clear()
+            r = S.handle("POST", "/map/local/minecraft-java/_rp/land", "", "198.51.100.1", self.cookie(),
+                         {"host": "play.example.org", "origin": "https://play.example.org"}, False,
+                         body=b'{"map":"world","x":0,"z":0,"r":100}')
+        self.assertEqual(r.status, 200)
+        self.assertFalse(S._same_site("https://play.example.org.evil.example", "play.example.org"))
+        self.assertFalse(S._same_site("null", "play.example.org"))
+        from core import cftunnel
+        self.assertRegex("/map/local/minecraft-java/_rp/frame", cftunnel.JOIN_PATH)
+        self.assertRegex("/join/survival/map/", cftunnel.JOIN_PATH)
+        self.assertNotRegex("/api/servers", cftunnel.JOIN_PATH)
+
     def test_ticket_opens_the_frame(self):
         S._rate.clear()
         t = W.make_ticket("local", "minecraft-java", self.USER)

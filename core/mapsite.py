@@ -19,7 +19,7 @@ address. Only GET and HEAD are answered, and POST for _rp/land.
 """
 import re
 import time
-from urllib.parse import parse_qs, quote, unquote
+from urllib.parse import urlsplit, parse_qs, quote, unquote
 
 from core import joinpage, worldmap
 
@@ -220,6 +220,18 @@ def _json(status, data):
                           json.dumps(data).encode())
 
 
+def _same_site(origin, host):
+    """The request came from a page at this address. By name and port only: behind Cloudflare
+    Tunnel or a proxy the browser's https:// can reach this listener as http."""
+    if not host or not origin:
+        return False
+    try:
+        o = urlsplit(origin)
+    except ValueError:
+        return False
+    return o.scheme in ("http", "https") and bool(o.netloc) and o.netloc.lower() == host.strip().lower()
+
+
 def _land(member, server, method, headers, secure, viewer, body):
     """The map frame asks for the land it shows (core/mapgen.py). POST from this address only,
     by an account that may change the server."""
@@ -228,7 +240,7 @@ def _land(member, server, method, headers, secure, viewer, body):
         return _text(405, "Use POST.")
     host = headers.get("host") or ""
     origin = headers.get("origin") or ""
-    if not host or origin != ("https://" if secure else "http://") + host:
+    if not _same_site(origin, host):
         return _text(403, "Not from this map.")
     may = worldmap.may_change(viewer, member, server)
     try:
@@ -275,7 +287,7 @@ def _visitor_land(member, server, method, headers, secure, ip, body, may_land=Tr
     if method != "POST":
         return _text(405, "Use POST.")
     host = headers.get("host") or ""
-    if not host or (headers.get("origin") or "") != ("https://" if secure else "http://") + host:
+    if not _same_site(headers.get("origin") or "", host):
         return _text(403, "Not from this map.")
     now = time.monotonic()
     q = _land_rate.setdefault(ip or "?", [])

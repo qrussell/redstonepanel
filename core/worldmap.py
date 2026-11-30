@@ -397,6 +397,9 @@ def _bluemap_reload(server):
     return False
 
 
+_tunnel_checked = {"done": False}
+
+
 def tick():
     """Every two minutes (manager.firewall_watcher): map tools kept on 127.0.0.1, and the join
     site started or stopped when a map tool was added or removed by hand."""
@@ -409,6 +412,15 @@ def tick():
     st = joinsite.status(s)
     if not st["managed"]:
         return                            # tests, or a panel not started by run.py
+    if not _tunnel_checked["done"]:
+        # Once after an update: a tunnel the panel set up before 1.30 sends only /join to the join
+        # site; the map's /map/ needs its route too (core/cftunnel.JOIN_PATH). Nothing if unchanged.
+        _tunnel_checked["done"] = True
+        try:
+            from core import cftunnel
+            cftunnel.sync_soon("the panel (world maps)")
+        except Exception:
+            pass
     if now != before or (now and not st["running"] and not st["error"]) or (st["running"] and not joinsite.wanted(s, now)):
         joinsite.apply(s)
 

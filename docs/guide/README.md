@@ -2006,6 +2006,14 @@ can ask at most 90 times a minute.
 **Backups.** Map tiles are never put in backups: they can be drawn again, and they can be
 bigger than the world.
 
+**From outside your network (Cloudflare Tunnel).** When the panel set up Cloudflare Tunnel
+with a join pages name, maps go through it too: join page maps under that name, and the Map
+tab, opened from the panel's own name, loads the map from the join pages name. No port needs
+forwarding, and Cloudflare's certificate means no browser warning. A tunnel set up before 1.30
+gets the map's route by itself a few minutes after the update. Keep both names under the same
+domain (like panel.example.org and play.example.org): the browser only signs the Map tab in to a
+map on a name of the same domain; otherwise use **Open in a new tab**.
+
 **Clusters.** A node's map opens through the master like its other servers; the node's map
 stays private to the cluster.
 
