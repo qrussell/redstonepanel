@@ -303,7 +303,7 @@
                             REDSTONE<span class="redstone-glow-text">PANEL</span>
                         </span>
                         <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-pixel bg-redstone/20 text-redstone-bright border border-redstone/50 rounded w-fit">
-                            v1.30.1
+                            v1.31.0
                         </span>
                     </div>
                 </a>
@@ -393,7 +393,7 @@
             <!-- Status Pill -->
             <div class="inline-flex items-center gap-2.5 mc-slot rounded-full px-4 py-1.5 mb-7">
                 <span class="w-2.5 h-2.5 rounded-sm redstone-lamp"></span>
-                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.30.1</span>
+                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.31.0</span>
             </div>
 
             <!-- Main Headline -->
@@ -835,18 +835,30 @@
                     <!-- Vertical Redstone Wire Rail -->
                     <div class="absolute left-3 sm:left-5 top-2 bottom-2 w-1.5 rounded-full redstone-rail transition-all duration-300"></div>
 
-                    <!-- v1.30: current release -->
+                    <!-- v1.31: current release -->
                     <div class="relative">
                         <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] redstone-lamp"></div>
 
                         <div class="mc-panel redstone-wire-border rounded-xl p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.30.1 — Current Release</h3>
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.31.0 — Current Release</h3>
                                 <span class="px-2.5 py-1 text-[10px] font-pixel bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded">
                                     SHIPPING NOW
                                 </span>
                             </div>
                             <ul class="space-y-2 text-sm text-gray-300">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>World library (1.31):</strong> save worlds apart from any server, safely while it runs, and never pruned like backups. Upload one, keep a removed server&rsquo;s world, download it as <code class="font-mono text-xs text-white">.zip</code> or <code class="font-mono text-xs text-white">.mcworld</code>.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Switch worlds (1.31):</strong> put a saved world into any server for seasons, events or a fresh start, or start a new server with it. A backup first, and the old world goes into the library too.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.31):</strong> a renamed cluster node shows its new name on the master.</span>
+                                </li>
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
                                     <span><strong>Fixed (1.30.1):</strong> no more false &ldquo;has failed&rdquo; alert about the map&rsquo;s drawing schedule.</span>
@@ -1535,7 +1547,7 @@
             syncSlidersToSelectedServer();
             renderServers();
             updateNodeGauges();
-            appendConsoleLog('RedstonePanel v1.30.1 Web Console initialized.', 'success');
+            appendConsoleLog('RedstonePanel v1.31.0 Web Console initialized.', 'success');
             appendConsoleLog('Connected to <strong>ubuntu-prod-01</strong> &bull; Type <strong>help</strong> or click a quick command.', 'info');
 
             setInterval(updateNodeGauges, 2800);
