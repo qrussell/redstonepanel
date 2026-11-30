@@ -201,6 +201,8 @@ async def access_control(request: Request, call_next):
                 # 1.18: what the master's user may do on the server this request is about (the
                 # master checked its own grants); not sent by an older master
                 user["perms"] = grants.parse_header(request.headers.get("x-redstonepanel-perms"))
+                if request.headers.get("x-redstonepanel-map-site"):
+                    worldmap.set_master_site(request.headers["x-redstonepanel-map-site"])   # 1.30
                 if request.method in STATE_CHANGING:
                     manager.write_log(f"[CLUSTER] {user['username']}: {request.method} {path} (from {ip})")
             else:

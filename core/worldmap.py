@@ -755,23 +755,32 @@ def set_master_site(url):
         if not ok:
             if url == "" and os.path.exists(path):
                 os.remove(path)
+                _master_site["url"] = ""
             return
         if master_site() == url:
             return
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump({"url": url}, f)
         os.replace(path + ".tmp", path)
+        _master_site["url"] = url
     except OSError:
         pass
 
 
+_master_site = {"url": None}
+
+
 def master_site():
+    if _master_site["url"] is not None:
+        return _master_site["url"]
     try:
         with open(os.path.join(manager.DATA_DIR, MASTER_SITE_FILE), encoding="utf-8") as f:
             d = json.load(f)
-        return str(d.get("url") or "") if isinstance(d, dict) else ""
+        url = str(d.get("url") or "") if isinstance(d, dict) else ""
     except (OSError, ValueError):
-        return ""
+        url = ""
+    _master_site["url"] = url
+    return url
 
 
 def may_change(viewer, member, server):

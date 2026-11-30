@@ -848,7 +848,7 @@ class NodePanelFromOutside(Cookie):
             self.assertEqual(r.status, 403)
 
     def test_master_site_address(self):
-        with mock.patch.object(M, "DATA_DIR", self.tmp):
+        with mock.patch.object(M, "DATA_DIR", self.tmp), mock.patch.dict(W._master_site, {"url": None}):
             W.set_master_site("https://play.example.org")
             self.assertEqual(W.master_site(), "https://play.example.org")
             for bad in ("javascript:alert(1)", "https://play.example.org/x", "https://u@evil.example", "x" * 300):
