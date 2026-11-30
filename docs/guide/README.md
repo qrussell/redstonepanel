@@ -1983,6 +1983,17 @@ positions are hidden there unless you also tick **Show where players are on that
 permission, the **See the map** tick in each row says who may open it. Opening a map never
 starts a sleeping server: a stopped server shows its last map.
 
+**Making the land you look at.** Minecraft only makes the world where players have been, so a
+new world's map is a small patch. With BlueMap (the panel's own drawings, and BlueMap on Paper),
+while you look at the map in the panel and the server is running, the server makes the land
+you're looking at, one small square at a time, nearest first, and the map fills in. Move past
+the edge and it makes more there. **Map settings → Make new land as you look around the map**
+sets how much one view may make: Off, or up to 500, 1,000 (the default) or 2,000 blocks around
+the middle of the view; zoomed out further, only the middle is made. It needs the server's
+Settings permission, and join page visitors never make land. Java servers need RCON for it
+(sending any command from Live Chat once turns it on). A vanilla or Bedrock map is drawn again
+when the new land is made.
+
 **Backups.** Map tiles are never put in backups: they can be drawn again, and they can be
 bigger than the world.
 

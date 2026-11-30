@@ -531,12 +531,29 @@ class MakingLand(Base):
         self.assertFalse(st["capped"])
         self.wait()
         adds = [c for c in self.sent if " add " in c]
-        self.assertEqual(len(adds), 4)
-        self.assertEqual(len([c for c in self.sent if " remove " in c]), 4)   # nothing stays loaded
+        self.assertEqual(len(adds), 16)
+        self.assertEqual(len([c for c in self.sent if " remove " in c]), 16)   # nothing stays loaded
         self.sent.clear()
         self.G._jobs.clear()                                                   # a panel restart
         self.G.request("minecraft-java", "world", 10, 10, 100)
         self.assertEqual(self.sent, [])
+
+    def test_a_square_left_loaded_is_removed_first(self):
+        def boom(cmd):
+            self.sent.append(cmd)
+            if " add " in cmd:
+                raise OSError("timed out")
+        with mock.patch.object(self.G, "_sender", lambda s, e: boom):
+            st = self.G.request("minecraft-java", "world", 10, 10, 10)
+            self.wait()
+        self.assertTrue(self.sent[-1].startswith("forceload remove"))   # removed even after a failed add
+        self.assertIn("didn't take", self.G.status("minecraft-java")["error"])
+        self.G._save("minecraft-java", {}, "forceload remove 0 0 63 63")   # the panel stopped in between
+        self.sent.clear()
+        self.G._jobs.clear()
+        self.G.request("minecraft-java", "world", 10, 10, 10)
+        self.wait()
+        self.assertEqual(self.sent[0], "forceload remove 0 0 63 63")
 
     def test_off_and_stopped(self):
         W._store("minecraft-java", explore=0)

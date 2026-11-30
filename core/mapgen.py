@@ -5,8 +5,9 @@ While a panel user with the server's Settings permission looks at a BlueMap map 
 the map page (core/mapsite.py, MAP_FRAME) tells the join site what it shows, and the server
 makes that land: one square at a time, nearest first, with a pause between squares.
 
-- Java: `forceload add` then `forceload remove` (256 x 256 blocks: forceload's limit of 256
-  chunks), through RCON, or the console on Windows. Bedrock: `tickingarea add` then `remove`
+- Java: `forceload add` then `forceload remove` (64 x 64 blocks: the server makes forceloaded
+  chunks at once, on its main thread, so small squares keep it from stalling; 256 chunks at once
+  took a Paper server over 10 s), through RCON, or the console on Windows. Bedrock: `tickingarea add` then `remove`
   (160 x 160 blocks: its limit of 100 chunks), through the console. Nothing stays loaded.
 - Only while the server runs: a stopped server stops it, and looking never starts a server.
 - One view makes at most the land within the limit around its middle (Map settings: off, 500,
@@ -30,10 +31,11 @@ from core.platform import console, services
 STATE_DIR = os.path.join(manager.DATA_DIR, "map-gen")
 LIMITS = worldmap.EXPLORE_LIMITS
 DEFAULT_LIMIT = 1000
-SQUARE = {"java": 256, "bedrock": 160}
-WAIT = {"java": 8.0, "bedrock": 12.0}          # seconds a square stays loaded while it's made
-PAUSE = 4.0                                    # seconds between squares
-MAX_QUEUE = 400
+SQUARE = {"java": 64, "bedrock": 160}
+WAIT = {"java": 1.0, "bedrock": 12.0}          # seconds a square stays loaded while it's made
+PAUSE = 1.5                                    # seconds between squares
+COMMAND_TIMEOUT = 60
+MAX_QUEUE = 4000
 DIMENSIONS = ("overworld", "nether", "end")
 _JAVA_DIM = {"overworld": "minecraft:overworld", "nether": "minecraft:the_nether", "end": "minecraft:the_end"}
 _BEDROCK_DIM = {"overworld": "overworld", "nether": "nether", "end": "the_end"}
@@ -100,21 +102,43 @@ def _state_path(server):
     return os.path.join(STATE_DIR, f"{server}.json")
 
 
-def _load(server):
+def _read(server):
     try:
         with open(_state_path(server), encoding="utf-8") as f:
             d = json.load(f)
-        return {k: set(v) for k, v in d.get("made", {}).items() if k in DIMENSIONS}
-    except (OSError, ValueError, AttributeError):
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
         return {}
 
 
-def _save(server, made):
+def _load(server):
+    try:
+        return {k: set(v) for k, v in _read(server).get("made", {}).items() if k in DIMENSIONS}
+    except (AttributeError, TypeError):
+        return {}
+
+
+def _save(server, made, loaded=None):
+    """Squares made, and the remove command of a square still loaded (sent before its add, so a
+    square never stays loaded if the panel stops between the two)."""
     os.makedirs(STATE_DIR, exist_ok=True)
     tmp = _state_path(server) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"made": {k: sorted(v) for k, v in made.items()}}, f)
+        json.dump({"made": {k: sorted(v) for k, v in made.items()}, "loaded": loaded}, f)
     os.replace(tmp, _state_path(server))
+
+
+def _unload_left(server, send, made):
+    """Removes a square a stopped run left loaded. True when nothing is left."""
+    left = _read(server).get("loaded")
+    if not left:
+        return True
+    try:
+        send(left)
+    except Exception:
+        return False
+    _save(server, made, None)
+    return True
 
 
 def forget(server):
@@ -141,7 +165,7 @@ def _sender(server, edition):
         from core import backups
         call = backups._java_rcon(manager.get_server_dir(server))
         if call:
-            return lambda cmd: call(cmd)
+            return lambda cmd: call(cmd, timeout=COMMAND_TIMEOUT)
         from core.platform import paths
         if paths.WINDOWS:
             return lambda cmd: _console(server, cmd)
@@ -225,6 +249,13 @@ def _work(server, sleep=time.sleep):
             _jobs[server]["queue"] = []
         return
     made_any = False
+    with _lock:
+        made = _jobs[server]["made"]
+    if not _unload_left(server, send, made):
+        with _lock:
+            _jobs[server]["error"] = "The server isn't answering commands right now."
+            _jobs[server]["queue"] = []
+        return
     manager.write_log(f"[MAP] Making the land shown on {server}'s map.")
     while True:
         with _lock:
@@ -237,13 +268,24 @@ def _work(server, sleep=time.sleep):
                 job["queue"] = []
             break
         add, remove = commands(edition, dim, sx, sz, size)
+        error = None
+        with _lock:
+            _save(server, job["made"], remove)
         try:
             send(add)
             sleep(WAIT[edition])
-            send(remove)
         except Exception as e:
+            error = e
+        try:
+            send(remove)
             with _lock:
-                job["error"] = str(e) if isinstance(e, GenError) else f"The server didn't take the command: {e}"
+                _save(server, job["made"], None)
+        except Exception as e:
+            error = error or e
+        if error:
+            with _lock:
+                job["error"] = (str(error) if isinstance(error, GenError)
+                                else f"The server didn't take the command: {error}")
                 job["queue"] = []
             break
         with _lock:
