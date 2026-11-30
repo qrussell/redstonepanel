@@ -206,6 +206,25 @@ def _cookie(value, path, secure, max_age):
     return "; ".join(parts)
 
 
+def _node_ticket(member, server, ticket):
+    """A ticket a node made for its own panel opened from outside (1.30): the node checks it and
+    says who it is and whether they may make land. Becomes a map cookie for this map only."""
+    from core import cluster, cluster_client
+    node = cluster.find_node(member) if cluster.role() == "master" else None
+    if not node or len(ticket) > 2000:
+        return None
+    try:
+        got = cluster_client.call_node(node, "POST", f"/api/cluster/maps/{quote(server, safe='')}/_rp/ticket",
+                                       {"t": ticket}, actor="map", role="user")
+    except Exception:
+        return None
+    if not isinstance(got, dict) or not got.get("u"):
+        return None
+    name = "".join(c for c in str(got["u"])[:64] if c.isprintable())
+    return {"m": member, "s": server, "u": f"{name}@{node.get('name') or member}"[:100], "src": "node",
+            "role": "admin" if got.get("role") == "admin" else "user", "land": bool(got.get("land"))}
+
+
 def _remote(member, server, sub, method, headers, query, players):
     """A node's map, through the cluster connection (on a master)."""
     from core import cluster, cluster_client
@@ -380,6 +399,8 @@ def handle(method, path, query, ip, cookie_header, headers, secure, s=None, body
         ticket = (qs.get("t") or [None])[0]
         if ticket:
             got = worldmap.read_ticket(ticket, member, server)
+            if not got and member != "local":
+                got = _node_ticket(member, server, ticket)
             if not got:
                 return _finish(worldmap.Reply(403, {"Content-Type": "text/html; charset=utf-8"}, worldmap.page(
                     "Link expired", "Open the map again from the panel's Map tab.")))

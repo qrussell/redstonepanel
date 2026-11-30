@@ -5913,8 +5913,14 @@ const ServerApp = {
 			: `/api/servers/${encodeURIComponent(srv.name)}/map/ticket`;
 		const res = await fetch(url, { method: 'POST' });
 		if (!res.ok) return alert(await this.apiError(res));
-		const t = await res.json();
-		const origin = this.mapOrigin(t);
+		let t = await res.json();
+		// 1.30: a node's own panel opened from outside (through the master's tunnel) shows its
+		// map through the master's join pages address, which reaches this node
+		const here = location.hostname;
+		const local = /^(localhost|[0-9.]+|\[?[0-9a-f:]+\]?)$/i.test(here) || here.endsWith('.local') || here.endsWith('.lan');
+		let origin;
+		if (t.via && !local) { origin = t.via.origin; t = Object.assign({}, t, { path: t.via.path, frame: t.via.frame }); }
+		else origin = this.mapOrigin(t);
 		const full = origin + t.path;
 		if (newTab) return window.open(full, '_blank', 'noopener');
 		const frame = document.getElementById('world-map-frame');

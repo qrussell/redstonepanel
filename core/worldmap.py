@@ -696,7 +696,7 @@ def read_ticket(value, member, server):
 
 def make_viewer(ticket):
     from core import auth
-    return auth._sign({k: ticket.get(k) for k in ("m", "s", "u", "src", "role")} |
+    return auth._sign({k: ticket.get(k) for k in ("m", "s", "u", "src", "role", "land")} |
                       {"exp": int(time.time()) + VIEWER_SECONDS}, "map viewer")
 
 
@@ -708,6 +708,11 @@ def read_viewer(value, member, server):
         return None
     src, name = p.get("src"), str(p.get("u") or "")
     role = p.get("role")
+    if src == "node":
+        # A node's own panel opened from outside: the node checked its account (node_ticket) and
+        # whether it may make land; the cookie lasts VIEWER_SECONDS
+        return {"username": name, "source": "node", "role": "admin" if role == "admin" else "user",
+                "land": bool(p.get("land"))}
     if src in ("panel", "linux"):
         role = auth.account_role(src, name)
         if not role:
@@ -719,11 +724,63 @@ def read_viewer(value, member, server):
     return {"username": name, "source": src, "role": role}
 
 
+def node_ticket(value, node_id, server):
+    """Node side: the account behind a ticket this node made for its master's join site (the
+    node's own panel opened from outside, 1.30), checked now: {"u", "role", "land"} or None."""
+    p = read_ticket(value, node_id, server)
+    if not p:
+        return None
+    v = read_viewer(make_viewer(dict(p, m="local")), "local", server)
+    if not v:
+        return None
+    return {"u": v["username"], "role": v.get("role"), "land": may_change(v, "local", server)}
+
+
+MASTER_SITE_FILE = "map-master-site.json"
+
+
+def set_master_site(url):
+    """Node side: the master's join pages address (its public join_url), which the master sends
+    with Open dashboard, so this panel's Map tab can show its maps through the master."""
+    from urllib.parse import urlsplit
+    url = str(url or "").strip().rstrip("/")
+    try:
+        u = urlsplit(url)
+        ok = u.scheme in ("http", "https") and u.netloc and not u.path and not u.query and len(url) <= 200 \
+            and "@" not in u.netloc
+    except ValueError:
+        ok = False
+    path = os.path.join(manager.DATA_DIR, MASTER_SITE_FILE)
+    try:
+        if not ok:
+            if url == "" and os.path.exists(path):
+                os.remove(path)
+            return
+        if master_site() == url:
+            return
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"url": url}, f)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        pass
+
+
+def master_site():
+    try:
+        with open(os.path.join(manager.DATA_DIR, MASTER_SITE_FILE), encoding="utf-8") as f:
+            d = json.load(f)
+        return str(d.get("url") or "") if isinstance(d, dict) else ""
+    except (OSError, ValueError):
+        return ""
+
+
 def may_change(viewer, member, server):
     """True when the panel account behind a map cookie may change the server (its Settings
     permission): what making new land for the map (core/mapgen.py) asks for."""
     if not viewer:
         return False
+    if viewer.get("source") == "node":
+        return bool(viewer.get("land"))
     if viewer.get("role") == "admin":
         return True
     if viewer.get("source") != "panel":

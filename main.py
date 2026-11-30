@@ -1429,7 +1429,17 @@ def _map_ticket(user, member, server_name):
     t = "?t=" + urllib.parse.quote(worldmap.make_ticket(member, server_name, user), safe="")
     # path: the map itself (a new tab); frame: the panel's frame around it, which also asks for
     # the land the map shows (1.30, core/mapgen.py)
-    return {"path": base + t, "frame": base + "_rp/frame" + t, **_map_site()}
+    out = {"path": base + t, "frame": base + "_rp/frame" + t, **_map_site()}
+    # 1.30: a node's own panel opened from outside (Open dashboard through the master's tunnel)
+    # can't reach its own join site; the master's join site shows the same map, with a ticket
+    # only this node can read (the master asks it, core/mapsite._node_ticket)
+    st = cluster.state()
+    site = worldmap.master_site() if member == "local" and st.get("role") == "node" else ""
+    if site and st.get("node_id"):
+        nb = f"/map/{st['node_id']}/{urllib.parse.quote(server_name, safe='')}/"
+        nt = "?t=" + urllib.parse.quote(worldmap.make_ticket(st["node_id"], server_name, user), safe="")
+        out["via"] = {"origin": site, "path": nb + nt, "frame": nb + "_rp/frame" + nt}
+    return out
 
 def _map_site():
     s = panel_settings.load()
@@ -1469,6 +1479,20 @@ def map_land(request: Request, server_name: str, req: MapLand):
         view = {"explore": req.explore}
     from core import mapsite
     return mapsite.land_local(server_name, view, request.state.user.get("username", "?"), visitor=visitor)
+
+class MapTicketCheck(BaseModel):
+    t: str
+
+@app.post("/api/cluster/maps/{server_name}/_rp/ticket")
+def map_node_ticket(request: Request, server_name: str, req: MapTicketCheck):
+    """1.30: the master's join site asks who a ticket from this node's own Map tab is for (the
+    node's panel opened from outside). Only the master's node token reaches this."""
+    if request.state.user.get("source") != "cluster":
+        raise HTTPException(status_code=403, detail="Open maps from the Map tab.")
+    got = worldmap.node_ticket(req.t[:2000], cluster.state().get("node_id") or "", server_name)
+    if not got:
+        raise HTTPException(status_code=403, detail="That map link isn't valid.")
+    return got
 
 @app.get("/api/cluster/maps/{server_name}/{path:path}")
 def map_raw(request: Request, server_name: str, path: str, players: int = 1):
@@ -2959,9 +2983,14 @@ def cluster_hello_api():
     return cluster.hello()
 
 # --- 1.25: Open dashboard. A master admin opens a node's own panel, signed in (core/mastersignin.py)
+class ClusterSignIn(BaseModel):
+    map_url: Optional[str] = None
+
 @app.post("/api/cluster/sign-in")
-def cluster_sign_in_ticket_api(request: Request):
+def cluster_sign_in_ticket_api(request: Request, req: Optional[ClusterSignIn] = None):
     """Node side: a one-use ticket for the master's admin named in X-RedstonePanel-Actor."""
+    if req is not None and req.map_url is not None and request.state.user.get("source") == "cluster":
+        worldmap.set_master_site(req.map_url)
     try:
         return {"ticket": mastersignin.issue(request.state.user)}
     except mastersignin.SignInError as e:
@@ -3002,7 +3031,11 @@ def cluster_node_sign_in_api(node_id: str, request: Request):
         raise HTTPException(status_code=400, detail=f"{node['name']} needs RedstonePanel 1.25 or later for this. "
                                                     "Update it, or sign in there with its own account.")
     try:
-        got = cluster_client.call_node(node, "POST", "/api/cluster/sign-in", {}, actor=me["username"], role="admin")
+        # 1.30: with the master's join pages address, so the node's Map tab can show its maps
+        # through the master when its panel is opened from outside
+        got = cluster_client.call_node(node, "POST", "/api/cluster/sign-in",
+                                       {"map_url": panel_settings.load().get("join_url") or ""},
+                                       actor=me["username"], role="admin")
     except cluster_client.NodeError as e:
         raise HTTPException(status_code=403 if e.state in ("too_old", "rejected") else 502,
                             detail=f"{node['name']}: {e}")

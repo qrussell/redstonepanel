@@ -807,3 +807,52 @@ class NodeMaps(unittest.TestCase):
             self.assertFalse(cluster.path_allowed(m, p), f"{m} {p}")
         # never through the master's proxy for its users: only the join site fetches maps
         self.assertFalse(cluster.proxy_allowed("GET", "/api/cluster/maps/minecraft-java/index.html"))
+
+
+class NodePanelFromOutside(Cookie):
+    """1.30: a node's own panel opened from outside shows its map through the master's join site,
+    with a ticket the node itself checks."""
+
+    def test_node_checks_its_ticket(self):
+        t = W.make_ticket("n-abcd", "minecraft-java", self.USER)
+        got = W.node_ticket(t, "n-abcd", "minecraft-java")
+        self.assertEqual(got, {"u": "alex", "role": "admin", "land": True})
+        self.assertIsNone(W.node_ticket(t, "n-other", "minecraft-java"))
+        self.assertIsNone(W.node_ticket(t, "n-abcd", "minecraft-other"))
+        self.assertIsNone(W.node_ticket(W.make_ticket("n-abcd", "minecraft-java", dict(self.USER, username="gone")),
+                                        "n-abcd", "minecraft-java"))
+
+    def test_master_takes_a_nodes_ticket(self):
+        S._rate.clear()
+        node = {"id": "n-abcd", "name": "Superman"}
+        calls = []
+        def call(n, method, path, body, **k):
+            calls.append((path, body))
+            return {"u": "alex", "role": "user", "land": False}
+        with mock.patch.object(cluster, "role", lambda: "master"), \
+                mock.patch.object(cluster, "find_node", lambda i: node if i == "n-abcd" else None), \
+                mock.patch("core.cluster_client.call_node", call):
+            r = S.handle("GET", "/map/n-abcd/minecraft-java/_rp/frame", "t=from-the-node", "198.51.100.1", "", {}, True)
+            self.assertEqual(r.status, 303)
+            self.assertEqual(calls[0], ("/api/cluster/maps/minecraft-java/_rp/ticket", {"t": "from-the-node"}))
+            value = r.headers["Set-Cookie"].split(";")[0].split("=", 1)[1]
+            v = W.read_viewer(value, "n-abcd", "minecraft-java")
+            self.assertEqual(v["username"], "alex@Superman")
+            self.assertFalse(W.may_change(v, "n-abcd", "minecraft-java"))     # the node said no land
+            self.assertIsNone(W.read_viewer(value, "n-abcd", "minecraft-other"))
+        with mock.patch.object(cluster, "role", lambda: "master"), \
+                mock.patch.object(cluster, "find_node", lambda i: node), \
+                mock.patch("core.cluster_client.call_node", lambda *a, **k: {}):
+            S._rate.clear()
+            r = S.handle("GET", "/map/n-abcd/minecraft-java/", "t=nonsense", "198.51.100.1", "", {}, True)
+            self.assertEqual(r.status, 403)
+
+    def test_master_site_address(self):
+        with mock.patch.object(M, "DATA_DIR", self.tmp):
+            W.set_master_site("https://play.example.org")
+            self.assertEqual(W.master_site(), "https://play.example.org")
+            for bad in ("javascript:alert(1)", "https://play.example.org/x", "https://u@evil.example", "x" * 300):
+                W.set_master_site(bad)
+                self.assertEqual(W.master_site(), "https://play.example.org", bad)
+            W.set_master_site("")
+            self.assertEqual(W.master_site(), "")

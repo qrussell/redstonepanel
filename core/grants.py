@@ -490,6 +490,7 @@ node     DELETE  /api/cluster/transfers/moved/{{server_name}}
 node     GET     /api/cluster/held-backups
 node     GET     /api/cluster/maps/{{server_name}}/{{path:path}}
 node     POST    /api/cluster/maps/{{server_name}}/_rp/land
+node     POST    /api/cluster/maps/{{server_name}}/_rp/ticket
 node     GET     /api/cluster/held-backups/{{panel}}/{{server_name}}/{{filename}}
 node     GET     /api/cluster/held-backups/{{panel}}/{{server_name}}/{{filename}}/sha256
 node     PUT     /api/cluster/held-backups/into/{{server_name}}/{{filename}}

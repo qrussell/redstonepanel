@@ -512,6 +512,7 @@ class RouteCoverage(unittest.TestCase):
                 ("POST", "/api/cluster/sign-in"),                 # 1.25: Open dashboard, signed in
                 ("GET", "/api/cluster/maps/{server_name}/{path:path}"),   # 1.30: a node's world map
                 ("POST", "/api/cluster/maps/{server_name}/_rp/land"),
+                ("POST", "/api/cluster/maps/{server_name}/_rp/ticket"),
                 ("POST", "/api/cluster/cert/csr"), ("PUT", "/api/cluster/cert"),
                 ("GET", "/api/servers"), ("GET", "/api/logs"), ("GET", "/api/templates"), ("GET", "/api/host"),
                 ("GET", "/api/host/history"),

@@ -2015,7 +2015,8 @@ domain (like panel.example.org and play.example.org): the browser only signs the
 map on a name of the same domain; otherwise use **Open in a new tab**.
 
 **Clusters.** A node's map opens through the master like its other servers; the node's map
-stays private to the cluster.
+stays private to the cluster. A node's own panel opened from outside (Open dashboard, through the
+master's Cloudflare Tunnel) shows its maps through the master's join pages name too.
 
 **On a Raspberry Pi.** Use squaremap for plugin servers. Drawing a vanilla map with BlueMap
 works on a Pi 4 or 5 with 4 GB or more, but the first drawing is slow; choose **Only when I
