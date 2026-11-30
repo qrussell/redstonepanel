@@ -249,6 +249,17 @@ class LevelDat(Base):
         write(p, b"rubbish")
         self.assertEqual(W.level_info(p, "java"), {})
 
+    def test_seed_from_26_world_gen_settings(self):
+        # 26.1 and later: no seed in level.dat, it's in world_gen_settings.dat
+        root = {"Data": (10, {"LevelName": (8, "w"), "Version": (10, {"Name": (8, "26.3")})})}
+        gen = gzip.compress(b"\x0a\x00\x00" + _tag(">", 10, {"data": (10, {"seed": (4, -77)})}))
+        for where in (("data", "minecraft"), ("dimensions", "minecraft", "overworld", "data", "minecraft")):
+            w = os.path.join(self.root, "w-" + where[0])
+            write(os.path.join(w, "level.dat"), gzip.compress(b"\x0a\x00\x00" + _tag(">", 10, root)))
+            write(os.path.join(w, *where, "world_gen_settings.dat"), gen)
+            self.assertEqual(W.level_info(os.path.join(w, "level.dat"), "java"),
+                             {"minecraft": "26.3", "seed": "-77", "level_name": "w"})
+
     def test_newer_than(self):
         self.assertTrue(W.newer_than("1.21.4", "1.20.1", "java"))
         self.assertFalse(W.newer_than("1.20.1", "1.21.4", "java"))
@@ -360,6 +371,26 @@ class Loading(Base):
         self.assertEqual(self.read(os.path.join(d, "world", "DIM-1", "region", "r.0.0.mca")), "a-nether")
         self.assertEqual(self.read(os.path.join(d, "world", "DIM1", "region", "r.0.0.mca")), "a-end")
         self.assertFalse(os.path.exists(os.path.join(d, "world_nether")))
+
+    def test_paper_26_world_into_vanilla_moves_its_settings_back(self):
+        self.java_server("minecraft-a", loader="paper", marker="a")
+        src = os.path.join(self.servers, "minecraft-a", "world", "dimensions", "minecraft", "overworld",
+                           "data", "minecraft")
+        for name in ("world_gen_settings.dat", "game_rules.dat"):
+            write(os.path.join(src, name), "paper-" + name)
+        self.java_server("minecraft-b", loader="vanilla", marker="b")
+        meta = W.save_from_server("minecraft-a")
+        W.load_into(meta["id"], "minecraft-b", save_current=False)
+        data = os.path.join(self.servers, "minecraft-b", "world", "data", "minecraft")
+        self.assertEqual(self.read(os.path.join(data, "world_gen_settings.dat")), "paper-world_gen_settings.dat")
+        self.assertEqual(self.read(os.path.join(data, "game_rules.dat")), "paper-game_rules.dat")
+        # into another Paper server nothing moves
+        self.java_server("minecraft-c", loader="paper", marker="c")
+        W.load_into(meta["id"], "minecraft-c", save_current=False)
+        c = os.path.join(self.servers, "minecraft-c", "world")
+        self.assertFalse(os.path.exists(os.path.join(c, "data", "minecraft", "world_gen_settings.dat")))
+        self.assertTrue(os.path.exists(os.path.join(c, "dimensions", "minecraft", "overworld", "data",
+                                                    "minecraft", "world_gen_settings.dat")))
 
     def test_vanilla_world_into_paper_drops_its_old_nether(self):
         self.java_server("minecraft-a", marker="a")

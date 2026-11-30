@@ -230,6 +230,35 @@ def view():
 # ---------------------------------------------------------------------------
 # Reading level.dat: version, seed and name, for worlds the panel didn't save itself
 # ---------------------------------------------------------------------------
+# From Minecraft 26.1 the seed is no longer in level.dat but in world_gen_settings.dat: in the
+# world's data folder on vanilla and modded servers, in the overworld's folder on Paper
+GEN_SETTINGS = (("data", "minecraft", "world_gen_settings.dat"),
+                ("dimensions", "minecraft", "overworld", "data", "minecraft", "world_gen_settings.dat"))
+
+
+def _gen_settings_seed(world):
+    """The seed from a 26.x Java world's world_gen_settings.dat, or None."""
+    from core.convert import _nbt_payload
+    for parts in GEN_SETTINGS:
+        try:
+            with open(os.path.join(world, *parts), "rb") as f:
+                data = f.read(MAX_LEVEL_DAT + 1)
+            if len(data) > MAX_LEVEL_DAT:
+                continue
+            buf = gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data
+            if not buf or buf[0] != 10:
+                continue
+            n = struct.unpack_from(">H", buf, 1)[0]
+            top, _ = _nbt_payload(buf, 3 + n, 10)
+            d = top.get("data") if isinstance(top.get("data"), dict) else top
+            seed = d.get("seed")
+            if isinstance(seed, int):
+                return seed
+        except (OSError, ValueError, IndexError, struct.error, EOFError, AttributeError, TypeError):
+            continue
+    return None
+
+
 def level_info(path, edition):
     """{minecraft, seed, level_name} from a level.dat, as far as it says. Never raises."""
     from core.convert import _nbt_payload
@@ -251,6 +280,8 @@ def level_info(path, edition):
                 out["minecraft"] = version["Name"]
             gen = d.get("WorldGenSettings") if isinstance(d.get("WorldGenSettings"), dict) else {}
             seed = gen.get("seed", d.get("RandomSeed"))
+            if not isinstance(seed, int):
+                seed = _gen_settings_seed(os.path.dirname(path))
             if isinstance(seed, int):
                 out["seed"] = str(seed)
             if isinstance(d.get("LevelName"), str):
@@ -748,6 +779,17 @@ def place(wid, d, edition, level, loader=None):
                             os.rename(src, dst)
                         if os.path.isdir(os.path.join(new, part)):
                             shutil.rmtree(os.path.join(new, part), ignore_errors=True)
+                    # Paper 26.x keeps the world's own data files in the overworld's folder;
+                    # vanilla and modded servers read them from the level's data folder
+                    from core.convert import PAPER_LEVEL_FILES
+                    paper_data = os.path.join(new, "world", "dimensions", "minecraft", "overworld",
+                                              "data", "minecraft")
+                    for name in PAPER_LEVEL_FILES:
+                        src = os.path.join(paper_data, name)
+                        dst = os.path.join(new, "world", "data", "minecraft", name)
+                        if os.path.isfile(src) and not os.path.lexists(dst):
+                            os.makedirs(os.path.dirname(dst), exist_ok=True)
+                            os.rename(src, dst)
                 targets = {part: os.path.join(d, level + suffix) for part, suffix in JAVA_SUFFIX.items()}
             else:
                 os.makedirs(os.path.join(d, "worlds"), exist_ok=True)
