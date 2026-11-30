@@ -721,3 +721,29 @@ class VisitorLand(unittest.TestCase):
         self.assertEqual(codes[0], 200)
         r = S.handle("POST", "/join/survival/map/index.html", "", "198.51.100.7", "", self.HDR, True)
         self.assertEqual(r.status, 405)
+
+
+class MapOnTheJoinPage(unittest.TestCase):
+    """1.30: the join page shows the map itself, like the panel's Map tab."""
+
+    def view(self, **kw):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+        from test_joinpage import summary
+        v = J.public_view(dict(J.defaults("minecraft-java"), enabled=True, path="survival"), summary())
+        v.update(dict({"path": "survival", "map": True}, **kw))
+        return v
+
+    def test_map_in_the_page(self):
+        from core import joinsite
+        html = joinsite.render_page(self.view())
+        self.assertIn('<iframe src="/join/survival/map/"', html)
+        self.assertIn("Open the map full screen", html)
+        html = joinsite.render_page(self.view(map_land=True))
+        self.assertIn('<iframe src="/join/survival/map/_rp/frame"', html)
+        self.assertNotIn("<iframe", joinsite.render_page(self.view(map=False)))
+
+    def test_page_may_frame_only_its_own_map(self):
+        from core import joinsite
+        csp = joinsite.SECURITY_HEADERS["Content-Security-Policy"]
+        self.assertIn("frame-src 'self'", csp)
+        self.assertIn("frame-ancestors 'none'", csp)

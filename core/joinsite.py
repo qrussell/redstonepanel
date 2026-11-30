@@ -61,7 +61,8 @@ WEBSITE = "https://redstonepanel.cielocloud.org"
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; "
-                               "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+                               "connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; "
+                               "frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     # same-origin, not no-referrer (1.28): with no-referrer browsers send "Origin: null" on the
@@ -455,9 +456,6 @@ def render_page(view, ctx=None):
                  + _signin_options(ctx) + '</details></section>')
     if ctx and ctx.get("invite"):
         body += f'<section class="card"><h2>Our Discord</h2>{_invite(ctx)}</section>'
-    if view.get("map"):
-        body += (f'<section class="card"><h2>World map</h2><p>See the world from above.</p><p><a class="btn" '
-                 f'href="/join/{e(quote(view["path"], safe=""))}/map/{"_rp/frame" if view.get("map_land") else ""}">Open the map</a></p></section>')
     if view["note"] or view["link"]:
         body += '<section class="card note">'
         if view["note"]:
@@ -481,6 +479,13 @@ def render_page(view, ctx=None):
         body += _howto_block(view)
         if view["geyser"] and view["address"]["bedrock"]:
             body += _bedrock_block(view, "Playing on a phone, tablet or Windows (Bedrock)?")
+    if view.get("map"):
+        # 1.30: the map shows on the page, after how to join, wide like the panel's Map tab, with a link to open it alone
+        src = f'/join/{e(quote(view["path"], safe=""))}/map/{"_rp/frame" if view.get("map_land") else ""}'
+        body += (f'<section class="card mapcard"><h2>World map</h2>'
+                 f'<div class="mapbox"><iframe src="{src}" title="World map" loading="lazy" '
+                 f'referrerpolicy="same-origin" allow="fullscreen"></iframe></div>'
+                 f'<p class="small"><a href="{src}" target="_blank" rel="noopener">Open the map full screen</a></p></section>')
     return _shell(view["title"], body, refresh_path=f'/join/{quote(view["path"], safe="")}/status.json')
 
 
