@@ -227,7 +227,11 @@ def public(cfg=None):
                          "roles": link.get("roles") or [], "linked": link.get("at"),
                          "servers": sorted(k for k, names in cfg["entries"].items() if did in names.values()),
                          "requests": sorted((cfg["requests"].get(did) or {}).keys()),
-                         "exceptions": cfg["exceptions"].get(did) or {}})
+                         "exceptions": cfg["exceptions"].get(did) or {},
+                         "names": {k: v.get("name") for k, v in (link.get("servers") or {}).items()
+                                   if isinstance(v, dict) and not v.get("left")},
+                         "left": sorted(k for k, v in (link.get("servers") or {}).items()
+                                        if isinstance(v, dict) and v.get("left"))})
     out = {k: v for k, v in cfg.items() if k not in ("links", "requests", "approvals", "entries", "exceptions", "joins")}
     out.update(guild=cfg["guild"], guild_used=guild(cfg), accounts=accounts,
                waiting=sum(1 for did, r in cfg["requests"].items() if r and did in cfg["links"]),
@@ -252,7 +256,25 @@ def account_age_days(did, now=None):
 
 
 def _row(cfg, key):
+    """The server's rule. A server Discord access decides (1.32, core/discordaccess.py) takes its
+    roles from there; otherwise its own row, else Every server's."""
+    try:
+        from core import discordaccess
+        acc = discordaccess.wl_row(key)
+    except Exception:
+        acc = None
+    if acc:
+        return acc
     return cfg["servers"].get(key) or cfg["servers"].get(ALL) or {"mode": "off", "roles": [], "skip": []}
+
+
+def name_for(link, key, edition):
+    """The name this Discord account plays with on a server (1.32): the one registered for that
+    server, else its panel-wide Java or Bedrock name. None after Leave this server."""
+    own = (link.get("servers") or {}).get(key)
+    if isinstance(own, dict):
+        return None if own.get("left") else own.get("name")
+    return (link.get("bedrock" if edition == "Bedrock" else "java") or {}).get("name")
 
 
 def approved(cfg, did):
@@ -273,6 +295,8 @@ def may_play(cfg, did, key):
         return False, "kept off by a moderator"
     if exc == "allow":
         return True, "allowed by a moderator"
+    if ((link.get("servers") or {}).get(key) or {}).get("left"):
+        return False, "left this server"
     if not link.get("member", True):
         return False, "not in the Discord server"
     row = _row(cfg, key)
@@ -281,6 +305,8 @@ def may_play(cfg, did, key):
         return False, "off"
     if row["mode"] == "anyone":
         return True, "in the Discord server"
+    if row.get("from_access") and link.get("admin"):
+        return True, "Discord administrator"
     if row["mode"] == "roles":
         if not roles & set(row["roles"]):
             return False, "no role for this server"
@@ -303,9 +329,9 @@ def wanted(cfg, servers):
         java = s.get("edition") != "Bedrock"
         for did, link in cfg["links"].items():
             ok, why = may_play(cfg, did, key)
-            entry = link.get("java" if java else "bedrock") or {}
-            if ok and entry.get("name"):
-                out.setdefault(key, {})[entry["name"].lower()] = (entry["name"], did, why)
+            name = name_for(link, key, "Java" if java else "Bedrock")
+            if ok and name:
+                out.setdefault(key, {})[name.lower()] = (name, did, why)
     return out
 
 
@@ -379,8 +405,7 @@ def sync(servers=None):
                 if low in (want.get(key) or {}):
                     continue
                 link = cfg["links"].get(did) or {}
-                name = ((link.get("java") or {}).get("name") if s.get("edition") != "Bedrock"
-                        else (link.get("bedrock") or {}).get("name")) or low
+                name = name_for(link, key, s.get("edition")) or low
                 if name.lower() != low:
                     name = low              # the link moved to another name: remove the old one
                 _, why = may_play(cfg, did, key)
@@ -418,6 +443,10 @@ def forget_server(key):
                 if key in d[did]:
                     d[did].pop(key)
                     changed = True
+        for link in cfg["links"].values():                       # 1.32: names registered for it
+            if key in (link.get("servers") or {}):
+                link["servers"].pop(key)
+                changed = True
         if changed:
             _save(cfg)
 
@@ -435,6 +464,9 @@ def rename_server(old_key, new_key):
             for did in d:
                 if old_key in d[did]:
                     d[did][new_key] = d[did].pop(old_key)
+        for link in cfg["links"].values():
+            if old_key in (link.get("servers") or {}):
+                link["servers"][new_key] = link["servers"].pop(old_key)
         _save(cfg)
 
 
@@ -488,6 +520,9 @@ def link(did, who, java=None, bedrock=None, roles=None, now=None):
                 raise WhitelistError(f"{java[0]} is already linked to another Discord account. Ask a moderator.")
             if bedrock and (l.get("bedrock") or {}).get("name", "").lower() == bedrock.lower():
                 raise WhitelistError(f"{bedrock} is already linked to another Discord account. Ask a moderator.")
+        for name in ((java or [None])[0], bedrock):
+            if name and _taken(cfg, did, name):
+                raise WhitelistError(f"{name} is already linked to another Discord account. Ask a moderator.")
         if len(cfg["links"]) >= LINKS_MAX and did not in cfg["links"]:
             raise WhitelistError("This panel has too many linked accounts.")
         l = cfg["links"].setdefault(did, {"approved": False, "at": int(now)})
@@ -511,6 +546,92 @@ def link(did, who, java=None, bedrock=None, roles=None, now=None):
          + (f" (was {' and '.join(x for x in old if x)})" if any(old) else "") + ".")
     sync()
     return status_for(did)
+
+
+def _taken(cfg, did, name, uuid=None):
+    """True when another Discord account already uses this Minecraft name (as its panel-wide name
+    or on any server). A Minecraft name belongs to one Discord account."""
+    low = name.lower()
+    for other, l in cfg["links"].items():
+        if other == did:
+            continue
+        if uuid and (l.get("java") or {}).get("uuid") == uuid:
+            return True
+        names = [(l.get("java") or {}).get("name"), (l.get("bedrock") or {}).get("name")]
+        names += [v.get("name") for v in (l.get("servers") or {}).values() if isinstance(v, dict) and not v.get("left")]
+        for v in (l.get("servers") or {}).values():
+            if uuid and isinstance(v, dict) and v.get("uuid") == uuid and not v.get("left"):
+                return True
+        if any(n and n.lower() == low for n in names):
+            return True
+    return False
+
+
+def register(did, who, key, edition, name, roles=None, now=None, admin=None):
+    """1.32: a Discord account registers its name for one server (the Register button on the
+    server's message in the Discord server list). One name per Discord account per server;
+    registering again replaces it there and only there. Returns (link, may play now, why)."""
+    from core import discordauth
+    now = time.time() if now is None else now
+    if not ID_RE.match(str(did)):
+        raise WhitelistError("That Discord account can't be read.")
+    if discordauth.blocked(did):
+        raise WhitelistError("This Discord account is blocked on this panel.")
+    if not grants_mod.KEY_RE.match(str(key or "")):
+        raise WhitelistError("That server can't be found.")
+    bedrock = edition == "Bedrock"
+    got = (None, check_bedrock(name)) if bedrock else (check_java(name), None)
+    new = {"name": got[1]} if bedrock else {"name": got[0][0], "uuid": got[0][1]}
+    with _lock:
+        cfg = load()
+        if not cfg["enabled"]:
+            raise WhitelistError("Whitelist by Discord isn't turned on for this panel.")
+        if _row(cfg, key)["mode"] == "off":
+            raise WhitelistError("This server doesn't take names from Discord.")
+        times = [t for t in _link_times.get(did, []) if now - t < 3600]
+        if len(times) >= LINKS_PER_HOUR:
+            raise WhitelistError("You've changed your name a few times in the last hour. Try again later.")
+        if _taken(cfg, did, new["name"], new.get("uuid")):
+            raise WhitelistError(f"{new['name']} is already linked to another Discord account. Ask a moderator.")
+        if len(cfg["links"]) >= LINKS_MAX and did not in cfg["links"]:
+            raise WhitelistError("This panel has too many linked accounts.")
+        _link_times[did] = times + [now]
+        l = cfg["links"].setdefault(did, {"approved": False, "at": int(now)})
+        join = cfg["joins"].get(did) or {}
+        if join and not l.get("via"):
+            l["via"] = join.get("via")
+        if join.get("trust") == "trusted" and not l.get("approved"):
+            l.update(approved=True, approved_by=f"invite {join.get('via')}")
+        old = name_for(l, key, edition)
+        l["name"] = str(who or did)[:40]
+        l.setdefault("servers", {})[key] = dict(new, at=int(now))
+        if roles is not None:
+            l.update(roles=[str(r) for r in roles][:250], member=True, checked=int(now))
+        if admin is not None:                        # 1.32: Discord administrators open every Discord access server
+            l["admin"] = bool(admin)
+        l["changed"] = int(now)
+        _save(cfg)
+        ok, why = may_play(cfg, did, key)
+    _log(f"[DISCORD] discord:{l['name']} ({did}) registered {new['name']} on {key.split('/')[-1]}"
+         + (f" (was {old})" if old and old != new["name"] else "") + ".")
+    sync()
+    return l, ok, why
+
+
+def leave(did, key):
+    """1.32: Leave this server: the panel takes this person's name off it (and keeps it off, even
+    with a panel-wide name) until they register there again."""
+    with _lock:
+        cfg = load()
+        l = cfg["links"].get(did)
+        if not l:
+            raise WhitelistError("You haven't registered a name here.")
+        old = name_for(l, key, "Java")
+        l.setdefault("servers", {})[key] = {"left": True, "at": int(time.time())}
+        (cfg["requests"].get(did) or {}).pop(key, None)
+        _save(cfg)
+    _log(f"[DISCORD] discord:{l.get('name')} ({did}) left {key.split('/')[-1]}" + (f" ({old})" if old else "") + ".")
+    sync()
 
 
 def status_for(did):

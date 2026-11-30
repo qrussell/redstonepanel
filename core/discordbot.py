@@ -197,7 +197,9 @@ def public(cfg=None):
         st = json.loads(json.dumps(_status))
     guilds = [dict(id=gid, **g) for gid, g in sorted(st["guilds"].items(), key=lambda x: x[1].get("name", "").lower())]
     from core import discordwl
-    perms = WL_PERMISSIONS if discordwl.load()["enabled"] else 0
+    from core import discordlist, discordaccess
+    perms = (WL_PERMISSIONS if discordwl.load()["enabled"] else 0) \
+        | (discordlist.LIST_PERMISSIONS if discordlist.load()["enabled"] or discordaccess.load()["enabled"] else 0)
     invite = (f"https://discord.com/oauth2/authorize?client_id={st['app_id']}&scope=bot%20applications.commands"
               f"&permissions={perms}") if st["app_id"] else None
     return {"enabled": cfg["enabled"], "has_token": bool(cfg["token"]), "token_hint": cfg["token"][-4:] if cfg["token"] else "",
@@ -568,11 +570,15 @@ def answer(d, cfg=None, now=None):
     cfg = cfg or load()
     now = time.time() if now is None else now
     data = d.get("data") or {}
+    cid = str(data.get("custom_id") or "")
+    if (d.get("type") in (3, 5) and cid.startswith("rpl:")) or (d.get("type") == 2 and data.get("name") == "servers"):
+        from core import discordlist          # 1.32: the server list's buttons, Register form and /servers
+        return discordlist.answer(d, now)
     if d.get("type") in (3, 5) or (d.get("type") == 2 and data.get("name") == "minecraft"):
         from core import discordbot_wl
         return discordbot_wl.answer(d, now)
     if data.get("name") != "start" or d.get("type") not in (2, 4):
-        return _reply("This panel only knows /start and /minecraft.", True), None
+        return _reply("This panel only knows /start, /minecraft and /servers.", True), None
     guild = str(d.get("guild_id") or "")
     if not guild:
         return _reply("Use /start in a Discord server, not in a direct message.", True), None
@@ -609,7 +615,7 @@ def answer(d, cfg=None, now=None):
     return _start(d, cfg, target, now)
 
 
-def _start(d, cfg, target, now):
+def _start(d, cfg, target, now, ephemeral=False, where="Discord"):
     from core import joinpage
     key, label = target["key"], _label(target)
     user_id, user = _who(d)
@@ -618,11 +624,11 @@ def _start(d, cfg, target, now):
     except Exception as e:
         return _reply(f"{label} can't be read right now ({str(e)[:120]}).", True), None
     if s.get("status") == "online":
-        where = _address(key, s)
-        return _reply(f"**{label}** is already online." + (f" Join at {where}." if where else "")), None
+        addr = _address(key, s)
+        return _reply(f"**{label}** is already online." + (f" Join at {addr}." if addr else ""), ephemeral), None
     with _lock:
         if now - _starts.get(key, 0) < START_COOLDOWN:
-            return _reply(f"**{label}** is already starting. It's usually ready in about a minute."), None
+            return _reply(f"**{label}** is already starting. It's usually ready in about a minute.", ephemeral), None
         times = [t for t in _starts_by_user.get(user_id, []) if now - t < 3600]
         if len(times) >= START_PER_USER:
             return _reply("You've started servers a few times in the last hour. Try again later.", True), None
@@ -633,19 +639,27 @@ def _start(d, cfg, target, now):
     guild = (_status["guilds"].get(str(d.get("guild_id"))) or {}).get("name") or str(d.get("guild_id"))
     asleep = bool(s.get("sleeping"))
     _log(f"[DISCORD] discord:{user} ({user_id}) " + ("woke" if asleep else "started") + f" {target['name']}"
-         + ("" if target["member"] == "local" else f" on cluster member {target['where']}") + f" from Discord ({guild}).")
+         + ("" if target["member"] == "local" else f" on cluster member {target['where']}")
+         + (f" from Discord ({guild})." if where == "Discord" else f" from {where} ({guild})."))
     token = d.get("token")
 
     def after():
         ok = joinpage.start_server(target["member"], target["name"], f"discord:{user}", actor=f"discord:{user}",
                                    tag="DISCORD", where="from Discord")
+        from core import discordlist                 # 1.32: the server list shows Starting, then Online
+        discordlist.changed()
         if not ok:
+            with _lock:                              # 1.32: no "already starting" or Starting for a start that failed
+                _starts.pop(key, None)
+            discordlist.changed()
             _edit(token, f"**{label}** couldn't be started. An admin can see why in the panel's log.")
             return
         _wait_ready(token, key, label)
+        discordlist.changed()
 
     verb = "Waking" if asleep else "Starting"
-    return _reply(f"{verb} **{label}** for {user}. It's usually ready in about a minute; this message says when."), after
+    return _reply(f"{verb} **{label}** for {user}. It's usually ready in about a minute; this message says when.",
+                  ephemeral), after
 
 
 def _edit(itoken, content):
@@ -816,6 +830,8 @@ class Gateway:
                         since=int(time.time()), guilds={})
             threading.Thread(target=register_commands, args=(self.token, app_id), name="discord-commands",
                              daemon=True).start()
+            from core import discordlist         # 1.32: a full sync after each connect
+            discordlist.changed()
         elif t == "RESUMED":
             _set_status(state="online", error=None)
         elif t in ("GUILD_CREATE", "GUILD_UPDATE"):
@@ -864,8 +880,16 @@ def intents():
 
 
 def commands():
-    from core import discordwl
-    return COMMANDS + ([MINECRAFT_COMMAND] if discordwl.load()["enabled"] else [])
+    from core import discordlist, discordwl
+    return COMMANDS + ([MINECRAFT_COMMAND] if discordwl.load()["enabled"] else []) \
+        + ([discordlist.SERVERS_COMMAND] if discordlist.load()["enabled"] else [])
+
+
+def refresh_commands():
+    """After a settings change that adds or drops a command (1.32: /servers)."""
+    token, app_id = load()["token"], _status.get("app_id")
+    if token and app_id and _status.get("state") == "online":
+        threading.Thread(target=register_commands, args=(token, app_id), name="discord-commands", daemon=True).start()
 
 
 def register_commands(token, app_id):
@@ -886,6 +910,8 @@ def _run(token, stop):
     from core import discordbot_wl
     threading.Thread(target=discordbot_wl.recheck_loop, args=(token, stop), name="discord-recheck",
                      daemon=True).start()
+    from core import discordlist                 # 1.32: the server list follows the bot
+    threading.Thread(target=discordlist.loop, args=(token, stop), name="discord-list", daemon=True).start()
     try:
         Gateway(token, stop).run()
     except Fatal as e:

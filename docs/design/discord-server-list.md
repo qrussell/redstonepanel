@@ -1,6 +1,6 @@
 # A server list in Discord, kept up to date by the panel
 
-Status: **planned, not built** · Suggested slot: **1.32** (after 1.30's world Map and 1.31's world
+Status: **built, not released** (branch feature/discord-server-list, 29 Nov 2026) · Suggested slot: **1.32** (after 1.30's world Map and 1.31's world
 library) · Written 29 Nov 2026 · Registering per server and Discord access (Member, groups, server roles) added 29 Nov 2026
 
 Asked for by Quentin on 29 Nov 2026: "Can the servers channel auto create based on the servers that
@@ -264,3 +264,35 @@ and a person may use a different name on each server.
   minecraft-java invite, sees only #minecraft-java, and registers there only.
 
 *Size: about two weeks with registering, plus about a week for Discord access (groups, roles, channels and invites without join pages). No new dependencies.*
+
+## Built (29 Nov 2026, not released)
+
+`core/discordaccess.py` (Discord access: Member, groups, server roles, making roles and trusted
+invites, the bot's role check), `core/discordlist.py` (plan, channels, slots, the sweep, buttons,
+the Register form, `/servers`), per-server names in `core/discordwl.py` (`register`, `leave`,
+`name_for`), join pages' **Same as Discord access** and **Show in Discord's server list**, routes
+under `/api/settings/discord-access` and `/api/settings/discord-list` (admins only, like all of
+`/api/settings`), and two cards on the Discord tab. Differences from the plan:
+
+- Discord access doesn't copy anything into Whitelist by Discord or the join pages: they ask
+  `discordaccess` each time, so turning it off leaves their own settings as they were. A join page
+  follows it only when set to **Same as Discord access**, so there's no "Custom" state to manage.
+- **Java servers with Geyser and Floodgate** take Java names only for now. A Bedrock player there
+  needs Floodgate's prefixed name and an XUID from GeyserMC's API, which wasn't tested against a
+  real Floodgate server; left for a later release.
+- Discord access's servers always get a channel of their own; a set of roles shared by several
+  join pages (not Discord access) still shares one channel.
+- Stop on access servers is for Discord administrators only (it has no per-role Stop).
+
+**Tested:** `tests/test_discordlist.py` (37: Member, groups, server roles and mixes; refusals;
+moved and removed servers; the whitelist follows; making roles and trusted invites; invite order;
+placement of open, role, Start-only, panel-only and unlisted pages; one chosen channel; Same as
+Discord access; channel permissions and categories; order kept with edits only and no calls when
+nothing changed; status, address and buttons; the address hidden for Start-only roles; a deleted
+message and a deleted channel put back; a refused channel warns; turning off removes only the
+panel's own; permissions follow role changes; Start per person with `/start`'s limits; Stop;
+Register on Java and Bedrock with different names, replacing, Leave, the panel-wide fallback, one
+Discord account per name, a server role reaching only its server; `/servers` per person; the bot's
+routing). The whole suite passes (1,527). The settings cards and the join page editor were checked
+in Chromium with canned data at 1280 and 390 wide (no sideways scroll). Not yet tested against real
+Discord: that needs the test panel on Quentin's PC.

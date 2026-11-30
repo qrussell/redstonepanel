@@ -155,6 +155,9 @@ def forget_server(key):
     discordbot.forget_server(key)
     discordauth.forget_server(key)
     discordwl.forget_server(key)
+    from core import discordaccess, discordlist                # 1.32: Discord access and the server list
+    discordaccess.forget_server(key)
+    discordlist.changed()
 
 
 def rename_server(old_key, new_key):
@@ -176,6 +179,9 @@ def rename_server(old_key, new_key):
     discordbot.rename_server(old_key, new_key)
     discordauth.rename_server(old_key, new_key)
     discordwl.rename_server(old_key, new_key)
+    from core import discordaccess, discordlist
+    discordaccess.rename_server(old_key, new_key)
+    discordlist.changed()
 
 
 def migrate_existing_users(usernames):

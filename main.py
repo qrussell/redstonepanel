@@ -1899,6 +1899,7 @@ def control_server(server_name: str, req: ServerActionRequest, request: Request)
         manager.control_server(server_name, req.action)
     except manager.ServerError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    joinpage.power_changed(server_name, req.action)
     return {"status": "success"}
 
 @app.delete("/api/servers/{server_name}")
@@ -3410,6 +3411,7 @@ def cluster_node_action_api(node_id: str, server_name: str, req: ServerActionReq
             manager.control_server(server_name, req.action)
         except manager.ServerError as e:
             raise HTTPException(status_code=400, detail=str(e))
+        joinpage.power_changed(server_name, req.action)
         return {"status": "success"}
     node = cluster.find_node(node_id)
     if not node:
@@ -3425,6 +3427,7 @@ def cluster_node_action_api(node_id: str, server_name: str, req: ServerActionReq
         raise HTTPException(status_code=502, detail=f"{node['name']}: {e}")
     finally:
         cluster_client.forget_cached(node_id)
+    joinpage.power_changed(f"{node_id}/{server_name}", req.action)
     manager.write_log(f"[CLUSTER] {me}@{panel_settings.display_name()}: {req.action} {server_name} on {node['name']}")
     return {"status": "success"}
 
@@ -4220,6 +4223,102 @@ def discord_whitelist_decide_api(request: Request, discord_id: str, req: Discord
         from core import discordbot_wl
         threading.Thread(target=discordbot_wl._approve_roles, args=(discord_id, discordwl.load()), daemon=True).start()
     return discordwl.public()
+
+# 1.32: Discord access (core/discordaccess.py) and the Discord server list (core/discordlist.py)
+class DiscordAccessUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    member_role: Optional[str] = None
+    member_all: Optional[bool] = None
+    groups: Optional[list] = None
+    servers: Optional[dict] = None
+
+@app.get("/api/settings/discord-access")
+def discord_access_settings_api():
+    from core import discordaccess
+    out = discordaccess.public()
+    bot = discordbot.public()
+    g = out["guild_used"]
+    guild = next((x for x in bot["status"]["guilds"] if x["id"] == g), None)
+    out["roles"] = (guild or {}).get("roles") or []
+    out["bot_on"] = bot["enabled"] and bot["has_token"] and bot["status"]["state"] == "online"
+    out["bot_invite"] = bot["invite"]
+    out["role_problems"] = discordaccess.role_problems() if out["bot_on"] and out["enabled"] else []
+    return out
+
+@app.put("/api/settings/discord-access")
+def discord_access_save_api(request: Request, req: DiscordAccessUpdate):
+    from core import discordaccess
+    try:
+        discordaccess.save_settings(_given(req), actor=request.state.user["username"])
+    except discordaccess.AccessError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return discord_access_settings_api()
+
+class DiscordRoleMake(BaseModel):
+    name: str
+
+@app.post("/api/settings/discord-access/role")
+def discord_access_role_api(request: Request, req: DiscordRoleMake):
+    from core import discordaccess
+    try:
+        return discordaccess.make_role(req.name, actor=request.state.user["username"])
+    except discordaccess.AccessError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+class DiscordInviteMake(BaseModel):
+    role: str
+
+@app.post("/api/settings/discord-access/invite")
+def discord_access_invite_api(request: Request, req: DiscordInviteMake):
+    from core import discordaccess
+    try:
+        return {"code": discordaccess.make_invite(req.role, actor=request.state.user["username"])}
+    except discordaccess.AccessError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+class DiscordListUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    where: Optional[str] = None
+    channel: Optional[str] = None
+    picked: Optional[dict] = None
+    show_address: Optional[bool] = None
+    show_players: Optional[bool] = None
+    show_start: Optional[bool] = None
+    remove: Optional[bool] = None
+    remove_channels: Optional[bool] = None
+
+@app.get("/api/settings/discord-list")
+def discord_list_settings_api():
+    from core import discordbot_wl, discordlist
+    out = discordlist.public()
+    bot = discordbot.public()
+    out["bot_on"] = bot["enabled"] and bot["has_token"]
+    out["bot"], out["bot_invite"] = bot["status"], bot["invite"]
+    out["channels"] = discordbot_wl.channels(out["guild_used"]) if out["guild_used"] and out["bot_on"] else []
+    return out
+
+@app.put("/api/settings/discord-list")
+def discord_list_save_api(request: Request, req: DiscordListUpdate):
+    from core import discordlist
+    try:
+        discordlist.save_settings(_given(req), actor=request.state.user["username"])
+    except discordlist.ListError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return discord_list_settings_api()
+
+@app.post("/api/settings/discord-list/tidy")
+def discord_list_tidy_api(request: Request):
+    """Tidy up now: post the whole list again, in order (in the background)."""
+    from core import discordlist
+    if not discordlist.load()["enabled"]:
+        raise HTTPException(status_code=400, detail="Turn the server list on first.")
+
+    def run():
+        discordlist.remove_all(remove_channels=False)
+        discordlist.sync()
+    threading.Thread(target=run, name="discord-list-tidy", daemon=True).start()
+    manager.write_log(f"[DISCORD] {request.state.user['username']} asked for the Discord server list to be posted again.")
+    return {"status": "started"}
 
 @app.get("/api/settings/cluster")
 def cluster_settings_api(request: Request):
