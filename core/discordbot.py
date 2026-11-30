@@ -197,9 +197,9 @@ def public(cfg=None):
         st = json.loads(json.dumps(_status))
     guilds = [dict(id=gid, **g) for gid, g in sorted(st["guilds"].items(), key=lambda x: x[1].get("name", "").lower())]
     from core import discordwl
-    from core import discordlist
+    from core import discordlist, discordaccess
     perms = (WL_PERMISSIONS if discordwl.load()["enabled"] else 0) \
-        | (discordlist.LIST_PERMISSIONS if discordlist.load()["enabled"] else 0)
+        | (discordlist.LIST_PERMISSIONS if discordlist.load()["enabled"] or discordaccess.load()["enabled"] else 0)
     invite = (f"https://discord.com/oauth2/authorize?client_id={st['app_id']}&scope=bot%20applications.commands"
               f"&permissions={perms}") if st["app_id"] else None
     return {"enabled": cfg["enabled"], "has_token": bool(cfg["token"]), "token_hint": cfg["token"][-4:] if cfg["token"] else "",

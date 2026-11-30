@@ -7567,6 +7567,7 @@ const ServerApp = {
 		this.acc = { ...d, groups: JSON.parse(JSON.stringify(d.groups || [])), servers: JSON.parse(JSON.stringify(d.servers || {})) };
 		this.setBadge('discord-access', d.enabled ? 'On' : 'Off', d.enabled ? 'ok' : 'off');
 		this.renderDiscordAccess();
+		this.loadDiscordSettings();   // the Add the bot link asks for more permissions once access is on
 		this.loadDiscordList();
 		this.loadDiscordWhitelist();
 	},
