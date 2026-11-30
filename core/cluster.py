@@ -864,7 +864,7 @@ def forget_node(node_id):
 def update_node(node_id, name=None, url=None, verify=None, reported_name=None, **fields):
     """name is an admin's rename: it sticks until the admin clears it with "" (then the node's
     own name is used again). reported_name is the name the node gives for itself (its Panel name,
-    or its host name), from the master's regular check: 1.30.2, a node's name used to be kept
+    or its host name), from the master's regular check: 1.31, a node's name used to be kept
     from the day it joined, so renaming the machine never showed in the server list."""
     with _lock:
         nodes = load_nodes()

@@ -351,12 +351,12 @@ if __name__ == "__main__":
 
 
 class NodeNameFollows(unittest.TestCase):
-    """1.30.2: the master's regular check takes the node's current name from its hello."""
+    """1.31: the master's regular check takes the node's current name from its hello."""
     def test_hello_name_reaches_the_server_list(self):
         from core import cluster, cluster_client as CC
         saved = []
         def call(node, method, path, **kw):
-            return {"name": "den-pc", "version": "1.30.2"} if path == "/api/cluster/hello" else []
+            return {"name": "den-pc", "version": "1.31"} if path == "/api/cluster/hello" else []
         def update(i, **kw):
             saved.append(kw)
             return dict(NODE, name=kw.get("reported_name") or NODE["name"])

@@ -211,7 +211,7 @@ class ClusterFlow(unittest.TestCase):
         self.assertNotIn("token", C.public_node(node))
 
     def test_renamed_node_shows_its_new_name(self):
-        """1.30.2: the master kept a node's name from the day it joined, so renaming the machine
+        """1.31: the master kept a node's name from the day it joined, so renaming the machine
         never reached the server list. The name the node reports in hello now follows, unless an
         admin gave the node a name of their own."""
         self.p.use("master")
@@ -232,7 +232,7 @@ class ClusterFlow(unittest.TestCase):
         self.assertEqual(C.find_node(nid)["name"], "loft-pc")
 
     def test_admin_name_matching_the_node_unpins(self):
-        """A node renamed by hand before 1.30.2 (no reported name yet) follows the node again once
+        """A node renamed by hand before 1.31 (no reported name yet) follows the node again once
         the node reports that same name."""
         self.p.use("master")
         nid = C.load_nodes()[0]["id"]

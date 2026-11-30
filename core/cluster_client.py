@@ -233,7 +233,7 @@ def _node_servers(node, fresh=False):
             try:
                 saved = cluster.update_node(node["id"], **fields)
                 if isinstance(saved, dict) and saved.get("name"):
-                    result["name"] = saved["name"]      # 1.30.2: a renamed node shows its new name at once
+                    result["name"] = saved["name"]      # 1.31: a renamed node shows its new name at once
             except cluster.ClusterError:
                 pass
     except NodeError as e:
@@ -265,7 +265,7 @@ def _hello_fields(node):
     out["terminal"] = cluster.clean_terminal(h.get("terminal"))      # None from a node before 1.21.10
     out["master_sign_in"] = h.get("master_sign_in") is True           # False from a node before 1.25
     if isinstance(h.get("name"), str) and h["name"].strip():
-        out["reported_name"] = h["name"]                                # 1.30.2: renamed machines
+        out["reported_name"] = h["name"]                                # 1.31: renamed machines
     return out
 
 
