@@ -1897,6 +1897,7 @@ def control_server(server_name: str, req: ServerActionRequest, request: Request)
         manager.control_server(server_name, req.action)
     except manager.ServerError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    joinpage.power_changed(server_name, req.action)
     return {"status": "success"}
 
 @app.delete("/api/servers/{server_name}")
@@ -3378,6 +3379,7 @@ def cluster_node_action_api(node_id: str, server_name: str, req: ServerActionReq
             manager.control_server(server_name, req.action)
         except manager.ServerError as e:
             raise HTTPException(status_code=400, detail=str(e))
+        joinpage.power_changed(server_name, req.action)
         return {"status": "success"}
     node = cluster.find_node(node_id)
     if not node:
@@ -3393,6 +3395,7 @@ def cluster_node_action_api(node_id: str, server_name: str, req: ServerActionReq
         raise HTTPException(status_code=502, detail=f"{node['name']}: {e}")
     finally:
         cluster_client.forget_cached(node_id)
+    joinpage.power_changed(f"{node_id}/{server_name}", req.action)
     manager.write_log(f"[CLUSTER] {me}@{panel_settings.display_name()}: {req.action} {server_name} on {node['name']}")
     return {"status": "success"}
 

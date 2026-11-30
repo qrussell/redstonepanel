@@ -557,6 +557,15 @@ class Buttons(Fresh):
         self.assertEqual(self.lists.get("minecraft-bedrock"), ["BobXbox"])
         self.assertFalse(self.lists.get("minecraft-java"))
 
+    def test_stop_in_panel_forgets_starting(self):
+        import core.discordbot as B
+        B._starts["minecraft-java"] = time.time()
+        J._starts["minecraft-java"] = time.time()
+        self.assertEqual(J._public_state("minecraft-java", {"status": "offline"}), "starting")
+        J.power_changed("minecraft-java", "stop")
+        self.assertEqual(J._public_state("minecraft-java", {"status": "offline"}), "offline")
+        self.assertNotIn("minecraft-java", B._starts)
+
     def test_discord_admin_without_role_may_play(self):
         link, ok, why = W.register(BOB, "bob", "minecraft-java", "Java", "Bob", roles=[], admin=True)
         self.assertTrue(ok, why)

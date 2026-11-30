@@ -842,6 +842,20 @@ _starts_by_ip = {}              # ip (or "v:<visitor>") -> [times]
 _stops = {}                     # key -> time of the last stop asked from a page
 
 
+def power_changed(key, action):
+    """1.32: an admin started, stopped or restarted a server in the panel. A stop forgets the
+    "Starting" a page or Discord press left, so pages and the Discord list don't say Starting for
+    a server that was stopped since; the Discord list catches up at once."""
+    if action == "stop":
+        _starts.pop(key, None)
+        try:
+            from core import discordbot
+            discordbot._starts.pop(key, None)
+        except Exception:
+            pass
+    _list_changed()
+
+
 def _public_state(key, s):
     """online, stopping, starting, sleeping or offline: what a visitor may know."""
     if s.get("status") == "online":
