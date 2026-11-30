@@ -9,6 +9,22 @@ the dashboard.
 
 ---
 
+## 1.31: a world library *(November 2026)*
+
+- **Save worlds apart from their server.** **Save to library** on World & Maps keeps a copy with
+  a name and a note, safely while the server runs. Library worlds are never pruned like backups.
+- **Switch worlds.** Put a saved world into any server of the same edition, for seasons, events
+  or a fresh start: a backup is taken first, and the old world goes into the library too.
+- **Reuse them.** Start a new server with a library world (Advanced options → World), upload
+  worlds (`.zip`, a server backup or a Bedrock `.mcworld`), keep a removed server's world, and
+  download one to play it yourself.
+- **Keep them safe.** Copy library worlds to your backup storage (SSH or S3) and bring them
+  back on a new machine; in a cluster, copy them between machines.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/world-library.png"><img src="../guide/images/world-library.png" alt="The World library page" width="640"></picture>
+
+[Release notes](../../release-notes/v1.31.0.md)
+
 ## 1.30: a world map *(November 2026)*
 
 - **A Map on World & Maps.** Drag and zoom the server's world right in the panel. Add BlueMap or

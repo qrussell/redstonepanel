@@ -4,6 +4,17 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.31.0 (2026-11-30)
+
+Release notes: release-notes/v1.31.0.md
+
+- World library: worlds kept apart from any server and never pruned, on the new World library page (admins). Save to library on World & Maps takes the world safely while the server runs, with a name and a note.
+- Upload a world (.zip, .tar.gz, a whole server backup or a Bedrock .mcworld), download one as .tar.gz, .zip or .mcworld, rename, note and delete.
+- Switch world on World & Maps, or Put into server on the library page: a backup first, the old world saved to the library, a running server stopped for the swap and started again. Worlds from a newer Minecraft version are refused; Java and Bedrock never mix. Paper's separate Nether and End folders are moved back for vanilla and modded servers.
+- New server: Advanced options > World > Start with a library world.
+- Removing a server asks whether to keep its world in the library.
+- Library worlds can be copied to backup storage (SSH or S3) and brought back, also on a new machine. In a cluster the master shows every member's library and copies worlds between members, checked on arrival.
+
 ## 1.30.0 (2026-11-30)
 
 Release notes: release-notes/v1.30.0.md
