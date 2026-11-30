@@ -111,10 +111,21 @@ FRAME_JS = b"""(function () {
     var h = hash(), now = Date.now();
     if (!flatDone && re.test(h) && flat(h)) return;
     if (h !== last) { last = h; moved = now; }
-    if (reloadDue && now - moved > 1500) {
-      reloadDue = false;
-      f.src = '../?r=' + now + h;
-      return;
+    if (reloadDue) {
+      // BlueMap fetches the new tiles itself, where the map is, without a reload; an older
+      // BlueMap without that is reloaded once the view has held still for a while
+      try {
+        var bm = f.contentWindow.bluemap;
+        if (bm && bm.mapViewer && typeof bm.mapViewer.clearTileCache === 'function') {
+          bm.mapViewer.clearTileCache();
+          reloadDue = false;
+        }
+      } catch (e) {}
+      if (reloadDue && now - moved > 4000) {
+        reloadDue = false;
+        f.src = '../?r=' + now + h;
+        return;
+      }
     }
     if (stop) return;
     // While the view moves, ask for the land it shows about once a second, so it fills in as you pan

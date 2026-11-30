@@ -40,6 +40,7 @@ PAUSE = 0.3                                    # the shortest pause between squa
 REDRAW_EVERY = 4                               # new squares that start a redraw of a map the panel
                                                # draws, as soon as the last drawing is done, so the
                                                # map fills in while you pan
+DRAW_GAP = 20                                  # seconds at least between two of those drawings
 DRAW_WAIT = 900                                # seconds the last land waits for a drawing to finish
 COMMAND_TIMEOUT = 60
 MAX_QUEUE = 4000
@@ -48,6 +49,7 @@ _JAVA_DIM = {"overworld": "minecraft:overworld", "nether": "minecraft:the_nether
 _BEDROCK_DIM = {"overworld": "overworld", "nether": "nether", "end": "the_end"}
 
 _lock = threading.RLock()
+_last_draw = {}                                # server -> when the land last started a drawing
 _jobs = {}                                     # server -> {"queue": [...], "thread", "state", "error", "made"}
 
 
@@ -421,8 +423,11 @@ def _redraw(server):
     try:
         if _drawn_map(server):
             from core import mapdraw
+            if time.monotonic() - _last_draw.get(server, -DRAW_GAP) < DRAW_GAP:
+                return False
             if mapdraw.status(server).get("state") != "drawing":
                 mapdraw.start(server, actor="map")
+                _last_draw[server] = time.monotonic()
                 return True
     except Exception as e:
         manager.write_log(f"[MAP] {server}: couldn't start drawing the new land: {e}")
