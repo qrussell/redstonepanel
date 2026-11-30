@@ -49,6 +49,8 @@ import core.perf as perf
 import core.crashes as crashes
 import core.bootstart as bootstart
 import core.sleep as sleep
+import core.worldmap as worldmap
+import core.mapdraw as mapdraw
 import core.apitokens as apitokens
 import core.discordbot as discordbot
 import core.discordauth as discordauth
@@ -148,7 +150,7 @@ ADMIN_API = ("/api/users", "/api/settings")
 # What an API token (1.25) never reaches, whatever its grants: the account routes and the terminal
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
 NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/public-ip", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
-                 "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in")
+                 "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in", "/api/cluster/maps/")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
@@ -199,6 +201,8 @@ async def access_control(request: Request, call_next):
                 # 1.18: what the master's user may do on the server this request is about (the
                 # master checked its own grants); not sent by an older master
                 user["perms"] = grants.parse_header(request.headers.get("x-redstonepanel-perms"))
+                if request.headers.get("x-redstonepanel-map-site"):
+                    worldmap.set_master_site(request.headers["x-redstonepanel-map-site"])   # 1.30
                 if request.method in STATE_CHANGING:
                     manager.write_log(f"[CLUSTER] {user['username']}: {request.method} {path} (from {ip})")
             else:
@@ -1356,6 +1360,158 @@ def sleep_now(request: Request, server_name: str):
     _boot_server(server_name)
     _sleep_call(sleep.sleep_now, server_name, actor=request.state.user["username"])
     return sleep.info(server_name)
+
+# --- 1.30: world maps (core/worldmap.py, core/mapdraw.py; shown by the join site, core/mapsite.py)
+class MapUpdate(BaseModel):
+    local_only: Optional[bool] = None
+    accept_download: Optional[bool] = None
+    schedule: Optional[str] = None
+    time: Optional[str] = None
+    worlds: Optional[List[str]] = None
+    explore: Optional[int] = None
+
+class MapAdd(BaseModel):
+    tool: Optional[str] = None
+    accept_download: bool = False
+
+def _map_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except (worldmap.MapError, mapdraw.DrawError) as e:
+        raise HTTPException(status_code=getattr(e, "status", 400), detail=str(e))
+    except manager.ServerError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except files.FileError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+
+@app.get("/api/servers/{server_name}/map")
+def get_map(server_name: str):
+    return _map_call(worldmap.view, server_name)
+
+@app.put("/api/servers/{server_name}/map")
+def set_map(request: Request, server_name: str, req: MapUpdate):
+    new = {k: v for k, v in req.dict().items() if v is not None}
+    _map_call(worldmap.update, server_name, new, actor=request.state.user["username"])
+    return _map_call(worldmap.view, server_name)
+
+@app.post("/api/servers/{server_name}/map/add")
+def add_map(request: Request, server_name: str, req: MapAdd):
+    res = _map_call(worldmap.add, server_name, req.tool, accept_download=req.accept_download,
+                    actor=request.state.user["username"])
+    if worldmap.settings(server_name)["drawn"]:
+        try:
+            mapdraw.start(server_name, actor=request.state.user["username"])
+            res["started"] = True
+        except mapdraw.DrawError as e:
+            res["note"] = str(e)
+    return {**res, "map": _map_call(worldmap.view, server_name)}
+
+@app.post("/api/servers/{server_name}/map/draw")
+def draw_map(request: Request, server_name: str):
+    _map_call(mapdraw.start, server_name, actor=request.state.user["username"])
+    return _map_call(worldmap.view, server_name)
+
+@app.post("/api/servers/{server_name}/map/off")
+def map_off(request: Request, server_name: str):
+    _map_call(worldmap.turn_off_drawing, server_name, actor=request.state.user["username"])
+    return _map_call(worldmap.view, server_name)
+
+@app.delete("/api/servers/{server_name}/map/files")
+def delete_map_files(request: Request, server_name: str):
+    _map_call(worldmap.delete_files, server_name, actor=request.state.user["username"])
+    return _map_call(worldmap.view, server_name)
+
+@app.get("/api/servers/{server_name}/map/log")
+def map_log(server_name: str):
+    manager._check_server(server_name)
+    return {"content": mapdraw.read_log(server_name, 400)}
+
+def _map_ticket(user, member, server_name):
+    base = f"/map/{member}/{urllib.parse.quote(server_name, safe='')}/"
+    t = "?t=" + urllib.parse.quote(worldmap.make_ticket(member, server_name, user), safe="")
+    # path: the map itself (a new tab); frame: the panel's frame around it, which also asks for
+    # the land the map shows (1.30, core/mapgen.py)
+    out = {"path": base + t, "frame": base + "_rp/frame" + t, **_map_site()}
+    # 1.30: a node's own panel opened from outside (Open dashboard through the master's tunnel)
+    # can't reach its own join site; the master's join site shows the same map, with a ticket
+    # only this node can read (the master asks it, core/mapsite._node_ticket)
+    st = cluster.state()
+    site = worldmap.master_site() if member == "local" and st.get("role") == "node" else ""
+    if site and st.get("node_id"):
+        nb = f"/map/{st['node_id']}/{urllib.parse.quote(server_name, safe='')}/"
+        nt = "?t=" + urllib.parse.quote(worldmap.make_ticket(st["node_id"], server_name, user), safe="")
+        out["via"] = {"origin": site, "path": nb + nt, "frame": nb + "_rp/frame" + nt}
+    return out
+
+def _map_site():
+    s = panel_settings.load()
+    st = joinsite.status(s)
+    return {"port": s["join_port"], "scheme": st["scheme"], "running": st["running"], "join_url": s.get("join_url") or ""}
+
+@app.post("/api/servers/{server_name}/map/ticket")
+def map_ticket(request: Request, server_name: str):
+    _map_call(manager._check_server, server_name)
+    return _map_ticket(request.state.user, "local", server_name)
+
+@app.post("/api/cluster/nodes/{node_id}/servers/{server_name}/map-ticket")
+def node_map_ticket(request: Request, node_id: str, server_name: str):
+    _proxy_node(node_id)
+    if not manager.SERVICE_NAME_RE.fullmatch(server_name):
+        raise HTTPException(status_code=404, detail="No such server.")
+    return _map_ticket(request.state.user, node_id, server_name)
+
+class MapLand(BaseModel):
+    map: Optional[str] = None
+    x: Optional[float] = None
+    z: Optional[float] = None
+    r: Optional[float] = None
+    explore: Optional[int] = None
+    visitor: Optional[int] = None
+
+@app.post("/api/cluster/maps/{server_name}/_rp/land")
+def map_land(request: Request, server_name: str, req: MapLand):
+    """1.30: the master's map frame asks for the land a node's map shows (core/mapgen.py). The
+    master checked the viewer's Settings permission; only its node token reaches this."""
+    if request.state.user.get("source") != "cluster":
+        raise HTTPException(status_code=403, detail="Open maps from the Map tab.")
+    view = {k: v for k, v in req.dict().items() if v is not None and k not in ("explore", "visitor")} \
+        if req.x is not None else {}
+    visitor = bool(req.visitor)                # a join page visitor on the master: never the setting
+    if req.explore is not None and not visitor:
+        view = {"explore": req.explore}
+    from core import mapsite
+    return mapsite.land_local(server_name, view, request.state.user.get("username", "?"), visitor=visitor)
+
+class MapTicketCheck(BaseModel):
+    t: str
+
+@app.post("/api/cluster/maps/{server_name}/_rp/ticket")
+def map_node_ticket(request: Request, server_name: str, req: MapTicketCheck):
+    """1.30: the master's join site asks who a ticket from this node's own Map tab is for (the
+    node's panel opened from outside). Only the master's node token reaches this."""
+    if request.state.user.get("source") != "cluster":
+        raise HTTPException(status_code=403, detail="Open maps from the Map tab.")
+    got = worldmap.node_ticket(req.t[:2000], cluster.state().get("node_id") or "", server_name)
+    if not got:
+        raise HTTPException(status_code=403, detail="That map link isn't valid.")
+    return got
+
+@app.get("/api/cluster/maps/{server_name}/{path:path}")
+def map_raw(request: Request, server_name: str, path: str, players: int = 1):
+    """A map's files for the cluster's master, which shows them on its join site. Only the
+    master's node token reaches this (grants rule "node", NODE_ONLY_API), never a browser: a map never runs at
+    the panel's own address, and the sandbox header below keeps it that way if one tried."""
+    if request.state.user.get("source") != "cluster":
+        raise HTTPException(status_code=403, detail="Open maps from the Map tab.")
+    reply = worldmap.serve_local(server_name, path, request.method, dict(request.headers),
+                                 query="", players=bool(players))
+    headers = dict(reply.headers)
+    headers["Content-Security-Policy"] = "sandbox"
+    headers["X-Content-Type-Options"] = "nosniff"
+    if reply.chunks is None:
+        return Response(reply.body or b"", status_code=reply.status, headers=headers)
+    return StreamingResponse(reply.chunks, status_code=reply.status, headers=headers,
+                             background=BackgroundTask(reply.close))
 
 # --- 1.17.1: why did it crash? (core/crashes.py)
 class CrashFix(BaseModel):
@@ -2829,9 +2985,14 @@ def cluster_hello_api():
     return cluster.hello()
 
 # --- 1.25: Open dashboard. A master admin opens a node's own panel, signed in (core/mastersignin.py)
+class ClusterSignIn(BaseModel):
+    map_url: Optional[str] = None
+
 @app.post("/api/cluster/sign-in")
-def cluster_sign_in_ticket_api(request: Request):
+def cluster_sign_in_ticket_api(request: Request, req: Optional[ClusterSignIn] = None):
     """Node side: a one-use ticket for the master's admin named in X-RedstonePanel-Actor."""
+    if req is not None and req.map_url is not None and request.state.user.get("source") == "cluster":
+        worldmap.set_master_site(req.map_url)
     try:
         return {"ticket": mastersignin.issue(request.state.user)}
     except mastersignin.SignInError as e:
@@ -2872,7 +3033,11 @@ def cluster_node_sign_in_api(node_id: str, request: Request):
         raise HTTPException(status_code=400, detail=f"{node['name']} needs RedstonePanel 1.25 or later for this. "
                                                     "Update it, or sign in there with its own account.")
     try:
-        got = cluster_client.call_node(node, "POST", "/api/cluster/sign-in", {}, actor=me["username"], role="admin")
+        # 1.30: with the master's join pages address, so the node's Map tab can show its maps
+        # through the master when its panel is opened from outside
+        got = cluster_client.call_node(node, "POST", "/api/cluster/sign-in",
+                                       {"map_url": panel_settings.load().get("join_url") or ""},
+                                       actor=me["username"], role="admin")
     except cluster_client.NodeError as e:
         raise HTTPException(status_code=403 if e.state in ("too_old", "rejected") else 502,
                             detail=f"{node['name']}: {e}")
