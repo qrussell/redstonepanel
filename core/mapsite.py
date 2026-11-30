@@ -119,17 +119,18 @@ FRAME_JS = b"""(function () {
     if (!flatDone && re.test(h) && flat(h)) return;
     if (h !== last) { last = h; moved = now; }
     if (reloadDue) {
+      var bm = null;
       // BlueMap fetches the new tiles itself, where the map is, without a reload; a
       // BlueMap without that is reloaded once the view has held still for a while
       try {
-        var bm = f.contentWindow.bluemap;
-        if (bm && typeof bm.updateMap === 'function') {
+        bm = f.contentWindow.bluemap;
+        if (bm && typeof bm.updateMap === 'function' && now - moved > 1500) {
           // BlueMap's own "Update map": checks every tile again, the view stays where it is
           bm.updateMap();
           reloadDue = false;
         }
       } catch (e) {}
-      if (reloadDue && now - moved > 4000) {
+      if (reloadDue && !(bm && bm.updateMap) && now - moved > 4000) {
         reloadDue = false;
         f.src = '../?r=' + now + h;
         return;
