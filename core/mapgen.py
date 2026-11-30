@@ -40,7 +40,8 @@ PAUSE = 0.3                                    # the shortest pause between squa
 REDRAW_EVERY = 4                               # new squares that start a redraw of a map the panel
                                                # draws, as soon as the last drawing is done, so the
                                                # map fills in while you pan
-DRAW_GAP = 20                                  # seconds at least between two of those drawings
+DRAW_GAP = {"java": 20, "bedrock": 120}        # seconds at least between two of those drawings
+                                               # (Bedrock's is converted whole each time first)
 DRAW_WAIT = 900                                # seconds the last land waits for a drawing to finish
 COMMAND_TIMEOUT = 60
 MAX_QUEUE = 4000
@@ -423,7 +424,8 @@ def _redraw(server):
     try:
         if _drawn_map(server):
             from core import mapdraw
-            if time.monotonic() - _last_draw.get(server, -DRAW_GAP) < DRAW_GAP:
+            gap = DRAW_GAP.get(_edition(server), 20)
+            if time.monotonic() - _last_draw.get(server, -gap) < gap:
                 return False
             if mapdraw.status(server).get("state") != "drawing":
                 mapdraw.start(server, actor="map")

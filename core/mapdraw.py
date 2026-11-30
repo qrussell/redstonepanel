@@ -533,13 +533,15 @@ def _save_java(server, d):
         pass
 
 
-def copy_bedrock_world(server, d, src, dest):
-    """A consistent copy of a Bedrock world: from Bedrock's own held file list while it runs."""
+def copy_bedrock_world(server, d, src, dest, held=True):
+    """A consistent copy of a Bedrock world: from Bedrock's own held file list while it runs.
+    held=False copies the folder as it is (the second try when a held copy didn't convert).
+    Returns how it was copied: "held" or "folder"."""
     from core import backups
     if os.path.exists(dest):
         shutil.rmtree(dest, ignore_errors=True)
     files = None
-    running = worldmap._running(server)
+    running = worldmap._running(server) and held
     if running:
         files = backups._bedrock_hold(server, d)
     try:
@@ -567,6 +569,30 @@ def copy_bedrock_world(server, d, src, dest):
     finally:
         if running:
             backups._screen(server, "save resume")
+    return "held" if files else "folder"
+
+
+def _describe_copy(server, copy, how):
+    """One line in the drawing's output saying what the converter is given."""
+    count = size = 0
+    db = 0
+    for root, dirs, names in os.walk(copy):
+        for n in names:
+            count += 1
+            try:
+                size += os.lstat(os.path.join(root, n)).st_size
+            except OSError:
+                pass
+            if os.path.basename(root) == "db":
+                db += 1
+    has = os.path.isfile(os.path.join(copy, "level.dat"))
+    try:
+        with open(log_path(server), "a", encoding="utf-8") as f:
+            f.write(f"\nRedstonePanel: copied the world ({'from the list Bedrock gave' if how == 'held' else 'its folder'}): "
+                    f"{count} files, {size // 1048576} MB, level.dat {'there' if has else 'MISSING'}, "
+                    f"{db} database files.\n")
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -659,14 +685,19 @@ def _draw(server, d, s, now, run_tool):
         if not paths.WINDOWS:
             system.take_for_game_account(base)   # the copy is written with the game account's rights
         try:
-            copy_bedrock_world(server, d, src, copy)
-            if not paths.WINDOWS:
-                system.take_for_game_account(base)
-            shutil.rmtree(converted, ignore_errors=True)
-            r = run_tool(server, [java, _heap(), "-jar", chunker, "-i", copy, "-f", CHUNKER_FORMAT, "-o", converted],
-                         cwd=base, writable=(base,), readable=readable, timeout=CONVERT_TIMEOUT)
-            if r.returncode != 0 or not os.path.isfile(os.path.join(converted, "level.dat")):
-                raise DrawError("Chunker couldn't convert the world; see the drawing's output.")
+            for held in (True, False):
+                how = copy_bedrock_world(server, d, src, copy, held=held)
+                if not paths.WINDOWS:
+                    system.take_for_game_account(base)
+                _describe_copy(server, copy, how)
+                shutil.rmtree(converted, ignore_errors=True)
+                r = run_tool(server, [java, _heap(), "-jar", chunker, "-i", copy, "-f", CHUNKER_FORMAT, "-o", converted],
+                             cwd=base, writable=(base,), readable=readable, timeout=CONVERT_TIMEOUT)
+                if r.returncode == 0 and os.path.isfile(os.path.join(converted, "level.dat")):
+                    break
+                if how != "held":
+                    raise DrawError("Chunker couldn't convert the world; see the drawing's output.")
+                # A copy from Bedrock's list that didn't convert: once more from the folder
             worlds = {"overworld": converted, "nether": converted, "end": converted}
             conf = prepare_config(server, d, worlds, java, jar, s["worlds"], run=run_tool, converted=True)
             r = run_tool(server, [java, _heap(), "-jar", jar, "-c", conf, "-r", "-g"],
