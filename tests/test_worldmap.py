@@ -727,7 +727,8 @@ class VisitorLand(unittest.TestCase):
                                                             "limit": 1000}):
             r = self.post()
             self.assertEqual(r.status, 200)                 # where the map opens, and nothing more
-            self.assertEqual(json.loads(r.body), {"start": "#world:32:64:32:96:0:0:0:0:perspective", "land": False})
+            self.assertEqual(json.loads(r.body), {"start": "#world:32:64:32:96:0:0:0:0:perspective",
+                                                  "drawn_at": None, "land": False})
             r = S.handle("GET", "/join/survival/map/_rp/frame", "", "198.51.100.7", "", {}, True)
             self.assertEqual(r.status, 200)
 

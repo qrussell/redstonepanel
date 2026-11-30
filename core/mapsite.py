@@ -58,7 +58,7 @@ FRAME_JS = b"""(function () {
   var f = document.getElementById('m'), n = document.getElementById('n');
   var l = document.getElementById('l'), lim = document.getElementById('lim');
   var last = '', moved = 0, sent = 0, sentHash = '', stop = false, busy = false, timer = 0, drawnAt;
-  var started = false, reloadDue = false, flatDone = false;
+  var started = false, reloadDue = false, flatDone = false, look = false, lookAt = 0;
   var re = /^#?([A-Za-z0-9_.-]{1,64}):(-?[0-9.]+):(-?[0-9.]+):(-?[0-9.]+):([0-9.]+)/;
   var capped = 'Zoomed out further than the land made at once; zoom in or move to make more.';
   function show(t) { n.textContent = t || ''; n.style.display = t ? 'block' : 'none'; }
@@ -90,7 +90,14 @@ FRAME_JS = b"""(function () {
       }).then(function (s) {
         if (!s) return;
         begin(s.start);
-        if (s.land === false) { stop = true; return; }
+        // Looking only (a join page without the visitor switch, an account without the Settings
+        // permission): no land asked for, but new drawings still show (polled every 30 s)
+        if (s.land === false) {
+          look = true; if (!lookAt) lookAt = Date.now();
+          if (drawnAt === undefined) drawnAt = s.drawn_at;
+          else if (s.drawn_at && s.drawn_at !== drawnAt) { drawnAt = s.drawn_at; reloadDue = true; }
+          return;
+        }
         if (s.limit !== undefined && document.activeElement !== lim) { lim.value = String(s.limit); l.style.display = 'block'; }
         busy = !!(s.working || s.drawing);
         // A map the panel draws was drawn again with the new land: reload it where it is, once
@@ -126,6 +133,10 @@ FRAME_JS = b"""(function () {
         f.src = '../?r=' + now + h;
         return;
       }
+    }
+    if (look) {
+      if (now - lookAt > 30000) { lookAt = now; post({}); }
+      return;
     }
     if (stop) return;
     // While the view moves, ask for the land it shows about once a second, so it fills in as you pan
@@ -268,7 +279,7 @@ def _land(member, server, method, headers, secure, viewer, body):
         if view:
             return _text(403, "Making land needs the server's Settings permission.")
         got = _ask(member, server, {}, viewer["username"], "admin", False)
-        return _json(200, {"start": got.get("start"), "land": False})
+        return _json(200, {"start": got.get("start"), "drawn_at": got.get("drawn_at"), "land": False})
     return _json(200, _ask(member, server, view, viewer["username"], "admin", False))
 
 
@@ -319,7 +330,7 @@ def _visitor_land(member, server, method, headers, secure, ip, body, may_land=Tr
     view = {k: req.get(k) for k in ("map", "x", "z", "r")} if ("x" in req and may_land) else {}
     got = _ask(member, server, view, "join page", "user", True)
     if not may_land:
-        return _json(200, {"start": got.get("start"), "land": False})
+        return _json(200, {"start": got.get("start"), "drawn_at": got.get("drawn_at"), "land": False})
     return _json(200, {k: got.get(k) for k in ("working", "queued", "drawing", "drawn_at", "capped", "note", "start")})
 
 
