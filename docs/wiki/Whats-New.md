@@ -20,6 +20,7 @@ the dashboard.
   download one to play it yourself.
 - **Keep them safe.** Copy library worlds to your backup storage (SSH or S3) and bring them
   back on a new machine; in a cluster, copy them between machines.
+- **Fixed:** a cluster node renamed on its own machine now shows its new name on the master.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/world-library.png"><img src="../guide/images/world-library.png" alt="The World library page" width="640"></picture>
 

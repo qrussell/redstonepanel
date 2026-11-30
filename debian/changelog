@@ -16,6 +16,9 @@ redstonepanel (1.31.0) noble; urgency=medium
   * Library worlds can be copied to backup storage (SSH or S3) and brought
     back, also on a new machine. In a cluster the master shows every
     member's library and copies worlds between members, checked on arrival.
+  * Fixed: a cluster node renamed on its own machine kept its old name on the
+    master's server list. The master now follows the node's name, unless an
+    admin set one by hand. Only the master needs updating.
 
  -- Quentin Russell <quentin.russell@cielocloud.org>  Mon, 30 Nov 2026 14:02:01 +0000
 redstonepanel (1.30.1) noble; urgency=medium
