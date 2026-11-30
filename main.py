@@ -1918,7 +1918,14 @@ def uninstall_server(request: Request, server_name: str, keep_world: bool = True
     manager.write_log(f"[REMOVE] {request.state.user['username']} is "
                       f"{'uninstalling (keeping its files)' if keep_world else 'purging'} {server_name}.")
     if library:
-        # 1.31: Keep the world in the library first; nothing is removed if that fails
+        # 1.31: Keep the world in the library first; nothing is removed if that fails. The server
+        # is going away, so it's stopped first: a stopped world is copied whole, also on a Java
+        # server that has no RCON yet
+        try:
+            if backups._is_active(server_name):
+                manager.control_server(server_name, "stop")
+        except manager.ServerError as e:
+            raise HTTPException(status_code=400, detail=str(e))
         stamp = time.strftime("%Y-%m-%d", time.gmtime())
         _lib_call(worldlib.save_from_server, server_name, f"{server_name} (removed {stamp})",
                   f"Kept when {server_name} was removed on {stamp}.", request.state.user["username"], "removed")

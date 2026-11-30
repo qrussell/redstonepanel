@@ -523,6 +523,28 @@ class Routes(Base):
         self.assertEqual(hashlib.sha256(r.content).hexdigest(), W.get(wid)["sha256"])
         self.assertEqual(self.client.get("/api/library/w-0000000000000000").status_code, 404)
 
+    def test_removing_with_library_stops_the_server_before_copying(self):
+        self.as_user("admin")
+        self.java_server("minecraft-a", marker="a")
+        self.running["minecraft-a"] = True
+        order = []
+
+        def stop(name, action):
+            order.append(("stop", name))
+            self.running[name] = False
+
+        saved = W.save_from_server
+        with mock.patch.object(self.main.manager, "control_server", stop), \
+                mock.patch.object(self.main.worldlib, "save_from_server",
+                                  lambda *a, **k: (order.append(("save", self.running["minecraft-a"])), saved(*a, **k))[1]), \
+                mock.patch.object(self.main.manager, "remove_server", lambda n, k: order.append(("remove", n))):
+            r = self.client.delete("/api/servers/minecraft-a?keep_world=true&library=true")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(order, [("stop", "minecraft-a"), ("save", False), ("remove", "minecraft-a")])
+        meta = W.list_worlds()[0]
+        self.assertEqual(meta["origin"], "removed")
+        self.assertTrue(meta.get("consistent", True))
+
     def test_browsers_cant_reach_the_receiving_end(self):
         self.as_user("admin")
         r = self.client.put("/api/cluster/world-library/in/w-0000000000000000?size=1&sha256=" + "0" * 64,

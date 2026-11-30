@@ -1979,7 +1979,8 @@ server folder, and are never pruned like backups.
 - **Rename / note**, **Delete**.
 - **Copy to storage** copies it to your [backup storage](#9-backups) (SSH or S3), and
   **From backup storage** brings one back, also on a new machine.
-- Removing a server asks whether to **keep its world in the library** first.
+- Removing a server asks whether to **keep its world in the library** first (a running server is
+  stopped, so the world is saved whole). **Cancel** keeps the server.
 - In a cluster, the master shows every member's library, and **Copy there** copies a world to
   another member, checked on arrival. Each member keeps its own library.
 

@@ -5852,17 +5852,31 @@ const ServerApp = {
     },
 
     async uninstallServer(keepWorld) {
-        if(confirm(`WARNING: ${keepWorld ? 'Uninstall' : 'Completely purge'} ${this.activeServer.name}?`)) {
-            // 1.31: the world can be kept in the world library, apart from the server's files
-            const library = confirm(`Keep ${this.activeServer.name}'s world in the world library first?\n\n`
-                + `OK: save the world to the library, then ${keepWorld ? 'uninstall' : 'purge'}.\nCancel: ${keepWorld ? 'uninstall' : 'purge'} without it.`);
-            this.toggleConsole(true);
-            const res = await api(`/api/servers/${this.activeServer.name}?keep_world=${keepWorld}${library ? '&library=true' : ''}`, { method: 'DELETE' });
-            if (!res.ok) return alert(`Uninstall failed: ${await this.apiError(res)}`);
-            this.activeServer = null;
-            this.showDashboard();
-            this.loadServers();
-        }
+        if (!this.activeServer || !confirm(`WARNING: ${keepWorld ? 'Uninstall' : 'Completely purge'} ${this.activeServer.name}?`)) return;
+        // 1.31: the world can be kept in the world library, apart from the server's files. Three
+        // buttons, so backing out (Cancel) never removes the server
+        const name = this.escapeHtml(this.activeServer.name), verb = keepWorld ? 'Uninstall' : 'Purge';
+        const btn = 'w-full px-4 py-2 rounded font-bold transition';
+        document.getElementById('modal-content').innerHTML = `
+            <h3 class="text-xl font-bold mb-2">Keep ${name}'s world?</h3>
+            <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">The world library keeps worlds apart from any server, so you can put this one into another server or start a new server with it later. A running server is stopped first, so its world is saved whole.</p>
+            <div class="flex flex-col gap-2">
+                <button onclick="ServerApp.removeServer(${keepWorld}, true)" class="${btn} bg-theme hover-bg-theme text-white">Save to the library, then ${verb.toLowerCase()}</button>
+                <button onclick="ServerApp.removeServer(${keepWorld}, false)" class="${btn} bg-red-600 hover:bg-red-700 text-white">${verb} without saving it</button>
+                <button onclick="ServerApp.closeModal()" class="${btn} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Cancel: keep the server</button>
+            </div>`;
+        document.getElementById('modal-overlay').classList.remove('hidden');
+    },
+
+    async removeServer(keepWorld, library) {
+        this.closeModal();
+        if (!this.activeServer) return;
+        this.toggleConsole(true);
+        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}`, { method: 'DELETE' });
+        if (!res.ok) return alert(`Uninstall failed: ${await this.apiError(res)}`);
+        this.activeServer = null;
+        this.showDashboard();
+        this.loadServers();
     },
 	// Add inside your ServerApp object:
 
