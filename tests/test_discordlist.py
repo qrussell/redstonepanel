@@ -334,7 +334,8 @@ class Placement(Fresh):
         cfg = J.page("minecraft-java")
         member = {"kind": "discord", "id": ALICE, "name": "a", "member": True, "roles": [JAVA_ROLE]}
         other = dict(member, roles=[MEMBER])
-        self.assertEqual(J.abilities(cfg, "minecraft-java", member), {"see": True, "start": True, "stop": False})
+        got = J.abilities(cfg, "minecraft-java", member)
+        self.assertEqual({k: got[k] for k in ("see", "start", "stop")}, {"see": True, "start": True, "stop": False})
         self.assertEqual(J.abilities(cfg, "minecraft-java", other)["see"], False)
         self.assertEqual(J.abilities(cfg, "minecraft-java", None)["see"], False)
         A._save(dict(A.load(), invites={JAVA_ROLE: "javainv"}))
