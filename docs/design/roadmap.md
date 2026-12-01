@@ -2932,6 +2932,25 @@ install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
       seen joining yet (xuid …)". Not tested yet: Close it on Windows Firewall, a real public
       VPS, Cloudflare names.
 
+### 1.33.1: one join pages address *(in progress)*
+
+46. **Each address is set in one place** (Quentin, 1 Dec 2026: his join links still showed
+    `minecraft.cielocloud.xyz:8444` while the tunnel's join name was `rp-join.cielocloud.xyz`, and
+    "Why do we have join pages in 3 locations in settings?"). Before, the join pages' address was in
+    Join pages, the Cloudflare Tunnel card and Sign in with Discord, and a typed address beat the
+    tunnel's name without a word.
+
+    **As built.** The tunnel's join name, once applied, overwrites Join pages' **Address players
+    open** (a typed address or one with the join port), which then shows **Set by Cloudflare
+    Tunnel** with a link; the typed address is kept and comes back when the join name is removed.
+    Sign in with Discord no longer has its own join pages address: it shows the one address for
+    reference with a link to whatever sets it (Join pages, the tunnel, or Port forwarding with the
+    join port), and an old one moves to Join pages at start when that's empty. The panel address
+    works the same: the tunnel's panel name overwrites Discord's typed one (shown read-only with a
+    link, the typed one comes back on removal). A panel that starts with addresses that drifted
+    (from before 1.33.1) brings them back in line with the tunnel. `joinsite.public_base()` is
+    the one place the join address is worked out.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

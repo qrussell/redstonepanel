@@ -256,7 +256,14 @@ def main():
         joinsite.apply(s)
     except Exception as e:
         manager.write_log(f"[JOIN] Couldn't start the join pages: {e}")
+    # 1.33.1: Discord sign-in's own join pages address moves to Join pages (one address)
+    try:
+        from core import discordauth
+        discordauth.migrate_join_url()
+    except Exception as e:
+        manager.write_log(f"[DISCORD] Couldn't move the join pages address: {e}")
     # 1.29: Cloudflare Tunnel routes follow the panel's ports and HTTPS after a restart
+    # (1.33.1: and the join pages' address follows the tunnel's join name)
     try:
         from core import cftunnel
         cftunnel.sync_soon()
