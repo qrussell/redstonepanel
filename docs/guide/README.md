@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.1 | **One join pages address**: the Cloudflare Tunnel's join name is the address every join link uses, and Join pages and Sign in with Discord say where an address is set, with a link. | [Through a proxy](#join-pages-through-a-proxy-haproxy-or-cloudflare-1219), [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) |
 | 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
 | 1.32.1 | **The master's name in the server list**: on a cluster master, its own servers sit under its name like each node's. **Purge** can delete the server's backups too. **Whitelist by Discord** turns each covered server's whitelist on, with its ops and the last week's players added first. | [The dashboard](#3-the-dashboard), [Whitelist by Discord](#whitelist-by-discord-128) |
 | 1.32.0 | **Your servers in Discord**: one message per server with its status, players, address and Start and Register buttons; **Discord access** decides which roles open which servers, with channels and invites; `/servers` shows each person what they can play. | [Discord access and the server list](#discord-access-and-the-server-list-132) |
