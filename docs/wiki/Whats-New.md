@@ -9,6 +9,18 @@ the dashboard.
 
 ---
 
+## 1.32.1: the master's name in the server list *(November 2026)*
+
+- On a cluster master, the master's own servers now sit under its name (its Panel name, or else
+  its host name), marked (master), folded and grouped by edition like each node's.
+- **Whitelist by Discord turns the whitelist on**, once per server, with its ops and the last
+  week's players added first. Before, the list was filled but not used.
+- **Purge** can delete the server's backups too (Windows kept them in a folder only the panel
+  can open).
+- The user manual is written for the current version again.
+
+[Release notes](../../release-notes/v1.32.1.md)
+
 ## 1.32: your servers in Discord *(November 2026)*
 
 - **A server list kept by the bot.** One message per server, with status, players, address, a

@@ -925,8 +925,15 @@ class Shooter:
                 public.locator(".mapcard").scroll_into_view_if_needed()   # the map (1.30) loads in view
                 public.wait_for_timeout(15000)
                 public.evaluate("window.scrollTo(0, 0)")
-                public.wait_for_timeout(700)
+                # 1.32.1: a full-page shot grows the page past the phone's screen, and the map drew
+                # only the rows it had in view, leaving a strip at its edge: show the whole page
+                # first and give the map time to draw all of it
+                size = public.viewport_size
+                tall = public.evaluate("document.documentElement.scrollHeight")
+                public.set_viewport_size({"width": size["width"], "height": max(size["height"], tall)})
+                public.wait_for_timeout(8000)
                 public.screenshot(path=f"{self.out}/phone-join-page.png", full_page=True)
+                public.set_viewport_size(size)
                 taken.append(f"{self.theme}/phone-join-page")
             finally:
                 public.close()

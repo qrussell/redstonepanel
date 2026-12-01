@@ -104,6 +104,17 @@ def server_backup_dir(server):
     _check_name(server)
     return os.path.join(BACKUP_ROOT, server)
 
+def delete_server_backups(server):
+    """1.32.1: Purge with "Also delete its backups" ticked: the server's whole backup folder goes
+    (on Windows the folder is closed to everyone but the panel, so it couldn't easily be deleted
+    by hand). Copies in backup storage (SSH or S3) and worlds in the library stay. True if a
+    folder was there and is gone."""
+    d = server_backup_dir(server)
+    if not os.path.isdir(d) or os.path.islink(d):
+        return False
+    system.delete_tree(d)
+    return not os.path.lexists(d)
+
 def backup_path(server, filename):
     """The archive's full path, only for one of this server's own backup file names."""
     m = FILE_RE.fullmatch(filename or "")

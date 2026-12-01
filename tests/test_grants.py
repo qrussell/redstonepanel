@@ -369,6 +369,21 @@ class Api(unittest.TestCase):
             self.assertEqual(self.client.delete("/api/users/alex").status_code, 200)
         self.assertEqual(G.get("alex"), {})
 
+    def test_purge_deletes_the_backups_only_when_asked(self):
+        """1.32.1: Purge's "Also delete its backups"; Uninstall (keep files) never deletes them."""
+        self.user = alex("admin", "linux")
+        dropped = []
+        with mock.patch.object(self.main.manager, "_check_server", lambda s: None), \
+                mock.patch.object(self.main.manager, "remove_server", lambda s, keep: None), \
+                mock.patch.object(self.main.playerlog, "forget", lambda s: None), \
+                mock.patch.object(self.main.backups, "delete_server_backups", lambda s: dropped.append(s) or True):
+            self.assertEqual(self.client.delete("/api/servers/minecraft?keep_world=false").status_code, 200)
+            self.assertEqual(dropped, [], "off unless asked (scripts and API tokens keep the old behaviour)")
+            self.assertEqual(self.client.delete("/api/servers/minecraft?keep_world=true&delete_backups=true").status_code, 200)
+            self.assertEqual(dropped, [], "an uninstall keeps the files and the backups")
+            self.assertEqual(self.client.delete("/api/servers/minecraft?keep_world=false&delete_backups=true").status_code, 200)
+            self.assertEqual(dropped, ["minecraft"])
+
     def test_the_action_console_shows_only_their_servers(self):
         self.give({"minecraft-2": ["view"]})
         lines = ["[POWER] restart minecraft-2", "[POWER] restart minecraft", "[AUTH] quentin set what 'alex' may do: "

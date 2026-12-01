@@ -97,6 +97,7 @@ const ServerApp = {
 
     // On a cluster master: the nodes from the last overview, [{id, name, state, error, ...}]
     clusterNodes: [],
+    clusterLocal: null,         // a master's own entry in /api/cluster/overview (its name)
 
     isMaster() {
         const u = this.currentUser;
@@ -257,6 +258,7 @@ const ServerApp = {
                 if (res.ok) {
                     const ov = await res.json();
                     this.clusterNodes = ov.nodes.filter(n => !n.local);
+                    this.clusterLocal = ov.nodes.find(n => n.local) || null;
                     servers = ov.nodes.flatMap(n => (n.servers || []).map(s => n.local ? { ...s, node: null }
                         : { ...s, node: n.id, nodeName: n.name, nodeApi: n.cluster_api || 1 }));
                 }
@@ -450,7 +452,18 @@ const ServerApp = {
                 + (this.collapsedGroups.has(key) ? '' : `<div class="${sub ? 'pl-3' : ''}">${group.map(serverRow).join('')}</div>`);
         }).join('');
 
-        let html = editionGroups(this.servers.filter(s => !s.node), '', false);
+        // A cluster master with nodes: its own servers sit under its own name (its Panel name, or
+        // else its host name) like each node's, so every machine in the list is named (1.33).
+        const own = this.servers.filter(s => !s.node);
+        let html;
+        if (this.clusterNodes.length && this.clusterLocal) {
+            const key = 'node:local';
+            html = heading(key, `🌐 ${esc(this.clusterLocal.name)} <span class="normal-case tracking-normal font-normal text-gray-500">(master)</span>`, own, 'node');
+            if (!own.length) html += '<div class="text-xs text-yellow-600 dark:text-yellow-500 px-3 mb-1">No servers yet.</div>';
+            if (!this.collapsedGroups.has(key)) html += editionGroups(own, `${key}:`, true);
+        } else {
+            html = editionGroups(own, '', false);
+        }
         // A cluster master: each node's servers under the node's name, split by edition like this machine's
         this.clusterNodes.forEach(n => {
             const servers = this.servers.filter(s => s.node === n.id);
@@ -5860,6 +5873,7 @@ const ServerApp = {
         document.getElementById('modal-content').innerHTML = `
             <h3 class="text-xl font-bold mb-2">Keep ${name}'s world?</h3>
             <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">The world library keeps worlds apart from any server, so you can put this one into another server or start a new server with it later. A running server is stopped first, so its world is saved whole.</p>
+            ${keepWorld ? '' : `<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 mb-4"><input type="checkbox" id="purge-backups" class="mt-1" checked> <span>Also delete its backups on this machine. Copies in backup storage and worlds in the library stay.</span></label>`}
             <div class="flex flex-col gap-2">
                 <button onclick="ServerApp.removeServer(${keepWorld}, true)" class="${btn} bg-theme hover-bg-theme text-white">Save to the library, then ${verb.toLowerCase()}</button>
                 <button onclick="ServerApp.removeServer(${keepWorld}, false)" class="${btn} bg-red-600 hover:bg-red-700 text-white">${verb} without saving it</button>
@@ -5869,10 +5883,11 @@ const ServerApp = {
     },
 
     async removeServer(keepWorld, library) {
+        const dropBackups = !keepWorld && !!(document.getElementById('purge-backups') || {}).checked;      // 1.32.1
         this.closeModal();
         if (!this.activeServer) return;
         this.toggleConsole(true);
-        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}`, { method: 'DELETE' });
+        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}${dropBackups ? '&delete_backups=true' : ''}`, { method: 'DELETE' });
         if (!res.ok) return alert(`Uninstall failed: ${await this.apiError(res)}`);
         this.activeServer = null;
         this.showDashboard();
@@ -7714,7 +7729,7 @@ const ServerApp = {
 				<ol class="${note} list-decimal ml-5 mt-2 space-y-1">
 					<li>Set up the bot under <b>Discord</b> above, in your community's Discord server.</li>
 					<li>Recommended: in the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" class="underline text-theme">Developer Portal</a>, under <b>Bot</b>, turn on <b>Server Members Intent</b>, then tick it below. The panel then hears role changes, joins and leaves at once; without it, it reads linked people's roles every 5 minutes.</li>
-					<li>Choose who may play on each server below, tick <b>Turn on Whitelist by Discord</b> and save.</li>
+					<li>Choose who may play on each server below, tick <b>Turn on Whitelist by Discord</b> and save. Each server it covers gets its whitelist (Bedrock: allowlist) turned on, with its ops and the last week's players added first so nobody you know is locked out.</li>
 					<li>Add the bot again with the extra permissions it now needs (see and send messages, Manage Server to tell invites apart, Manage Roles to give roles): ${d.bot_invite ? `<a href="${esc(d.bot_invite)}" target="_blank" rel="noopener" class="underline text-theme">add the bot again ↗</a>` : 'the link appears once the bot is set up'}. In Discord's <b>Roles</b> settings, drag the bot's role above the roles it gives.</li>
 					<li>Post the <b>Link your Minecraft name</b> button in a channel new members see.</li>
 				</ol>
