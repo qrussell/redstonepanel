@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.1 | **One join pages address**: the Cloudflare Tunnel's join name is the address every join link uses, and Join pages and Sign in with Discord say where an address is set, with a link. | [Through a proxy](#join-pages-through-a-proxy-haproxy-or-cloudflare-1219), [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) |
 | 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
 | 1.32.1 | **The master's name in the server list**: on a cluster master, its own servers sit under its name like each node's. **Purge** can delete the server's backups too. **Whitelist by Discord** turns each covered server's whitelist on, with its ops and the last week's players added first. | [The dashboard](#3-the-dashboard), [Whitelist by Discord](#whitelist-by-discord-128) |
 | 1.32.0 | **Your servers in Discord**: one message per server with its status, players, address and Start and Register buttons; **Discord access** decides which roles open which servers, with channels and invites; `/servers` shows each person what they can play. | [Discord access and the server list](#discord-access-and-the-server-list-132) |
@@ -785,9 +786,12 @@ In **🔗 Join pages**, under **Through a proxy (HAProxy or Cloudflare, optional
   they are for (the `X-Forwarded-For` header). That keeps a separate request limit for each
   player instead of one shared limit for everyone behind the proxy. Anyone else who sends the
   header is ignored, so nobody can use it to get around the limit.
-- **Address players open**, for example `https://play.example.com`. The panel uses it for the
-  links it shows on this page and on the Mods tab. Leave it empty to keep using your Port
-  forwarding address with port 8444.
+- **Address players open**, for example `https://play.example.com`. The panel uses it for every
+  join link it shows (this page, the Mods tab, the map, Discord) and for Sign in with Discord on
+  join pages. Leave it empty to keep using your Port forwarding address with port 8444. *(1.33.1)*
+  With a join pages' name on the **Cloudflare Tunnel** card, the tunnel sets it: the box shows
+  **Set by Cloudflare Tunnel** with a link to that card, and your own address comes back if you
+  remove the tunnel's join name.
 - **Cloudflare's proxy (orange cloud) sends players here**: for a domain proxied by Cloudflare
   with a port forwarded on your router. Requests from Cloudflare's own addresses may then name
   the player (the `CF-Connecting-IP` header). The panel ships Cloudflare's list of addresses and
@@ -925,7 +929,11 @@ tunnel's health.
   The join pages never get it, so give them their own name.
 - The join pages' address and **The proxy's address** above follow by themselves, and Sign in
   with Discord's panel address becomes the panel's new name (add its redirect in Discord's
-  Developer Portal). Each visitor keeps their own sign-in limit through the tunnel.
+  Developer Portal). Each visitor keeps their own sign-in limit through the tunnel. *(1.33.1)*
+  The tunnel's names win over addresses typed elsewhere: **Join pages** and **Sign in with
+  Discord** show them as **Set by Cloudflare Tunnel**, with a link here. Give the join pages a
+  name of their own, not a name that points players at your game servers (that one stays a
+  DNS-only record).
 - Windows passkeys belong to the address they were made at: add one again at the new name.
 - **In a cluster only the master is on the internet.** The master serves every server's join
   page, so only it needs a tunnel; a node's card says so, and a node that runs `cloudflared`
@@ -2810,8 +2818,10 @@ Put a **Sign in with Discord** button on the panel's sign-in page and, if you li
    **Panel Settings → Sign in with Discord**.
 3. Still under **OAuth2**, **Add Redirect** for each address the panel shows under **How to set
    it up** (one for the panel, one for join pages) and **Save Changes**.
-4. Check **The address you open the panel at** (Discord sends people back there) and, for join
-   pages, **The join pages address** (for example `https://play.example.com:8444`).
+4. Check **The address you open the panel at** (Discord sends people back there). With a panel
+   name on the Cloudflare Tunnel card it's set there and shown here with a link. **The join pages
+   address** is shown for reference with a link to where it's set: **Join pages** (Address players
+   open), the **Cloudflare Tunnel** card, or Port forwarding with the join port. *(1.33.1)*
 5. Pick **Your Discord server** (its roles count), add role rows if you want them, tick **Show
    Sign in with Discord on the sign-in page** and **Save sign-in settings**.
 

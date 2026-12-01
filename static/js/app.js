@@ -6574,8 +6574,8 @@ const ServerApp = {
 			${this.setHint('Use a profile token: <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener" class="underline text-theme">Cloudflare → My Profile → API Tokens ↗</a> → Create Token → Custom token, with two policies. <b>Account</b> (Account Resources: include your account): <b>Cloudflare One Connector: cloudflared · Edit</b> (once called Cloudflare Tunnel), and <b>Access: Apps and Policies · Edit</b> only for Cloudflare Access. <b>Zone</b> (Zone Resources: your domain): <b>Zone · Read</b> and <b>DNS · Edit</b>. The summary must show both your account and your domain.', 'How to make the API token', 'mb-3')}
 			<label class="${note} block mb-2">Domain<select id="tunnel-zone" class="${field} mt-1" ${d.zones.length ? '' : 'disabled'}>${d.zones.length ? `<option value="">Choose…</option>${zones}` : '<option>Save a token first</option>'}</select></label>
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-				<label class="${note}">Panel's name<input id="tunnel-panel" value="${esc(d.panel_host)}" placeholder="panel${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"></label>
-				<label class="${note}">Join pages' name<input id="tunnel-join" value="${esc(d.join_host)}" placeholder="play${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"></label>
+				<label class="${note}">Panel's name<input id="tunnel-panel" value="${esc(d.panel_host)}" placeholder="panel${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"><span class="block mt-1">Sign in with Discord uses this name once applied.</span></label>
+				<label class="${note}">Join pages' name<input id="tunnel-join" value="${esc(d.join_host)}" placeholder="play${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"><span class="block mt-1">Every join link, and Sign in with Discord on join pages, uses this name once applied. Use a name of its own, not one that points players at your game servers.</span></label>
 			</div>
 			<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-panel-public" ${d.panel_public ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Public access to the admin panel</b><br><span class="${note}">Off: only the join pages are public.</span></span></label>
 			${this.setHint('On: the panel opens at its name from anywhere, behind its sign-in. Off: only the join pages are public, and the panel is reached on your own network as today.', 'What\'s this?', 'ml-6 mb-1')}
@@ -7453,7 +7453,10 @@ const ServerApp = {
 		this.discordRows = (d.roles || []).map(r => ({ ...r }));
 		const panelUrl = d.panel_url || location.origin;
 		const redirect = `${panelUrl}/api/auth/discord/callback`;
-		const joinBase = d.join_url || d.join_base;
+		const joinBase = d.join_base;
+		// 1.33.1: each address is set in one place; elsewhere it's shown with a link to that place
+		const tunnelLink = `the <button type="button" onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> card`;
+		const joinLink = `<button type="button" onclick="ServerApp.openJoin()" class="underline text-theme">Join pages</button>`;
 		box.innerHTML = `
 			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On</span>' : d.has_secret ? 'Off.' : 'Not set up.'}${d.bot_checks ? ' Roles are checked again every 10 minutes through the /start bot.' : d.guild ? ' Without the /start bot in your Discord server, roles are read at sign-in and kept for that sign-in (12 hours on the panel, 30 minutes on join pages).' : ''}</p>
 			<details class="rounded border border-gray-200 dark:border-gray-700 p-3 mb-3" ${d.has_secret ? '' : 'open'}>
@@ -7469,8 +7472,10 @@ const ServerApp = {
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 				<label class="${note} block">Client ID${bot.app_id && !d.client_id ? ` (empty: the /start bot's, ${esc(bot.app_id)})` : ''}<input id="dsi-client" inputmode="numeric" value="${esc(d.client_id)}" placeholder="${esc(bot.app_id || '123456789012345678')}" class="${field} mt-1 font-mono"></label>
 				<label class="${note} block">Client secret<input id="dsi-secret" type="password" autocomplete="off" placeholder="${d.has_secret ? `Saved (ends in ${esc(d.secret_hint)}). Paste a new one to change it.` : 'Paste the client secret'}" class="${field} mt-1 font-mono"></label>
-				<label class="${note} block">The address you open the panel at<input id="dsi-panel-url" value="${esc(panelUrl)}" class="${field} mt-1 font-mono"><span class="block mt-1">Discord sends people back here. Sign in with Discord starts from this address.</span></label>
-				<label class="${note} block">The join pages address<input id="dsi-join-url" value="${esc(d.join_url)}" placeholder="${esc(d.join_base || 'https://play.example.com:8444')}" class="${field} mt-1 font-mono"><span class="block mt-1">Only for join pages with Discord sign-in. Empty: ${d.join_base ? esc(d.join_base) + ', from Join pages' : 'not set'}.</span></label>
+				${d.panel_url_from === 'tunnel'
+					? `<div class="${note}">The address you open the panel at<input id="dsi-panel-url" type="hidden" value="${esc(panelUrl)}"><div class="mt-1 font-mono text-sm text-gray-900 dark:text-white break-all">${esc(panelUrl)}</div><span class="block mt-1">Set by ${tunnelLink}. Discord sends people back here. Sign in with Discord starts from this address.</span></div>`
+					: `<label class="${note} block">The address you open the panel at<input id="dsi-panel-url" value="${esc(panelUrl)}" class="${field} mt-1 font-mono"><span class="block mt-1">Discord sends people back here. Sign in with Discord starts from this address. A panel name on ${tunnelLink} sets it instead.</span></label>`}
+				<div class="${note}">The join pages address<div class="mt-1 font-mono text-sm text-gray-900 dark:text-white break-all">${joinBase ? esc(joinBase) : 'Not set'}</div><span class="block mt-1">For reference: ${d.join_base_from === 'tunnel' ? `set by ${tunnelLink}` : d.join_base_from === 'join' ? `set under ${joinLink}` : `the address from <button type="button" onclick="ServerApp.openPorts()" class="underline text-theme">Port forwarding</button> with the join port (an address under ${joinLink} sets it instead)`}. Discord sends players back here after they sign in on a join page.</span></div>
 			</div>
 			<label class="${note} block mt-3">Your Discord server (its roles count)
 				${guilds.length ? `<select id="dsi-guild" class="${field} mt-1"><option value="">None</option>${guilds.map(g => `<option value="${esc(g.id)}" ${g.id === d.guild ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}${d.guild && !guild ? `<option value="${esc(d.guild)}" selected>${esc(d.guild)}</option>` : ''}</select>`
@@ -7552,7 +7557,7 @@ const ServerApp = {
 		this.discordRowsSync();
 		const v = id => document.getElementById(id).value.trim();
 		const body = forget ? { forget_secret: true } : {
-			client_id: v('dsi-client'), secret: v('dsi-secret'), panel_url: v('dsi-panel-url'), join_url: v('dsi-join-url'),
+			client_id: v('dsi-client'), secret: v('dsi-secret'), panel_url: v('dsi-panel-url'),
 			guild: v('dsi-guild'), require_mfa: document.getElementById('dsi-mfa').checked,
 			enabled: document.getElementById('dsi-enabled').checked, roles: this.discordRows };
 		button.disabled = true;
@@ -9573,8 +9578,8 @@ const ServerApp = {
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 				<label class="${note}">The proxy's address<input id="join-proxies" maxlength="300" value="${esc(px.addresses.join(', '))}" placeholder="10.0.0.1" class="${field} w-full mt-1 font-mono">
 					<span class="block mt-1">The address HAProxy or a Cloudflare Tunnel connects from: pfSense's LAN address, or 127.0.0.1 for a tunnel on this machine. Only requests from it may say which player they are for, so each player keeps their own limit.</span></label>
-				<label class="${note}">Address players open<input id="join-url" maxlength="200" value="${esc(px.url)}" placeholder="https://play.example.com" class="${field} w-full mt-1 font-mono">
-					<span class="block mt-1">Used for the links the panel shows. Empty: the address from Port forwarding with the port above.</span></label>
+				<label class="${note}">Address players open<input id="join-url" maxlength="200" value="${esc(px.tunnel || px.url)}" placeholder="https://play.example.com" class="${field} w-full mt-1 font-mono${px.tunnel ? ' opacity-70' : ''}" ${px.tunnel ? 'readonly' : ''}>
+					<span class="block mt-1">${px.tunnel ? `Set by <button type="button" onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (its join pages' name). Every join link uses it. Your own address comes back if the tunnel's join name is removed.` : 'Used for every join link the panel shows, and for Sign in with Discord on join pages. Empty: the address from Port forwarding with the port above.'}</span></label>
 			</div>
 			<label class="flex items-start gap-2 mt-3 text-sm cursor-pointer">
 				<input type="checkbox" id="join-cloudflare" ${px.cloudflare ? 'checked' : ''} class="mt-1">
