@@ -408,6 +408,14 @@ class Shooter:
             shot("memory-and-limits", element="#resources-card")
         step("performance", performance)
 
+        # 1.33: the Security card on the Overview (core/security.py)
+        def security():
+            self.open_server("minecraft-java")
+            page.wait_for_selector("#overview-security section h3", timeout=15000)
+            page.evaluate("document.getElementById('overview-security').scrollIntoView({block: 'start'})")
+            shot("security-card", element="#overview-security")
+        step("security", security)
+
         def configuration():
             self.open_server("minecraft-java", tab="properties")
             page.fill("#prop-search", "difficulty")

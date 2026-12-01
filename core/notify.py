@@ -41,9 +41,10 @@ EVENTS = {
     "tps_low": "TPS under 15 for 5 minutes",
     "disk_full": "Disk over 95 % full",
     "port_conflict": "Port conflict found",
+    "security_risk": "Security risk found",
 }
 DEFAULT_EVENTS = ["crashed", "backup_failed", "backup_copy_failed", "restarted", "update_available", "update_failed",
-                  "port_conflict"]
+                  "port_conflict", "security_risk"]
 # A server stuck in a crash loop restarts every 20 s; one message per event per server is enough
 QUIET_SECONDS = {"crashed": 300, "started": 60, "stopped": 60, "player_refused": 60,
                  "tps_low": 3600, "disk_full": 3600}   # 1.17's alerts: at most once an hour each

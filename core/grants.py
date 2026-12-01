@@ -323,6 +323,7 @@ user     GET     /api/cluster/hosts
 view     GET     {_S}/perf
 view     GET     {_S}/resources
 view     GET     {_S}/crash
+view     GET     {_S}/security
 view     GET     {_S}/restarts
 view     GET     {_S}/updates
 start    POST    {_S}/action
@@ -409,6 +410,9 @@ admin    DELETE  {_S}
 admin    PUT     {_S}/resources
 admin    POST    {_S}/crash/turn-off
 admin    POST    {_S}/crash/undo
+admin    POST    {_S}/security/accept
+admin    DELETE  {_S}/security/accept/{{check}}
+admin    POST    {_S}/security/fix
 admin    POST    {_S}/convert
 admin    POST    {_S}/modpack/check
 admin    POST    {_S}/modpack/update
