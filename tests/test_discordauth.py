@@ -92,7 +92,7 @@ class Base(unittest.TestCase):
         self.fake = FakeDiscord()
         self.log = []
         self.bot_online = False
-        self.settings = dict(P.DEFAULTS, join_enabled=True)
+        self.settings = dict(P.DEFAULTS, join_enabled=True, join_url=JOIN)   # 1.33.1: the one join address
         self.summaries = {"minecraft-survival": {"name": "minecraft-survival", "edition": "Java", "loader": "",
                                                  "minecraft": "1.21.11", "status": "online", "port": "25565",
                                                  "motd": "Survival", "players": {"online": 2, "max": 20, "names": []}}}
@@ -137,7 +137,7 @@ class Base(unittest.TestCase):
         raise AssertionError("PAM must not be asked")
 
     def configure(self, **kw):
-        new = dict({"client_id": "123456789012345678", "secret": SECRET, "panel_url": PANEL, "join_url": JOIN,
+        new = dict({"client_id": "123456789012345678", "secret": SECRET, "panel_url": PANEL,
                     "guild": GUILD, "enabled": True,
                     "roles": [{"role": MEMBER, "servers": ["minecraft-survival"], "perms": ["view", "power"]}]}, **kw)
         return D.save_settings(new, "alex")
@@ -151,6 +151,38 @@ class Base(unittest.TestCase):
 
 
 class Settings(Base):
+    def test_join_address_is_the_join_pages_one(self):
+        # 1.33.1: Discord sign-in has no join address of its own; a typed one is ignored
+        pub = self.configure(join_url="https://elsewhere.example.org")
+        self.assertEqual(pub["join_base"], JOIN)
+        self.assertNotIn("join_url", pub)
+        self.assertEqual(D.load()["join_url"], "")
+        # nothing set under Join pages: Port forwarding's address with the join port
+        self.settings["join_url"] = ""
+        self.assertEqual(D.join_base(), "http://play.example.org:8444")
+
+    def test_old_join_address_moves_to_join_pages(self):
+        self.configure()
+        saved = {}
+        cfg = D.load()
+        cfg["join_url"] = "https://old.example.org"
+        D._save(cfg)
+        self.settings["join_url"] = ""
+        with mock.patch.object(P, "save", lambda s: saved.update(s)):
+            self.assertIn("moved to Join pages", D.migrate_join_url())
+        self.assertEqual(saved["join_url"], "https://old.example.org")
+        self.assertEqual(D.load()["join_url"], "")
+        self.assertIsNone(D.migrate_join_url(), "only once")
+
+    def test_old_join_address_gives_way_to_join_pages(self):
+        self.configure()
+        cfg = D.load()
+        cfg["join_url"] = "https://old.example.org"
+        D._save(cfg)
+        with mock.patch.object(P, "save", lambda s: self.fail("Join pages already has an address")):
+            self.assertIn(JOIN + "/join/_discord/callback", D.migrate_join_url())
+        self.assertEqual(D.load()["join_url"], "")
+
     def test_secret_stays_here(self):
         pub = self.configure()
         self.assertNotIn(SECRET, json.dumps(pub))

@@ -345,12 +345,25 @@ class RemoteTunnel(Base):
         self.assertEqual((s["join_url"], s["join_proxies"]), ("", ["10.0.0.1"]))
         self.assertIsNone(T.load()["applied"])
 
-    def test_a_join_url_the_admin_typed_is_kept(self):
-        P.save(P.validate(dict(P.load(), join_url="https://mc.example.com")))
+    def test_the_join_name_replaces_a_typed_address_until_removed(self):
+        # 1.33.1: the tunnel's join name is the one join address, even over an address with a port
+        P.save(P.validate(dict(P.load(), join_url="https://mc.example.com:8444")))
         T.apply("alex")
-        self.assertEqual(P.load()["join_url"], "https://mc.example.com")
+        self.assertEqual(P.load()["join_url"], "https://play.example.org")
+        self.assertEqual(T.join_url(), "https://play.example.org")
+        T.apply("alex")
+        self.assertEqual(T.load()["applied"]["replaced_join_url"], "https://mc.example.com:8444")
         T.remove("alex")
-        self.assertEqual(P.load()["join_url"], "https://mc.example.com")
+        self.assertEqual(P.load()["join_url"], "https://mc.example.com:8444", "the earlier address comes back")
+        self.assertEqual(T.join_url(), "")
+
+    def test_a_drifted_join_address_follows_the_join_name_again(self):
+        T.apply("alex")
+        P.save(P.validate(dict(P.load(), join_url="https://mc.example.com:8444")))   # by hand, or kept from before
+        self.assertFalse(T.sync("alex"), "the routes themselves are unchanged")
+        self.assertEqual(P.load()["join_url"], "https://play.example.org")
+        T.remove("alex")
+        self.assertEqual(P.load()["join_url"], "https://mc.example.com:8444", "and comes back when the names go")
 
     def test_join_pages_must_be_on(self):
         P.save(P.validate(dict(P.load(), join_enabled=False)))
@@ -810,12 +823,29 @@ class Discord(Base):
         T.remove("alex")
         self.assertEqual(D.load()["panel_url"], "")
 
-    def test_a_typed_address_is_kept(self):
+    def test_the_panel_name_replaces_a_typed_address_until_removed(self):
+        # 1.33.1: the tunnel's panel name wins; the typed address comes back when it goes
         D._save(dict(D._defaults(), panel_url="https://mine.example.com"))
         self.remote_service()
         self.configure()
         T.apply("alex")
+        self.assertEqual(D.load()["panel_url"], "https://panel.example.org")
+        self.assertEqual(D.public()["panel_url_from"], "tunnel")
+        D.save_settings({"panel_url": "https://typed.example.com"}, "alex")
+        self.assertEqual(D.load()["panel_url"], "https://panel.example.org", "can't be typed over while the tunnel sets it")
+        T.remove("alex")
         self.assertEqual(D.load()["panel_url"], "https://mine.example.com")
+        self.assertEqual(D.public()["panel_url_from"], "here")
+
+    def test_a_drifted_panel_address_follows_again(self):
+        self.remote_service()
+        self.configure()
+        T.apply("alex")
+        cfg = D.load()
+        cfg["panel_url"] = "https://old.example.com"        # kept from before 1.33.1
+        D._save(cfg)
+        T.sync("alex")
+        self.assertEqual(D.load()["panel_url"], "https://panel.example.org")
 
 
 class ThePlan(Base):
