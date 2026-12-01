@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.32.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
 | 1.32.1 | **The master's name in the server list**: on a cluster master, its own servers sit under its name like each node's. **Purge** can delete the server's backups too. **Whitelist by Discord** turns each covered server's whitelist on, with its ops and the last week's players added first. | [The dashboard](#3-the-dashboard), [Whitelist by Discord](#whitelist-by-discord-128) |
 | 1.32.0 | **Your servers in Discord**: one message per server with its status, players, address and Start and Register buttons; **Discord access** decides which roles open which servers, with channels and invites; `/servers` shows each person what they can play. | [Discord access and the server list](#discord-access-and-the-server-list-132) |
 | 1.31.0 | **World library**: keep worlds apart from any server, switch a server's world, start new servers with a saved one, upload and download worlds; cluster nodes' names follow their own machine. | [The World library page](#the-world-library-page) |
@@ -1275,6 +1276,50 @@ what to do about it.
 Nothing is changed until you click. **Dismiss** hides the card; the next crash brings it back.
 The [crash notification](#notifications) gets the same one-line cause, and the dashboard's
 **Needs attention** lists the crash for a week with a link to the card.
+
+### Security *(1.33)*
+
+Every server's Overview has a **Security** card. It looks at the server's settings for ways the
+wrong people could get in or take over, and says how serious each one is for *this* server:
+
+- **Who can reach it** is shown at the top. A server counts as reachable from the internet when
+  this machine has a public address (a VPS), when **Check from here** on
+  [Port forwarding](#port-forwarding) reached its game port (for 30 days after), or when
+  Cloudflare has a name for it. A server with a [join page](#join-pages) gives its address out.
+  Otherwise it looks home-network only.
+- **The whitelist (Bedrock: allowlist) is off**: anyone who can reach the server can join. An
+  error on a server reachable from the internet, a warning when a join page gives its address
+  out, and only a note at home. **Turn the whitelist on** first adds the ops and everyone who
+  played in the last 7 days, so nobody you know is locked out. When
+  [Whitelist by Discord](#whitelist-by-discord-128) has a rule for the server but the list itself
+  was turned off afterwards, that's always an error: Discord fills the list, but the server
+  doesn't use it. With both
+  on, the card says **Gated by Discord**.
+- **online-mode is off**: accounts aren't checked, so anyone can join with an op's name. Behind a
+  Velocity or BungeeCord proxy (Paper's or Spigot's settings say so) it's only a note, because
+  the proxy checks accounts. Turning it on gives Java players new IDs, so the card sends you to
+  Properties rather than doing it for you.
+- **The RCON password is weak** (under 12 characters, or a common one): **New password** sets a
+  long random one and restarts a running server so the panel uses it too. **RCON's port open in
+  the firewall** (or no firewall on a machine with a public address): **Close it** removes the
+  rule. The panel only uses RCON on the same machine.
+- **The management server** (Java 1.21.9 and newer) listening beyond `localhost`, worse without
+  TLS.
+- **Log4Shell**: Minecraft Java 1.7 to 1.18.0 without Mojang's fix (a startup flag or config
+  file), which lets a chat message run code on the machine.
+- Notes: who has **op**, and an **update** that's available.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/security-card.png"><img src="images/security-card.png" alt="The Security card on a server's Overview"></picture>
+
+Admins can **Accept risk** on a finding, with a note for the other admins ("LAN parties only").
+It turns grey, says who accepted it and when, and leaves **Needs attention**. If the setting or
+who can reach the server changes, it shows again. **Take back** undoes it.
+
+Warnings and errors nobody accepted are listed under the dashboard's **Needs attention** with a
+link to the server, and a new error sends the **Security risk found**
+[notification](#notifications). On a cluster, each node checks its own servers; Whitelist by
+Discord and Cloudflare names are known on the master, so a node's servers are judged by the
+node's own address and firewall.
 
 ### Performance
 
@@ -2559,6 +2604,8 @@ Get a message in Discord, or any service that takes a webhook, when something ha
    - **Player joined** / **Player turned away**: from the access log (see
      [Whitelist & Access](#7-configuration-player-roles-and-the-whitelist)), within about 30 seconds.
      Turned-away messages are sent at most once a minute per server.
+   - **Security risk found**: a new error on a server's [Security](#security-133) card, such
+     as the whitelist off on a server reachable from the internet (once, until it changes).
    - **TPS under 15 for 5 minutes** (Java servers whose tick health the panel can read) and
      **Disk over 95 % full** (any disk holding servers, backups or panel data): at most once an
      hour per server or disk. Both are off until you tick them.

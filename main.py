@@ -48,6 +48,7 @@ import core.worldlib as worldlib
 import core.backup_targets as backup_targets
 import core.perf as perf
 import core.crashes as crashes
+import core.security as security
 import core.bootstart as bootstart
 import core.sleep as sleep
 import core.worldmap as worldmap
@@ -1548,6 +1549,44 @@ def crash_turn_off(request: Request, server_name: str, req: CrashFix):
 def crash_undo(request: Request, server_name: str):
     _require_admin(request, "undo mod or plugin updates")
     return _crash_call(crashes.undo_and_restart, server_name, actor=request.state.user["username"])
+
+# --- 1.33: security risks of a server (core/security.py)
+class SecurityAccept(BaseModel):
+    check: str
+    note: str = ""
+
+class SecurityFix(BaseModel):
+    fix: str
+
+def _security_call(fn, *args, **kw):
+    try:
+        manager._check_server(args[0])
+        return fn(*args, **kw)
+    except security.SecurityError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except whitelist.WhitelistError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except manager.ServerError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@app.get("/api/servers/{server_name}/security")
+def security_report(server_name: str):
+    return _security_call(security.report, server_name)
+
+@app.post("/api/servers/{server_name}/security/accept")
+def security_accept(request: Request, server_name: str, req: SecurityAccept):
+    _require_admin(request, "accept a security risk")
+    return _security_call(security.accept, server_name, req.check, req.note, actor=request.state.user["username"])
+
+@app.delete("/api/servers/{server_name}/security/accept/{check}")
+def security_unaccept(request: Request, server_name: str, check: str):
+    _require_admin(request, "take back an accepted risk")
+    return _security_call(security.unaccept, server_name, check, actor=request.state.user["username"])
+
+@app.post("/api/servers/{server_name}/security/fix")
+def security_fix(request: Request, server_name: str, req: SecurityFix):
+    _require_admin(request, "fix a security risk")
+    return _security_call(security.fix, server_name, req.fix, actor=request.state.user["username"])
 
 @app.get("/api/servers/{server_name}/properties")
 def get_properties(server_name: str):
@@ -3244,7 +3283,12 @@ def port_forwarding_nodes_refresh_api(request: Request):
 @app.post("/api/port-forwarding/check")
 def port_forwarding_check_api(request: Request):
     _require_admin(request, "check port forwarding")
-    return _ports_call(portforward.check, portforward.overview(actor=request.state.user["username"]))
+    result = _ports_call(portforward.check, portforward.overview(actor=request.state.user["username"]))
+    try:                                   # 1.33: a game port reached from outside counts as public
+        security.note_check(result)
+    except Exception:
+        pass
+    return result
 
 # --- 1.23.1: the Port check (core/portaudit.py): what holds each port the servers need
 @app.get("/api/port-check")

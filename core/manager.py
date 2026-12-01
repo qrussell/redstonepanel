@@ -347,6 +347,11 @@ def sync_firewall(ports=True):
             portaudit.sweep()
         except Exception as e:
             write_log(f"[PORTS] Checking ports failed: {e}")
+        try:                                   # 1.33: security risks (whitelist off, weak RCON, ...)
+            from core import security
+            security.sweep()
+        except Exception as e:
+            write_log(f"[SECURITY] Checking the servers failed: {e}")
     if not firewall.installed():
         return []
     done = []
@@ -1403,6 +1408,11 @@ def remove_server(server_name, keep_world, note=None):
         system.delete_tree(d)
         from core import crashes
         crashes.forget(server_name)
+        try:
+            from core import security
+            security.forget(server_name)
+        except Exception:
+            pass
         write_log(f"[REMOVE] Removed {server_name} and deleted {d}.")
 
 def _read_removed_info(d):

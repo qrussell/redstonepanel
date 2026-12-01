@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.33
+
+**1.33** adds a **Security** card to every server's Overview. It flags the whitelist (allowlist) off, online-mode off, a weak RCON password or RCON open in the firewall, the management server open beyond the machine and Log4Shell on old Java versions, rated by whether the server can be reached from the internet. **Fix** buttons turn the whitelist on (ops and recent players first), set a strong RCON password or close RCON's port; admins can **Accept risk** with a note, and it shows again when anything changes. Errors go to Needs attention and a new webhook. See the [1.33.0 release notes](release-notes/v1.33.0.md).
+
 ## What's new in 1.32
 
 **1.32.1** names the cluster master in the server list, makes Whitelist by Discord turn each server's whitelist on (ops and the last week's players first), and lets Purge delete a server's backups too. See the [1.32.1 release notes](release-notes/v1.32.1.md).
