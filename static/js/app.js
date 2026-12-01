@@ -6790,6 +6790,7 @@ const ServerApp = {
 			'discord-whitelist': 'whitelist allowlist allow list roles minecraft name',
 			'discord-access': 'roles role member group groups age kids adults channel channels invite access',
 			'discord-list': 'server list channel channels servers status message register start embed',
+			'discord-chat': 'chat bridge relay messages talk channel minecraft discord both ways joins',
 			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
 			remove: 'uninstall delete remove', 
 		};
@@ -6986,7 +6987,11 @@ const ServerApp = {
 				${card('discord-list', '📋', 'Server list in Discord', 'A message per server in Discord, kept up to date: status, address, Start and Register.',
 					`<p>The bot posts one message per server and edits it when something changes, so nobody gets a notification. Each server goes in a channel that only the people who may see it can open.</p>
 					 <p>Servers come from <b>Discord access</b> and from join pages with <b>Show in Discord's server list</b> ticked.</p>`,
-					loading('set-discord-list'))}`)}
+					loading('set-discord-list'))}
+				${card('discord-chat', '💬', 'Minecraft chat in Discord', 'Server chat in a Discord channel, one way or both ways.',
+					`<p>The bot posts each server's chat (and, if you like, joins, leaves, starts and stops) in a channel of its own, which the roles that open the server under <b>Discord access</b> can read. With <b>Both ways</b> they can also write there, and it shows in game as <code>[Discord] Name: text</code>.</p>
+					 <p>Nothing is installed on the server: Java chat is read from its log and sent with RCON; Bedrock needs the chat relay pack (Live Chat, <b>Set up chat</b>). Mentions never ping anyone, and nothing typed in Discord can become a command.</p>`,
+					loading('set-discord-chat'))}`)}
 
 			${panel('cluster', 'One panel (the master) sees and controls the game servers of other RedstonePanels (its nodes).', `
 				${card('cluster', '🖧', 'Cluster', 'Create a cluster, join one, or manage its members.',
@@ -7026,7 +7031,7 @@ const ServerApp = {
 		this.loadSftpSettings();
 		this.loadTerminalSettings();
 		this.loadApiTokens();
-		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); this.loadDiscordAccess(); this.loadDiscordList(); });   // all use the bot's Discord servers
+		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); this.loadDiscordAccess(); this.loadDiscordList(); this.loadDiscordChat(); });   // all use the bot's Discord servers
 		this.loadServersFolder();
 		this.loadTunnelSettings();
 		this.loadServerNames();
@@ -7685,6 +7690,77 @@ const ServerApp = {
 		if (!res.ok) { alert(await this.apiError(res)); return; }
 		button.textContent = 'Posting it again…';
 		setTimeout(() => this.loadDiscordList(), 8000);
+	},
+
+	// --- 1.34: Minecraft chat in Discord (core/discordchat.py) ---
+	async loadDiscordChat() {
+		const box = document.getElementById('set-discord-chat');
+		if (!box) return;
+		const res = await fetch('/api/settings/discord-chat');
+		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
+		const d = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
+		this.dchat = d;
+		const on = (d.servers || []).filter(s => s.row.mode !== 'off');
+		this.setBadge('discord-chat', on.length ? (d.warning ? 'Problem' : 'On') : 'Off', on.length ? (d.warning ? 'warn' : 'ok') : 'off');
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
+		const check = 'inline-flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 min-h-[44px] md:min-h-0';
+		const chans = d.channels || [];
+		const modes = [['off', 'Off'], ['out', 'Minecraft to Discord'], ['both', 'Both ways']];
+		const modeSelect = (value, extra = '') => `<select class="dc-mode ${field}">${extra}${modes.map(([v, t]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+		const chanSelect = value => chans.length
+			? `<select class="dc-channel ${field}"><option value="">The panel makes one</option>${chans.map(c => `<option value="${esc(c.id)}" ${c.id === value ? 'selected' : ''}>#${esc(c.name)}</option>`).join('')}</select>`
+			: `<input class="dc-channel ${field} font-mono w-48" inputmode="numeric" value="${esc(value)}" placeholder="Channel ID (empty: the panel makes one)">`;
+		const ticks = r => `<label class="${check}"><input type="checkbox" class="dc-joins" ${r.joins ? 'checked' : ''}> Joins and leaves</label>
+			<label class="${check}"><input type="checkbox" class="dc-power" ${r.power ? 'checked' : ''}> Starts and stops</label>
+			<label class="${check}"><input type="checkbox" class="dc-linked" ${r.linked ? 'checked' : ''}> Both ways: only people who linked a Minecraft name may talk</label>`;
+		const botNote = !d.bot_on ? 'Set up the bot under <b>Discord bot</b> above first.'
+			: d.bot.state !== 'online' ? `The bot isn't connected (${esc(d.bot.error || d.bot.state)}).` : '';
+		const where = s => s.row.mode === 'off' ? '' : s.row.channel && !s.made_name
+			? `Posts in ${esc((chans.find(c => c.id === s.row.channel) || {}).name ? '#' + chans.find(c => c.id === s.row.channel).name : s.row.channel)} (its permissions are left as they are).`
+			: s.made_name ? `Posts in <b>#${esc(s.made_name)}</b>, readable by ${s.roles.length ? esc(s.role_names.join(', ')) : 'everyone in your Discord'}${s.row.mode === 'both' ? ', who can also write there' : ''}.`
+			: 'The panel makes its channel once you save.';
+		const every = d.every || {};
+		box.innerHTML = `
+			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${on.length ? `<span class="text-green-600 dark:text-green-400 font-bold">● On</span> for ${on.length} server${on.length === 1 ? '' : 's'}.` : 'Off.'} ${botNote}</p>
+			${d.warning ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">${esc(d.warning)}</p>` : ''}
+			${d.content_intent === 'off' ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">Messages from Discord can't reach the game yet: in the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" class="underline text-theme">Developer Portal ↗</a>, open your application, <b>Bot</b>, turn on <b>Message Content Intent</b>, then save here again. Chat still goes from Minecraft to Discord.</p>` : ''}
+			${on.length && d.bot_invite ? `<p class="${note} mb-3">The panel makes the chat channels, so the bot needs <b>Manage Channels</b> and <b>Add Reactions</b>: <a href="${esc(d.bot_invite)}" target="_blank" rel="noopener" class="underline text-theme">add the bot again ↗</a> if it was added before this was on.</p>` : ''}
+			<div class="dc-row rounded border border-gray-200 dark:border-gray-700 p-2 mb-3" data-key="*">
+				<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Every server</p>
+				<div class="flex flex-wrap items-center gap-2">${modeSelect(every.mode)} ${chanSelect(every.channel)}</div>
+				<div class="flex flex-wrap gap-x-4 mt-1">${ticks(every)}</div>
+				<p class="${note} mt-1">Servers set to <b>Same as every server</b> follow this. A channel chosen here is shared, and each line starts with the server's name.</p>
+			</div>
+			<div class="divide-y divide-gray-100 dark:divide-gray-700/60">${(d.servers || []).map(s => `<div class="dc-row py-2" data-key="${esc(s.key)}">
+				<div class="flex flex-wrap items-center gap-2"><b class="text-sm text-gray-900 dark:text-white min-w-[8rem]">${esc(s.name)}${s.where ? ` <span class="${note}">on ${esc(s.where)}</span>` : ''} <span class="${note}">${esc(s.edition)}</span></b>
+					<select class="dc-same ${field}" onchange="this.closest('.dc-row').querySelector('.dc-own').classList.toggle('hidden', this.value === 'same')"><option value="same" ${s.own ? '' : 'selected'}>Same as every server</option><option value="own" ${s.own ? 'selected' : ''}>Its own</option></select></div>
+				<div class="dc-own ${s.own ? '' : 'hidden'} mt-1"><div class="flex flex-wrap items-center gap-2">${modeSelect(s.row.mode)} ${chanSelect(s.row.channel && !s.made_name ? s.row.channel : '')}</div>
+					<div class="flex flex-wrap gap-x-4 mt-1">${ticks(s.row)}</div></div>
+				<p class="${note}">${s.row.mode === 'off' ? 'Off.' : (s.row.mode === 'both' ? 'Both ways. ' : 'Minecraft to Discord. ') + where(s)}${s.edition === 'Bedrock' && s.row.mode !== 'off' ? ' Bedrock needs the chat relay pack: Live Chat, <b>Set up chat</b>.' : ''}</p>
+			</div>`).join('') || `<p class="${note}">No servers yet.</p>`}</div>
+			<p id="dc-error" class="hidden text-sm text-red-500 mt-2"></p>
+			<button onclick="ServerApp.saveDiscordChat(this)" class="mt-3 px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save chat in Discord</button>`;
+	},
+
+	async saveDiscordChat(button) {
+		const err = document.getElementById('dc-error');
+		err.classList.add('hidden');
+		const box = document.getElementById('set-discord-chat');
+		const servers = {};
+		box.querySelectorAll('.dc-row').forEach(row => {
+			const key = row.dataset.key, same = row.querySelector('.dc-same');
+			if (same && same.value === 'same') { servers[key] = null; return; }
+			servers[key] = { mode: row.querySelector('.dc-mode').value, channel: (row.querySelector('.dc-channel').value || '').trim(),
+				joins: row.querySelector('.dc-joins').checked, power: row.querySelector('.dc-power').checked, linked: row.querySelector('.dc-linked').checked };
+		});
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-chat', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ servers }) });
+		button.disabled = false;
+		if (!res.ok) { err.textContent = await this.apiError(res); err.classList.remove('hidden'); return; }
+		await this.loadDiscordSettings();
+		this.loadDiscordChat();
+		setTimeout(() => this.loadDiscordChat(), 6000);   // the channels are made a few seconds later
 	},
 
 	// --- 1.28: Whitelist by Discord (core/discordwl.py, the bot's side in core/discordbot_wl.py) ---

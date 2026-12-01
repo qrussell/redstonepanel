@@ -2914,6 +2914,42 @@ The bot needs **Manage Channels**, **Manage Roles** and **Create Invite** for th
 again** in the card, and in Discord's **Server Settings → Roles** drag the bot's role above the
 roles it gives (the card warns when it isn't).
 
+### Minecraft chat in Discord *(1.34)*
+
+The panel's bot can carry a server's chat into Discord, and Discord messages back into the game,
+without a plugin or mod. Under Panel Settings → **Discord** → **Minecraft chat in Discord**, choose
+for **Every server**, or for one server with **Its own**:
+
+| Setting | What it does |
+|---|---|
+| **Off** | Nothing (the default). |
+| **Minecraft to Discord** | Chat goes to the server's chat channel. People there read it but can't write. |
+| **Both ways** | People who can read the channel can also write there; it shows in game as **[Discord] Name: text**. |
+| **Channel** | **The panel makes one** (**#minecraft-java-chat**, next to the server list's channels), or pick an existing channel. A channel picked under Every server is shared, and each line starts with the server's name. |
+| **Joins and leaves**, **Starts and stops** | Also post *Steve joined*, *Server started* and so on. |
+| **Only people who linked a Minecraft name may talk** | Both ways: only people who linked a name with Whitelist by Discord (`/minecraft` or **Register**). Others get a 🔗 reaction. |
+
+A channel the panel makes can be read by the roles that open the server under **Discord access**
+(else everyone in your Discord). Turning a server off keeps its channel and its history, but nobody
+can write there any more.
+
+- **Java** chat is read from the server's log and Discord messages are sent with RCON. If RCON isn't
+  set up yet, send one message from **Live Chat** first: the panel sets it up there (that restarts
+  the server once); the chat bridge never restarts a server.
+- **Bedrock** needs the chat relay pack, because Bedrock doesn't write chat to its log: Live Chat →
+  **Set up chat**, then restart.
+- **Both ways** needs **Message Content Intent**: in the Discord Developer Portal, your application
+  → **Bot** → turn it on, then save the card again. Without it chat still goes from Minecraft to
+  Discord, and the card says so.
+- The bot needs **Manage Channels** and **Add Reactions**: use **add the bot again** in the card.
+
+Mentions never ping anyone, links don't unfurl, and nothing typed in Discord can become a command:
+the text is always data inside a `tellraw`. Lines are sent together at most every 1.5 seconds per
+channel; a flood is cut short with *…and 12 more lines (see Live Chat)*. From Discord, each person
+may send one message every 2 seconds and a channel 20 in 10 seconds (⏳). A stopped or sleeping
+server gets 💤 instead. Chat itself is never stored or logged by the panel. On a cluster the
+master's bot handles every node's servers.
+
 ## 18. Clusters
 
 Running RedstonePanel on several machines? One panel can be the **master** of a cluster and

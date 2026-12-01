@@ -214,7 +214,15 @@ A bridge copies chat between the game and a Discord channel: players in the game
 messages, and people in Discord see game chat, joins and deaths. Give each Minecraft server its
 own bridged channel (for example `#survival-chat`), and they stay separate.
 
-Bridges run **on the Minecraft server**, so what you can use depends on the server's type:
+**From 1.34 the panel does this itself**, for every server type including vanilla and Bedrock:
+Panel Settings → **Discord** → **Minecraft chat in Discord**, **Minecraft to Discord** or **Both
+ways**, per server. It uses the panel's own bot, makes a chat channel per server that the server's
+roles can read, and needs nothing on the server (Bedrock needs the chat relay pack from Live Chat).
+See [Minecraft chat in Discord](../guide/README.md#minecraft-chat-in-discord-134). A plugin bridge
+such as DiscordSRV still makes sense for what the panel doesn't do: deaths, a console channel, and
+roles from in-game ranks.
+
+Plugin and mod bridges run **on the Minecraft server**, so what you can use depends on the server's type:
 
 | Server type in RedstonePanel | Bridge |
 | --- | --- |

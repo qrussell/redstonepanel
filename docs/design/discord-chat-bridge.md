@@ -1,6 +1,6 @@
 # Minecraft chat in Discord, and server commands from Discord
 
-Status: **plan, not built** · Suggested slots: **1.34** chat bridge, **1.35** commands from Discord ·
+Status: **1.34 built** (branch feature/discord-chat), **1.35 being built** · Slots: **1.34** chat bridge, **1.35** commands from Discord ·
 Written 30 Nov 2026
 
 Asked for by Quentin on 30 Nov 2026: "What about optional chat messages coming from the server in

@@ -2871,6 +2871,35 @@ off for API callers), the manual's version and New since rows with
 `tests/test_release_notes.py` `Manual`, the phone join page shot's map strip, and the Windows
 install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
 
+### 1.34: Minecraft chat in Discord *(built, not released)*
+
+Quentin, 30 Nov 2026: "What about optional chat messages coming from the server in Discord?" The
+panel's own bot (1.27) carries a server's chat to a Discord channel, and with **Both ways** messages
+back into the game, with nothing installed on the server. Plan:
+[discord-chat-bridge.md](discord-chat-bridge.md) (part 1).
+
+- `core/discordchat.py`: settings per server with an **Every server** row (Off, Minecraft to
+  Discord, Both ways; channel; joins and leaves; starts and stops; linked names only), in
+  `discord-chat.json`. A reader thread with the bot tails each bridged server's log by cursor
+  (`ino:offset`; a new or shorter file starts from its beginning, a flood skips to the newest
+  256 KB): Java `logs/latest.log` (vanilla, Paper, Fabric prefixes), Bedrock `server.log` with the
+  chat relay pack. Lines wait per channel and go together, one message every 1.5 s, flood cut at 40
+  lines, `allowed_mentions` none, embeds suppressed, Markdown escaped.
+- Channels: **#<server>-chat** made in the server list's category, readable by Discord access's
+  roles (else everyone), writable only when both ways; an admin's own channel is left alone; a
+  deleted one is made again; turning a server off keeps the channel read-only.
+- Both ways: `GUILD_MESSAGES` and the privileged Message Content intent only while some server
+  goes both ways; the application's flags (`GET /applications/@me`) are checked before identify,
+  and a 4014 falls back to one way with a warning. A message becomes
+  `tellraw @a [...]` built with `json.dumps` (Java over RCON, never restarting a server to set RCON
+  up; Bedrock `rawtext` through `core.platform` console). Bots and webhooks are never relayed;
+  1 message per person every 2 s, 20 per channel in 10 s (⏳), stopped servers get 💤, failures ❌.
+- Clusters: the master reads a node's lines through `GET /api/cluster/chat-feed/{server}` and
+  sends through `POST /api/cluster/chat-relay/{server}` (node token only; it takes nothing but a
+  Discord `tellraw` the master built).
+- Panel Settings → Discord → **Minecraft chat in Discord** card; Needs attention for problems.
+  Tests: `tests/test_discordchat.py`. *Linux and Windows, no new dependencies.*
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

@@ -158,6 +158,8 @@ def forget_server(key):
     from core import discordaccess, discordlist                # 1.32: Discord access and the server list
     discordaccess.forget_server(key)
     discordlist.changed()
+    from core import discordchat                               # 1.34: Minecraft chat in Discord
+    discordchat.forget_server(key)
 
 
 def rename_server(old_key, new_key):
@@ -182,6 +184,8 @@ def rename_server(old_key, new_key):
     from core import discordaccess, discordlist
     discordaccess.rename_server(old_key, new_key)
     discordlist.changed()
+    from core import discordchat
+    discordchat.rename_server(old_key, new_key)
 
 
 def migrate_existing_users(usernames):
@@ -484,6 +488,8 @@ node     DELETE  /api/cluster/membership
 node     POST    /api/cluster/cert/csr
 node     PUT     /api/cluster/cert
 node     POST    /api/cluster/templates
+node     GET     /api/cluster/chat-feed/{{server_name}}
+node     POST    /api/cluster/chat-relay/{{server_name}}
 node     POST    /api/cluster/transfers/export
 node     POST    /api/cluster/transfers/import
 node     GET     /api/cluster/transfers/{{tid}}/archive
