@@ -350,6 +350,31 @@ class Fixes(Base):
             S.fix("minecraft-survival", "rm -rf")
 
 
+class BedrockOps(Base):
+    def test_names_from_the_allowlist_and_the_log(self):
+        self.write("permissions.json", [{"permission": "operator", "xuid": "111"},
+                                        {"permission": "operator", "xuid": "222"},
+                                        {"permission": "operator", "xuid": "333"},
+                                        {"permission": "member", "xuid": "444"}])
+        self.write("allowlist.json", [{"name": "Steve Rock", "xuid": "111", "ignoresPlayerLimit": False}])
+        with mock.patch("core.playerlog.summary", return_value={}), \
+                mock.patch.object(manager, "_players_from_logs", return_value={"alex": ("Alex", "222")}):
+            names = S.ops(self.dir, False, "minecraft-bedrock")
+        self.assertEqual(names, ["Alex", "an op not seen joining yet (xuid 333)", "Steve Rock"])
+
+
+class WindowsPageFile(unittest.TestCase):
+    def test_parse(self):
+        import struct
+        from core.platform.windows import system as W
+        one = struct.pack("<IIII", 64, 1000, 250, 300) + b"\0" * 48       # next entry 64 bytes on
+        two = struct.pack("<IIII", 0, 500, 0, 10) + b"\0" * 48
+        total, free = W.parse_pagefile_info(one + two, 128)
+        self.assertEqual(total, 1500 * 4096)
+        self.assertEqual(free, 1250 * 4096)
+        self.assertEqual(W.parse_pagefile_info(b"", 0), (0, 0))
+
+
 class Routes(unittest.TestCase):
     def test_rules(self):
         from core import grants as G

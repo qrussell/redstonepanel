@@ -184,20 +184,36 @@ def ops(d, java, server=None):
     if java:
         rows = manager._load_json_list(os.path.join(d, "ops.json"))
         return sorted({str(e.get("name")) for e in rows if isinstance(e, dict) and e.get("name")}, key=str.lower)
-    rows = manager._load_json_list(os.path.join(d, "permissions.json"))
-    out = []
-    names = {}
-    try:
-        from core import playerlog
-        names = {str(v.get("id")): v.get("name") for v in playerlog.summary(server).values()
-                 if v.get("id")} if server else {}
-    except Exception:
-        pass
-    for e in rows:
-        if isinstance(e, dict) and e.get("permission") == "operator":
-            x = str(e.get("xuid") or "")
-            out.append(names.get(x) or f"xuid {x}")
+    rows = [e for e in manager._load_json_list(os.path.join(d, "permissions.json"))
+            if isinstance(e, dict) and e.get("permission") == "operator"]
+    xuids = [str(e.get("xuid") or "") for e in rows]
+    names = _bedrock_names(d, server, set(xuids)) if xuids else {}
+    out = [names.get(x) or f"an op not seen joining yet (xuid {x})" for x in xuids]
     return sorted(out, key=str.lower)
+
+
+def _bedrock_names(d, server, wanted):
+    """{xuid: gamertag} for the wanted xuids: the access log, allowlist.json, then the server's
+    own log ("Player connected: Name, xuid: N"). Bedrock's permissions.json holds only xuids."""
+    names = {}
+    if server:
+        try:
+            from core import playerlog
+            names.update({str(v["id"]): v["name"] for v in playerlog.summary(server).values()
+                          if v.get("id") and v.get("name")})
+        except Exception:
+            pass
+    for e in manager._load_json_list(os.path.join(d, "allowlist.json")):
+        if isinstance(e, dict) and e.get("xuid") and e.get("name"):
+            names.setdefault(str(e["xuid"]), str(e["name"]))
+    if server and wanted - set(names):
+        try:
+            for name, xuid in manager._players_from_logs(server, d, False).values():
+                if xuid:
+                    names.setdefault(str(xuid), name)
+        except Exception:
+            pass
+    return names
 
 
 def _version_tuple(text):

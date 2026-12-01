@@ -595,13 +595,59 @@ class MIB_IF_ROW2(ctypes.Structure):
                                                "OutBroadcastOctets", "OutQLen")]
 
 
+PAGE_SIZE = 4096                     # x64 Windows pages; SystemPageFileInformation counts in pages
+SYSTEM_PAGEFILE_INFORMATION = 18
+
+
+def parse_pagefile_info(raw, length):
+    """(total, free) bytes from NtQuerySystemInformation(SystemPageFileInformation)'s answer: a
+    chain of SYSTEM_PAGEFILE_INFORMATION (NextEntryOffset, TotalSize, TotalInUse, PeakUsage in
+    pages, then the file's name). No page file: (0, 0)."""
+    import struct
+    total = used = 0
+    off = 0
+    while length and off + 12 <= min(length, len(raw)):
+        nxt, size, inuse = struct.unpack_from("<III", raw, off)
+        total += size
+        used += min(inuse, size)
+        if not nxt:
+            break
+        off += nxt
+    return total * PAGE_SIZE, (total - used) * PAGE_SIZE
+
+
+def _pagefile():
+    """(total, free) bytes of the page files, or None when Windows won't say."""
+    ntdll = _win.dll("ntdll")
+    fn = ntdll.NtQuerySystemInformation
+    fn.restype = ctypes.c_long
+    fn.argtypes = [ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong)]
+    size = 4096
+    for _ in range(4):
+        buf = ctypes.create_string_buffer(size)
+        got = ctypes.c_ulong(0)
+        status = fn(SYSTEM_PAGEFILE_INFORMATION, buf, size, ctypes.byref(got))
+        if status == 0:
+            return parse_pagefile_info(buf.raw, got.value)
+        if status & 0xFFFFFFFF != 0xC0000004:          # anything but STATUS_INFO_LENGTH_MISMATCH
+            return None
+        size *= 4
+    return None
+
+
 def _memory():
     st = MEMORYSTATUSEX()
     st.dwLength = ctypes.sizeof(st)
     if not _win.dll("kernel32").GlobalMemoryStatusEx(ctypes.byref(st)):
         return ""
-    swap_total = max(0, st.ullTotalPageFile - st.ullTotalPhys)
-    swap_free = min(swap_total, max(0, st.ullAvailPageFile - st.ullAvailPhys))
+    # 1.33: swap is the page files' own use. The commit numbers (ullTotalPageFile - ullTotalPhys)
+    # counted memory that was only promised, which read as "Swap is 100% used" on a PC whose
+    # page file held a few hundred MB.
+    try:
+        pf = _pagefile()
+    except Exception:
+        pf = None
+    swap_total, swap_free = pf if pf else (0, 0)
     return (f"MemTotal: {st.ullTotalPhys // 1024} kB\nMemAvailable: {st.ullAvailPhys // 1024} kB\n"
             f"SwapTotal: {swap_total // 1024} kB\nSwapFree: {swap_free // 1024} kB\n")
 

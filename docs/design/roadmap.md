@@ -2925,7 +2925,11 @@ install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
       throwaway vanilla server with online-mode off, a weak RCON password and the management
       server on 0.0.0.0 without TLS: levels right, Needs attention, New password (restart),
       Turn the whitelist on while running (through RCON), Accept risk, re-raised after a change,
-      Take back, purge forgets it. Not tested yet: Close it on Windows Firewall, a real public
+      Take back, purge forgets it. Two fixes from that test, on Quentin's ask: Windows swap is
+      now the page files' own use (`NtQuerySystemInformation(SystemPageFileInformation)`) instead
+      of the commit numbers, which showed "Swap is 100% used" with 385 MB of a 64 GB page file in
+      use; and Bedrock ops are named from the allowlist and the server's log too, else "an op not
+      seen joining yet (xuid …)". Not tested yet: Close it on Windows Firewall, a real public
       VPS, Cloudflare names.
 
 ## Groundwork (do alongside, before promoting)
