@@ -4,6 +4,15 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.33.1 (2026-12-01)
+
+Release notes: release-notes/v1.33.1.md
+
+- One join pages address: with a join pages' name on the Cloudflare Tunnel card, the tunnel's name is the address every join link uses. It replaces an address typed under Join pages (or the Port forwarding address with port 8444), which then shows "Set by Cloudflare Tunnel" with a link. The typed address comes back if the join name is removed.
+- Sign in with Discord has no join pages address of its own any more. It shows the one address for reference, linked to the setting that sets it. An address set there before moves to Join pages when that is empty.
+- The panel address works the same way: the tunnel's panel name is used by Sign in with Discord, shown there with a link.
+- Panels that kept an older address catch up with the tunnel at start.
+
 ## 1.33.0 (2026-12-01)
 
 Release notes: release-notes/v1.33.0.md
