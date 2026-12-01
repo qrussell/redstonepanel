@@ -2871,6 +2871,67 @@ off for API callers), the manual's version and New since rows with
 `tests/test_release_notes.py` `Manual`, the phone join page shot's map strip, and the Windows
 install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
 
+### 1.33: security checks for each server *(planned, after 1.32.1)*
+
+45. **Security risks on each server, with Fix and Accept risk** (Quentin, 30 Nov 2026: "What
+    about an alert for minecraft servers to show security risks, like whitelist/allowlist is
+    disabled?"; plan agreed and built the same day on his "go ahead").
+
+    **Why.** Most break-ins on small servers aren't clever: a server on the internet with its
+    whitelist off, offline mode letting anyone use an op's name, or RCON open with the password
+    from a tutorial. The panel already knows the settings and who can reach the server, so it can
+    say so in plain words.
+
+    **As built.** `core/security.py`, read-only except for three Fix buttons.
+    - **Exposure** decides how serious a finding is: *public* (this machine's own address is
+      public, Check from here on Port forwarding reached the game port in the last 30 days, or
+      Cloudflare has a live name for it), *shared* (its join page is on) or *home*. The same
+      setting is an error, a warning or a note.
+    - **Checks** (Java and Bedrock unless noted): whitelist/allowlist off; Whitelist by Discord
+      set while the list is off (always an error: since 1.32.1 `discordwl` turns the list on once
+      when a rule starts, so this is an admin turning it off afterwards, or a node older than
+      1.32.1); online-mode off (only a note behind Velocity, from Paper's `config/paper-global.yml`,
+      or BungeeCord, from `spigot.yml`; the message names the ops); RCON password under 12
+      characters or a common one; RCON's port allowed in the firewall, or no firewall on a public
+      machine; the 1.21.9+ management server beyond `localhost` (worse without TLS); Log4Shell on
+      Java 1.7 to 1.18.0 without Mojang's flag or config file (an error only for vanilla; other
+      server types got fixed builds, so a note); who has op; an update available.
+    - **Where it shows**: a Security card on the Overview (`GET /api/servers/{name}/security`,
+      the View permission), warn and error findings in **Needs attention** (`where: "security"`,
+      reused for 30 seconds), and a new `security_risk` webhook, on by default, once per error
+      until it changes (from the two-minute firewall sweep).
+    - **Accept risk** (admins, with a note, `POST …/security/accept`, `DELETE …/accept/{check}`):
+      kept in `DATA_DIR/security.json` (0600) with the finding's fingerprint (its level and the
+      values it saw), so it shows again when the setting or the exposure changes. Logged with
+      who.
+    - **Fixes** (admins, `POST …/security/fix`): *Turn the whitelist on* adds the ops and
+      everyone who joined in the last 7 days first (1.32.1's `whitelist.turn_on()`, which Whitelist
+      by Discord uses too; through the console when running, so no restart), then sets the property; *New password* writes a 32-character random RCON
+      password and restarts a running server; *Close it* removes RCON's firewall rule (refused
+      when another server's game port is the same number). online-mode is never switched by the
+      panel: Java player IDs change.
+    - Windows and Linux alike: files are read as the game account, the firewall through
+      `core.platform`. Clusters: the routes are under the server's own, so nodes serve their card
+      through the master's proxy with no allowlist change; a node judges exposure by its own
+      address, firewall and Check-from-here results (Discord rules and Cloudflare names live on
+      the master).
+    - Tests: `tests/test_security.py` (42: exposure, each check and level, Discord, proxies,
+      Log4Shell versions, accept and re-raise, fixes, webhook once, routes and rules);
+      `packaging/test/test-security.sh` (30 checks in a systemd container with ufw and a
+      stand-in server: levels, Needs attention, user refused, accept and re-raise, all three
+      fixes, state file mode, no Traceback), added to the GitHub `cluster` job. UI checked with
+      canned data at 1280 and 390 px in both themes. Windows (Superman, test MSI from c5006d0,
+      1 Dec): the card on Quentin's own servers (join page → shared, allowlist on, ops), a
+      throwaway vanilla server with online-mode off, a weak RCON password and the management
+      server on 0.0.0.0 without TLS: levels right, Needs attention, New password (restart),
+      Turn the whitelist on while running (through RCON), Accept risk, re-raised after a change,
+      Take back, purge forgets it. Two fixes from that test, on Quentin's ask: Windows swap is
+      now the page files' own use (`NtQuerySystemInformation(SystemPageFileInformation)`) instead
+      of the commit numbers, which showed "Swap is 100% used" with 385 MB of a 64 GB page file in
+      use; and Bedrock ops are named from the allowlist and the server's log too, else "an op not
+      seen joining yet (xuid …)". Not tested yet: Close it on Windows Firewall, a real public
+      VPS, Cloudflare names.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

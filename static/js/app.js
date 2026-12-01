@@ -529,6 +529,8 @@ const ServerApp = {
         document.getElementById('overview-notes').innerHTML = this.serverNotes(srv);
         document.getElementById('overview-crash').innerHTML = '';
         this.loadCrash();
+        document.getElementById('overview-security').innerHTML = '';
+        this.loadSecurity();
         this.perfData = null;
         document.getElementById('overview-perf').innerHTML = '<p class="text-sm text-gray-500">Loading performance…</p>';
 
@@ -621,6 +623,99 @@ const ServerApp = {
         const srv = this.activeServer;
         await api(`/api/servers/${encodeURIComponent(srv.name)}/crash`, { method: 'DELETE' });
         await this.loadCrash();
+    },
+
+    // --- 1.33: the Security card on the Overview (core/security.py)
+    async loadSecurity() {
+        const srv = this.activeServer;
+        const box = document.getElementById('overview-security');
+        if (!srv || !box) return;
+        let rep = null;
+        try {
+            const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/security`);
+            if (res.ok) rep = await res.json();
+        } catch (e) { /* no card */ }
+        if (this.activeServer !== srv) return;
+        this.security = rep;
+        box.innerHTML = rep ? this.securityCard(rep) : '';
+    },
+
+    securityCard(rep) {
+        const esc = t => this.escapeHtml(String(t === null || t === undefined ? '' : t));
+        const admin = this.isAdmin();
+        const icon = { error: '⛔', warn: '⚠️', info: 'ℹ️', ok: '✅' };
+        const tone = { error: 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-900/20',
+            warn: 'border-yellow-300 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20',
+            info: 'border-gray-200 dark:border-gray-700', ok: 'border-gray-200 dark:border-gray-700' };
+        const reach = { public: 'Reachable from the internet', shared: 'Its address is on a join page', home: 'Looks home-network only' };
+        const openLabel = { properties: 'Open Properties', players: 'Open Players', maintenance: 'Open Maintenance' };
+        const btn = 'px-3 py-1.5 rounded text-sm font-bold';
+        const items = (rep.items || []).filter(i => i.level !== 'ok');
+        const good = (rep.items || []).filter(i => i.level === 'ok');
+        const rows = items.map(i => {
+            const acc = i.accepted;
+            const actions = [];
+            if (!acc && admin && i.fix) actions.push(`<button onclick="ServerApp.securityFix(${this.jsArg(i.fix)}, ${this.jsArg(i.fix_label)}, this)" class="bg-theme hover-bg-theme text-white ${btn}">${esc(i.fix_label)}</button>`);
+            if (!acc && i.open) actions.push(`<button onclick="ServerApp.securityOpen(${this.jsArg(i.open)})" class="underline text-theme text-sm">${esc(openLabel[i.open] || 'Open')}</button>`);
+            if (!acc && admin && i.level !== 'info') actions.push(`<button onclick="ServerApp.securityAccept(${this.jsArg(i.id)}, ${this.jsArg(i.title)})" class="underline text-gray-600 dark:text-gray-400 text-sm">Accept risk</button>`);
+            if (acc && admin) actions.push(`<button onclick="ServerApp.securityUnaccept(${this.jsArg(i.id)})" class="underline text-gray-600 dark:text-gray-400 text-sm">Take back</button>`);
+            const accLine = acc ? `<p class="text-xs text-gray-600 dark:text-gray-400 mt-1">Accepted by ${esc(acc.by)} ${esc(this.fmtAgo(acc.at))}${acc.note ? `: “${esc(acc.note)}”` : ''}. It shows again if the setting or who can reach the server changes.</p>` : '';
+            return `<div class="p-3 rounded border ${acc ? tone.info + ' opacity-70' : tone[i.level] || tone.info} text-sm text-gray-900 dark:text-gray-100">
+                <p class="font-bold">${acc ? '☑️' : icon[i.level] || 'ℹ️'} ${esc(i.title)}</p>
+                ${i.text ? `<p class="mt-1 text-gray-800 dark:text-gray-200">${esc(i.text)}</p>` : ''}${accLine}
+                ${actions.length ? `<div class="mt-2 flex flex-wrap items-center gap-3">${actions.join('')}</div>` : ''}
+            </div>`;
+        }).join('');
+        const okLine = good.length ? `<p class="text-xs text-gray-600 dark:text-gray-400 mt-2">✅ ${good.map(g => esc(g.title)).join(' · ')}</p>` : '';
+        const head = rep.level === 'error' ? '⛔' : rep.level === 'warn' ? '⚠️' : '🛡️';
+        return `
+            <section class="p-4 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 class="font-bold text-base text-gray-900 dark:text-white">${head} Security${items.length ? '' : ': nothing found'}</h3>
+                    <span class="text-xs text-gray-500 dark:text-gray-400" title="${esc(rep.exposure_why)}">${esc(reach[rep.exposure] || '')}: ${esc(rep.exposure_why)}</span>
+                </div>
+                ${rows ? `<div class="mt-3 space-y-2">${rows}</div>` : ''}${okLine}
+            </section>`;
+    },
+
+    securityOpen(where) {
+        if (where === 'maintenance') return this.switchTab('maintenance');
+        this.switchTab('properties');
+        this.switchConfigSubTab(where === 'players' ? 'players' : 'visual');
+    },
+
+    async securityFix(fix, label, el) {
+        const srv = this.activeServer;
+        const ask = {
+            whitelist_on: `${label} for ${srv.name}? The ops and everyone who played in the last 7 days are added first.`,
+            rcon_password: `Give ${srv.name} a new random RCON password? A running server restarts to use it.`,
+            rcon_close: `Remove the firewall rule that lets other machines reach ${srv.name}'s RCON port?`,
+        }[fix] || `${label}?`;
+        if (!confirm(ask)) return;
+        if (el) el.disabled = true;
+        const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/security/fix`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fix }) });
+        if (!res.ok) { if (el) el.disabled = false; return alert(await this.apiError(res)); }
+        const rep = await res.json();
+        if (rep.message) alert(rep.message);
+        if (this.activeServer === srv) document.getElementById('overview-security').innerHTML = this.securityCard(rep);
+    },
+
+    async securityAccept(check, title) {
+        const srv = this.activeServer;
+        const note = prompt(`Accept “${title}” on ${srv.name}? It stops showing in Needs attention until the setting or who can reach the server changes.\n\nA note for other admins (optional):`, '');
+        if (note === null) return;
+        const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/security/accept`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check, note }) });
+        if (!res.ok) return alert(await this.apiError(res));
+        if (this.activeServer === srv) document.getElementById('overview-security').innerHTML = this.securityCard(await res.json());
+    },
+
+    async securityUnaccept(check) {
+        const srv = this.activeServer;
+        const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/security/accept/${encodeURIComponent(check)}`, { method: 'DELETE' });
+        if (!res.ok) return alert(await this.apiError(res));
+        if (this.activeServer === srv) document.getElementById('overview-security').innerHTML = this.securityCard(await res.json());
     },
 
     // A running Phantom proxy with a problem: worth a marker in the sidebar
