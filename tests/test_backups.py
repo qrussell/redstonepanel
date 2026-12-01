@@ -53,6 +53,22 @@ class Backups(unittest.TestCase):
             x.start()
             self.addCleanup(x.stop)
 
+    def test_delete_server_backups(self):
+        """1.32.1: Purge with "Also delete its backups": that server's folder only."""
+        mine, other = B.server_backup_dir("minecraft-java"), B.server_backup_dir("minecraft-java-2")
+        write(os.path.join(mine, "minecraft-java-2026-11-30.tar.gz"))
+        write(os.path.join(other, "minecraft-java-2-2026-11-30.tar.gz"))
+        import shutil
+        with mock.patch.object(B.system, "delete_tree", lambda d: self.commands.append(["delete", d]) or shutil.rmtree(d)):
+            self.assertTrue(B.delete_server_backups("minecraft-java"))
+        self.assertEqual(self.commands, [["delete", mine]])
+        self.assertFalse(os.path.exists(mine))
+        self.assertTrue(os.path.exists(other), "another server's backups stay")
+        self.assertFalse(B.delete_server_backups("minecraft-java"), "nothing there: nothing to do")
+        with self.assertRaises(B.BackupError):
+            B.delete_server_backups("../minecraft-java-2")
+        self.assertTrue(os.path.exists(other))
+
     def java_server(self, name="minecraft-java", level="world"):
         d = os.path.join(self.servers, name)
         write(os.path.join(d, "server.properties"), f"level-name={level}\nserver-port=25565\n")

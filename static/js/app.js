@@ -97,6 +97,7 @@ const ServerApp = {
 
     // On a cluster master: the nodes from the last overview, [{id, name, state, error, ...}]
     clusterNodes: [],
+    clusterLocal: null,         // a master's own entry in /api/cluster/overview (its name)
 
     isMaster() {
         const u = this.currentUser;
@@ -257,6 +258,7 @@ const ServerApp = {
                 if (res.ok) {
                     const ov = await res.json();
                     this.clusterNodes = ov.nodes.filter(n => !n.local);
+                    this.clusterLocal = ov.nodes.find(n => n.local) || null;
                     servers = ov.nodes.flatMap(n => (n.servers || []).map(s => n.local ? { ...s, node: null }
                         : { ...s, node: n.id, nodeName: n.name, nodeApi: n.cluster_api || 1 }));
                 }
@@ -450,7 +452,18 @@ const ServerApp = {
                 + (this.collapsedGroups.has(key) ? '' : `<div class="${sub ? 'pl-3' : ''}">${group.map(serverRow).join('')}</div>`);
         }).join('');
 
-        let html = editionGroups(this.servers.filter(s => !s.node), '', false);
+        // A cluster master with nodes: its own servers sit under its own name (its Panel name, or
+        // else its host name) like each node's, so every machine in the list is named (1.33).
+        const own = this.servers.filter(s => !s.node);
+        let html;
+        if (this.clusterNodes.length && this.clusterLocal) {
+            const key = 'node:local';
+            html = heading(key, `🌐 ${esc(this.clusterLocal.name)} <span class="normal-case tracking-normal font-normal text-gray-500">(master)</span>`, own, 'node');
+            if (!own.length) html += '<div class="text-xs text-yellow-600 dark:text-yellow-500 px-3 mb-1">No servers yet.</div>';
+            if (!this.collapsedGroups.has(key)) html += editionGroups(own, `${key}:`, true);
+        } else {
+            html = editionGroups(own, '', false);
+        }
         // A cluster master: each node's servers under the node's name, split by edition like this machine's
         this.clusterNodes.forEach(n => {
             const servers = this.servers.filter(s => s.node === n.id);
@@ -5955,6 +5968,7 @@ const ServerApp = {
         document.getElementById('modal-content').innerHTML = `
             <h3 class="text-xl font-bold mb-2">Keep ${name}'s world?</h3>
             <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">The world library keeps worlds apart from any server, so you can put this one into another server or start a new server with it later. A running server is stopped first, so its world is saved whole.</p>
+            ${keepWorld ? '' : `<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 mb-4"><input type="checkbox" id="purge-backups" class="mt-1" checked> <span>Also delete its backups on this machine. Copies in backup storage and worlds in the library stay.</span></label>`}
             <div class="flex flex-col gap-2">
                 <button onclick="ServerApp.removeServer(${keepWorld}, true)" class="${btn} bg-theme hover-bg-theme text-white">Save to the library, then ${verb.toLowerCase()}</button>
                 <button onclick="ServerApp.removeServer(${keepWorld}, false)" class="${btn} bg-red-600 hover:bg-red-700 text-white">${verb} without saving it</button>
@@ -5964,10 +5978,11 @@ const ServerApp = {
     },
 
     async removeServer(keepWorld, library) {
+        const dropBackups = !keepWorld && !!(document.getElementById('purge-backups') || {}).checked;      // 1.32.1
         this.closeModal();
         if (!this.activeServer) return;
         this.toggleConsole(true);
-        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}`, { method: 'DELETE' });
+        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}?keep_world=${keepWorld}${library ? '&library=true' : ''}${dropBackups ? '&delete_backups=true' : ''}`, { method: 'DELETE' });
         if (!res.ok) return alert(`Uninstall failed: ${await this.apiError(res)}`);
         this.activeServer = null;
         this.showDashboard();
@@ -6868,6 +6883,8 @@ const ServerApp = {
 			backups: 'backup backups schedule schedules restore keep daily world worlds',
 			discord: 'bot /start start slash command wake sleep', 'discord-signin': 'login log in oauth sign-in',
 			'discord-whitelist': 'whitelist allowlist allow list roles minecraft name',
+			'discord-access': 'roles role member group groups age kids adults channel channels invite access',
+			'discord-list': 'server list channel channels servers status message register start embed',
 			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
 			remove: 'uninstall delete remove', 
 		};
@@ -7056,7 +7073,15 @@ const ServerApp = {
 				${card('discord-whitelist', '📜', 'Whitelist by Discord', 'Who may play on each server, from Discord roles.',
 					`<p>People link their Minecraft name in your Discord server (a <b>Link your Minecraft name</b> button, or <code>/minecraft</code>), and the panel adds it to the whitelist of each server they may play on, and takes it off when they lose the role, leave or are blocked.</p>
 					 <p>You choose per server who may play: anyone in your Discord, chosen roles, or only people a moderator approved. Names you add by hand on the Whitelist tab are never touched.</p>`,
-					loading('set-discord-whitelist'))}`)}
+					loading('set-discord-whitelist'))}
+				${card('discord-access', '🗝️', 'Discord access', 'Which Discord roles open each server, with or without join pages.',
+					`<p>A <b>Member</b> role can open every server, a <b>group</b> role opens some servers (for example Ages 10-16 and Adults), and a server can have a role of its own. A server is open to all of them that apply.</p>
+					 <p>The server list gives each server a channel only those roles can see, Whitelist by Discord uses the same roles, and a join page can follow them (<b>Same as Discord access</b>). The panel never knows anyone's age: you and your moderators give the roles, or invites do.</p>`,
+					loading('set-discord-access'))}
+				${card('discord-list', '📋', 'Server list in Discord', 'A message per server in Discord, kept up to date: status, address, Start and Register.',
+					`<p>The bot posts one message per server and edits it when something changes, so nobody gets a notification. Each server goes in a channel that only the people who may see it can open.</p>
+					 <p>Servers come from <b>Discord access</b> and from join pages with <b>Show in Discord's server list</b> ticked.</p>`,
+					loading('set-discord-list'))}`)}
 
 			${panel('cluster', 'One panel (the master) sees and controls the game servers of other RedstonePanels (its nodes).', `
 				${card('cluster', '🖧', 'Cluster', 'Create a cluster, join one, or manage its members.',
@@ -7096,7 +7121,7 @@ const ServerApp = {
 		this.loadSftpSettings();
 		this.loadTerminalSettings();
 		this.loadApiTokens();
-		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); });   // both use the bot's Discord servers
+		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); this.loadDiscordAccess(); this.loadDiscordList(); });   // all use the bot's Discord servers
 		this.loadServersFolder();
 		this.loadTunnelSettings();
 		this.loadServerNames();
@@ -7542,6 +7567,221 @@ const ServerApp = {
 		this.loadDiscordSignin();
 	},
 
+	// --- 1.32: Discord access (core/discordaccess.py) ---
+	async loadDiscordAccess() {
+		const box = document.getElementById('set-discord-access');
+		if (!box) return;
+		const res = await fetch('/api/settings/discord-access');
+		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
+		const d = await res.json();
+		this.acc = { ...d, groups: JSON.parse(JSON.stringify(d.groups || [])), servers: JSON.parse(JSON.stringify(d.servers || {})) };
+		this.setBadge('discord-access', d.enabled ? 'On' : 'Off', d.enabled ? 'ok' : 'off');
+		this.renderDiscordAccess();
+	},
+
+	accRoleSelect(cls, value, attrs = '') {
+		const esc = t => this.escapeHtml(String(t ?? ''));
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
+		const roles = (this.acc.roles || []).filter(r => r.name !== '@everyone');
+		if (!roles.length) return `<input class="${cls} ${field} font-mono w-48" ${attrs} inputmode="numeric" value="${esc(value)}" placeholder="Role ID">`;
+		return `<select class="${cls} ${field}" ${attrs}><option value="">No role</option>${roles.map(r => `<option value="${esc(r.id)}" ${r.id === value ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`;
+	},
+
+	renderDiscordAccess() {
+		const box = document.getElementById('set-discord-access');
+		if (!box || !this.acc) return;
+		const d = this.acc, esc = t => this.escapeHtml(String(t ?? ''));
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
+		const grey = 'px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white';
+		const check = 'flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300';
+		const servers = d.servers_known || [];
+		const roleName = id => ((d.roles || []).find(r => r.id === id) || {}).name || id;
+		const invite = role => d.invites[role] ? `<span class="${note}">invite <code>discord.gg/${esc(d.invites[role])}</code> <button type="button" class="underline text-theme" onclick="ServerApp.copyJoinLink('https://discord.gg/${esc(d.invites[role])}', this)">Copy</button></span>`
+			: (role ? `<button type="button" class="${grey}" onclick="ServerApp.accInvite('${esc(role)}', this)">Make invite</button>` : '');
+		const botNote = !d.bot_on ? '<b class="text-amber-600 dark:text-amber-400">The Discord bot isn\'t connected:</b> set it up under <b>Discord bot</b> above. Roles can still be typed as IDs.' : '';
+		box.innerHTML = `
+			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On.</span>' : 'Off.'} ${botNote}</p>
+			${(d.role_problems || []).length ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">The bot can't give ${d.role_problems.map(r => '<b>' + esc(r.name) + '</b>').join(', ')}: in Discord's <b>Server Settings, Roles</b>, drag the bot's role above them.</p>` : ''}
+			<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Member role</p>
+			<div class="flex flex-wrap items-center gap-2">${this.accRoleSelect('acc-member', d.member_role, 'id="acc-member"')}
+				<button type="button" class="${grey}" onclick="ServerApp.accMakeRole('member', 'Member', this)">Make it</button>${invite(d.member_role)}</div>
+			<label class="${check} mt-2"><input type="checkbox" id="acc-member-all" ${d.member_all ? 'checked' : ''} class="mt-1"> <span>Member opens every server<br><span class="${note}">Untick to choose per server below.</span></span></label>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Groups</p>
+			<p class="${note} mb-2">A role that opens several servers, for example <b>Ages 10-16</b> for two survival servers and a creative one, and <b>Adults</b> for anarchy. Each group's servers get a Discord category of that name.</p>
+			<div id="acc-groups">${d.groups.map((g, i) => `<div class="acc-group rounded border border-gray-200 dark:border-gray-700 p-2 mb-2" data-i="${i}">
+				<div class="flex flex-wrap items-center gap-2"><input class="acc-g-name ${field} w-48" maxlength="60" value="${esc(g.name)}" placeholder="Group name">
+					${this.accRoleSelect('acc-g-role', g.role)}
+					<button type="button" class="${grey}" onclick="ServerApp.accMakeRole('group', ${i}, this)">Make its role</button>${invite(g.role)}
+					<button type="button" class="text-sm underline text-red-600 dark:text-red-400" onclick="ServerApp.accGroupRemove(${i})">Remove</button></div>
+				<div class="flex flex-wrap gap-x-3 mt-1">${servers.map(s => `<label class="inline-flex items-center gap-1 text-sm min-h-[44px] md:min-h-0"><input type="checkbox" class="acc-g-server" value="${esc(s.key)}" ${(g.servers || []).includes(s.key) ? 'checked' : ''}> ${esc(s.name + (s.where ? ' on ' + s.where : ''))}</label>`).join('')}</div>
+			</div>`).join('')}</div>
+			<button type="button" class="${grey}" onclick="ServerApp.accGroupAdd()">Add a group</button>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Servers</p>
+			<p class="${note} mb-2">A server's own role opens only that server (for example <b>minecraft-java</b>). <b>Opened by</b> is every role that opens it.</p>
+			<div class="divide-y divide-gray-100 dark:divide-gray-700/60">${servers.map(s => { const r = d.servers[s.key] || {}; const mem = typeof r.member === 'boolean' ? r.member : d.member_all;
+				return `<div class="acc-server py-2" data-key="${esc(s.key)}">
+				<div class="flex flex-wrap items-center gap-2"><b class="text-sm text-gray-900 dark:text-white min-w-[8rem]">${esc(s.name)}${s.where ? ` <span class="${note}">on ${esc(s.where)}</span>` : ''}</b>
+					${this.accRoleSelect('acc-s-role', r.role || '')}
+					<button type="button" class="${grey}" onclick="ServerApp.accMakeRole('server', '${esc(s.key)}', this)">Make its role</button>${invite(r.role)}</div>
+				<div class="flex flex-wrap gap-x-4 mt-1">
+					<label class="inline-flex items-center gap-1 text-sm min-h-[44px] md:min-h-0"><input type="checkbox" class="acc-s-member" ${mem ? 'checked' : ''} ${d.member_role ? '' : 'disabled'}> Member opens it</label>
+					<label class="inline-flex items-center gap-1 text-sm min-h-[44px] md:min-h-0"><input type="checkbox" class="acc-s-listed" ${r.listed === false ? '' : 'checked'}> In the Discord server list</label>
+					<label class="inline-flex items-center gap-1 text-sm min-h-[44px] md:min-h-0"><input type="checkbox" class="acc-s-approval" ${r.approval ? 'checked' : ''}> A moderator approves each player</label>
+				</div>
+				<p class="${note}">Opened by: ${s.roles.length ? s.roles.map(x => esc(roleName(x))).join(', ') : 'no role yet (not decided here)'}${s.roles.length ? ' · category ' + esc(s.category) : ''}</p>
+			</div>`; }).join('') || `<p class="${note}">No servers yet.</p>`}</div>
+			<label class="${check} mt-3"><input type="checkbox" id="acc-enabled" ${d.enabled ? 'checked' : ''} class="mt-1"> <b>Turn on Discord access</b></label>
+			<p id="acc-error" class="hidden text-sm text-red-500 mt-2"></p>
+			<button onclick="ServerApp.saveDiscordAccess(this)" class="mt-3 px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save Discord access</button>`;
+	},
+
+	accCollect() {
+		const box = document.getElementById('set-discord-access');
+		const d = this.acc;
+		const val = el => el ? el.value.trim() : '';
+		d.member_role = val(box.querySelector('#acc-member'));
+		d.member_all = box.querySelector('#acc-member-all').checked;
+		d.enabled = box.querySelector('#acc-enabled').checked;
+		d.groups = [...box.querySelectorAll('.acc-group')].map(g => ({ name: val(g.querySelector('.acc-g-name')), role: val(g.querySelector('.acc-g-role')),
+			servers: [...g.querySelectorAll('.acc-g-server')].filter(b => b.checked).map(b => b.value) }));
+		const servers = {};
+		box.querySelectorAll('.acc-server').forEach(div => {
+			const member = div.querySelector('.acc-s-member').checked;
+			servers[div.dataset.key] = { role: val(div.querySelector('.acc-s-role')), listed: div.querySelector('.acc-s-listed').checked,
+				approval: div.querySelector('.acc-s-approval').checked, member: member === d.member_all ? null : member };
+		});
+		d.servers = servers;
+		return { enabled: d.enabled, member_role: d.member_role, member_all: d.member_all, groups: d.groups, servers };
+	},
+
+	accGroupAdd() { this.accCollect(); this.acc.groups.push({ name: '', role: '', servers: [] }); this.renderDiscordAccess(); },
+	accGroupRemove(i) { this.accCollect(); this.acc.groups.splice(i, 1); this.renderDiscordAccess(); },
+
+	async accMakeRole(kind, which, button) {
+		this.accCollect();
+		const d = this.acc;
+		const known = d.servers_known || [];
+		const suggest = kind === 'member' ? 'Member' : kind === 'group' ? (d.groups[which].name || 'Group')
+			: (() => { const s = known.find(x => x.key === which); const n = s ? s.name : which; return n.toLowerCase().startsWith('minecraft') ? n : 'minecraft-' + n; })();
+		const name = prompt('Name of the new Discord role:', suggest);
+		if (!name) return;
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-access/role', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+		button.disabled = false;
+		if (!res.ok) { alert(await this.apiError(res)); return; }
+		const r = await res.json();
+		d.roles = [...(d.roles || []), r];
+		if (kind === 'member') d.member_role = r.id;
+		else if (kind === 'group') d.groups[which].role = r.id;
+		else d.servers[which] = { ...(d.servers[which] || {}), role: r.id };
+		this.renderDiscordAccess();
+		const err = document.getElementById('acc-error');
+		err.className = 'text-sm text-green-600 dark:text-green-400 mt-2';
+		err.textContent = `Made the role ${r.name} in Discord. Save Discord access to use it.`;
+	},
+
+	async accInvite(role, button) {
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-access/invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) });
+		button.disabled = false;
+		if (!res.ok) { alert(await this.apiError(res)); return; }
+		this.loadDiscordAccess();
+		this.loadDiscordWhitelist();
+	},
+
+	async saveDiscordAccess(button) {
+		const err = document.getElementById('acc-error');
+		err.className = 'hidden text-sm text-red-500 mt-2';
+		const body = this.accCollect();
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-access', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		button.disabled = false;
+		if (!res.ok) { err.textContent = await this.apiError(res); err.classList.remove('hidden'); return; }
+		const d = await res.json();
+		this.acc = { ...d, groups: JSON.parse(JSON.stringify(d.groups || [])), servers: JSON.parse(JSON.stringify(d.servers || {})) };
+		this.setBadge('discord-access', d.enabled ? 'On' : 'Off', d.enabled ? 'ok' : 'off');
+		this.renderDiscordAccess();
+		this.loadDiscordSettings();   // the Add the bot link asks for more permissions once access is on
+		this.loadDiscordList();
+		this.loadDiscordWhitelist();
+	},
+
+	// --- 1.32: the server list in Discord (core/discordlist.py) ---
+	async loadDiscordList() {
+		const box = document.getElementById('set-discord-list');
+		if (!box) return;
+		const res = await fetch('/api/settings/discord-list');
+		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
+		const d = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
+		this.dlist = d;
+		this.setBadge('discord-list', d.enabled ? (d.warning ? 'Problem' : 'On') : 'Off', d.enabled ? (d.warning ? 'warn' : 'ok') : 'off');
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const field = 'w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
+		const check = 'flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300';
+		const grey = 'px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white';
+		const chans = d.channels || [];
+		const chanSelect = (id, value, none, attrs = '') => chans.length
+			? `<select id="${id}" ${attrs} class="${field} mt-1"><option value="">${none}</option>${chans.map(c => `<option value="${esc(c.id)}" ${c.id === value ? 'selected' : ''}>#${esc(c.name)}</option>`).join('')}</select>`
+			: `<input id="${id}" ${attrs} inputmode="numeric" value="${esc(value)}" placeholder="Channel ID" class="${field} mt-1 font-mono">`;
+		const botNote = !d.bot_on ? 'Set up the bot under <b>Discord bot</b> above first.'
+			: d.bot.state !== 'online' ? `The bot isn't connected (${esc(d.bot.error || d.bot.state)}).` : '';
+		box.innerHTML = `
+			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On.</span>' : 'Off.'} ${d.last_sync ? `Last brought up to date ${new Date(d.last_sync * 1000).toLocaleTimeString()}.` : ''} ${botNote}</p>
+			${d.warning ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">${esc(d.warning)}</p>` : ''}
+			${d.enabled && d.bot_on && !d.guild_used ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">Nothing is posted yet: the bot is in more than one Discord server, so the panel doesn't know which one is your community. Under <b>Discord bot</b> above, tick only your community's server (or set the server in <b>Whitelist by Discord</b>).</p>` : ''}
+			${d.enabled && d.guild_used && !(d.plan || []).length ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">No server is listed yet. A server is listed when it has a join page shown in the Discord list, or a role under <b>Discord access</b>. ${(d.skipped || []).length ? 'See why below.' : ''}</p>` : ''}
+			<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Where</p>
+			<label class="${check}"><input type="radio" name="dl-where" value="make" ${d.where !== 'channel' ? 'checked' : ''} class="mt-1"> <span>Let the panel make the channels<br><span class="${note}">#servers for servers everyone may see, and a channel per server or set of roles that only they can open. Needs the bot's Manage Channels: ${d.bot_invite ? `<a href="${esc(d.bot_invite)}" target="_blank" rel="noopener" class="underline text-theme">add the bot again ↗</a> after turning this on` : 'add it again once set up'}.</span></span></label>
+			<label class="${check} mt-2"><input type="radio" name="dl-where" value="channel" ${d.where === 'channel' ? 'checked' : ''} class="mt-1"> <span>Post in a channel I choose<br><span class="${note}">One channel; only servers everyone in your Discord may see. Its permissions are left as they are, so make it one members can read but not post in.</span></span></label>
+			<label class="${note} block mt-2 md:w-80">The channel (for Post in a channel I choose)${chanSelect('dl-channel', d.channel, 'Choose')}</label>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Show</p>
+			<label class="${check}"><input type="checkbox" id="dl-address" ${d.show_address ? 'checked' : ''} class="mt-1"> The address players type (only where every reader may see it)</label>
+			<label class="${check} mt-1"><input type="checkbox" id="dl-players" ${d.show_players ? 'checked' : ''} class="mt-1"> How many are playing (names only when the join page shows them)</label>
+			<label class="${check} mt-1"><input type="checkbox" id="dl-start" ${d.show_start ? 'checked' : ''} class="mt-1"> A Start button (each press is checked against the presser's roles, with /start's limits)</label>
+			${(d.plan || []).length ? `<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Channels</p>
+			<div class="divide-y divide-gray-100 dark:divide-gray-700/60">${d.plan.map(c => `<div class="dl-chan py-2" data-key="${esc(c.key)}">
+				<p class="text-sm"><b class="text-gray-900 dark:text-white">#${esc(c.name)}</b> <span class="${note}">${esc(c.category)} · ${c.roles ? 'for ' + esc((c.role_names || c.roles).join(', ')) : 'everyone'} · ${esc(c.servers.join(', '))}</span></p>
+				${d.where !== 'channel' ? `<label class="${note} block md:w-80">Use an existing channel instead${chanSelect('dl-pick-' + this.joinId(c.key), d.picked[c.key] || '', 'No: the panel makes and keeps it', 'data-pick="' + esc(c.key) + '"')}</label>` : ''}
+			</div>`).join('')}</div>` : ''}
+			${(d.skipped || []).length ? `<p class="${note} mt-2">Not listed: ${d.skipped.map(x => `<b>${esc(x.name)}</b> (${esc(x.why)})`).join(', ')}.</p>` : ''}
+			<label class="${check} mt-3"><input type="checkbox" id="dl-enabled" ${d.enabled ? 'checked' : ''} class="mt-1"> <b>Keep a server list in Discord</b></label>
+			${d.enabled ? `<label class="${check} mt-1 ml-6"><input type="checkbox" id="dl-remove-channels" checked class="mt-1"> <span>When turned off, also remove the channels it made<br><span class="${note}">Its messages always go. Channels you picked are never removed.</span></span></label>` : ''}
+			<p id="dl-error" class="hidden text-sm text-red-500 mt-2"></p>
+			<div class="flex flex-wrap gap-2 mt-3"><button onclick="ServerApp.saveDiscordList(this)" class="px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save server list</button>
+			${d.enabled ? `<button onclick="ServerApp.tidyDiscordList(this)" class="${grey}">Tidy up now</button>` : ''}</div>`;
+	},
+
+	async saveDiscordList(button) {
+		const err = document.getElementById('dl-error');
+		err.classList.add('hidden');
+		const box = document.getElementById('set-discord-list');
+		const picked = {};
+		box.querySelectorAll('[data-pick]').forEach(el => { if (el.value.trim()) picked[el.dataset.pick] = el.value.trim(); });
+		const enabled = document.getElementById('dl-enabled').checked;
+		const rc = document.getElementById('dl-remove-channels');
+		if (this.dlist.enabled && !enabled && !confirm('Turn the server list off? The panel removes its messages' + (rc && rc.checked ? ' and the channels it made.' : '.'))) return;
+		const body = { enabled, where: (box.querySelector('input[name="dl-where"]:checked') || {}).value || 'make',
+			channel: (document.getElementById('dl-channel').value || '').trim(), picked,
+			show_address: document.getElementById('dl-address').checked, show_players: document.getElementById('dl-players').checked,
+			show_start: document.getElementById('dl-start').checked, remove_channels: rc ? rc.checked : true };
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-list', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		button.disabled = false;
+		if (!res.ok) { err.textContent = await this.apiError(res); err.classList.remove('hidden'); return; }
+		await this.loadDiscordSettings();
+		this.loadDiscordList();
+	},
+
+	async tidyDiscordList(button) {
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-list/tidy', { method: 'POST' });
+		button.disabled = false;
+		if (!res.ok) { alert(await this.apiError(res)); return; }
+		button.textContent = 'Posting it again…';
+		setTimeout(() => this.loadDiscordList(), 8000);
+	},
+
 	// --- 1.28: Whitelist by Discord (core/discordwl.py, the bot's side in core/discordbot_wl.py) ---
 	async loadDiscordWhitelist() {
 		const box = document.getElementById('set-discord-whitelist');
@@ -7584,7 +7824,7 @@ const ServerApp = {
 				<ol class="${note} list-decimal ml-5 mt-2 space-y-1">
 					<li>Set up the bot under <b>Discord</b> above, in your community's Discord server.</li>
 					<li>Recommended: in the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" class="underline text-theme">Developer Portal</a>, under <b>Bot</b>, turn on <b>Server Members Intent</b>, then tick it below. The panel then hears role changes, joins and leaves at once; without it, it reads linked people's roles every 5 minutes.</li>
-					<li>Choose who may play on each server below, tick <b>Turn on Whitelist by Discord</b> and save.</li>
+					<li>Choose who may play on each server below, tick <b>Turn on Whitelist by Discord</b> and save. Each server it covers gets its whitelist (Bedrock: allowlist) turned on, with its ops and the last week's players added first so nobody you know is locked out.</li>
 					<li>Add the bot again with the extra permissions it now needs (see and send messages, Manage Server to tell invites apart, Manage Roles to give roles): ${d.bot_invite ? `<a href="${esc(d.bot_invite)}" target="_blank" rel="noopener" class="underline text-theme">add the bot again ↗</a>` : 'the link appears once the bot is set up'}. In Discord's <b>Roles</b> settings, drag the bot's role above the roles it gives.</li>
 					<li>Post the <b>Link your Minecraft name</b> button in a channel new members see.</li>
 				</ol>
@@ -9079,6 +9319,7 @@ const ServerApp = {
 				note: id('note').value, link_url: id('link-url').value.trim(), link_label: id('link-label').value.trim(),
 				pack_url: id('pack-url') ? id('pack-url').value.trim() : '', show_players: id('players').checked,
 				allow_start: id('start').checked, show_map: id('map').checked, map_players: id('map-players').checked, map_land: id('map-land').checked,
+				show_in_discord: id('in-discord') ? id('in-discord').checked : null,
 				...this.joinAccessValues(key) }) });
 		if (!res.ok) {
 			button.disabled = false;
@@ -9126,6 +9367,7 @@ const ServerApp = {
 			${radio('anyone', 'Anyone with the link', 'As before: no sign-in.')}
 			${radio('signed', 'Anyone who signs in', 'Visitors sign in first. Everyone signed in sees how to join, and can press Start if you allow it below. Nobody gets Stop: for Stop, or different rights per role, choose Signed in, by permission.')}
 			${radio('permission', 'Signed in, by permission', 'Choose who may see how to join, who may start the server and who may stop it.')}
+			${radio('discord', 'Same as Discord access', 'Visitors sign in with Discord. The roles that open this server under Panel Settings, Discord, Discord access, may see how to join and start it; the page\'s Discord invite is the one made there for this server.')}
 			<div id="join-access-more-${id}" class="${p.access === 'anyone' ? 'hidden' : ''} space-y-2 pl-6">
 				<p class="${note}">How visitors sign in:</p>
 				<label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="join-signin-panel-${id}" ${p.signin_panel ? 'checked' : ''} class="mt-1"><span>With a panel account<br><span class="${note}">Accounts from the Users page (a plain account with no server permissions is fine for a player). This computer's own accounts can't sign in on a public page.</span></span></label>
@@ -9332,6 +9574,10 @@ const ServerApp = {
 					<span>Let visitors make new land as they look around<br><span class="${note}">While the server runs, the land a visitor looks at that nobody has explored yet is made, up to 500 blocks around their view (BlueMap maps). Off: only people in the panel make land.</span></span>
 				</label>
 				${this.joinAccessHtml(key, id, p, d.signin || {})}
+				<label class="flex items-start gap-2 text-sm cursor-pointer">
+					<input type="checkbox" id="join-in-discord-${id}" ${(p.show_in_discord === null || p.show_in_discord === undefined ? !p.unlisted : p.show_in_discord) ? 'checked' : ''} class="mt-1">
+					<span><b class="text-gray-900 dark:text-white">Show in Discord's server list</b><br><span class="${note}">When the server list is on (Panel Settings, Discord), this server gets a message there, in a channel only the people who may see this page can open.</span></span>
+				</label>
 				<label class="${note} block">A note for players (rules, when you play)<textarea id="join-note-${id}" rows="3" maxlength="600" class="${field} w-full mt-1">${esc(p.note)}</textarea></label>
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 					<label class="${note}">A link of your own (Discord, a website)<input id="join-link-url-${id}" maxlength="300" value="${esc(p.link_url)}" placeholder="https://discord.gg/..." class="${field} w-full mt-1"></label>

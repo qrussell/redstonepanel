@@ -307,7 +307,7 @@ class Fixes(Base):
                 "never": {"name": "Never", "last_join": None}}
         added = []
         with mock.patch("core.playerlog.summary", return_value=seen), \
-                mock.patch("core.whitelist.add", side_effect=lambda s, n: added.append(n)), \
+                mock.patch("core.whitelist.add", side_effect=lambda s, n: added.append(n) or {"message": f"Added {n}.", "restart": False}), \
                 mock.patch("core.whitelist._console", return_value=None), \
                 mock.patch("core.backups._is_active", return_value=False):
             rep = S.fix("minecraft-survival", "whitelist_on", actor="quentin")

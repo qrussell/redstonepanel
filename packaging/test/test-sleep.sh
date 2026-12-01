@@ -32,6 +32,7 @@ dx()   { docker exec "$C" bash -c "$1"; }
 check(){ local name=$1; shift; if "$@" >/dev/null 2>&1; then ok "$name"; else bad "$name"; fi; }
 is()   { local name=$1 want=$2 got=$3; [ "$got" = "$want" ] && ok "$name" || bad "$name: wanted $want, got $got"; }
 has()  { local name=$1 text=$2 body=$3; case "$body" in *"$text"*) ok "$name";; *) bad "$name: '$text' not in: ${body:0:300}";; esac; }
+lacks() { local name=$1 text=$2 body=$3; case "$body" in *"$text"*) bad "$name: '$text' in: ${body:0:300}";; *) ok "$name";; esac; }
 URL=http://127.0.0.1:8080
 api()  { dx "curl -s -m 60 -b /tmp/jar -X $1 '$URL$2' ${3:+-H 'Content-Type: application/json' -d '$3'}"; }
 code() { dx "curl -s -m 60 -o /tmp/body -w '%{http_code}' -b /tmp/jar -X $1 '$URL$2' ${3:+-H 'Content-Type: application/json' -d '$3'}"; }
@@ -180,13 +181,14 @@ has "  the page shows Start the server" "Start the server" "$(dx "curl -s $PUB/j
 is "  without its header: 400" 400 "$(pcode /join/java/start)"
 is "  pressed: 202" 202 "$(pcode /join/java/start 1)"
 has "  the page says Starting" '"starting"' "$(dx "curl -s $PUB/join/java/status.json")"
+is "  a second press right away: 202" 202 "$(pcode /join/java/start 1)"
 wait_for 180 "  the server started" online_java 25565
 has "  log names the visitor" "started minecraft-java from its join page" "$(dx "grep JOIN /var/log/redstonepanel/panel.log")"
+is "  and the second press wasn't repeated" 1 "$(dx "grep -c 'started minecraft-java from its join page' /var/log/redstonepanel/panel.log")"
 api POST "/api/servers/$J/action" '{"action":"stop"}' >/dev/null
 wait_for 60 "  stopped" inactive $J
-is "  a second press within 2 minutes: not repeated" 202 "$(pcode /join/java/start 1)"
-sleep 5
-check "  and the server stays stopped" inactive $J
+# 1.32: an admin's stop clears the Starting left by the press
+lacks "  the page no longer says Starting" '"starting"' "$(dx "curl -s $PUB/join/java/status.json")"
 
 echo "--- Bedrock"
 R=$(code POST /api/servers/deploy '{"edition":"bedrock"}')

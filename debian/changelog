@@ -1,3 +1,44 @@
+redstonepanel (1.32.1) noble; urgency=medium
+
+  * Server list: on a cluster master, the master's own servers sit under its
+    name (its Panel name, or else its host name), marked (master), like each
+    node's servers under the node's name.
+  * Whitelist by Discord turns each covered server's whitelist (Bedrock:
+    allowlist) on, once, with its ops and the last 7 days' players added
+    first. Before, it filled the list but left white-list=false, so anyone
+    could still join. New: POST /api/servers/NAME/whitelist/on.
+  * Purge can delete the server's backups on this machine too ("Also delete
+    its backups", ticked). Windows kept them in a folder only the panel can
+    open.
+  * The user manual is written for the current version again, with New
+    since rows for 1.28 to 1.32.1; a test keeps it in step.
+  * Screenshots: the phone join page's map is drawn to its edge; the Windows
+    install test checks the Performance card before RCON is on.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Mon, 30 Nov 2026 23:40:00 +0000
+
+redstonepanel (1.32.0) noble; urgency=medium
+
+  * Server list in Discord: the panel's bot keeps one message per server in
+    Discord (status, players, address, Join page link, Start and Register
+    buttons), edited in place when something changes, in #servers or a
+    channel per server or set of roles that only those roles can open.
+  * Discord access (Panel Settings > Discord): a Member role that opens
+    every server, groups of servers opened by one role (for example Ages
+    10-16 and Adults), a role per server, or a mix. Roles are picked from a
+    list or made by the panel, with an invite per role that gives it.
+  * Register from Discord: members type their Java name or Bedrock gamertag
+    on a server's message and are whitelisted on that server, one name per
+    Discord account per server. Change name and Leave this server too.
+  * /servers: a private list of the servers the person's roles open.
+  * Join pages: Same as Discord access, Show in Discord's server list, and
+    the server's own Discord invite.
+  * Stopping a server in the panel clears a leftover Starting on its join
+    page and in Discord, and a start from Discord that failed no longer
+    blocks the next /start.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Mon, 30 Nov 2026 22:15:00 +0000
+
 redstonepanel (1.31.0) noble; urgency=medium
 
   * World library: worlds kept apart from any server and never pruned, on

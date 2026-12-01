@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.31.0 (30 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.32.1 (30 Nov 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2827,7 +2827,51 @@ unit. `mapdraw.Busy` makes `redstonepanel map-draw` skip with exit 0, and a good
       `PAPER_LEVEL_FILES` back to `<level>/data/minecraft` for vanilla and modded servers. Not
       tested for real yet: S3/SSH storage.
 
-### 1.33: security checks for each server *(planned, after 1.32)*
+### 1.32: a server list in Discord *(released 30 Nov 2026)*
+
+44. **A server list in Discord and Discord access** (Quentin, 29 Nov 2026: "Can the servers channel
+    auto create based on the servers that have join pages?"; plan MRs !202 and !208, built on his
+    "Build 1.31 and 1.32"). Plan and as-built notes:
+    [discord-server-list.md](discord-server-list.md).
+
+    **As built.** `core/discordaccess.py` (Member, groups, server roles, making roles and trusted
+    invites, the bot's role check), `core/discordlist.py` (plan, channels, message slots edited in
+    place, the 60 s sweep, Start/Stop/Register buttons, the Register form, `/servers`), per-server
+    names in `core/discordwl.py`, and join pages' **Same as Discord access** and **Show in
+    Discord's server list**. Routes under `/api/settings/discord-access` and
+    `/api/settings/discord-list` (admins). The master lists every node's servers; nodes need no
+    update.
+    - Found in the real test on the master (30 Nov): the bot link now asks for Manage Channels,
+      Create Invite and Manage Roles once Discord access is on; the card says why nothing is
+      posted; with no Discord server ticked the only one the bot is in is used; Discord
+      administrators who register may play without holding the role; stopping a server in the
+      panel clears a leftover Starting (join pages too) and a failed start doesn't block the
+      next `/start`; `/servers` answers at once and fills in afterwards (Discord waits 3 s).
+    - Not done: Bedrock names on Java servers with Geyser and Floodgate.
+
+    **Tested.** `tests/test_discordlist.py` (39) and the whole suite (1,659). Real Discord on the
+    master 10.0.0.36 (RedstonePanel Minecraft): channels made, Register with a Java name and a
+    Bedrock gamertag (whitelisted, and again after removal), Start from the list and `/start`,
+    `/servers`. Not tested for real: a second Discord account holding only one server's role.
+
+### 1.32.1: the master's name in the server list *(released 30 Nov 2026)*
+
+Quentin, 30 Nov 2026: "In the server list, can the master host also show the name?" Since 1.31
+a node's heading follows its own name, but the master's own servers had no heading at all. On a
+master with nodes, `renderSidebar` now puts them under `🌐 <name> (master)` (fold key
+`node:local`), split by edition like a node's. The name is the `local` entry's from
+`/api/cluster/overview` (`panel_settings.display_name()`: the Panel name, or else
+`socket.gethostname()`, so Windows too). Frontend only; a standalone panel looks as before.
+
+Folded in the same day (Quentin: "let's include all of these"): Whitelist by Discord turns the
+list on (`whitelist.turn_on`, ops and last 7 days' players first; `discordwl` state `gated` so
+it happens once per rule; `POST {_S}/whitelist/on` for nodes; 1.33's Security card reuses it),
+Purge's **Also delete its backups** (`backups.delete_server_backups`, `delete_backups=true`,
+off for API callers), the manual's version and New since rows with
+`tests/test_release_notes.py` `Manual`, the phone join page shot's map strip, and the Windows
+install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
+
+### 1.33: security checks for each server *(planned, after 1.32.1)*
 
 45. **Security risks on each server, with Fix and Accept risk** (Quentin, 30 Nov 2026: "What
     about an alert for minecraft servers to show security risks, like whitelist/allowlist is
@@ -2844,8 +2888,9 @@ unit. `mapdraw.Busy` makes `redstonepanel map-draw` skip with exit 0, and a good
       Cloudflare has a live name for it), *shared* (its join page is on) or *home*. The same
       setting is an error, a warning or a note.
     - **Checks** (Java and Bedrock unless noted): whitelist/allowlist off; Whitelist by Discord
-      set while the list is off (always an error: `discordwl` fills the list but never turns it
-      on); online-mode off (only a note behind Velocity, from Paper's `config/paper-global.yml`,
+      set while the list is off (always an error: since 1.32.1 `discordwl` turns the list on once
+      when a rule starts, so this is an admin turning it off afterwards, or a node older than
+      1.32.1); online-mode off (only a note behind Velocity, from Paper's `config/paper-global.yml`,
       or BungeeCord, from `spigot.yml`; the message names the ops); RCON password under 12
       characters or a common one; RCON's port allowed in the firewall, or no firewall on a public
       machine; the 1.21.9+ management server beyond `localhost` (worse without TLS); Log4Shell on
@@ -2860,8 +2905,8 @@ unit. `mapdraw.Busy` makes `redstonepanel map-draw` skip with exit 0, and a good
       values it saw), so it shows again when the setting or the exposure changes. Logged with
       who.
     - **Fixes** (admins, `POST …/security/fix`): *Turn the whitelist on* adds the ops and
-      everyone who joined in the last 7 days first (through the console when running, so no
-      restart), then sets the property; *New password* writes a 32-character random RCON
+      everyone who joined in the last 7 days first (1.32.1's `whitelist.turn_on()`, which Whitelist
+      by Discord uses too; through the console when running, so no restart), then sets the property; *New password* writes a 32-character random RCON
       password and restarts a running server; *Close it* removes RCON's firewall rule (refused
       when another server's game port is the same number). online-mode is never switched by the
       panel: Java player IDs change.
@@ -2991,7 +3036,7 @@ until it's agreed.
 **For players**
 
 - ~~**A read-only status page**~~ *(built as the join pages, 1.21.5)*.
-- **A server list in Discord, kept up to date by the panel.** Asked for by Quentin on 29 Nov 2026
+- ~~**A server list in Discord, kept up to date by the panel.**~~ *(released as 1.32, item 44)* Asked for by Quentin on 29 Nov 2026
   ("Can the servers channel auto create based on the servers that have join pages?"). Suggested
   slot: **1.32**, after 1.31's world library. The 1.27 bot keeps a **#servers** channel with one
   message per server that has a join page: name, version, status and players, address, a

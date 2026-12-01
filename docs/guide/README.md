@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.23.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.32.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -36,6 +36,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 | Let only my Discord members, or chosen people, see a join page or start and stop the server | [Who can see a join page](#who-can-see-a-join-page-128) |
 | Sign in to the panel with Discord | [Sign in with Discord](#sign-in-with-discord-128) |
 | Let my Discord members onto the whitelist by themselves | [Whitelist by Discord](#whitelist-by-discord-128) |
+| Keep a list of my servers in Discord, with a channel per server and roles by age group | [Discord access and the server list](#discord-access-and-the-server-list-132) |
 | Find out why a server lags | [Performance](#performance) |
 | Give a server more memory, or limit it | [Memory and limits](#memory-and-limits) |
 | Update a server to a newer Minecraft version | [Maintenance](#8-maintenance-templates-export-update-uninstall) |
@@ -59,12 +60,17 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.32.1 | **The master's name in the server list**: on a cluster master, its own servers sit under its name like each node's. **Purge** can delete the server's backups too. **Whitelist by Discord** turns each covered server's whitelist on, with its ops and the last week's players added first. | [The dashboard](#3-the-dashboard), [Whitelist by Discord](#whitelist-by-discord-128) |
+| 1.32.0 | **Your servers in Discord**: one message per server with its status, players, address and Start and Register buttons; **Discord access** decides which roles open which servers, with channels and invites; `/servers` shows each person what they can play. | [Discord access and the server list](#discord-access-and-the-server-list-132) |
+| 1.31.0 | **World library**: keep worlds apart from any server, switch a server's world, start new servers with a saved one, upload and download worlds; cluster nodes' names follow their own machine. | [The World library page](#the-world-library-page) |
 | 1.30.1 | **No false map alerts**: a scheduled drawing that overlaps another skips its turn, and a good drawing clears an old failure. | [World map](#world-map-130) |
 | 1.30 | **World map**: drag and zoom the world on World & Maps; BlueMap or squaremap in one click, or drawn by the panel for vanilla and Bedrock; the land you look at is made as you pan; join pages can show it. | [World map](#world-map-130) |
 | 1.29.3 | **Whole Bedrock backups**: backing up a running Bedrock server no longer misses files of a large world; join pages open to anyone show Start without a reload. | [Backups](#9-backups) |
 | 1.29.2 | **Port forwarding knows where each node is**: a node on another internet connection (a VPS, another house) is reached on its own address, found by itself or typed; its forwards go on its own router, it no longer clashes with your home servers, and its join pages show its address. | [Nodes at other places](#nodes-at-other-places-1292) |
 | 1.29.1 | **One host name per machine** on Cloudflare, shared by its servers with their ports; nodes on other networks (a VPS) get their own, named by the master with the join code. | [Server names](#server-names-on-cloudflare-129-host-names-1291), [Setting up a cluster](#18-clusters) |
 | 1.29.0 | **Cloudflare Tunnel, set up by the panel**: the panel and join pages on your own domain, node dashboards through the master's tunnel, a name per game server, and **Panel Settings in tabs** with Find a setting. | [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129), [Server names](#server-names-on-cloudflare-129-host-names-1291), [Panel Settings](#17-panel-settings-name-https-sign-in) |
+| 1.28.1 | **Open dashboard** on a cluster master signs you in to a node again. | [Accounts in a cluster](#accounts-in-a-cluster) |
+| 1.28.0 | **Sign in with Discord** for the panel and join pages, **join pages by permission** (who may see, Start and Stop), and **Whitelist by Discord**, which keeps whitelists in step with Discord roles. | [Sign in with Discord](#sign-in-with-discord-128), [Who can see a join page](#who-can-see-a-join-page-128), [Whitelist by Discord](#whitelist-by-discord-128) |
 | 1.27.0 | **Discord /start**: people in your Discord start a server, or wake it from sleep mode, with a slash command. The panel is the bot. | [Discord /start](#discord-start) |
 | 1.26.0 | **Sleep mode**: a server nobody plays on stops and starts again when a player joins; a **Start the server** button on join pages. | [Sleep mode](#sleep-mode), [Join pages](#join-pages) |
 | 1.25.0 | **API tokens** for scripts and bots, a per-server **Start at boot** switch, and **Open dashboard** from the master signed in on a node. | [API tokens](#api-tokens), [Start at boot](#start-at-boot), [Accounts in a cluster](#accounts-in-a-cluster) |
@@ -524,7 +530,7 @@ The sidebar on the left holds everything that isn't about one server:
 | **🖥️ Console** | The panel's live activity log. |
 | **📋 Templates** | Saved server settings to reuse. |
 | **Sort by** | Name A–Z, Z–A, or online servers first. |
-| Server list | Every server, grouped by edition: green dot = running, grey = stopped, with its version and port. Click one to open it. On a cluster master, each node's servers follow under the node's 🌐 name, grouped by edition the same way. Click a heading to fold it; a folded heading shows how many of its servers are online, and the panel remembers what you folded in this browser. |
+| Server list | Every server, grouped by edition: green dot = running, grey = stopped, with its version and port. Click one to open it. On a cluster master, the master's own servers sit under its 🌐 name, marked (master), and each node's servers follow under the node's 🌐 name, grouped by edition the same way. A machine's name is its Panel name, or else its host name. Click a heading to fold it; a folded heading shows how many of its servers are online, and the panel remembers what you folded in this browser. |
 | **♻️ N removed servers: restore** | Shown when servers were uninstalled with **Keep World**. |
 | **👥 Users / 🛡️ Settings / 👤 Account** | Accounts and panel settings (admins), and changing your own password (panel accounts) and two-factor sign-in (all accounts). |
 
@@ -1284,8 +1290,9 @@ wrong people could get in or take over, and says how serious each one is for *th
   error on a server reachable from the internet, a warning when a join page gives its address
   out, and only a note at home. **Turn the whitelist on** first adds the ops and everyone who
   played in the last 7 days, so nobody you know is locked out. When
-  [Whitelist by Discord](#whitelist-by-discord) has a rule for the server but the list itself is
-  off, that's always an error: Discord fills the list, but the server doesn't use it. With both
+  [Whitelist by Discord](#whitelist-by-discord-128) has a rule for the server but the list itself
+  was turned off afterwards, that's always an error: Discord fills the list, but the server
+  doesn't use it. With both
   on, the card says **Gated by Discord**.
 - **online-mode is off**: accounts aren't checked, so anyone can join with an op's name. Behind a
   Velocity or BungeeCord proxy (Paper's or Spigot's settings say so) it's only a note, because
@@ -2869,7 +2876,10 @@ can't ask for a Minecraft name; that's what the button is for.
    linked people's roles every 5 minutes.
 3. In **Panel Settings → Whitelist by Discord**, choose who may play on each server, whether a
    role is enough, your moderators and their channel, tick **Turn on Whitelist by Discord** and
-   **Save whitelist settings**.
+   **Save whitelist settings**. Since 1.32.1 the panel turns on the whitelist (Bedrock: allowlist)
+   of each server it covers, once, with the server's ops and everyone who played in the last 7
+   days added first, so nobody you know is locked out. If you turn a list off again by hand, it
+   stays off (the server's Security card says so from 1.33).
 4. Add the bot again with the link under **How to set it up**: it now needs to see and send
    messages, **Manage Server** (to tell invites apart) and **Manage Roles** (to give roles). In
    Discord's **Server Settings → Roles**, drag the bot's role above the roles it gives.
@@ -2884,6 +2894,69 @@ Every link, request, approval and whitelist change is in the panel log as `[DISC
 
 **In a cluster**, set it up on the master: it keeps the whitelists of servers on its nodes too.
 The panel needs to reach `discord.com` on port 443.
+
+
+### Discord access and the server list *(1.32)*
+
+**Discord access** (Panel Settings → **Discord**) decides which Discord roles open each server,
+with or without join pages. Three kinds of role, which you can mix:
+
+| Role | Opens | Example |
+|---|---|---|
+| **Member** | Every server (with **Member opens every server**), or the servers whose **Member opens it** is ticked | Everyone who joined through your community invite |
+| A **group** role | The servers you tick for that group | **Ages 10-16** opens two survival servers and a creative one; **Adults** opens anarchy |
+| A **server's own role** | That server only | **minecraft-java**, for a friend invited to play on the Java server |
+
+A server is open to every role that applies. Pick each role from the list, or press **Make it**
+(the panel makes a plain role with no Discord permissions). **Make invite** makes a trusted invite
+that gives the role and never expires, so a person who joins through the Java server's invite gets
+**minecraft-java** straight away. The panel never knows anyone's age: you and your moderators give
+the roles, or the invites do.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-access.png"><img src="images/discord-access.png" alt="Discord access: the Member role with its invite, an Ages 10-16 group opening two servers, and each server's own role, list setting and the roles that open it"></picture>
+
+What follows from it:
+
+- **Whitelist by Discord** uses the same roles for these servers (**These roles**, or **A moderator
+  approves each player**).
+- **The server list** gives each server a channel only those roles can open.
+- A **join page** set to **Same as Discord access** lets the same roles see it and press Start, and
+  shows the server's own invite as **Join our Discord**.
+
+**The server list in Discord.** Tick **Keep a server list in Discord** and the bot posts one
+message per server: its name, edition and version, whether it's online (and how many are playing),
+the address, a **Join page** link and **Start** and **Register** buttons. When something changes the
+bot edits the message, so nobody gets a notification. Each server goes in a channel only the people
+who may see it can open:
+
+- servers set up under Discord access get a channel of their own (**#minecraft-java**), in a
+  category named after their group (**Ages 10-16**) when they're in exactly one;
+- other servers come from join pages with **Show in Discord's server list** ticked: pages anyone may
+  see go in **#servers**, pages for some Discord roles in a channel only those roles can open;
+- a page only panel accounts can see isn't listed.
+
+Members can read these channels but not post in them. You can rename or move the channels in
+Discord, or choose **Use an existing channel instead** for one; with **Post in a channel I
+choose** there's one channel and only servers everyone may see. **Tidy up now** posts the whole list
+again in order. Turning the list off removes its messages and, if you tick it, the channels it made;
+it never deletes anything it didn't post or make.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-list.png"><img src="images/discord-list.png" alt="Server list in Discord: the panel makes the channels, shows the address, players and a Start button, with a channel per server and the roles that open it"></picture>
+
+**Start and Stop** check the person who pressed them: their roles must open the server (or give
+Start on its join page). Starts share `/start`'s limits. **Stop** appears only in a channel where
+every reader may stop the server.
+
+**Register** (with Whitelist by Discord on): a player types their Java name, or their Bedrock
+gamertag on a Bedrock server, and is whitelisted on that server if their roles allow it. One name
+per Discord account per server, and it can be a different name on each server. Registering again
+replaces the name on that server only; **Leave this server** takes it off. A name linked with
+`/minecraft` or the 1.28 button still counts on servers where they haven't registered one of their
+own. **`/servers`** answers privately with the servers that person may see.
+
+The bot needs **Manage Channels**, **Manage Roles** and **Create Invite** for this: use **add the bot
+again** in the card, and in Discord's **Server Settings → Roles** drag the bot's role above the
+roles it gives (the card warns when it isn't).
 
 ## 18. Clusters
 

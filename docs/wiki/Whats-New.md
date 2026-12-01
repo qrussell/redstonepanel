@@ -9,6 +9,34 @@ the dashboard.
 
 ---
 
+## 1.32.1: the master's name in the server list *(November 2026)*
+
+- On a cluster master, the master's own servers now sit under its name (its Panel name, or else
+  its host name), marked (master), folded and grouped by edition like each node's.
+- **Whitelist by Discord turns the whitelist on**, once per server, with its ops and the last
+  week's players added first. Before, the list was filled but not used.
+- **Purge** can delete the server's backups too (Windows kept them in a folder only the panel
+  can open).
+- The user manual is written for the current version again.
+
+[Release notes](../../release-notes/v1.32.1.md)
+
+## 1.32: your servers in Discord *(November 2026)*
+
+- **A server list kept by the bot.** One message per server, with status, players, address, a
+  **Join page** link and **Start**, edited in place (no notifications) when something changes.
+  Servers everyone may see go in #servers; the rest get a channel only their roles can open.
+- **Discord access.** Decide which roles open which servers: a **Member** role for every server,
+  **groups** of servers (for example Ages 10-16 and Adults), a **role per server**, or a mix. Pick
+  roles from a list or let the panel make them, each with an invite that gives the role.
+- **Register in Discord.** Members press **Register** on a server's message and type their Java
+  name or Bedrock gamertag to be whitelisted there, one name per server.
+- **`/servers`** answers privately with the servers that person can play on.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-access.png"><img src="../guide/images/discord-access.png" alt="Discord access in Panel Settings" width="640"></picture>
+
+[Release notes](../../release-notes/v1.32.0.md)
+
 ## 1.31: a world library *(November 2026)*
 
 - **Save worlds apart from their server.** **Save to library** on World & Maps keeps a copy with

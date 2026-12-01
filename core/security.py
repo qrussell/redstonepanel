@@ -467,47 +467,13 @@ def fix(server, what, actor="?"):
 
 
 def whitelist_on(server, actor="?", days=7, now=None):
-    """Adds the ops and the players who joined in the last `days` days, then turns the list on."""
-    from core import backups, playerlog, whitelist
-    now = now or time.time()
-    d = manager.get_server_dir(server)
-    java = manager._is_java(server)
-    props = manager.read_properties(d)
-    key = whitelist._prop_key(props, java)
-    noun = "whitelist" if java else "allowlist"
-    if _flag(props, key):
-        return f"The {noun} is already on."
-    names = {}
-    for n in ops(d, java, server):
-        if not n.startswith("xuid "):
-            names[n.lower()] = n
-    for p in playerlog.summary(server).values():
-        if p.get("last_join") and now - p["last_join"] < days * 86400:
-            names.setdefault(p["name"].lower(), p["name"])
-    added, failed = [], []
-    for n in sorted(names.values(), key=str.lower):
-        try:
-            whitelist.add(server, n)
-            added.append(n)
-        except whitelist.WhitelistError as e:
-            failed.append(f"{n} ({e})")
-    live = whitelist._console(server, d, java)
-    applied = False
-    if live:
-        try:
-            applied = live("whitelist on" if java else "allowlist on") is not None
-        except Exception:
-            applied = False
-    manager.write_properties(d, {key: "true"})
-    running = backups._is_active(server)
-    manager.write_log(f"[SECURITY] {actor} turned the {noun} on for {server}"
-                      + (f", adding {', '.join(added)}" if added else "") + ".")
-    msg = f"The {noun} is on" + (f", with {', '.join(added)} on it" if added else "") + "."
-    if failed:
-        msg += f" Not added: {'; '.join(failed)}."
-    if running and not applied:
-        msg += " Restart the server for it to apply."
-    return msg
+    """Turn the whitelist on: whitelist.turn_on() (1.32.1) adds the ops and the players who joined in
+    the last `days` days first, then turns the list on."""
+    from core import whitelist
+    r = whitelist.turn_on(server, days=days, now=now, why=actor)
+    if not r.get("already"):
+        manager.write_log(f"[SECURITY] {actor} turned the whitelist on for {server} from the Security card.")
+    return r["message"]
 
 
 def new_rcon_password(server, actor="?"):
