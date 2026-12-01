@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.32.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
 | 1.32.1 | **The master's name in the server list**: on a cluster master, its own servers sit under its name like each node's. **Purge** can delete the server's backups too. **Whitelist by Discord** turns each covered server's whitelist on, with its ops and the last week's players added first. | [The dashboard](#3-the-dashboard), [Whitelist by Discord](#whitelist-by-discord-128) |
 | 1.32.0 | **Your servers in Discord**: one message per server with its status, players, address and Start and Register buttons; **Discord access** decides which roles open which servers, with channels and invites; `/servers` shows each person what they can play. | [Discord access and the server list](#discord-access-and-the-server-list-132) |
 | 1.31.0 | **World library**: keep worlds apart from any server, switch a server's world, start new servers with a saved one, upload and download worlds; cluster nodes' names follow their own machine. | [The World library page](#the-world-library-page) |
@@ -1307,6 +1308,8 @@ wrong people could get in or take over, and says how serious each one is for *th
 - **Log4Shell**: Minecraft Java 1.7 to 1.18.0 without Mojang's fix (a startup flag or config
   file), which lets a chat message run code on the machine.
 - Notes: who has **op**, and an **update** that's available.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/security-card.png"><img src="images/security-card.png" alt="The Security card on a server's Overview"></picture>
 
 Admins can **Accept risk** on a finding, with a note for the other admins ("LAN parties only").
 It turns grey, says who accepted it and when, and leaves **Needs attention**. If the setting or
