@@ -502,5 +502,17 @@ class TextTest(unittest.TestCase):
             self.assertFalse(C.is_relay_command(bad), bad)
 
 
+class PackageTest(unittest.TestCase):
+    def test_the_deb_ships_every_core_module(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "debian", "redstonepanel.install")) as f:
+            text = f.read()
+        self.assertNotIn("<<<<<<<", text)
+        shipped = set(text.split())
+        for name in sorted(os.listdir(os.path.join(root, "core"))):
+            if name.endswith(".py"):
+                self.assertIn(f"core/{name}", shipped, f"core/{name} isn't in debian/redstonepanel.install")
+
+
 if __name__ == "__main__":
     unittest.main()
