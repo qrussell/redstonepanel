@@ -4,6 +4,16 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.33.0 (2026-12-01)
+
+Release notes: release-notes/v1.33.0.md
+
+- Security checks for each server: a Security card on the Overview flags the whitelist (Bedrock: allowlist) off, online-mode off, a weak RCON password or RCON's port open in the firewall, the management server (Java 1.21.9+) listening beyond the machine, and Log4Shell on Java 1.7 to 1.18.0. How serious each is depends on whether the server can be reached from the internet (a public address, Check from here, a Cloudflare name) or its join page gives its address out.
+- Fix buttons: Turn the whitelist on (ops and the last week's players first), New password (random RCON password, restarts a running server), Close it (RCON's firewall rule). Admins can Accept risk with a note; it shows again when the setting or who can reach the server changes.
+- Warnings and errors go to Needs attention; a new error sends the new "Security risk found" notification. New routes: /api/servers/NAME/security, .../security/accept, .../security/fix.
+- Windows: swap on the dashboard is the page files' own use (it read 100% on PCs whose page file was nearly empty).
+- Bedrock ops are named from the allowlist and the server's log too.
+
 ## 1.32.1 (2026-11-30)
 
 Release notes: release-notes/v1.32.1.md

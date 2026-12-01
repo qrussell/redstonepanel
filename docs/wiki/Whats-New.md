@@ -9,6 +9,22 @@ the dashboard.
 
 ---
 
+## 1.33: security checks for each server *(December 2026)*
+
+- **A Security card on every server's Overview.** It flags the whitelist (Bedrock: allowlist)
+  off, online-mode off, a weak RCON password or RCON open in the firewall, the management
+  server open beyond the machine and Log4Shell on old Java versions.
+- **Rated by who can reach the server**: the same setting is an error on the internet, a
+  warning when a join page gives the address out, and a note at home.
+- **Fix buttons**: turn the whitelist on (ops and the last week's players first), set a long
+  random RCON password, close RCON's port. Admins can **Accept risk** with a note; it comes back
+  when anything changes.
+- Errors go to **Needs attention** and a new **Security risk found** webhook.
+- On Windows, the dashboard's swap figure is the page file's real use (no more false "Swap is
+  100% used"), and Bedrock ops are shown by name.
+
+[Release notes](../../release-notes/v1.33.0.md)
+
 ## 1.32.1: the master's name in the server list *(November 2026)*
 
 - On a cluster master, the master's own servers now sit under its name (its Panel name, or else
