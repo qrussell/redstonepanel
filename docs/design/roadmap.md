@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.33.0 (1 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.33.1 (1 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) with one join pages address (1.33.1) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2931,6 +2931,25 @@ install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
       use; and Bedrock ops are named from the allowlist and the server's log too, else "an op not
       seen joining yet (xuid …)". Not tested yet: Close it on Windows Firewall, a real public
       VPS, Cloudflare names.
+
+### 1.33.1: one join pages address *(released 1 Dec 2026)*
+
+46. **Each address is set in one place** (Quentin, 1 Dec 2026: his join links still showed
+    `minecraft.cielocloud.xyz:8444` while the tunnel's join name was `rp-join.cielocloud.xyz`, and
+    "Why do we have join pages in 3 locations in settings?"). Before, the join pages' address was in
+    Join pages, the Cloudflare Tunnel card and Sign in with Discord, and a typed address beat the
+    tunnel's name without a word.
+
+    **As built.** The tunnel's join name, once applied, overwrites Join pages' **Address players
+    open** (a typed address or one with the join port), which then shows **Set by Cloudflare
+    Tunnel** with a link; the typed address is kept and comes back when the join name is removed.
+    Sign in with Discord no longer has its own join pages address: it shows the one address for
+    reference with a link to whatever sets it (Join pages, the tunnel, or Port forwarding with the
+    join port), and an old one moves to Join pages at start when that's empty. The panel address
+    works the same: the tunnel's panel name overwrites Discord's typed one (shown read-only with a
+    link, the typed one comes back on removal). A panel that starts with addresses that drifted
+    (from before 1.33.1) brings them back in line with the tunnel. `joinsite.public_base()` is
+    the one place the join address is worked out.
 
 ### 1.34: Minecraft chat in Discord *(built, not released)*
 

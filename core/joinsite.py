@@ -1036,6 +1036,24 @@ def wanted(s, maps=None):
     return bool(s.get("join_enabled")) or bool(_maps_wanted() if maps is None else maps)
 
 
+
+def public_base(s=None):
+    """Where players open the join pages, the one address every link uses (join pages, Discord
+    sign-in, the map, the cluster): the address set under Join pages, which the Cloudflare Tunnel's
+    join name sets (1.29, 1.33.1), else the Port forwarding address with the join port.
+    None when neither is known."""
+    from core import portforward
+    s = s or panel_settings.load()
+    if s["join_url"]:
+        return s["join_url"]
+    st = status(s)
+    public = portforward.load()["public_address"]
+    if not public:
+        return None
+    public = f"[{public}]" if ":" in public else public
+    default = {"https": 443, "http": 80}[st["scheme"]]
+    return f"{st['scheme']}://{public}" + ("" if st["port"] == default else f":{st['port']}")
+
 def status(s=None):
     s = s or panel_settings.load()
     with _state_lock:

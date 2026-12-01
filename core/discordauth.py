@@ -71,7 +71,7 @@ class DiscordAuthError(ValueError):
 # Settings
 # ---------------------------------------------------------------------------
 def _defaults():
-    return {"enabled": False, "client_id": "", "secret": "", "guild": "", "panel_url": "", "join_url": "",
+    return {"enabled": False, "client_id": "", "secret": "", "guild": "", "panel_url": "", "join_url": "", "replaced_panel_url": "",
             "require_mfa": False, "roles": [], "blocked": [], "links": {}, "accounts": {},
             "updated": None, "updated_by": None}
 
@@ -86,7 +86,7 @@ def load():
     except (OSError, ValueError):
         pass
     out["enabled"], out["require_mfa"] = bool(out["enabled"]), bool(out["require_mfa"])
-    for k in ("client_id", "secret", "guild", "panel_url", "join_url"):
+    for k in ("client_id", "secret", "guild", "panel_url", "join_url", "replaced_panel_url"):
         out[k] = out[k] if isinstance(out[k], str) else ""
     out["roles"] = [r for r in out["roles"] if isinstance(r, dict)] if isinstance(out["roles"], list) else []
     out["blocked"] = [str(x) for x in out["blocked"]] if isinstance(out["blocked"], list) else []
@@ -177,10 +177,8 @@ def save_settings(new, actor="?"):
             cfg["client_id"] = _id(new["client_id"], "application")
         if "guild" in new:
             cfg["guild"] = _id(new["guild"], "server")
-        if "panel_url" in new:
+        if "panel_url" in new and not _tunnel_panel_url():   # 1.33.1: the tunnel's panel name wins
             cfg["panel_url"] = clean_base(new["panel_url"], "panel address")
-        if "join_url" in new:
-            cfg["join_url"] = clean_base(new["join_url"], "join pages address")
         if "require_mfa" in new:
             cfg["require_mfa"] = bool(new["require_mfa"])
         if "roles" in new:
@@ -203,19 +201,36 @@ def save_settings(new, actor="?"):
     return public()
 
 
+def _tunnel_panel_url():
+    """https://<panel name> while the Cloudflare Tunnel publishes the panel, else ''."""
+    try:
+        from core import cftunnel
+        return cftunnel.public_panel_url() or ""
+    except Exception:
+        return ""
+
+
 def adopt_panel_url(new_url, old_url, actor="the panel"):
-    """1.29: the panel's public name from Cloudflare Tunnel becomes Discord's panel address when
-    none was typed, or when the one there was the tunnel's own earlier name. Returns True if changed."""
+    """1.29: the panel's public name from Cloudflare Tunnel becomes Discord's panel address.
+    1.33.1: always, over a typed address too, which is kept and comes back when the tunnel's
+    panel name goes. Returns True if changed."""
     with _lock:
         cfg = load()
-        if cfg["panel_url"] and cfg["panel_url"] != old_url:
-            return False
         new_url = clean_base(new_url, "panel address") if new_url else ""
-        if cfg["panel_url"] == new_url:
-            return False
-        if not new_url and cfg["enabled"]:
-            return False                       # keep the old name rather than turn Discord sign-in off
-        cfg["panel_url"] = new_url
+        if new_url:
+            if cfg["panel_url"] == new_url:
+                return False
+            if cfg["panel_url"] and cfg["panel_url"] != old_url and not cfg["replaced_panel_url"]:
+                cfg["replaced_panel_url"] = cfg["panel_url"]
+            cfg["panel_url"] = new_url
+        else:
+            if not cfg["panel_url"] or cfg["panel_url"] != old_url:
+                return False
+            back = cfg["replaced_panel_url"]
+            if not back and cfg["enabled"]:
+                return False                   # keep the old name rather than turn Discord sign-in off
+            cfg["panel_url"], cfg["replaced_panel_url"] = back, ""
+            new_url = back
         _save(cfg)
     _member_cache.clear()
     _log(f"[DISCORD] The panel address for Sign in with Discord is now {new_url or 'not set'} (Cloudflare Tunnel, "
@@ -248,13 +263,48 @@ def panel_available(cfg=None):
 
 
 def join_base(cfg=None):
-    """Where visitors open the join pages, for Discord's redirect: set here, else the join pages
-    address of Panel Settings (1.21.9). '' when neither is set."""
-    cfg = cfg or load()
-    if cfg["join_url"]:
-        return cfg["join_url"]
+    """Where visitors open the join pages, for Discord's redirect: the join pages' one address
+    (joinsite.public_base: Join pages / the tunnel's join name, else Port forwarding with the join
+    port). 1.33.1: no longer set here. '' when not known."""
+    from core import joinsite
+    return joinsite.public_base() or ""
+
+
+def _join_from():
+    try:
+        from core import cftunnel
+        if cftunnel.join_url():
+            return "tunnel"
+    except Exception:
+        pass
     from core import settings as panel_settings
-    return panel_settings.load().get("join_url") or ""
+    return "join" if panel_settings.load()["join_url"] else "ports"
+
+
+def migrate_join_url(actor="the panel"):
+    """1.33.1: Discord sign-in had its own join pages address. It moves to Join pages when that has
+    none (and no tunnel sets one), and is dropped here either way. Returns what happened, or None."""
+    from core import settings as panel_settings
+    with _lock:
+        cfg = load()
+        old = cfg["join_url"]
+        if not old:
+            return None
+        s = panel_settings.load()
+        moved = False
+        if not s["join_url"]:
+            try:
+                panel_settings.save(panel_settings.validate(dict(s, join_url=old)))
+                moved = True
+            except panel_settings.SettingsError:
+                pass
+        cfg["join_url"] = ""
+        _save(cfg)
+    words = (f"Sign in with Discord's join pages address {old} moved to Join pages." if moved else
+             f"Sign in with Discord now uses the join pages' address ({join_base() or 'not set'}) in place of "
+             f"its own ({old}). Add {join_base()}{JOIN_CALLBACK} as a redirect in Discord if it changed.")
+    _log(f"[DISCORD] {words}")
+    return words
 
 
 def public(cfg=None):
@@ -268,8 +318,10 @@ def public(cfg=None):
     accounts.sort(key=lambda a: -(a["last"] or 0))
     return {"enabled": cfg["enabled"], "client_id": cfg["client_id"], "client_id_effective": client_id(cfg),
             "has_secret": bool(cfg["secret"]), "secret_hint": cfg["secret"][-4:] if cfg["secret"] else "",
-            "guild": cfg["guild"], "panel_url": cfg["panel_url"], "join_url": cfg["join_url"],
-            "join_base": join_base(cfg), "require_mfa": cfg["require_mfa"], "roles": cfg["roles"],
+            "guild": cfg["guild"], "panel_url": cfg["panel_url"],
+            # 1.33.1: which setting sets each address ("tunnel", "join" (Join pages), "ports", "here")
+            "panel_url_from": "tunnel" if _tunnel_panel_url() else "here",
+            "join_base": join_base(cfg), "join_base_from": _join_from(), "require_mfa": cfg["require_mfa"], "roles": cfg["roles"],
             "redirects": [u for u in (cfg["panel_url"] and cfg["panel_url"] + PANEL_CALLBACK,
                                       join_base(cfg) and join_base(cfg) + JOIN_CALLBACK) if u],
             "bot_checks": bool(_bot_for(cfg)), "accounts": accounts,

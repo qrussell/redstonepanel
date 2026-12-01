@@ -3324,18 +3324,8 @@ def _join_call(fn, *a, **kw):
         raise HTTPException(status_code=400, detail=str(e))
 
 def _join_base(request: Request, st=None):
-    """Where players open the join pages: the address set for the reverse proxy (1.21.9), else
-    the port-forwarding address with the join port. None when neither is known."""
-    s = panel_settings.load()
-    if s["join_url"]:
-        return s["join_url"]
-    st = st or joinsite.status(s)
-    public = portforward.load()["public_address"]
-    if not public:
-        return None
-    public = f"[{public}]" if ":" in public else public
-    default = {"https": 443, "http": 80}[st["scheme"]]
-    return f"{st['scheme']}://{public}" + ("" if st["port"] == default else f":{st['port']}")
+    """Where players open the join pages (joinsite.public_base). None when not known."""
+    return joinsite.public_base()
 
 def _join_view(request: Request):
     s = panel_settings.load()
@@ -3366,6 +3356,7 @@ def _join_view(request: Request):
     return dict(out, listener=st, lan_url=f"{st['scheme']}://{host}{port}/join",
                 public_url=f"{base}/join" if base else None,
                 proxy={"addresses": s["join_proxies"], "only": s["join_proxy_only"], "url": s["join_url"],
+                       "tunnel": cftunnel.join_url(),
                        "cloudflare": s["join_cloudflare"],
                        "haproxy": joinsite.haproxy_config(host, s), "cloudflared": joinsite.cloudflared_config(s)})
 
@@ -3394,7 +3385,8 @@ def set_join_settings_api(req: JoinSettings, request: Request):
         if req.proxy_only is not None:
             new["join_proxy_only"] = req.proxy_only
         if req.url is not None:
-            new["join_url"] = req.url
+            # 1.33.1: with a Cloudflare Tunnel join name, that name is the address
+            new["join_url"] = cftunnel.join_url() or req.url
         if req.cloudflare is not None:
             new["join_cloudflare"] = req.cloudflare
         s = panel_settings.validate(new)
@@ -4200,7 +4192,7 @@ class DiscordSignInUpdate(BaseModel):
     forget_secret: Optional[bool] = False
     guild: Optional[str] = None
     panel_url: Optional[str] = None
-    join_url: Optional[str] = None
+    join_url: Optional[str] = None           # 1.33.1: ignored (the join pages' one address is used)
     require_mfa: Optional[bool] = None
     roles: Optional[list] = None
 
@@ -4211,7 +4203,7 @@ def discord_signin_settings_api():
 @app.put("/api/settings/discord-signin")
 def discord_signin_save_api(request: Request, req: DiscordSignInUpdate):
     new = {k: getattr(req, k) for k in ("enabled", "client_id", "secret", "forget_secret", "guild", "panel_url",
-                                         "join_url", "require_mfa", "roles") if getattr(req, k) is not None}
+                                         "require_mfa", "roles") if getattr(req, k) is not None}
     try:
         return discordauth.save_settings(new, actor=request.state.user["username"])
     except discordauth.DiscordAuthError as e:

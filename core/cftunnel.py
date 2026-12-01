@@ -914,7 +914,8 @@ def apply(actor="?", cfg=None, s=None):
                    "panel_url": next((f"https://{r['hostname']}" for r in rules if r["what"] == "panel"), ""),
                    "join_url": next((f"https://{r['hostname']}" for r in rules if r["what"] == "join"), ""),
                    "added_proxies": (cfg["applied"] or {}).get("added_proxies") or [],
-                   "set_join_url": (cfg["applied"] or {}).get("set_join_url", "")}
+                   "set_join_url": (cfg["applied"] or {}).get("set_join_url", ""),
+                   "replaced_join_url": (cfg["applied"] or {}).get("replaced_join_url", "")}
         cfg["applied"] = applied
         cfg["last"] = {"ok": True, "at": int(time.time()), "done": done, "commands": commands}
         _save(cfg)
@@ -930,24 +931,33 @@ def _proxies_for(cfg):
 
 def _follow(cfg, s, old_panel_url, actor):
     """The panel's own settings that follow the tunnel: the join pages' address and proxies
-    (1.21.9), and Discord's panel address (1.28)."""
+    (1.21.9), and Discord's panel address (1.28).
+
+    1.33.1: the tunnel's join name is THE join pages address. It replaces any address there (an
+    address with the join port, or one typed for HAProxy), which comes back when the tunnel's
+    names are removed."""
     from core import settings as panel_settings
     applied = cfg["applied"]
     join_url = applied["join_url"]
     new = dict(panel_settings.load())
     added = [p for p in applied.get("added_proxies") or []]
     if join_url:
-        if not new["join_url"] or new["join_url"] == applied.get("set_join_url"):
+        if new["join_url"] != join_url:
+            if new["join_url"] and new["join_url"] != applied.get("set_join_url") \
+                    and not applied.get("replaced_join_url"):
+                applied["replaced_join_url"] = new["join_url"]
+            _log(f"[TUNNEL] The join pages' address is now {join_url} (the tunnel's join name)"
+                 + (f", in place of {new['join_url']}" if new["join_url"] else "") + ".")
             new["join_url"] = join_url
-            applied["set_join_url"] = join_url
+        applied["set_join_url"] = join_url
         for p in _proxies_for(cfg):
             if p and p not in new["join_proxies"] and len(new["join_proxies"]) < panel_settings.JOIN_PROXIES_MAX:
                 new["join_proxies"] = new["join_proxies"] + [p]
                 added.append(p)
     else:
         if applied.get("set_join_url") and new["join_url"] == applied["set_join_url"]:
-            new["join_url"] = ""
-        applied["set_join_url"] = ""
+            new["join_url"] = applied.get("replaced_join_url") or ""
+        applied["set_join_url"] = applied["replaced_join_url"] = ""
         new["join_proxies"] = [p for p in new["join_proxies"] if p not in added]
         if new["join_proxy_only"] and not new["join_proxies"] and not new["join_cloudflare"]:
             new["join_proxy_only"] = False
@@ -1209,6 +1219,7 @@ def sync(actor="the panel"):
             return False
         now = [_bare(r) for r in desired(cfg)]
         if now == (cfg["applied"].get("rules") or []):
+            _keep_join_url(actor)
             return False
         apply(actor, cfg)
         return True
@@ -1221,6 +1232,33 @@ def sync(actor="the panel"):
             pass
         _log(f"[TUNNEL] Couldn't bring the tunnel's routes up to date: {e}")
         return False
+
+
+def join_url():
+    """The join pages' address the tunnel sets (https://<join name>), '' when it sets none."""
+    try:
+        return (load()["applied"] or {}).get("join_url") or ""
+    except Exception:
+        return ""
+
+
+def _keep_join_url(actor):
+    """The routes are in place, but the join pages' address or Discord's panel address may have
+    drifted (changed by hand, or kept from before 1.33.1, when a typed address won): the tunnel's
+    names win."""
+    from core import settings as panel_settings
+    with _lock:
+        cfg = load()
+        applied = cfg["applied"] or {}
+        drift = applied.get("join_url") and panel_settings.load()["join_url"] != applied["join_url"]
+        if not drift and applied.get("panel_url"):
+            try:
+                from core import discordauth
+                drift = discordauth.load()["panel_url"] != applied["panel_url"]
+            except Exception:
+                drift = False
+        if drift:
+            _follow(cfg, panel_settings.load(), applied.get("panel_url", ""), actor)
 
 
 def sync_soon(actor="the panel"):

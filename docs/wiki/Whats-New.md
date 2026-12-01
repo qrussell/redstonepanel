@@ -9,6 +9,18 @@ the dashboard.
 
 ---
 
+## 1.33.1: one join pages address *(December 2026)*
+
+- With a join pages' name on the **Cloudflare Tunnel** card, every join link uses it. It
+  replaces an address typed under **Join pages** (or the Port forwarding address with port
+  8444), and Join pages shows **Set by Cloudflare Tunnel** with a link. Remove the join name and
+  your own address comes back.
+- **Sign in with Discord** shows the join pages address for reference, with a link to where it's
+  set, instead of a box of its own. The panel address works the same way with the tunnel's
+  panel name.
+
+[Release notes](../../release-notes/v1.33.1.md)
+
 ## 1.33: security checks for each server *(December 2026)*
 
 - **A Security card on every server's Overview.** It flags the whitelist (Bedrock: allowlist)
