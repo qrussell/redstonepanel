@@ -152,7 +152,8 @@ ADMIN_API = ("/api/users", "/api/settings")
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
 NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/public-ip", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
                  "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in", "/api/cluster/maps/",
-                 "/api/cluster/world-library/in/", "/api/cluster/chat-feed/", "/api/cluster/chat-relay/")
+                 "/api/cluster/world-library/in/", "/api/cluster/chat-feed/", "/api/cluster/chat-relay/",
+                 "/api/cluster/discord-command/")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
@@ -3181,6 +3182,18 @@ def cluster_chat_relay_api(server_name: str, body: dict = Body(...)):
         raise HTTPException(status_code=409, detail=str(e))
     return {"status": "success"}
 
+# --- 1.35: a /mc command from the master's Discord bot, for a server on this node
+@app.post("/api/cluster/discord-command/{server_name}")
+def cluster_discord_command_api(server_name: str, body: dict = Body(...)):
+    """Only the shapes /mc builds (core/discordcmd.SHAPES), checked again here."""
+    from core import discordchat, discordcmd
+    try:
+        return {"status": "success", "output": discordcmd.run_local(server_name, str(body.get("command") or ""))}
+    except discordchat.ChatBridgeError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except discordcmd.CommandError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
 # --- 1.16.14: what to forward on the internet router, per server and per cluster member (admins)
 def _ports_call(fn, *a, **kw):
     try:
@@ -4321,6 +4334,35 @@ def discord_chat_save_api(request: Request, req: DiscordChatUpdate):
     except discordchat.ChatBridgeError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return discord_chat_settings_api()
+
+# --- 1.35: Commands from Discord (core/discordcmd.py)
+class DiscordCommandsUpdate(BaseModel):
+    servers: Optional[dict] = None
+    roles: Optional[list] = None
+    audit_channel: Optional[str] = None
+
+@app.get("/api/settings/discord-commands")
+def discord_commands_settings_api():
+    from core import discordaccess, discordbot_wl, discordcmd
+    out = discordcmd.public()
+    bot = discordbot.public()
+    g = discordaccess.guild()
+    out["guild_used"] = g
+    out["bot_on"] = bot["enabled"] and bot["has_token"]
+    out["bot"] = bot["status"]
+    guild = next((x for x in bot["status"]["guilds"] if x["id"] == g), None)
+    out["discord_roles"] = (guild or {}).get("roles") or []
+    out["channels"] = discordbot_wl.channels(g) if g and out["bot_on"] else []
+    return out
+
+@app.put("/api/settings/discord-commands")
+def discord_commands_save_api(request: Request, req: DiscordCommandsUpdate):
+    from core import discordcmd
+    try:
+        discordcmd.save_settings(_given(req), actor=request.state.user["username"])
+    except discordcmd.CommandError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return discord_commands_settings_api()
 
 class DiscordRoleMake(BaseModel):
     name: str

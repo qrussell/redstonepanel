@@ -2900,6 +2900,28 @@ back into the game, with nothing installed on the server. Plan:
 - Panel Settings → Discord → **Minecraft chat in Discord** card; Needs attention for problems.
   Tests: `tests/test_discordchat.py`. *Linux and Windows, no new dependencies.*
 
+### 1.35: server commands from Discord *(built, not released)*
+
+Quentin, 30 Nov 2026: "enabling optional server commands from Discord, like setting a gamerule or
+gamemode, or setting a player to op or other player role", and "How can certain commands be allowed
+or disallowed by server?" Plan: [discord-chat-bridge.md](discord-chat-bridge.md) (part 2).
+
+- `core/discordcmd.py`: `/mc` with fixed subcommands (gamerule, difficulty, time, weather;
+  gamemode, kick, whitelist; op, deop). The panel builds every command from checked values;
+  `SHAPES` lists the only command shapes that may reach a server (checked again on a node).
+- Per server, with an **Every server** row: on/off (off), which subcommands (op and deop off),
+  "only these" game rules (old and new names match), game modes (Creative and Spectator off), and
+  **Allow op from Discord** (off).
+- Who: a linked panel account's `console` (World) and `players` (Players), panel admins everything;
+  Sign in with Discord's role permissions count the same; role rows give groups on chosen servers;
+  Discord administrators get nothing by default. Creative/Spectator need `players` or the row's tick.
+- Op: Allow op + an Ops grant, a Confirm button (60 s, the asker only, rules checked again), never
+  one's own linked Minecraft name (unless a panel admin), refused with online-mode off; 3 an hour.
+- Limits 10 a minute per person, 30 per server; only running servers; RCON only when set up.
+  Every command run or refused is logged (`[DISCORD] discord:NAME (id) ran ...`), optionally in an
+  audit channel. Nodes: `POST /api/cluster/discord-command/{server}` (node token only).
+- Panel Settings → Discord → **Commands from Discord** card. Tests: `tests/test_discordcmd.py`.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

@@ -1,6 +1,6 @@
 # Minecraft chat in Discord, and server commands from Discord
 
-Status: **1.34 built** (branch feature/discord-chat), **1.35 being built** · Slots: **1.34** chat bridge, **1.35** commands from Discord ·
+Status: **1.34 built** (feature/discord-chat), **1.35 built** (feature/discord-commands) · Slots: **1.34** chat bridge, **1.35** commands from Discord ·
 Written 30 Nov 2026
 
 Asked for by Quentin on 30 Nov 2026: "What about optional chat messages coming from the server in
@@ -97,12 +97,14 @@ ever sends commands it built itself from checked values.
 | --- | --- | --- |
 | **World** | `gamerule`, `difficulty`, `time`, `weather` | rule name from the server's own list (1.21.4 `help gamerule` cache, snake_case on Java 1.21.11+), value true/false or a whole number |
 | **Players** | `gamemode`, `kick`, `whitelist add/remove` | player from online and known players (`playerlog`), names checked (Java `[A-Za-z0-9_]{1,16}`, Bedrock gamertags quoted) |
-| **Ops** | `op`, `deop`; Bedrock `role` (visitor / member / operator) | as above |
+| **Ops** | `op`, `deop` | as above |
 
 The `server` option autocompletes only servers the person may run that group on. The answer is
 private (ephemeral) and shows the server's reply ("Set the game mode of Steve to Creative").
-"Other player roles" means Bedrock's built-in visitor/member/operator; Java has only op/deop.
-Plugin groups (LuckPerms) are left for later, when asked for.
+"Other player roles": op and deop give and take operator on both editions (member is Bedrock's
+default). Bedrock's **visitor** is left out: BDS sets it only in `permissions.json`, which it reads
+at start, so it can't be changed live (the panel's Players tab can set it). Plugin groups
+(LuckPerms) are left for later, when asked for.
 
 ### Who may run what
 
@@ -130,10 +132,10 @@ Per server (with an **Every server** row), off until the admin turns on **Comman
 
 Each server's row in the **Commands from Discord** card has a **Commands** list: one tick per
 subcommand (`gamerule`, `difficulty`, `time`, `weather`, `gamemode`, `kick`, `whitelist`, `op`,
-`deop`, Bedrock `role`). The **Every server** row holds the defaults, and a server's own row
+`deop`). The **Every server** row holds the defaults, and a server's own row
 overrides them (**Same as every server** or its own ticks), like Whitelist by Discord.
 
-- Defaults: World and Players commands ticked, `op`, `deop` and `role` unticked.
+- Defaults: World and Players commands ticked, `op` and `deop` unticked.
 - `gamerule` can go further: **All game rules** or **Only these** (picked from the server's own list),
   so an event server may allow `keepInventory` and nothing else.
 - `gamemode` has ticks per mode (Survival and Adventure on, Creative and Spectator off).
@@ -147,9 +149,10 @@ overrides them (**Same as every server** or its own ticks), like Whitelist by Di
 
 - Every command, allowed or refused, goes to the panel log:
   `[DISCORD] discord:NAME (id) ran "gamemode creative Steve" on survival (RedstonePanel Minecraft)`.
-- The same line goes to the server's console log (Live Chat shows it), and optionally to an
-  **audit channel** the admin picks (for example #mod-log).
-- Ops changes also go into the 1.33 security alerts with who made them.
+- Optionally the same line goes to an **audit channel** the admin picks (for example #mod-log).
+  (Built: Java servers also print `[Rcon: ...]` lines to their operators; nothing extra is written
+  to the console.)
+- 1.33's security checks see a new op from the server's `ops.json` like any other.
 
 ### Limits
 
