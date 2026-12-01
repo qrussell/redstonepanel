@@ -3006,8 +3006,12 @@ until it's agreed.
   On a cluster the master lists every node's servers. Plan:
   [discord-server-list.md](discord-server-list.md). *Size: about three weeks. No new
   dependencies; Linux and Windows.*
-- **Discord two-way chat bridge** on top of the 1.8 webhooks, using a bot token stored like the
-  webhook URL.
+- **Minecraft chat in Discord, and server commands from Discord** (Quentin, 30 Nov 2026): a
+  per-server chat channel, one way or both ways, through the panel's own bot (Java log and RCON,
+  Bedrock with the chat relay pack, Linux and Windows), and an allowlisted `/mc` command (game
+  rules, game modes, kick, whitelist, op) checked against linked panel accounts and Discord role
+  rows, with op off by default and every command logged. Suggested 1.34 (chat) and 1.35
+  (commands). Plan: [discord-chat-bridge.md](discord-chat-bridge.md).
 
 **Docs and reach**
 
