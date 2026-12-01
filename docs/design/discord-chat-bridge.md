@@ -126,6 +126,23 @@ Per server (with an **Every server** row), off until the admin turns on **Comman
 - Game modes **Creative** and **Spectator** count as the Players group but have their own tick
   (off) on role rows, since creative mode on a survival server is easy to misuse.
 
+### Which commands each server allows
+
+Each server's row in the **Commands from Discord** card has a **Commands** list: one tick per
+subcommand (`gamerule`, `difficulty`, `time`, `weather`, `gamemode`, `kick`, `whitelist`, `op`,
+`deop`, Bedrock `role`). The **Every server** row holds the defaults, and a server's own row
+overrides them (**Same as every server** or its own ticks), like Whitelist by Discord.
+
+- Defaults: World and Players commands ticked, `op`, `deop` and `role` unticked.
+- `gamerule` can go further: **All game rules** or **Only these** (picked from the server's own list),
+  so an event server may allow `keepInventory` and nothing else.
+- `gamemode` has ticks per mode (Survival and Adventure on, Creative and Spectator off).
+- A command a server doesn't allow is left out of `/mc`'s autocomplete for that server, and
+  refused with "Not allowed on survival" if typed anyway.
+- What a person may run is both checks together: the server allows the command, **and** their
+  linked account or role row allows its group. So a creative server can allow `gamemode creative`
+  while a survival server refuses it for the same moderator role.
+
 ### Audit
 
 - Every command, allowed or refused, goes to the panel log:
