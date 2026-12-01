@@ -2920,8 +2920,13 @@ install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
       `packaging/test/test-security.sh` (30 checks in a systemd container with ufw and a
       stand-in server: levels, Needs attention, user refused, accept and re-raise, all three
       fixes, state file mode, no Traceback), added to the GitHub `cluster` job. UI checked with
-      canned data at 1280 and 390 px in both themes. Not tested yet: Windows, a real public VPS,
-      Cloudflare names.
+      canned data at 1280 and 390 px in both themes. Windows (Superman, test MSI from c5006d0,
+      1 Dec): the card on Quentin's own servers (join page → shared, allowlist on, ops), a
+      throwaway vanilla server with online-mode off, a weak RCON password and the management
+      server on 0.0.0.0 without TLS: levels right, Needs attention, New password (restart),
+      Turn the whitelist on while running (through RCON), Accept risk, re-raised after a change,
+      Take back, purge forgets it. Not tested yet: Close it on Windows Firewall, a real public
+      VPS, Cloudflare names.
 
 ## Groundwork (do alongside, before promoting)
 
