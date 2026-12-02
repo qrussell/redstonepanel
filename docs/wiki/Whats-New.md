@@ -9,6 +9,19 @@ the dashboard.
 
 ---
 
+## 1.33.3: Bedrock chat reaches the panel *(December 2026)*
+
+- Players' chat on a **Bedrock** server shows in **Live Chat** again. Its chat event is only in
+  Bedrock's beta scripting, so the chat relay pack now uses the beta module for your Bedrock
+  version, and the panel turns on the world's **Beta APIs** experiment while the server is
+  stopped (scripting only; gameplay stays the same).
+- Live Chat on Bedrock shows **Set up chat**, then **Restart now**. Bedrock updates keep the
+  pack matched to the new version.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/live-chat-bedrock.png"><img src="../guide/images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat" width="640"></picture>
+
+[Release notes](../../release-notes/v1.33.3.md)
+
 ## 1.33.2: join page addresses, clearly named *(December 2026)*
 
 - A join page's form now shows the page's whole web link under **Link name**, with "set by
