@@ -127,6 +127,51 @@ build-deb:
       - dist/*.deb
     expire_in: 30 days
 
+# Release candidates for developers. Builds the .deb again with an rc version and uploads it to
+# this project's package registry as "redstonepanel-rc". The private apt repo (GitLab project
+# lab/internal-repo, a timer on the GitLab server) picks it up within two minutes, so developers
+# can `apt install` it. Release branches (release/...) publish on every pipeline as
+# <version>~rc<pipeline number>, which sorts below the final <version>; other merge requests get a
+# "rc-deb" button that publishes <version>+<branch>.<pipeline number> for a quick test.
+rc-deb:
+  stage: release
+  image: ubuntu:24.04
+  interruptible: false
+  rules:
+    - if: $RELEASE_TAG
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^release\//
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
+  script:
+    - set -o pipefail
+    - VERSION=$(head -1 debian/changelog | sed -E 's/.*\(([^)]+)\).*/\1/')
+    - |
+      case "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" in
+        release/*) RC="${VERSION}~rc${CI_PIPELINE_IID}" ;;
+        *) SLUG=$(printf '%s' "${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME##*/}" | tr -cd 'a-zA-Z0-9' | tr 'A-Z' 'a-z' | cut -c1-20)
+           RC="${VERSION}+${SLUG:-mr}.${CI_PIPELINE_IID}" ;;
+      esac
+    - echo "rc version $RC"
+    - sed -i "1s/(${VERSION})/(${RC})/" debian/changelog
+    - ln -s "$CI_PROJECT_DIR" /src
+    - mkdir -p dist && ln -s "$CI_PROJECT_DIR/dist" /out
+    - bash packaging/build-deb.sh > build.log || { tail -40 build.log; exit 1; }
+    - DEB="dist/redstonepanel_${RC}_all.deb"
+    - test -s "$DEB"
+    - apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
+    # The registry doesn't allow "~" in a package version, so 1.33.4~rc12 is stored as 1.33.4-rc12
+    # (the file keeps its real name).
+    - REG_VERSION=$(printf '%s' "$RC" | tr '~' '-')
+    - FILE=$(basename "$DEB" | sed 's/~/%7E/g; s/+/%2B/g')
+    - 'curl --fail-with-body -sS -H "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$DEB" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/redstonepanel-rc/$REG_VERSION/$FILE"'
+    - echo "published $(basename "$DEB"); developers get it with apt within two minutes"
+  artifacts:
+    paths:
+      - dist/*.deb
+    expire_in: 14 days
+
 # Publishes docs/wiki/ and the user manual to this project's GitLab wiki (the GitHub wiki gets
 # the same pages from .github/workflows/wiki.yml). Needs the WIKI_TOKEN variable; see
 # packaging/publish-gitlab-wiki.py. Without it the job says so and passes.
