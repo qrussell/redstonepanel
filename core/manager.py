@@ -1291,6 +1291,11 @@ def control_server(server_name, action):
             raise
         except Exception as e:
             write_log(f"[PORTS] Checking {server_name}'s ports failed: {e}")
+        # Bedrock chat relay pack (1.33.3): Beta APIs can only be turned on while it's stopped
+        if action == "restart" and chat_pack_needs_stop(server_name):
+            services.control(services.unit(server_name), "stop", elevate=True)
+            action = "start"
+        refresh_bedrock_chat_pack(server_name)
     services.control(services.unit(server_name), action, elevate=True)
 
 def _unit_path(server_name):
@@ -2482,9 +2487,47 @@ def send_chat_message(server_name, message):
 # ---------------------------------------------------------------------------
 CHAT_PACK_UUID = "1ca9a5dd-a1ca-4a6a-97e6-4c55e6c35811"
 CHAT_PACK_MODULE_UUID = "a2727b01-939a-487a-a366-eebf6e86a086"
-# If the pack fails to load, the server console names the problem. Check this version string
-# against the Script API docs for your BDS release ("2.0.0-beta" if chatSend is still beta there).
-CHAT_PACK_SERVER_MODULE = "2.0.0"
+# world.afterEvents.chatSend is still only in the BETA Script API, and a beta module version
+# belongs to one Bedrock version: "2.12.0-beta" is the one for 1.26.60-1.26.6x, and asking for the
+# stable "2.0.0" leaves chatSend undefined (1.33.3 fix). The beta also needs the world's Beta APIs
+# experiment (core/bedrocklevel.py). From the @minecraft/server releases on npm: Bedrock version,
+# rounded down to its tens -> beta module version.
+CHAT_PACK_BETA = {
+    "1.21.0": "1.12.0-beta", "1.21.20": "1.14.0-beta", "1.21.30": "1.15.0-beta", "1.21.40": "1.16.0-beta",
+    "1.21.50": "1.17.0-beta", "1.21.60": "1.18.0-beta", "1.21.70": "2.0.0-beta", "1.21.80": "2.0.0-beta",
+    "1.21.90": "2.1.0-beta", "1.21.100": "2.2.0-beta", "1.21.110": "2.3.0-beta", "1.21.120": "2.4.0-beta",
+    "1.21.130": "2.5.0-beta", "1.26.0": "2.6.0-beta", "1.26.10": "2.7.0-beta", "1.26.20": "2.8.0-beta",
+    "1.26.30": "2.9.0-beta", "1.26.40": "2.10.0-beta", "1.26.50": "2.11.0-beta", "1.26.60": "2.12.0-beta",
+}
+CHAT_PACK_DIR = "redstonepanel_chat"
+
+
+def _vkey(v):
+    return [int(x) for x in v.split(".")]
+
+
+def chat_pack_module_version(bds_version):
+    """The @minecraft/server beta version a Bedrock version runs. Newer than the table: each ten
+    patch versions of the same 1.x has been one minor version up, so count on from the newest."""
+    try:
+        a, b, c = (int(x) for x in str(bds_version or "").split(".")[:3])
+    except ValueError:
+        a = None
+    newest = max(CHAT_PACK_BETA, key=_vkey)
+    if a is None:
+        return CHAT_PACK_BETA[newest]
+    key = f"{a}.{b}.{c // 10 * 10}"
+    if key in CHAT_PACK_BETA:
+        return CHAT_PACK_BETA[key]
+    known = [k for k in CHAT_PACK_BETA if _vkey(k) <= _vkey(key)]
+    if not known:
+        return CHAT_PACK_BETA[min(CHAT_PACK_BETA, key=_vkey)]
+    base = max(known, key=_vkey)
+    bmaj, bmin, _ = (int(x) for x in CHAT_PACK_BETA[base].split("-")[0].split("."))
+    ba, bb, bc = _vkey(base)
+    if base == newest and (ba, bb) == (a, b):
+        return f"{bmaj}.{bmin + (c - bc) // 10}.0-beta"
+    return CHAT_PACK_BETA[base]
 
 CHAT_PACK_MAIN_JS = '''import { world } from "@minecraft/server";
 
@@ -2500,28 +2543,72 @@ def write_screenrc(mc_dir):
     with system.game_files(), open(os.path.join(mc_dir, "screenrc"), "w") as f:
         f.write("logfile flush 1\nlogfile " + os.path.join(mc_dir, "server.log") + "\n")
 
+def _write_chat_pack(d):
+    """Writes the chat relay pack for the Bedrock version in d. Returns the module version used.
+    The caller holds system.game_files()."""
+    from core import updates
+    bds = updates.bedrock_installed(d)
+    module = chat_pack_module_version(bds)
+    pack_dir = os.path.join(d, "behavior_packs", CHAT_PACK_DIR)
+    os.makedirs(os.path.join(pack_dir, "scripts"), exist_ok=True)
+    manifest = {
+        "format_version": 2,
+        "header": {"name": "RedstonePanel Chat Relay", "description": "Prints player chat to the server console",
+                   "uuid": CHAT_PACK_UUID, "version": [1, 0, 0], "min_engine_version": [1, 21, 0]},
+        "modules": [{"type": "script", "language": "javascript", "uuid": CHAT_PACK_MODULE_UUID,
+                     "version": [1, 0, 0], "entry": "scripts/main.js"}],
+        "dependencies": [{"module_name": "@minecraft/server", "version": module}],
+    }
+    text = json.dumps(manifest, indent=2)
+    path = os.path.join(pack_dir, "manifest.json")
+    try:
+        with open(path) as f:
+            same = f.read() == text
+    except OSError:
+        same = False
+    if not same:
+        with open(path, "w") as f:
+            f.write(text)
+    with open(os.path.join(pack_dir, "scripts", "main.js"), "w") as f:
+        f.write(CHAT_PACK_MAIN_JS)
+    return module
+
+
+def _chat_pack_in_world(world_dir):
+    try:
+        with open(os.path.join(world_dir, "world_behavior_packs.json")) as f:
+            return any(isinstance(p, dict) and p.get("pack_id") == CHAT_PACK_UUID for p in json.load(f))
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def _beta_apis(server_name, world_dir):
+    """Turns the world's Beta APIs experiment on (the chat relay pack needs it). Only while the
+    server is stopped: a running Bedrock writes its own level.dat back. True once it's on."""
+    from core import bedrocklevel
+    if services.is_active(server_name):
+        return False
+    try:
+        with system.game_files():
+            if bedrocklevel.ensure_beta_apis(world_dir):
+                write_log(f"[SYSTEM] Turned on Beta APIs in {server_name}'s world for the chat relay pack.")
+        return True
+    except FileNotFoundError:
+        return False              # a new world: Bedrock makes level.dat on its first start
+    except (OSError, bedrocklevel.LevelError) as e:
+        write_log(f"[WARNING] {server_name}: couldn't turn on Beta APIs for the chat relay pack ({e}). "
+                  "Turn on Beta APIs in the world's experiments, or player chat won't reach the panel.")
+        return False
+
+
 def install_bedrock_chat_pack(server_name):
-    """Installs the chat relay behavior pack and enables it for the active world. Restart afterwards."""
+    """Installs the chat relay behavior pack and enables it for the active world. Restart afterwards
+    (a restart from the panel turns on the world's Beta APIs while the server is stopped)."""
     d = get_server_dir(server_name)
     world_dir = os.path.join(d, "worlds", get_active_world_name(server_name))
     # Written as the game account: the pack and world folders are the game's
     with system.game_files():
-        pack_dir = os.path.join(d, "behavior_packs", "redstonepanel_chat")
-        os.makedirs(os.path.join(pack_dir, "scripts"), exist_ok=True)
-
-        manifest = {
-            "format_version": 2,
-            "header": {"name": "RedstonePanel Chat Relay", "description": "Prints player chat to the server console",
-                       "uuid": CHAT_PACK_UUID, "version": [1, 0, 0], "min_engine_version": [1, 21, 80]},
-            "modules": [{"type": "script", "language": "javascript", "uuid": CHAT_PACK_MODULE_UUID,
-                         "version": [1, 0, 0], "entry": "scripts/main.js"}],
-            "dependencies": [{"module_name": "@minecraft/server", "version": CHAT_PACK_SERVER_MODULE}],
-        }
-        with open(os.path.join(pack_dir, "manifest.json"), "w") as f:
-            json.dump(manifest, f, indent=2)
-        with open(os.path.join(pack_dir, "scripts", "main.js"), "w") as f:
-            f.write(CHAT_PACK_MAIN_JS)
-
+        _write_chat_pack(d)
         os.makedirs(world_dir, exist_ok=True)
         wbp = os.path.join(world_dir, "world_behavior_packs.json")
         packs = []
@@ -2535,9 +2622,43 @@ def install_bedrock_chat_pack(server_name):
             packs.append({"pack_id": CHAT_PACK_UUID, "version": [1, 0, 0]})
         with open(wbp, "w") as f:
             json.dump(packs, f, indent=2)
-
+    _beta_apis(server_name, world_dir)
     system.give_to_game_account(d)
     write_log(f"[SYSTEM] Chat relay pack installed for {server_name}. Restart the server to activate it.")
+
+
+def chat_pack_needs_stop(server_name):
+    """True when a Bedrock server has the chat relay pack in its world but Beta APIs still off,
+    so a restart has to stop it, turn them on, then start it."""
+    from core import bedrocklevel
+    try:
+        d = get_server_dir(server_name)
+        world_dir = os.path.join(d, "worlds", get_active_world_name(server_name))
+        with system.game_files():
+            if not _chat_pack_in_world(world_dir):
+                return False
+            with open(os.path.join(world_dir, "level.dat"), "rb") as f:
+                _, _, root = bedrocklevel.parse(f.read(bedrocklevel.MAX_SIZE + 1))
+        return not bedrocklevel.beta_apis_on(root)
+    except Exception:
+        return False
+
+
+def refresh_bedrock_chat_pack(server_name, d=None):
+    """Before a Bedrock server starts (and after an update): the pack's module version matches the
+    installed Bedrock, and the world has Beta APIs on. Does nothing without the pack."""
+    try:
+        d = d or get_server_dir(server_name)
+        if not os.path.exists(os.path.join(d, paths.BEDROCK_PROGRAM)):
+            return
+        world_dir = os.path.join(d, "worlds", read_properties(d).get("level-name", "world"))
+        with system.game_files():
+            if not _chat_pack_in_world(world_dir):
+                return
+            _write_chat_pack(d)
+        _beta_apis(server_name, world_dir)
+    except Exception as e:
+        write_log(f"[WARNING] {server_name}: checking the chat relay pack failed: {e}")
 
 
 def get_active_world_name(server_name):
