@@ -2985,16 +2985,6 @@ CNAME is made: the host's A record is the name). Each Java server still needs it
 single-server names are also grouped under a heading per machine, so long machine names aren't cut
 off. Tests: `tests/test_cfnames.py`.
 
-Port forwarding's clash box got **Resolve** for Bedrock (Quentin: "the port forwarding page can
-help resolve the issue by offering to make the bedrock servers not have port conflicts", with "the
-suggested port or a user defined port", committing to server.properties and then asking to
-restart). `portforward.resolve_plan()` keeps the first server in each clash (a Java one always) and
-suggests for every other Bedrock one the first even port from 19132 whose pair no server behind
-that public address uses; the admin's own ports are checked the same way. `portaudit.move(to=,
-stop=False)` writes only server.properties, on a node through `POST /api/servers/{name}/ports/move`;
-the page then asks whether to restart the running ones. Tests: `tests/test_portforward.py`,
-`tests/test_portaudit.py`.
-
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

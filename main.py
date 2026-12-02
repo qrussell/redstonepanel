@@ -3227,14 +3227,6 @@ def port_forwarding_lookup_api(request: Request):
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
 
-@app.post("/api/port-forwarding/resolve")
-def port_forwarding_resolve_api(request: Request, body: dict = Body(default={})):
-    """Moves Bedrock servers that want the same outside port as another server behind the same
-    public address to ports free on every machine there (each one's own Move, with a port)."""
-    _require_admin(request, "change a server's port")
-    chosen = body.get("ports") if isinstance(body, dict) else None
-    return _ports_call(portforward.resolve, request.state.user["username"], chosen or {})
-
 @app.put("/api/port-forwarding/nodes/{node_id}")
 def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):
     """1.29.2: how the master finds one node's public address (by itself, this panel's, or typed).
@@ -3282,11 +3274,9 @@ def move_server_port_api(request: Request, server_name: str, body: dict = Body(d
     """Moves a server to the next free game port (the Port check's Move button)."""
     _require_admin(request, "change a server's port")
     restart = body.get("restart") if isinstance(body, dict) else None
-    to = body.get("port") if isinstance(body, dict) else None
-    stop = body.get("stop", True) is not False if isinstance(body, dict) else True
     try:
         return portaudit.move(server_name, actor=request.state.user["username"],
-                              restart=None if restart is None else bool(restart), to=to, stop=stop)
+                              restart=None if restart is None else bool(restart))
     except manager.ServerError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

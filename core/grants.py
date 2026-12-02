@@ -454,7 +454,6 @@ admin    GET     /api/port-forwarding/local
 admin    PUT     /api/port-forwarding/settings
 admin    POST    /api/port-forwarding/lookup
 admin    POST    /api/port-forwarding/check
-admin    POST    /api/port-forwarding/resolve
 admin    PUT     /api/port-forwarding/nodes/{{node_id}}
 admin    POST    /api/port-forwarding/nodes/refresh
 admin    GET     /api/port-check
