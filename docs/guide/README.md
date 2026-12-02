@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.3**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.4 | **Open on router and a proxy switch**: Port forwarding can make the router's forwards itself with UPnP, giving a server another outside port when another machine has its own; Server names gets **A proxy routes Java players by name** and lists names under each machine. | [Port forwarding](#port-forwarding), [Server names](#server-names-on-cloudflare-129-host-names-1291) |
 | 1.33.3 | **Bedrock chat reaches the panel**: Live Chat on a Bedrock server shows **Set up chat**, which adds the chat relay pack and turns on the world's Beta APIs experiment, so players' chat shows in the panel. | [Live Chat](#6-live-chat) |
 | 1.33.2 | **Join page addresses, clearly named**: a page's form shows its whole web link and calls the game address **Server address in Minecraft**. | [Join pages](#join-pages) |
 | 1.33.1 | **One join pages address**: the Cloudflare Tunnel's join name is the address every join link uses, and Join pages and Sign in with Discord say where an address is set, with a link. | [Through a proxy](#join-pages-through-a-proxy-haproxy-or-cloudflare-1219), [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) |
@@ -1007,7 +1008,7 @@ own name too, like `survival.example.org`:
   server may share one;
 - **Bedrock** doesn't read SRV records, so Bedrock players still type the name and the port.
 
-The servers are listed under a heading for each machine (this panel first, then each node).
+The servers are listed under a heading for each machine (this panel first, then each node). *(1.33.4)*
 
 **A proxy that routes Java players by name.** If a proxy such as HAProxy, mc-router or Velocity
 listens on port 25565 and sends each Java player to the right server by the name they typed, tick
@@ -1015,7 +1016,9 @@ listens on port 25565 and sends each Java player to the right server by the name
 past the proxy, straight to the server's own port), Java join addresses show just the name, and a
 Java server may use its machine's host name as its own name. Each Java server still needs its own
 name, since that's all the proxy can tell them apart by. Bedrock players still type the name and
-the port.
+the port. *(1.33.4)*
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/server-names-by-machine.png"><img src="images/server-names-by-machine.png" alt="Names for single servers, under a heading for each machine, with A proxy routes Java players by name ticked"></picture>
 
 Without a host name, a server's own name is an A record to your address, as in 1.29.0. Names made
 in 1.29.0 turn into CNAMEs once you set a host name; clear the ones you don't need and the panel

@@ -1,3 +1,19 @@
+redstonepanel (1.33.4) noble; urgency=medium
+
+  * Open on router (UPnP), off by default: each machine asks the router to
+    forward its servers' ports to it and renews them. Servers keep their
+    own ports; when another machine has that port on the router, this one
+    gets the next free outside port. Join pages, the Discord server list
+    and Server names show the outside port; Bedrock (NetherNet) is told it
+    in server-udp-ports. Turning it off removes only the panel's forwards.
+  * Server names: "A proxy routes Java players by name" for HAProxy,
+    mc-router or Velocity on 25565. Java names then get no SRV record,
+    addresses show no port, and Port forwarding no longer reports Java
+    servers sharing 25565 as a clash. Names for single servers are grouped
+    under a heading for each machine.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Wed, 02 Dec 2026 07:00:00 +0000
+
 redstonepanel (1.33.3) noble; urgency=medium
 
   * Bedrock chat reaches the panel: player chat on a Bedrock server shows
