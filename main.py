@@ -3232,9 +3232,8 @@ def port_forwarding_resolve_api(request: Request, body: dict = Body(default={}))
     """Moves Bedrock servers that want the same outside port as another server behind the same
     public address to ports free on every machine there (each one's own Move, with a port)."""
     _require_admin(request, "change a server's port")
-    body = body if isinstance(body, dict) else {}
-    chosen = {"ports": body.get("ports") or {}, "names": body.get("names") or {}}
-    return _ports_call(portforward.resolve, request.state.user["username"], chosen)
+    chosen = body.get("ports") if isinstance(body, dict) else None
+    return _ports_call(portforward.resolve, request.state.user["username"], chosen or {})
 
 @app.put("/api/port-forwarding/nodes/{node_id}")
 def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):

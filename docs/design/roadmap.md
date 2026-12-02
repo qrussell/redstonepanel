@@ -2992,12 +2992,7 @@ restart). `portforward.resolve_plan()` keeps the first server in each clash (a J
 suggests for every other Bedrock one the first even port from 19132 whose pair no server behind
 that public address uses; the admin's own ports are checked the same way. `portaudit.move(to=,
 stop=False)` writes only server.properties, on a node through `POST /api/servers/{name}/ports/move`;
-the page then asks whether to restart the running ones. Java (Quentin: "some changes will need to
-be done manually by the user or if cloudflare is configured, it can be resolved by cloudflare
-configuration update"): with Server names ready, a clashing Java server gets the first free port
-from 25566 and its own name (`<server>-<machine>` suggested), saved through `cfnames.save` so its
-SRV record points at the new port; otherwise it's listed to change by hand. With the proxy switch
-on, Java servers sharing TCP 25565 aren't counted as a clash. Tests: `tests/test_portforward.py`,
+the page then asks whether to restart the running ones. Tests: `tests/test_portforward.py`,
 `tests/test_portaudit.py`.
 
 ## Groundwork (do alongside, before promoting)

@@ -227,41 +227,6 @@ class Resolve(unittest.TestCase):
                          [("minecraft-bedrock", 19136, True), ("minecraft-bedrock", 19300, False)])
         self.assertEqual(out["failed"], [])
 
-    def test_java_moves_only_with_cloudflare_names_and_gets_a_name(self):
-        ov = self.ov()
-        names = {"ready": True, "proxy": False, "labels": {"captain"}, "names": {}, "zone": "example.org"}
-        plan = P.resolve_plan(ov, names)
-        java = [m for m in plan["moves"] if m["edition"] == "Java"]
-        self.assertEqual([(m["member_id"], m["server"], m["new"], m["name"]) for m in java],
-                         [("n-bat", "minecraft-java", 25566, "minecraft-java-batman")])
-        self.assertEqual(plan["java"], [])
-        self.assertEqual(P.resolve_plan(ov, dict(names, ready=False))["java"][0]["server"], "minecraft-java")
-        self.assertEqual(P.resolve_plan(ov, dict(names, proxy=True))["java"][0]["server"], "minecraft-java")
-        # the admin's own name and port
-        P._apply_chosen(ov, plan, {"ports": {"n-bat/minecraft-java": "25570"}, "names": {"n-bat/minecraft-java": "Batman.example.org"}})
-        java = [m for m in plan["moves"] if m["edition"] == "Java"][0]
-        self.assertEqual((java["new"], java["name"]), (25570, "batman"))
-        with self.assertRaisesRegex(P.ForwardError, "Give minecraft-java a name"):
-            P._apply_chosen(ov, P.resolve_plan(ov, names), {"names": {"n-bat/minecraft-java": "bad name!"}})
-        with self.assertRaisesRegex(P.ForwardError, "already used"):
-            P._apply_chosen(ov, P.resolve_plan(ov, names), {"ports": {"n-bat/minecraft-java": "25565"}})
-
-    def test_resolve_saves_the_java_names(self):
-        from core import cfnames, cluster, cluster_client
-        ov = self.ov()
-        ov["resolve"] = P.resolve_plan(ov, {"ready": True, "proxy": False, "labels": set(), "names": {"survival": "survival.example.org"}, "zone": "example.org"})
-        saved = []
-        with mock.patch.object(P, "overview", lambda actor=None: ov), \
-                mock.patch.object(cluster, "load_nodes", lambda: [{"id": "n-bat"}, {"id": "n-sup"}]), \
-                mock.patch.object(cluster_client, "call_node", lambda node, m, path, body=None, **kw: {"new": body["port"]}), \
-                mock.patch.object(cfnames, "load", lambda: {"names": {"survival": "survival.example.org"}}), \
-                mock.patch.object(cfnames, "save", lambda new, actor: saved.append(new)), \
-                mock.patch.object(P.manager, "write_log", lambda *a: None):
-            out = P.resolve("alex")
-        self.assertEqual(saved, [{"names": {"survival": "survival.example.org", "n-bat/minecraft-java": "minecraft-java-batman"}}])
-        self.assertEqual(out["names_error"], "")
-        self.assertEqual(len(out["moved"]), 3)
-
     def test_a_node_that_picks_its_own_port_is_reported(self):
         from core import cluster, cluster_client
         ov = self.ov()

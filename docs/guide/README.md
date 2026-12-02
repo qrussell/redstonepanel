@@ -577,11 +577,8 @@ looks after the firewall (`ufw`) on each machine.
   has **Resolve**: each Bedrock server that clashes (on this panel or a node behind the same public
   address) gets a suggested port that no server there uses, which you can change. Resolve saves the
   ports in each server.properties, then asks whether to restart the running ones now (until then
-  they keep the old port). Then forward the new ports. With **Server names on Cloudflare** set
-  up, Resolve moves a clashing **Java** server too: a free port from 25566 and its own name (you
-  can change both), whose SRV record lets Java players keep typing just the name. Without it, a
-  Java server is changed by hand (another port, and players add `:port`). With **A proxy routes
-  Java players by name** on, Java servers sharing 25565 aren't a clash at all.
+  they keep the old port). Then forward the new ports. Java servers aren't moved: give them their
+  own name behind a proxy (Server names) or another port.
 - **Check from here** connects to your internet address from this machine and, for Java and
   RakNet servers, asks the server for its name so it can tell when the wrong server answered.
   It only works when the router loops connections back inside (pfSense: **NAT Reflection**);
