@@ -241,6 +241,16 @@ class Bedrock(Base):
         self.assertEqual(self.apply()["restart"], ["minecraft-bedrock"])
         self.assertEqual(self.props["minecraft-bedrock"], "8.8.8.8:19132:19132")
 
+    def test_an_upgraded_panel_asks_for_the_address_at_once(self):
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19132"
+        self.on()
+        self.assertFalse(R.due())                       # asked (the router didn't say): wait for renewal
+        cfg = R.load()
+        cfg["last"].pop("public")                       # what 1.33.4~rc3 left behind
+        R._save(cfg)
+        self.assertTrue(R.due())
+
     def test_another_outside_port_with_the_address(self):
         self.router.external = "8.8.4.4"
         self.servers = [bedrock("minecraft-bedrock", "19132")]

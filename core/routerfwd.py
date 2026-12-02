@@ -402,8 +402,12 @@ def due(cfg=None, now=None, list_servers=None):
     recent = now - (last.get("at") or 0) < RETRY
     if not last.get("ok") and not recent:
         return True
-    want = set(wanted(cfg, list_servers)) if cfg["enabled"] else set()
+    wants = wanted(cfg, list_servers) if cfg["enabled"] else {}
+    want = set(wants)
     made = set(cfg["made"])
+    # a Bedrock server whose public address hasn't been asked yet (just upgraded to 1.33.4)
+    if last.get("ok") and "public" not in last and any(w["play"] for w in wants.values()):
+        return True
     refused = {k for k, r in (last.get("rows") or {}).items() if r.get("state") != "open"}
     if made - want or (not cfg["enabled"] and cfg["udp_props"]):
         return True
