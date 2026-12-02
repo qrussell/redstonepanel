@@ -3040,15 +3040,17 @@ for **Every server**, or for one server with **Its own**:
 | Setting | What it does |
 |---|---|
 | **Off** | Nothing (the default). |
-| **Minecraft to Discord** | Chat goes to the server's chat channel. People there read it but can't write. |
+| **Minecraft to Discord** | Chat goes to the server's channel. People there read it but can't write. |
 | **Both ways** | People who can read the channel can also write there; it shows in game as **[Discord] Name: text**. |
-| **Channel** | **The panel makes one** (**#minecraft-java-chat**, next to the server list's channels), or pick an existing channel. A channel picked under Every server is shared, and each line starts with the server's name. |
+| **Channel** | **The panel makes one**: the server's own channel, the one the [server list](#discord-access-and-the-server-list-132) already made for it (**#minecraft-java**), or one the panel makes with that name when the list has none. Or pick an existing channel. A channel picked under Every server is shared, and each line starts with the server's name. |
+| **Chat in a separate channel** | Off by default. Puts chat in a channel of its own (**#minecraft-java-chat**) and leaves the server's channel read only. |
 | **Joins and leaves**, **Starts and stops** | Also post *Steve joined*, *Server started* and so on. |
 | **Only people who linked a Minecraft name may talk** | Both ways: only people who linked a name with Whitelist by Discord (`/minecraft` or **Register**). Others get a 🔗 reaction. |
 
-A channel the panel makes can be read by the roles that open the server under **Discord access**
-(else everyone in your Discord). Turning a server off keeps its channel and its history, but nobody
-can write there any more.
+So each server has one channel in Discord: its status message from the server list at the top,
+and its chat below. The channel can be read by the roles that open the server under **Discord
+access** (else everyone in your Discord). Turning a server's chat off keeps the channel and its
+history, but nobody can write there any more.
 
 - **Java** chat is read from the server's log and Discord messages are sent with RCON. If RCON isn't
   set up yet, send one message from **Live Chat** first: the panel sets it up there (that restarts

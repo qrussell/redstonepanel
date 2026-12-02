@@ -50,6 +50,10 @@ class FakeDiscord:
                 raise D.ApiError(404, "Unknown Channel")
             self.channels[parts[1]].update(body)
             return {}
+        if parts[0] == "channels" and len(parts) == 2 and method == "DELETE":
+            if self.channels.pop(parts[1], None) is None:
+                raise D.ApiError(404, "Unknown Channel")
+            return {}
         if parts[0] == "channels" and parts[2] == "messages" and method == "POST":
             self.posts.append((parts[1], body))
             return {"id": "1"}
@@ -320,7 +324,7 @@ class ChannelTest(Base):
         self.assertEqual([m for m, p in self.discord.calls], ["POST", "POST"], "a category and the channel")
         cid = C.load()["made"][JAVA["key"]]["id"]
         ch = self.discord.channels[cid]
-        self.assertEqual(ch["name"], "minecraft-java-chat")
+        self.assertEqual(ch["name"], "minecraft-java")
         self.assertTrue(int(self.overwrite(cid, GUILD)["deny"]) & C.VIEW, "@everyone can't see it")
         member = self.overwrite(cid, MEMBER)
         self.assertTrue(int(member["allow"]) & C.VIEW)
@@ -332,7 +336,7 @@ class ChannelTest(Base):
         self.turn_on(BEDROCK["key"], mode="both")
         C.sync(token="t", api=self.discord)
         cid = C.load()["made"][BEDROCK["key"]]["id"]
-        self.assertEqual(self.discord.channels[cid]["name"], "minecraft-bedrock-chat")
+        self.assertEqual(self.discord.channels[cid]["name"], "minecraft-bedrock")
         everyone = self.overwrite(cid, GUILD)
         self.assertTrue(int(everyone["allow"]) & C.SEND and int(everyone["allow"]) & C.VIEW)
         C.save_settings({"servers": {BEDROCK["key"]: {"mode": "off"}}})
@@ -350,6 +354,77 @@ class ChannelTest(Base):
             self.assertEqual(C.sync(token="t", api=self.discord), 1)
         cid = C.load()["made"][JAVA["key"]]["id"]
         self.assertEqual(self.discord.channels[cid]["parent_id"], "444444444444444444")
+
+    def list_channel(self, key, cid="666666666666666666"):
+        cfg = L.load()
+        cfg.update(enabled=True, where="make")
+        cfg["channels"]["server:" + key] = {"id": cid, "made": True, "perm": "x", "name": "minecraft-java",
+                                            "servers": [key]}
+        L._save(cfg)
+        return cid
+
+    def test_one_channel_when_the_server_list_has_one(self):
+        cid = self.list_channel(JAVA["key"])
+        self.turn_on(JAVA["key"], mode="both")
+        self.assertEqual(C.sync(token="t", api=self.discord), 0, "no second channel")
+        self.assertEqual(C.load()["made"], {})
+        self.assertEqual(C.channels_of(), {JAVA["key"]: cid})
+        self.assertEqual(C.mode_in(JAVA["key"]), "both")
+
+    def test_an_old_chat_channel_goes_when_the_list_has_one(self):
+        self.turn_on(JAVA["key"], mode="both")
+        C.sync(token="t", api=self.discord)
+        old = C.load()["made"][JAVA["key"]]["id"]
+        cid = self.list_channel(JAVA["key"])
+        self.assertEqual(C.sync(token="t", api=self.discord), 1)
+        self.assertNotIn(old, self.discord.channels)
+        self.assertEqual(C.load()["made"], {})
+        self.assertEqual(C.channels_of(), {JAVA["key"]: cid})
+
+    def test_separate_puts_chat_in_a_channel_of_its_own(self):
+        cid = self.list_channel(JAVA["key"])
+        self.turn_on(JAVA["key"], mode="both", separate=True)
+        self.assertEqual(C.mode_in(JAVA["key"]), "off", "the list channel stays read only")
+        self.assertEqual(C.sync(token="t", api=self.discord), 1, "the chat channel")
+        made = C.load()["made"][JAVA["key"]]
+        self.assertEqual(made["name"], "minecraft-java-chat")
+        self.assertEqual(C.channels_of(), {JAVA["key"]: made["id"]})
+        self.assertNotEqual(made["id"], cid)
+        C.save_settings({"servers": {JAVA["key"]: {"mode": "both", "separate": False}}})
+        self.assertEqual(C.sync(token="t", api=self.discord), 1, "back in the list channel")
+        self.assertNotIn(made["id"], self.discord.channels)
+        self.assertEqual(C.channels_of(), {JAVA["key"]: cid})
+        self.assertTrue(C.public()["servers"][0]["in_list"])
+
+    def test_separate_without_a_list_channel_renames_by_remaking(self):
+        self.turn_on(JAVA["key"])
+        C.sync(token="t", api=self.discord)
+        first = C.load()["made"][JAVA["key"]]
+        self.assertEqual(first["name"], "minecraft-java")
+        C.save_settings({"servers": {JAVA["key"]: {"mode": "out", "separate": True}}})
+        C.sync(token="t", api=self.discord)
+        second = C.load()["made"][JAVA["key"]]
+        self.assertEqual(second["name"], "minecraft-java-chat")
+        self.assertNotIn(first["id"], self.discord.channels)
+
+    def test_a_shared_list_channel_isnt_used_for_chat(self):
+        cfg = L.load()
+        cfg.update(enabled=True, where="make")
+        cfg["channels"]["everyone"] = {"id": "666666666666666666", "made": True, "name": "servers",
+                                       "servers": [JAVA["key"], BEDROCK["key"]]}
+        L._save(cfg)
+        self.turn_on(JAVA["key"])
+        self.assertEqual(C.sync(token="t", api=self.discord), 1, "its own channel")
+        self.assertNotEqual(C.channels_of()[JAVA["key"]], "666666666666666666")
+
+    def test_list_channel_lets_readers_post_when_chat_goes_both_ways(self):
+        perms = {o["id"]: o for o in L._overwrites(GUILD, [MEMBER], APP, "both")}
+        self.assertTrue(int(perms[MEMBER]["allow"]) & C.SEND)
+        self.assertTrue(int(perms[APP]["allow"]) & C.REACT)
+        perms = {o["id"]: o for o in L._overwrites(GUILD, [MEMBER], APP, "out")}
+        self.assertTrue(int(perms[MEMBER]["deny"]) & C.SEND, "one way: read only")
+        perms = {o["id"]: o for o in L._overwrites(GUILD, None, APP)}
+        self.assertTrue(int(perms[GUILD]["deny"]) & C.SEND)
 
     def test_missing_manage_channels_is_said(self):
         self.discord.fail = {f"/guilds/{GUILD}/channels": 403}

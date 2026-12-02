@@ -216,8 +216,8 @@ own bridged channel (for example `#survival-chat`), and they stay separate.
 
 **From 1.34 the panel does this itself**, for every server type including vanilla and Bedrock:
 Panel Settings → **Discord** → **Minecraft chat in Discord**, **Minecraft to Discord** or **Both
-ways**, per server. It uses the panel's own bot, makes a chat channel per server that the server's
-roles can read, and needs nothing on the server (Bedrock needs the chat relay pack from Live Chat).
+ways**, per server. It uses the panel's own bot and the server's own channel (the one the server list made, or one
+it makes), which the server's roles can read; **Chat in a separate channel** keeps chat apart. It needs nothing on the server (Bedrock needs the chat relay pack from Live Chat).
 See [Minecraft chat in Discord](../guide/README.md#minecraft-chat-in-discord-134). A plugin bridge
 such as DiscordSRV still makes sense for what the panel doesn't do: deaths, a console channel, and
 roles from in-game ranks.

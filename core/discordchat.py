@@ -4,7 +4,8 @@ and when the admin allows it, messages from that channel back into the game.
 Per server (with an "Every server" row the others follow), off until the admin turns it on:
 
     mode      off | out (Minecraft to Discord) | both (both ways)
-    channel   "" = the panel makes one (#minecraft-java-chat), or an existing channel's id
+    channel   "" = the server's own channel (the server list's, else one the panel makes), or an existing id
+    separate  chat in a channel of its own (#minecraft-java-chat), the server's channel stays read only
     joins     joins and leaves go to Discord too
     power     "Server started" / "Server stopped" go to Discord too
     linked    both ways only: only people who linked a Minecraft name (Whitelist by Discord) may talk
@@ -84,7 +85,7 @@ class ChatBridgeError(ValueError):
 # Settings
 # ---------------------------------------------------------------------------
 def _row_defaults():
-    return {"mode": "off", "channel": "", "joins": True, "power": True, "linked": False}
+    return {"mode": "off", "channel": "", "joins": True, "power": True, "linked": False, "separate": False}
 
 
 def _defaults():
@@ -103,7 +104,7 @@ def _clean_row(row, partial=False):
     ch = str(row.get("channel") or "").strip()
     if "channel" in row:
         out["channel"] = ch if ID_RE.match(ch) else ""
-    for k in ("joins", "power", "linked"):
+    for k in ("joins", "power", "linked", "separate"):
         if k in row:
             out[k] = bool(row[k])
     return out
@@ -158,6 +159,13 @@ def bridged(cfg=None, servers=None):
         if r["mode"] != "off":
             out[s["key"]] = (s, r)
     return out
+
+
+def mode_in(key, cfg=None):
+    """How this server's chat uses the server list's channel for it: off, out or both. "off" when
+    the admin picked a channel of their own for it or asked for a separate chat channel."""
+    r = row(key, cfg)
+    return "off" if r["channel"] or r["separate"] else r["mode"]
 
 
 def any_both(cfg=None):
@@ -241,8 +249,11 @@ def rename_server(old_key, new_key):
 
 
 def changed():
-    """Settings or Discord access changed: check the channels soon."""
+    """Settings or Discord access changed: check the channels soon. The server list's channels
+    carry chat too, so their permissions are checked as well."""
     _wake.set()
+    from core import discordlist
+    discordlist.changed()
 
 
 # ---------------------------------------------------------------------------
@@ -469,10 +480,13 @@ def _problem(where, text):
 
 def channels_of(cfg=None, servers=None):
     """{server key: channel id} for every bridged server that has a channel now."""
+    from core import discordlist
     cfg = cfg or load()
+    listed = discordlist.load()
     out = {}
     for key, (s, r) in bridged(cfg, servers).items():
-        cid = r["channel"] or (cfg["made"].get(key) or {}).get("id")
+        cid = r["channel"] or (not r["separate"] and discordlist.own_channel(key, listed)) \
+            or (cfg["made"].get(key) or {}).get("id")
         if cid:
             out[key] = cid
     return out
@@ -522,11 +536,11 @@ def _servers():
     return discordbot._all_servers()
 
 
-def _channel_name(name):
+def _channel_name(name, separate=False):
     base = re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")[:80] or "minecraft"
     if not base.startswith("minecraft"):
         base = "minecraft-" + base
-    return base + "-chat"
+    return base + ("-chat" if separate else "")
 
 
 def overwrites(g, roles, both, app_id):
@@ -562,8 +576,10 @@ def _category(g, name, token, api):
 
 def sync(token=None, api=None, servers=None):
     """Makes (or fixes the permissions of) the channels the panel makes for bridged servers, and
-    stops posting in those of servers turned off. Returns calls made."""
-    from core import discordaccess, discordbot
+    stops posting in those of servers turned off. A server the server list already gave a channel
+    of its own chats there instead (the list sets who may post), so it never has two; a chat
+    channel made before that is deleted. Returns calls made."""
+    from core import discordaccess, discordbot, discordlist
     token = token or discordbot.load()["token"]
     api = api or discordbot.api
     g = discordaccess.guild()
@@ -575,17 +591,42 @@ def sync(token=None, api=None, servers=None):
     b = bridged(cfg, servers)
     calls = 0
     names = {s["key"]: s["name"] for s in servers}
+    listed = discordlist.load()
     for key in sorted(set(b) | set(cfg["made"])):
         r = b[key][1] if key in b else None
         made = cfg["made"].get(key)
         if r and r["channel"]:
             continue                                         # the admin's own channel: left as it is
+        own = discordlist.own_channel(key, listed) if r and not r["separate"] else ""
+        if own:                                              # the server list's channel carries it
+            if made and made.get("id") != own:
+                try:
+                    api("DELETE", f"/channels/{made['id']}", token=token)
+                    calls += 1
+                    _log(f"[DISCORD] {names.get(key, key)}'s chat now goes in its server list channel; "
+                         f"removed #{made.get('name') or 'its old chat channel'}.")
+                except discordbot.ApiError as e:
+                    if e.status != 404:
+                        _problem("sync", f"The old chat channel for {names.get(key, key)} couldn't be removed: {e}.")
+                        continue
+            cfg["made"].pop(key, None)
+            continue
         if not r and not made:
             continue
         roles = discordaccess.roles_for(key)
         both = bool(r and r["mode"] == "both")
         perms = overwrites(g, roles, both, app_id)
         perm_hash = json.dumps(perms, sort_keys=True)
+        if made and r and bool(r["separate"]) != made.get("separate", made.get("name", "").endswith("-chat")):
+            try:                                             # separate switched: the old one goes, a new one comes
+                api("DELETE", f"/channels/{made['id']}", token=token)
+                calls += 1
+            except discordbot.ApiError as e:
+                if e.status != 404:
+                    _problem("sync", f"The old chat channel for {names.get(key, key)} couldn't be removed: {e}.")
+                    continue
+            cfg["made"].pop(key, None)
+            made = None
         if made and made.get("perm") == perm_hash:
             continue
         try:
@@ -600,7 +641,7 @@ def sync(token=None, api=None, servers=None):
                         raise
                     made = None                               # deleted in Discord: make it again
             parent = _category(g, discordaccess.category_of(key) if roles else "Minecraft servers", token, api)
-            name = _channel_name(names.get(key, key.split("/")[-1]))
+            name = _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]))
             body = {"name": name, "type": CHANNEL_TEXT, "permission_overwrites": perms,
                     "topic": f"Chat from the Minecraft server {names.get(key, key)}. Carried by RedstonePanel."}
             if parent:
@@ -610,7 +651,7 @@ def sync(token=None, api=None, servers=None):
             cid = str(got.get("id") or "")
             if not ID_RE.match(cid):
                 raise ChatBridgeError("Discord didn't say which channel it made.")
-            cfg["made"][key] = {"id": cid, "perm": perm_hash, "name": name}
+            cfg["made"][key] = {"id": cid, "perm": perm_hash, "name": name, "separate": bool(r and r["separate"])}
             _log(f"[DISCORD] Made the channel #{name} for {names.get(key, key)}'s chat.")
         except discordbot.ApiError as e:
             _problem("sync", f"The chat channel for {names.get(key, key)} couldn't be made or changed: {e}. "
@@ -831,8 +872,10 @@ def attention():
 
 
 def public(cfg=None):
-    from core import discordaccess, discordbot
+    from core import discordaccess, discordbot, discordlist
     cfg = cfg or load()
+    listed = discordlist.load()
+    list_names = {c["id"]: c.get("name") or "" for c in (listed.get("channels") or {}).values()}
     try:
         servers = _servers()
     except Exception:                             # noqa: BLE001
@@ -841,9 +884,13 @@ def public(cfg=None):
     for s in servers:
         r = row(s["key"], cfg)
         made = cfg["made"].get(s["key"]) or {}
+        in_list = "" if r["channel"] or r["separate"] else discordlist.own_channel(s["key"], listed)
+        if in_list:
+            made = {"id": in_list, "name": list_names.get(in_list, "")}
         rows.append({"key": s["key"], "name": s["name"], "where": s["where"], "edition": s["edition"],
                      "own": s["key"] in cfg["servers"], "row": r,
                      "channel": r["channel"] or made.get("id") or "", "made_name": made.get("name") or "",
+                     "in_list": bool(in_list),
                      "roles": discordaccess.roles_for(s["key"]) if r["mode"] != "off" else []})
     return {"every": cfg["servers"][ALL], "servers": rows, "warning": cfg["warning"],
             "content_intent": discordbot.content_intent_state(),

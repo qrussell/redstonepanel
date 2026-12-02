@@ -7129,7 +7129,7 @@ const ServerApp = {
 					 <p>Servers come from <b>Discord access</b> and from join pages with <b>Show in Discord's server list</b> ticked.</p>`,
 					loading('set-discord-list'))}
 				${card('discord-chat', '💬', 'Minecraft chat in Discord', 'Server chat in a Discord channel, one way or both ways.',
-					`<p>The bot posts each server's chat (and, if you like, joins, leaves, starts and stops) in a channel of its own, which the roles that open the server under <b>Discord access</b> can read. With <b>Both ways</b> they can also write there, and it shows in game as <code>[Discord] Name: text</code>.</p>
+					`<p>The bot posts each server's chat (and, if you like, joins, leaves, starts and stops) in the server's own channel: the one the server list made for it, else one it makes. Tick <b>Chat in a separate channel</b> to keep chat apart. The roles that open the server under <b>Discord access</b> can read it. With <b>Both ways</b> they can also write there, and it shows in game as <code>[Discord] Name: text</code>.</p>
 					 <p>Nothing is installed on the server: Java chat is read from its log and sent with RCON; Bedrock needs the chat relay pack (Live Chat, <b>Set up chat</b>). Mentions never ping anyone, and nothing typed in Discord can become a command.</p>`,
 					loading('set-discord-chat'))}`)}
 
@@ -7858,11 +7858,13 @@ const ServerApp = {
 			: `<input class="dc-channel ${field} font-mono w-48" inputmode="numeric" value="${esc(value)}" placeholder="Channel ID (empty: the panel makes one)">`;
 		const ticks = r => `<label class="${check}"><input type="checkbox" class="dc-joins" ${r.joins ? 'checked' : ''}> Joins and leaves</label>
 			<label class="${check}"><input type="checkbox" class="dc-power" ${r.power ? 'checked' : ''}> Starts and stops</label>
-			<label class="${check}"><input type="checkbox" class="dc-linked" ${r.linked ? 'checked' : ''}> Both ways: only people who linked a Minecraft name may talk</label>`;
+			<label class="${check}"><input type="checkbox" class="dc-linked" ${r.linked ? 'checked' : ''}> Both ways: only people who linked a Minecraft name may talk</label>
+			<label class="${check}"><input type="checkbox" class="dc-separate" ${r.separate ? 'checked' : ''}> Chat in a separate channel</label>`;
 		const botNote = !d.bot_on ? 'Set up the bot under <b>Discord bot</b> above first.'
 			: d.bot.state !== 'online' ? `The bot isn't connected (${esc(d.bot.error || d.bot.state)}).` : '';
 		const where = s => s.row.mode === 'off' ? '' : s.row.channel && !s.made_name
 			? `Posts in ${esc((chans.find(c => c.id === s.row.channel) || {}).name ? '#' + chans.find(c => c.id === s.row.channel).name : s.row.channel)} (its permissions are left as they are).`
+			: s.in_list ? `Posts in the server's own channel <b>#${esc(s.made_name)}</b> (from the server list), readable by ${s.roles.length ? esc(s.role_names.join(', ')) : 'everyone in your Discord'}${s.row.mode === 'both' ? ', who can also write there' : ''}.`
 			: s.made_name ? `Posts in <b>#${esc(s.made_name)}</b>, readable by ${s.roles.length ? esc(s.role_names.join(', ')) : 'everyone in your Discord'}${s.row.mode === 'both' ? ', who can also write there' : ''}.`
 			: 'The panel makes its channel once you save.';
 		const every = d.every || {};
@@ -7897,7 +7899,8 @@ const ServerApp = {
 			const key = row.dataset.key, same = row.querySelector('.dc-same');
 			if (same && same.value === 'same') { servers[key] = null; return; }
 			servers[key] = { mode: row.querySelector('.dc-mode').value, channel: (row.querySelector('.dc-channel').value || '').trim(),
-				joins: row.querySelector('.dc-joins').checked, power: row.querySelector('.dc-power').checked, linked: row.querySelector('.dc-linked').checked };
+				joins: row.querySelector('.dc-joins').checked, power: row.querySelector('.dc-power').checked, linked: row.querySelector('.dc-linked').checked,
+				separate: row.querySelector('.dc-separate').checked };
 		});
 		button.disabled = true;
 		const res = await fetch('/api/settings/discord-chat', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ servers }) });
