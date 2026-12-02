@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.33
 
+**1.33.2** names a join page's two addresses clearly: the page's web link and the server address players type in Minecraft. See the [1.33.2 release notes](release-notes/v1.33.2.md).
+
 **1.33.1** makes the Cloudflare Tunnel's join pages name the one address every join link uses, and shows where each address is set, with a link, in Join pages and Sign in with Discord. See the [1.33.1 release notes](release-notes/v1.33.1.md).
 
 **1.33** adds a **Security** card to every server's Overview. It flags the whitelist (allowlist) off, online-mode off, a weak RCON password or RCON open in the firewall, the management server open beyond the machine and Log4Shell on old Java versions, rated by whether the server can be reached from the internet. **Fix** buttons turn the whitelist on (ops and recent players first), set a strong RCON password or close RCON's port; admins can **Accept risk** with a note, and it shows again when anything changes. Errors go to Needs attention and a new webhook. See the [1.33.0 release notes](release-notes/v1.33.0.md).

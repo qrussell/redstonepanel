@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.33.2 (2026-12-02)
+
+Release notes: release-notes/v1.33.2.md
+
+- Join pages: a page's form says which address is the game's and which is the page's. "Address players type" is now "Server address in Minecraft" (what players type under Multiplayer, Add Server), and Link name shows the page's whole web link, noting when the Cloudflare Tunnel sets it.
+
 ## 1.33.1 (2026-12-01)
 
 Release notes: release-notes/v1.33.1.md

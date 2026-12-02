@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.2 | **Join page addresses, clearly named**: a page's form shows its whole web link and calls the game address **Server address in Minecraft**. | [Join pages](#join-pages) |
 | 1.33.1 | **One join pages address**: the Cloudflare Tunnel's join name is the address every join link uses, and Join pages and Sign in with Discord say where an address is set, with a link. | [Through a proxy](#join-pages-through-a-proxy-haproxy-or-cloudflare-1219), [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) |
 | 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
 | 1.32.1 | **The master's name in the server list**: on a cluster master, its own servers sit under its name like each node's. **Purge** can delete the server's backups too. **Whitelist by Discord** turns each covered server's whitelist on, with its ops and the last week's players added first. | [The dashboard](#3-the-dashboard), [Whitelist by Discord](#whitelist-by-discord-128) |
@@ -674,12 +675,18 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
 - **Servers**: press **Set up** next to a server, tick **Make this server's join page
   public** and **Save page**. The link appears under the server, with **Copy link** to send
   to your players.
-  - **Link name** is the end of the link, for example `/join/survival`.
-  - **Address players type**. Leave it empty to use your internet address from **🔀 Port
+  - **Link name** is the end of the link, for example `/join/survival`. Under it is the page's
+    whole web link, which uses the join pages' address (the Cloudflare Tunnel's join name when
+    there is one).
+  - **Server address in Minecraft** is what players type under **Multiplayer → Add Server**: the
+    game server, not the page's web link, so it can differ from it (for example
+    `minecraft.example.org` for the game and `join.example.org` for the page). *(1.33.2)* Leave it empty to use your internet address from **🔀 Port
     forwarding** with the server's own port. Type one here for a server with its own name, and
     add `:port` when your router shows a different port outside. The panel never publishes an
     address it worked out by itself: with no address anywhere, the page asks players to get it
     from you.
+
+    <picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-page-addresses.png"><img src="images/join-page-addresses.png" alt="A join page's form: the Link name with the page's whole web link, set by Cloudflare Tunnel, and the Server address in Minecraft"></picture>
   - **Unlisted** gives the page a long random link instead of the link name, for a
     friends-only server. It can't be guessed and never appears in the list. **Make a new
     link** replaces it; the old link stops working.
