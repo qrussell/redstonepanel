@@ -585,8 +585,10 @@ looks after the firewall (`ufw`) on each machine.
   has that port on the router, this one gets the next free outside port, for example outside
   25566 to Batman's 25565. Join pages, the Discord server list and Server names (its SRV record,
   so Java players still type just the name) show the outside port. A Bedrock server (1.26.50 and
-  later) is told the outside gameplay port in its `server-udp-ports` (`outside:inside`), and
-  needs one restart from the panel. Untick **Java game ports too** where a proxy such as HAProxy
+  later) is told your internet address and the outside gameplay port in its `server-udp-ports`
+  (`address:outside:inside`, the address from the router, kept up to date when it changes), and
+  needs one restart from the panel each time that changes. Without the address, players outside
+  get as far as the trust prompt and then the connection error. Untick **Java game ports too** where a proxy such as HAProxy
   takes 25565. Turning it off removes only the forwards the panel made and puts
   `server-udp-ports` back.
 
@@ -594,7 +596,9 @@ looks after the firewall (`ufw`) on each machine.
   and **Allow UPnP Port Mapping**, External Interface WAN, Interfaces LAN, tick **Default deny**
   and add one ACL line per machine, which **How to set it up** writes for you, for example
   `allow 1024-65535 192.168.1.20/32 19132-25565`. The forwards show under Status > UPnP IGD &
-  PCP. A router with UPnP off, or a second router in front (double NAT, carrier-grade NAT), still
+  PCP. For Bedrock, also go to Firewall > NAT > Outbound, switch to **Hybrid Outbound NAT**, and
+  add a rule per machine with Bedrock servers: Interface WAN, Source that machine's address `/32`,
+  **Static Port** ticked. It keeps the gameplay port the same on the way out. A router with UPnP off, or a second router in front (double NAT, carrier-grade NAT), still
   needs the forwards by hand.
 
   <picture><source media="(prefers-color-scheme: light)" srcset="images/light/port-forwarding-router.png"><img src="images/port-forwarding-router.png" alt="Open on router: a forward for each machine, one of them on another outside port because another machine has the usual one"></picture>
