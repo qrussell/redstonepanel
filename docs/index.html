@@ -303,7 +303,7 @@
                             REDSTONE<span class="redstone-glow-text">PANEL</span>
                         </span>
                         <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-pixel bg-redstone/20 text-redstone-bright border border-redstone/50 rounded w-fit">
-                            v1.33.1
+                            v1.33.4
                         </span>
                     </div>
                 </a>
@@ -393,7 +393,7 @@
             <!-- Status Pill -->
             <div class="inline-flex items-center gap-2.5 mc-slot rounded-full px-4 py-1.5 mb-7">
                 <span class="w-2.5 h-2.5 rounded-sm redstone-lamp"></span>
-                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.33.1</span>
+                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.33.4</span>
             </div>
 
             <!-- Main Headline -->
@@ -841,7 +841,7 @@
 
                         <div class="mc-panel redstone-wire-border rounded-xl p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.33.1 — Current Release</h3>
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.33.4 — Current Release</h3>
                                 <span class="px-2.5 py-1 text-[10px] font-pixel bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded">
                                     SHIPPING NOW
                                 </span>
@@ -849,11 +849,27 @@
                             <ul class="space-y-2 text-sm text-gray-300">
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Open on router (1.33.4):</strong> each machine asks your router over UPnP to forward its servers&rsquo; ports, with the next free outside port when another machine has one, and Bedrock servers are told your internet address so players outside can join.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.33.4):</strong> a proxy switch for HAProxy or mc-router on 25565, an At home address on join pages, and server names grouped by machine.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.33.3):</strong> Bedrock chat reaches the panel&rsquo;s Live Chat, with a Set up chat button.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
                                     <span><strong>Security checks (1.33):</strong> each server&rsquo;s Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by whether the server can be reached from the internet.</span>
                                 </li>
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
                                     <span><strong>Fix it or accept it (1.33):</strong> one-click fixes turn the whitelist on (ops and recent players first), set a strong RCON password or close RCON&rsquo;s port; admins can accept a risk with a note, and it comes back when anything changes.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.33.2):</strong> a join page&rsquo;s form names its two addresses clearly: the page&rsquo;s web link and the server address players type in Minecraft.</span>
                                 </li>
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
@@ -1575,7 +1591,7 @@
             syncSlidersToSelectedServer();
             renderServers();
             updateNodeGauges();
-            appendConsoleLog('RedstonePanel v1.33.1 Web Console initialized.', 'success');
+            appendConsoleLog('RedstonePanel v1.33.4 Web Console initialized.', 'success');
             appendConsoleLog('Connected to <strong>ubuntu-prod-01</strong> &bull; Type <strong>help</strong> or click a quick command.', 'info');
 
             setInterval(updateNodeGauges, 2800);

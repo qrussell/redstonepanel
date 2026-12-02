@@ -55,7 +55,7 @@ class NamesError(cftunnel.TunnelError):
 # What the panel remembers
 # ---------------------------------------------------------------------------
 def _defaults():
-    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "node_ips": {}, "master_found": {}, "pending": {}, "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
+    return {"names": {}, "hosts": {}, "host_state": {}, "adopted": [], "node_ips": {}, "master_found": {}, "pending": {}, "java_proxy": False, "ip_mode": "auto", "ip": "", "current_ip": "", "ip_at": None, "ip_error": "",
             "records": {}, "errors": {}, "last": None, "updated": None, "updated_by": None}
 
 
@@ -71,6 +71,7 @@ def load():
     out["names"] = {str(k): str(v) for k, v in out["names"].items() if isinstance(v, str) and v} \
         if isinstance(out["names"], dict) else {}
     out["ip_mode"] = out["ip_mode"] if out["ip_mode"] in ("auto", "typed") else "auto"
+    out["java_proxy"] = out["java_proxy"] is True
     for k in ("ip", "current_ip", "ip_error"):
         out[k] = out[k] if isinstance(out[k], str) else ""
     out["records"] = {str(h): r for h, r in out["records"].items() if isinstance(r, dict)} \
@@ -313,7 +314,7 @@ def desired(cfg, ip, details):
                 want.append({"type": "A", "name": host, "content": ips[member], "role": "server", "member": member})
             else:
                 continue
-        if d.get("edition") == "Java" and d.get("port") and d["port"] != "25565":
+        if d.get("edition") == "Java" and d.get("port") and d["port"] != "25565" and not cfg.get("java_proxy"):
             want.append({"type": "SRV", "name": SRV_PREFIX + host, "role": "server", "member": member,
                          "data": {"priority": 0, "weight": 5, "port": int(d["port"]), "target": target or host}})
     return want
@@ -369,7 +370,8 @@ def join_address(key, s):
     host = cfg["names"].get(key, "")
     if _name_live(cfg, host):
         out = dict(player_address(host, d), host=host)
-        if d["edition"] == "Java" and d["port"] not in ("", "25565") and not cfg["records"][host].get("srv"):
+        if d["edition"] == "Java" and d["port"] not in ("", "25565") and not cfg["records"][host].get("srv") \
+                and not cfg.get("java_proxy"):
             out["java"] = f"{host}:{d['port']}"
         return out
     member = joinpage_member(key)
@@ -392,7 +394,8 @@ def _tunnel_cfg():
     return t
 
 
-def clean_names(names, zone, known_keys=None, editions=None, taken=(), host_names=None):
+def clean_names(names, zone, known_keys=None, editions=None, taken=(), host_names=None, java_proxy=False,
+                host_members=None):
     """{key: name} from the admin's form: names inside the domain, '' to drop one."""
     if not isinstance(names, dict):
         raise NamesError("The names must be a list of servers.")
@@ -412,10 +415,10 @@ def clean_names(names, zone, known_keys=None, editions=None, taken=(), host_name
             raise NamesError(f"'{host}' can't start with an underscore.")
         if host in taken:
             raise NamesError(f"{host} is the panel's or the join pages' name on the tunnel. Choose another one.")
-        if host in (host_names or {}):
+        member = joinpage_member(key)
+        if host in (host_names or {}) and not (java_proxy and (host_members or {}).get(host) == member):
             raise NamesError(f"{host} is the host name of {host_names[host]}: its servers already use it, with "
                              "their port. Leave the server's own name empty, or choose another one.")
-        member = joinpage_member(key)
         if member_of.setdefault(host, member) != member:
             raise NamesError(f"{host} is given to servers on two different machines. Each machine's servers need "
                              "their own names.")
@@ -490,6 +493,8 @@ def save(new, actor="?"):
             cfg["ip_mode"] = new["ip_mode"]
         if "ip" in new:
             cfg["ip"] = clean_public_ip(new["ip"])
+        if "java_proxy" in new:
+            cfg["java_proxy"] = new["java_proxy"] is True
         if cfg["ip_mode"] == "typed" and not cfg["ip"]:
             raise NamesError("Type the public address, or choose Find it by itself.")
         taken = {h for h in (t["panel_host"], t["join_host"]) if h}
@@ -498,10 +503,12 @@ def save(new, actor="?"):
             cfg["hosts"] = clean_hosts(new["hosts"], t["zone"], cfg["hosts"], nodes, taken)
         host_names = {h["name"]: ("this panel" if m == "local" else nodes.get(m, m))
                       for m, h in cfg["hosts"].items() if h.get("name") and h.get("mode") != "same"}
-        if "names" in new or "hosts" in new:
+        if "names" in new or "hosts" in new or "java_proxy" in new:
             listed = servers()
+            host_members = {h["name"]: m for m, h in cfg["hosts"].items() if h.get("name") and h.get("mode") != "same"}
             cfg["names"] = clean_names(new.get("names", cfg["names"]), t["zone"], {s["key"] for s in listed},
-                                       {s["key"]: s["edition"] for s in listed}, taken=taken, host_names=host_names)
+                                       {s["key"]: s["edition"] for s in listed}, taken=taken, host_names=host_names,
+                                       java_proxy=cfg["java_proxy"], host_members=host_members)
         cfg["updated"], cfg["updated_by"] = int(time.time()), actor
         _save(cfg)
     _log(f"[NAMES] {actor} changed the names on Cloudflare: hosts "
@@ -868,7 +875,7 @@ def public():
     role = cluster.role()
     zone = t["zone"]
     out = {"cluster_role": role, "ready": bool(t["token"] and t["zone_id"]), "zone": zone,
-           "ip_mode": cfg["ip_mode"], "ip": cfg["ip"], "current_ip": cfg["current_ip"], "ip_at": cfg["ip_at"],
+           "java_proxy": cfg["java_proxy"], "ip_mode": cfg["ip_mode"], "ip": cfg["ip"], "current_ip": cfg["current_ip"], "ip_at": cfg["ip_at"],
            "ip_error": cfg["ip_error"], "last": cfg["last"], "updated": cfg["updated"], "updated_by": cfg["updated_by"],
            "check_every": CHECK_EVERY, "hosts": [], "servers": []}
     if role == "node":

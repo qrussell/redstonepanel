@@ -738,16 +738,9 @@ const ServerApp = {
             notes.push(`<div class="${warn}"><b>Players can't connect:</b> at its last start this server said it doesn't support ` +
                 `transport=${esc(srv.transport || '(not set)')}. This release only accepts NetherNet: set transport=nethernet in Properties and restart.</div>`);
         } else if (srv.edition === 'Bedrock' && srv.signaling_closed) {
-            const cause = srv.udp_ports_address
-                ? ` The likely cause is server-udp-ports=${esc(srv.udp_ports)}: with a public address in front, this release ` +
-                  `doesn't open the port. Use server-udp-ports=${esc(srv.udp_ports_plain)} instead and restart.`
-                : '';
             notes.push(`<div class="${warn}"><b>Players can't connect:</b> the server started but isn't accepting clients ` +
-                `on TCP port ${esc(srv.port)} (no "Accepting clients" line in its log since the last start).${cause}</div>`);
-        } else if (srv.edition === 'Bedrock' && srv.transport === 'nethernet' && srv.udp_ports_address) {
-            notes.push(`<div class="${warn}"><b>server-udp-ports=${esc(srv.udp_ports)}:</b> on Bedrock 1.26.63.1 the form with a public address ` +
-                `stops the server from accepting clients on TCP port ${esc(srv.port)}. ` +
-                `Use server-udp-ports=${esc(srv.udp_ports_plain)} instead and restart.</div>`);
+                `on TCP port ${esc(srv.port)} (no "Accepting clients" line in its log since the last start). Restart it; ` +
+                `if a player was connecting just before, wait a minute first so the port is free again.</div>`);
         } else if (srv.edition === 'Bedrock' && srv.transport === 'nethernet') {
             const udp = srv.udp_ports
                 ? `gameplay uses UDP ${esc(srv.udp_ports)}`
@@ -1328,9 +1321,12 @@ const ServerApp = {
         } else {
             input = `<input type="${w.type === 'number' ? 'number' : 'text'}" ${w.type === 'number' ? 'step="any"' : ''} ${attrs} value="${esc(value)}" class="${cls}">`;
         }
+        // 1.33.4: Open on router keeps this one's address part current
+        const routerNote = key === 'server-udp-ports' && this.activeServer && this.activeServer.udp_ports_router
+            ? `<p class="text-xs font-normal mt-1 text-gray-500 dark:text-gray-400">Open on router keeps the address current. Ports you type here are kept.</p>` : '';
         return `
                 <div class="prop-row bg-white dark:bg-gray-800 p-4 rounded border border-gray-200 dark:border-gray-700 flex justify-between items-center gap-4 shadow-sm" data-key="${esc(key)}">
-                    <div class="flex-1 min-w-0"><label class="text-sm font-bold text-gray-700 dark:text-gray-300 break-words">${esc(key)}</label></div>
+                    <div class="flex-1 min-w-0"><label class="text-sm font-bold text-gray-700 dark:text-gray-300 break-words">${esc(key)}</label>${routerNote}</div>
                     <div class="w-1/2">${input}</div>
                 </div>`;
     },
@@ -1377,6 +1373,7 @@ const ServerApp = {
             body: JSON.stringify({ properties: updatedProps })
         });
         alert("Properties saved. Restart server to apply.");
+        this.loadProperties(this.activeServer.name);     // shows what Open on router filled in
     },
 
     async loadRawProperties() {
@@ -1393,6 +1390,7 @@ const ServerApp = {
             body: JSON.stringify({ content })
         });
         alert("Raw file saved.");
+        this.loadRawProperties();
     },
 
     // Consolidated list: players seen in the logs + everyone in ops.json / permissions.json
@@ -6476,15 +6474,29 @@ const ServerApp = {
 			if (s.host && !s.live) return `<span class="text-yellow-700 dark:text-yellow-300">${esc(s.host)} isn't in Cloudflare yet</span>`;
 			return parts.length ? 'Players type ' + parts.join(' · ') + (s.host && s.edition === 'Java' && s.srv ? ` <span class="${note}">(an SRV record sends Java players to port ${esc(s.port)})</span>` : '') : '';
 		};
-		const rows = d.servers.map(s => `
+		// Grouped under each machine (this panel first), so a long machine name is never cut off
+		const row = s => `
 			<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate" title="${esc(s.name)}">${esc(s.name)}${s.member_name ? `<span class="${note} font-normal"> on ${esc(s.member_name)}</span>` : ''}</span>
-					<span class="${note} w-28 shrink-0">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
-					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name)}
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white break-all">${esc(s.name)}</span>
+					<span class="${note} w-40 shrink-0 whitespace-nowrap">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
+					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name + (s.member_name ? ' on ' + s.member_name : ''))}
 				</div>
 				${players(s) ? `<p class="${note} mt-1">${players(s)}</p>` : ''}
 				${s.error ? `<p class="text-xs text-red-500 mt-1">${esc(s.error)}</p>` : ''}
+			</div>`;
+		const groups = [];
+		d.servers.forEach(s => {
+			const machine = s.member_name || '';
+			let g = groups.find(x => x.machine === machine);
+			if (!g) groups.push(g = { machine, servers: [] });
+			g.servers.push(s);
+		});
+		groups.sort((x, y) => (x.machine ? 1 : 0) - (y.machine ? 1 : 0) || x.machine.localeCompare(y.machine));
+		const rows = groups.map(g => `
+			<div class="mt-3 first:mt-0">
+				<p class="text-xs uppercase tracking-wider text-theme bg-gray-100 dark:bg-gray-900 rounded px-2 py-1">🖥️ ${g.machine ? esc(g.machine) : 'This panel'} <span class="${note} normal-case tracking-normal">· ${g.servers.length} server${g.servers.length === 1 ? '' : 's'}</span></p>
+				${g.servers.map(row).join('')}
 			</div>`).join('');
 		const last = d.last || {};
 		box.innerHTML = `
@@ -6511,6 +6523,8 @@ const ServerApp = {
 			<details class="mb-3 rounded border border-gray-200 dark:border-gray-700 p-2" ${named.length ? 'open' : ''}>
 				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">Names for single servers <span class="${note} font-normal">(optional${named.length ? `, ${named.length} set` : ''})</span></summary>
 				<p class="${note} my-2">Only if you want one, like <span class="font-mono">survival.${esc(d.zone)}</span>. It points at the host name (a CNAME), and a Java server on another port also gets an SRV record, so Java players can leave the port off. Bedrock players still type the port. Leave empty for none.</p>
+				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer mb-2"><input type="checkbox" id="names-java-proxy" ${d.java_proxy ? 'checked' : ''} class="mt-1">
+					<span><b>A proxy routes Java players by name</b> <span class="${note}">(HAProxy, mc-router, Velocity, …, listening on port 25565). Java names then get no SRV record and players type just the name, with no port; a Java server may use its machine's host name. Each Java server needs its own name. Bedrock players still type the port.</span></span></label>
 				<div>${rows || `<p class="${note}">No servers yet.</p>`}</div>
 			</details>
 			<div class="flex flex-wrap gap-2">
@@ -6530,7 +6544,8 @@ const ServerApp = {
 			hosts[m] = h;
 		});
 		const mode = (document.querySelector('#set-server-names input[name="names-ip-mode"]:checked') || {}).value || 'auto';
-		const body = { names, hosts, ip_mode: mode };
+		const proxy = document.getElementById('names-java-proxy');
+		const body = { names, hosts, ip_mode: mode, ...(proxy ? { java_proxy: proxy.checked } : {}) };
 		if (mode === 'typed') body.ip = document.getElementById('names-ip').value.trim();
 		button.disabled = true; button.textContent = 'Saving…';
 		const res = await fetch('/api/settings/server-names', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -9801,6 +9816,55 @@ const ServerApp = {
 		this.renderPorts();
 	},
 
+	// Open on router (1.33.4): each machine asks the router (UPnP) for its own servers' forwards;
+	// a node is switched through the master's proxy
+	portsRouterCard() {
+		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
+		const multi = d.members.length > 1;
+		const rows = d.members.filter(m => m.state === 'ok').map(m => {
+			const r = m.router, node = m.local ? '' : m.id;
+			const name = multi ? `<b>${esc(m.name)}</b> ` : '';
+			if (!r) return `<li>${name}<span class="text-gray-500">runs an older RedstonePanel: update it to use this.</span></li>`;
+			const open = Object.values(r.rows || {}).filter(x => x.state === 'open').length;
+			const bad = Object.entries(r.rows || {}).filter(([, x]) => x.state !== 'open');
+			const moved = Object.entries(r.outside || {}).flatMap(([srv, ports]) => Object.entries(ports)
+				.filter(([k, o]) => String(o) !== k.split('/')[1]).map(([k, o]) => `${esc(srv)} ${esc(k.split('/')[0].toUpperCase())} ${esc(o)} → ${esc(k.split('/')[1])}`));
+			const status = !r.enabled ? '<span class="text-gray-500">Off</span>'
+				: r.error ? `<span class="text-red-600 dark:text-red-400">${esc(r.error)}</span>`
+				: `<span class="text-green-700 dark:text-green-300">${open} forward${open === 1 ? '' : 's'} on the router${r.router ? ' at ' + esc(r.router) : ''}</span>`;
+			return `<li class="py-2 border-b border-gray-100 dark:border-gray-700/60">
+				<div class="flex flex-wrap items-center gap-3">
+					${name}<label class="inline-flex items-center gap-2"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="ServerApp.setRouter('${esc(node)}', this.checked, this.checked && !${r.enabled} && ${!!d.java_proxy} ? false : null, this)"> Open on router</label>
+					<label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" ${r.java ? 'checked' : ''} ${r.enabled ? '' : 'disabled'} onchange="ServerApp.setRouter('${esc(node)}', true, this.checked, this)"> Java game ports too</label>
+					<span class="text-xs">${status}</span>
+				</div>
+				${moved.length ? `<p class="text-xs mt-1">Another machine has the usual port, so the router uses another outside port: ${moved.join(', ')}. Join pages, Discord and Server names show it.</p>` : ''}
+				${bad.length ? `<p class="text-xs mt-1 text-red-700 dark:text-red-300">Not forwarded: ${bad.map(([k, x]) => `${esc(k.toUpperCase())} (${esc(x.detail || x.state)})`).join('; ')}</p>` : ''}
+				${(r.restart || []).length ? `<p class="text-xs mt-1 text-yellow-700 dark:text-yellow-300">Restart ${r.restart.map(esc).join(', ')} from the panel so Bedrock players are sent to the router's gameplay port.</p>` : ''}
+			</li>`;
+		}).join('');
+		return `<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+			<h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Open on router (UPnP)</h3>
+			<p class="text-sm text-gray-600 dark:text-gray-300 mb-2">The panel asks your router to forward each server's ports to the machine it runs on, renews them and removes only the ones it made. Every server keeps its own port; when another machine already has that port on the router, this one gets the next free outside port. Off by default: turn on UPnP on the router first, and allow only these machines (see <b>How to set it up</b>). ${d.java_proxy ? 'A proxy routes Java players by name, so leave <b>Java game ports too</b> off where the proxy takes 25565.' : ''}</p>
+			<ul class="text-sm text-gray-700 dark:text-gray-300">${rows}</ul>
+		</div>`;
+	},
+
+	async setRouter(node, enabled, java, el) {
+		if (el) el.disabled = true;
+		try {
+			const body = { enabled };
+			if (java !== null) body.java = java;
+			const r = await api('/api/port-forwarding/router', { node: node || null, method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+			if (!r.ok) { alert(await this.apiError(r)); return; }
+			await this.loadPorts();
+		} catch (e) {
+			alert(`Open on router: ${e.message}`);
+		} finally {
+			if (el) el.disabled = false;
+		}
+	},
+
 	portsNodesCard() {
 		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
 		const nodes = d.role === 'master' ? d.members.filter(m => !m.local && m.public_ip) : [];
@@ -9933,6 +9997,16 @@ const ServerApp = {
 	},
 
 	// Every row of every server on every member, with where it goes
+	portsRouterNote(x) {
+		const r = x.m && x.m.router;
+		if (!r || !r.enabled || x.r.kind !== 'forward') return '';
+		const st = (r.rows || {})[`${x.r.proto}/${x.r.inside}`];
+		if (!st) return '';
+		return st.state === 'open'
+			? '<div class="text-xs text-green-700 dark:text-green-300">✓ Forwarded on the router by the panel (UPnP)</div>'
+			: `<div class="text-xs text-red-700 dark:text-red-300">Not forwarded on the router: ${this.escapeHtml(st.detail || st.state)}</div>`;
+	},
+
 	portsRows() {
 		const out = [];
 		for (const m of this.portsData.members) {
@@ -10053,7 +10127,7 @@ const ServerApp = {
 				<td data-label="${closed ? 'Port' : 'Outside port'}" class="py-2 pr-3 font-mono">${port(x.r.port)}</td>
 				<td data-label="Protocol" class="py-2 pr-3 font-mono">${proto(x.r.proto)}</td>
 				<td data-label="${closed ? 'Machine' : 'Forward to'}" class="py-2 pr-3 font-mono">${closed ? esc(x.ip) : `${esc(x.ip)}:${port(x.r.inside)}`}</td>
-				<td data-label="For" class="py-2 pr-3">${esc(x.r.what)}${x.r.note ? `<div class="text-xs text-gray-500">${esc(x.r.note)}</div>` : ''}${x.r.ufw === false ? `<div class="text-xs text-yellow-700 dark:text-yellow-300">${this.onWindows() ? 'Windows Defender Firewall' : 'ufw'} on this machine doesn't allow it yet.</div>` : ''}</td>
+				<td data-label="For" class="py-2 pr-3">${esc(x.r.what)}${x.r.note ? `<div class="text-xs text-gray-500">${esc(x.r.note)}</div>` : ''}${this.portsRouterNote(x)}${x.r.ufw === false ? `<div class="text-xs text-yellow-700 dark:text-yellow-300">${this.onWindows() ? 'Windows Defender Firewall' : 'ufw'} on this machine doesn't allow it yet.</div>` : ''}</td>
 				${checks ? `<td data-label="From here" class="py-2 pr-3">${this.portsCheckCell(x)}</td>` : ''}
 			</tr>`).join('')}</tbody></table></div>`; };
 		const joins = d.members.flatMap(m => (m.servers || []).map(s => ({ s, a: this.portsJoinAddress(s, rows, m) })))
@@ -10093,6 +10167,14 @@ const ServerApp = {
 		const tabBtn = (k, label) => `<button onclick="ServerApp.setPortsRouter('${k}')" class="py-2 px-4 text-sm font-bold ${this.portsRouter === k ? 'tab-active' : 'text-gray-500 dark:text-gray-400'}">${label}</button>`;
 		const ips = [...new Set(d.members.filter(m => m.forward_to).map(m => `${m.local && !multi ? 'this machine' : m.name} (${m.forward_to})`))].join(', ');
 		const rules = this.portsRules();
+		// UPnP access list: each machine may map any outside port to its own game ports only
+		const acl = d.members.filter(m => m.forward_to).map(m => {
+			const ins = (m.servers || []).flatMap(s => (s.rows || []).filter(r => r.kind === 'forward')
+				.flatMap(r => String(r.inside).split(':').map(Number))).filter(n => n > 0);
+			return ins.length ? `allow 1024-65535 ${esc(m.forward_to)}/32 ${Math.min(...ins)}-${Math.max(...ins)}` : '';
+		}).filter(Boolean).join('\n');
+		const bedrockIps = d.members.filter(m => m.forward_to && (m.servers || []).some(s => s.edition === 'Bedrock'))
+			.map(m => m.forward_to).join(', ');
 		const pfRules = rules.map(r => `<tr class="border-b border-gray-100 dark:border-gray-700/60">
 			<td class="rp-card-head py-1.5 pr-3">${esc(r.server)}${r.member ? ` <span class="text-xs text-gray-500 font-normal">on ${esc(r.member)}</span>` : ''}</td>
 			<td data-label="Protocol" class="py-1.5 pr-3 font-mono">${r.protos.length > 1 ? 'TCP/UDP' : proto(r.protos[0])}</td>
@@ -10110,7 +10192,16 @@ const ServerApp = {
 			<li><b>Optional, for players at home who use the internet address:</b> System &gt; Advanced &gt; Firewall &amp; NAT, set <b>NAT Reflection mode for port forwards</b> to “Pure NAT”, or set it on each forward. It's also what lets “Check from here” work. Players at home can always use the LAN address instead.</li>
 			<li><b>IPv6:</b> IPv6 isn't forwarded. If your provider gives you IPv6 and you want players to use it, add a pass rule on Firewall &gt; Rules &gt; WAN to each machine's IPv6 address for the same ports.</li>
 			<li><b>If the WAN address changes</b> (most home connections), set up Services &gt; Dynamic DNS and give players the name instead.</li>
-		</ol>`;
+		</ol>
+		<p class="font-bold mt-4">Or let the panel make them (Open on router)</p>
+		<ol class="list-decimal ml-5 space-y-2 mt-1">
+			<li>Go to <b>Services &gt; UPnP IGD &amp; PCP</b> (<b>UPnP &amp; NAT-PMP</b> on older pfSense). Tick <b>Enable</b> and <b>Allow UPnP Port Mapping</b>, set <b>External Interface</b> to WAN and <b>Interfaces</b> to LAN.</li>
+			<li>Tick <b>Default deny</b> and add these lines under <b>ACL entries</b>, so only these machines can ask for forwards, and only to their game ports:
+				${acl ? `<pre class="mt-2 p-2 rounded bg-gray-100 dark:bg-gray-900 font-mono text-xs overflow-x-auto">${acl}</pre>` : ''}</li>
+			<li>Save, then tick <b>Open on router</b> above for each machine. Its forwards show under <b>Status &gt; UPnP IGD &amp; PCP</b> as “RedstonePanel <i>server</i>”.</li>
+		</ol>
+		<p class="font-bold mt-4">Bedrock servers</p>
+		<p class="mt-1">pfSense changes the port on traffic going out, which Bedrock's gameplay connection doesn't survive. Go to <b>Firewall &gt; NAT &gt; Outbound</b>, pick <b>Hybrid Outbound NAT rule generation</b> and save, then add a rule for each machine with Bedrock servers${bedrockIps ? ` (${esc(bedrockIps)})` : ''}: <b>Interface</b> WAN, <b>Source</b> Network, the machine's address with <b>/32</b>, <b>Translation</b> Interface Address, and tick <b>Static Port</b>. Save and <b>Apply Changes</b>.</p>`;
 		const generic = `<ol class="list-decimal ml-5 space-y-2">
 			<li>Sign in to your router (usually <code>http://${esc(d.members[0].gateway || '192.168.1.1')}</code>). The setting is called <b>Port Forwarding</b>, <b>Virtual Servers</b>, <b>NAT</b> or <b>Applications &amp; Gaming</b>, depending on the make.</li>
 			<li><b>Give each machine a fixed address</b> first, so the forwards keep working after a restart: look for <b>DHCP reservation</b>, <b>Static lease</b> or <b>Address reservation</b>, for ${esc(ips || 'each machine')}.</li>
@@ -10127,7 +10218,7 @@ const ServerApp = {
 			<div class="text-sm text-gray-700 dark:text-gray-300">${this.portsRouter === 'generic' ? generic : pfsense}</div>
 		</div>`;
 
-		document.getElementById('ports-body').innerHTML = this.portCheckCard() + addressCard + this.portsNodesCard() + clashCard + forwardCard + howCard + optionalCard + closedCard;
+		document.getElementById('ports-body').innerHTML = this.portCheckCard() + addressCard + this.portsNodesCard() + this.portsRouterCard() + clashCard + forwardCard + howCard + optionalCard + closedCard;
 	},
 
 	openCluster() {

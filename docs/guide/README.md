@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,8 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.4 | **Open on router and a proxy switch**: Port forwarding can make the router's forwards itself with UPnP, giving a server another outside port when another machine has its own; Server names gets **A proxy routes Java players by name** and lists names under each machine. | [Port forwarding](#port-forwarding), [Server names](#server-names-on-cloudflare-129-host-names-1291) |
+| 1.33.3 | **Bedrock chat reaches the panel**: Live Chat on a Bedrock server shows **Set up chat**, which adds the chat relay pack and turns on the world's Beta APIs experiment, so players' chat shows in the panel. | [Live Chat](#6-live-chat) |
 | 1.33.2 | **Join page addresses, clearly named**: a page's form shows its whole web link and calls the game address **Server address in Minecraft**. | [Join pages](#join-pages) |
 | 1.33.1 | **One join pages address**: the Cloudflare Tunnel's join name is the address every join link uses, and Join pages and Sign in with Discord say where an address is set, with a link. | [Through a proxy](#join-pages-through-a-proxy-haproxy-or-cloudflare-1219), [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) |
 | 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
@@ -573,7 +575,36 @@ looks after the firewall (`ufw`) on each machine.
     the same. Bedrock with `transport=raknet`: UDP on the server port.
 - **Two servers want the same outside port**: with one internet address, each outside port can
   go to only one server. Two servers on different machines that both use 25565 can't both be
-  forwarded; give one another port in its **Configuration** tab.
+  forwarded; give one another port in its **Configuration** tab, or turn on **Open on router**
+  below, which gives the second one another outside port on the router. With **A proxy routes
+  Java players by name** on (Server names), Java servers sharing 25565 aren't a clash.
+- **Open on router (UPnP)** *(1.33.4, off by default)*: the panel makes the forwards on your
+  router itself, with UPnP, and renews them. Tick it for each machine (on a cluster master, the
+  nodes are listed too; each machine asks the router for its own, since a router only lets a
+  device forward ports to itself). Every server keeps its own port: when another machine already
+  has that port on the router, this one gets the next free outside port, for example outside
+  25566 to Batman's 25565. Join pages, the Discord server list and Server names (its SRV record,
+  so Java players still type just the name) show the outside port. A Bedrock server (1.26.50 and
+  later) is told your internet address and the outside gameplay port in its `server-udp-ports`
+  (`address:outside:inside`, the address from the router, kept up to date when it changes), and
+  needs one restart from the panel each time that changes. An outside port or a port range you
+  type into `server-udp-ports` is kept; the panel only keeps the address current. Saving
+  server.properties in the panel updates the router at once; an edit made outside the panel is
+  picked up within about 2 minutes. Without the address, players outside
+  get as far as the trust prompt and then the connection error. Untick **Java game ports too** where a proxy such as HAProxy
+  takes 25565. Turning it off removes only the forwards the panel made and puts
+  `server-udp-ports` back.
+
+  On **pfSense**: Services > UPnP IGD & PCP (UPnP & NAT-PMP on older versions): tick **Enable**
+  and **Allow UPnP Port Mapping**, External Interface WAN, Interfaces LAN, tick **Default deny**
+  and add one ACL line per machine, which **How to set it up** writes for you, for example
+  `allow 1024-65535 192.168.1.20/32 19132-25565`. The forwards show under Status > UPnP IGD &
+  PCP. For Bedrock, also go to Firewall > NAT > Outbound, switch to **Hybrid Outbound NAT**, and
+  add a rule per machine with Bedrock servers: Interface WAN, Source that machine's address `/32`,
+  **Static Port** ticked. It keeps the gameplay port the same on the way out. A router with UPnP off, or a second router in front (double NAT, carrier-grade NAT), still
+  needs the forwards by hand.
+
+  <picture><source media="(prefers-color-scheme: light)" srcset="images/light/port-forwarding-router.png"><img src="images/port-forwarding-router.png" alt="Open on router: a forward for each machine, one of them on another outside port because another machine has the usual one"></picture>
 - **Check from here** connects to your internet address from this machine and, for Java and
   RakNet servers, asks the server for its name so it can tell when the wrong server answered.
   It only works when the router loops connections back inside (pfSense: **NAT Reflection**);
@@ -684,7 +715,9 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
     forwarding** with the server's own port. Type one here for a server with its own name, and
     add `:port` when your router shows a different port outside. The panel never publishes an
     address it worked out by itself: with no address anywhere, the page asks players to get it
-    from you.
+    from you. *(1.33.4)* A visitor on the server's own home network also sees **At home** with
+    the machine's LAN address and the server's own port, since many routers don't loop the public
+    address back inside (pfSense never does for forwards made over UPnP). Nobody else sees it.
 
     <picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-page-addresses.png"><img src="images/join-page-addresses.png" alt="A join page's form: the Link name with the page's whole web link, set by Cloudflare Tunnel, and the Server address in Minecraft"></picture>
   - **Unlisted** gives the page a long random link instead of the link name, for a
@@ -983,6 +1016,18 @@ own name too, like `survival.example.org`:
   type just the name without a port. Each Java server needs its own name; a Java and a Bedrock
   server may share one;
 - **Bedrock** doesn't read SRV records, so Bedrock players still type the name and the port.
+
+The servers are listed under a heading for each machine (this panel first, then each node). *(1.33.4)*
+
+**A proxy that routes Java players by name.** If a proxy such as HAProxy, mc-router or Velocity
+listens on port 25565 and sends each Java player to the right server by the name they typed, tick
+**A proxy routes Java players by name**. Then Java names get no SRV record (it would send players
+past the proxy, straight to the server's own port), Java join addresses show just the name, and a
+Java server may use its machine's host name as its own name. Each Java server still needs its own
+name, since that's all the proxy can tell them apart by. Bedrock players still type the name and
+the port. *(1.33.4)*
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/server-names-by-machine.png"><img src="images/server-names-by-machine.png" alt="Names for single servers, under a heading for each machine, with A proxy routes Java players by name ticked"></picture>
 
 Without a host name, a server's own name is an A record to your address, as in 1.29.0. Names made
 in 1.29.0 turn into CNAMEs once you set a host name; clear the ones you don't need and the panel
@@ -1392,7 +1437,9 @@ The chat players see in game. Type in the box and click **Send**:
 world: on a Bedrock server Live Chat shows a note with **Set up chat**, then **Restart now**. The pack uses Bedrock's beta scripting
 API, so the panel also turns on the world's **Beta APIs** experiment (while the server is stopped,
 during that restart) and keeps the pack matched to the Bedrock version after each update. Beta
-APIs only add scripting features; they don't change gameplay.
+APIs only add scripting features; they don't change gameplay. *(1.33.3)*
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/live-chat-bedrock.png"><img src="images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat"></picture>
 
 ### Quick commands
 

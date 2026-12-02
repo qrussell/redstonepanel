@@ -409,6 +409,11 @@ def firewall_watcher(every=120, first=20):
                 worldmap.tick()
             except Exception as e:
                 write_log(f"[MAP] Checking the world maps failed: {e}")
+            try:                               # 1.33.4: Open on router (UPnP forwards), renewed here
+                from core import routerfwd
+                routerfwd.tick()
+            except Exception as e:
+                write_log(f"[ROUTER] Updating the router's forwards failed: {e}")
             try:
                 sync_firewall()
             except Exception as e:             # never let this take the panel down
@@ -854,6 +859,11 @@ def list_servers():
     servers = []
     names = [u.replace(services.SUFFIX, "") for u in services.unit_files("minecraft")]
     phantoms = None              # looked up once, only if there's a Bedrock server
+    try:                         # 1.33.4: Bedrock servers whose server-udp-ports Open on router keeps
+        from core import routerfwd
+        udp_router = routerfwd.udp_managed()
+    except Exception:
+        udp_router = set()
 
     for svc in names:
         st = services.unit_state(svc)
@@ -899,7 +909,8 @@ def list_servers():
             # Bedrock network transport. NetherNet: TCP server-port for signaling + UDP server-udp-ports for gameplay
             "transport": transport,
             "udp_ports": udp_ports if is_bedrock else None,
-            # public-address form (IP:public:local) stopped the signaling listener on 1.26.63.1
+            "udp_ports_router": bool(is_bedrock and svc in udp_router),
+            # public-address form (IP:public:local), written by Open on router (1.33.4)
             "udp_ports_address": bedrock_net.udp_ports_have_address(udp_ports) if is_bedrock else False,
             "udp_ports_plain": bedrock_net.plain_udp_ports(udp_ports) if is_bedrock else None,
             "transport_rejected": bool(start and start["transport_rejected"]),
@@ -1296,6 +1307,11 @@ def control_server(server_name, action):
             services.control(services.unit(server_name), "stop", elevate=True)
             action = "start"
         refresh_bedrock_chat_pack(server_name)
+        try:                                   # 1.33.4: a new server-udp-ports from Open on router is used now
+            from core import routerfwd
+            routerfwd.started(server_name)
+        except Exception:
+            pass
     services.control(services.unit(server_name), action, elevate=True)
 
 def _unit_path(server_name):

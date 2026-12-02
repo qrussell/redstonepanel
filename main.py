@@ -977,7 +977,7 @@ def server_names_api():
 
 @app.put("/api/settings/server-names")
 def set_server_names_api(request: Request, body: dict = Body(...)):
-    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip") if k in body}
+    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip", "java_proxy") if k in body}
     return _tunnel_call(cfnames.save, new, request.state.user["username"])
 
 @app.get("/api/cluster/public-ip")
@@ -1602,11 +1602,22 @@ def update_raw_permissions(server_name: str, update: RawPropertiesUpdate):
     manager.write_permissions(server_name, update.content)
     return {"status": "success"}
 
+def _router_after_save(server_name):
+    """1.33.4: a saved server.properties may name a new Bedrock gameplay port: with Open on router
+    on, update the router and server-udp-ports now, so the editor's reload shows the result."""
+    try:
+        from core import routerfwd
+        if routerfwd.load()["enabled"]:
+            routerfwd.apply("editor")
+    except Exception as e:
+        manager.write_log(f"[ROUTER] After saving {server_name}'s properties: {e}")
+
 @app.post("/api/servers/{server_name}/properties")
 def update_properties(server_name: str, update: ServerPropertiesUpdate):
     before = manager.server_firewall_rules(server_name)
     manager.write_properties(manager.get_server_dir(server_name), update.properties)
     manager.properties_changed(server_name, before)
+    _router_after_save(server_name)
     return {"status": "success"}
 
 @app.get("/api/servers/{server_name}/properties/raw")
@@ -1618,6 +1629,7 @@ def update_raw_properties(server_name: str, update: RawPropertiesUpdate):
     before = manager.server_firewall_rules(server_name)
     manager.write_raw_properties(manager.get_server_dir(server_name), update.content)
     manager.properties_changed(server_name, before)
+    _router_after_save(server_name)
     return {"status": "success"}
 
 @app.get("/api/servers/{server_name}/players")
@@ -3248,6 +3260,24 @@ def port_forwarding_lookup_api(request: Request):
     """Asks the router (NAT-PMP, then UPnP) for its internet address. Nothing else is asked."""
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
+
+@app.get("/api/port-forwarding/router")
+def port_forwarding_router_api(request: Request):
+    """Open on router (1.33.4): this machine's UPnP forwards. A master shows a node's through its proxy."""
+    _require_admin(request, "see port forwarding")
+    from core import routerfwd
+    return routerfwd.public()
+
+@app.put("/api/port-forwarding/router")
+def port_forwarding_router_set_api(request: Request, body: dict = Body(...)):
+    _require_admin(request, "change port forwarding")
+    from core import routerfwd
+    if not isinstance(body.get("enabled"), bool):
+        raise HTTPException(400, "enabled must be true or false.")
+    java = body.get("java")
+    if java is not None and not isinstance(java, bool):
+        raise HTTPException(400, "java must be true or false.")
+    return routerfwd.set_enabled(body["enabled"], java, request.state.user["username"])
 
 @app.put("/api/port-forwarding/nodes/{node_id}")
 def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):

@@ -573,6 +573,8 @@ class RouteCoverage(unittest.TestCase):
                 ("PUT", "/api/cluster/held-backups/into/{server_name}/{filename}"),
                 # 1.16.14: a node's own port forwarding rows (read-only, admins)
                 ("GET", "/api/port-forwarding/local"),
+                # 1.33.4: Open on router, turned on for a node by the master (admins)
+                ("GET", "/api/port-forwarding/router"), ("PUT", "/api/port-forwarding/router"),
                 ("GET", "/api/cluster/public-ip"),                 # 1.29.1: the node's own public address
                 # 1.31: the node's world library (admins, through the proxy) and a world copied there
                 ("GET", "/api/library"), ("POST", "/api/library/upload"),

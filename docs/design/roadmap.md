@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.33.2 (2 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) with one join pages address (1.33.1) and clearly named join page addresses (1.33.2) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.33.4 (2 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) with one join pages address (1.33.1) and clearly named join page addresses (1.33.2) and Bedrock chat reaching the panel (1.33.3) and forwards made on the router with UPnP and a switch for a proxy that routes Java by name (1.33.4) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -2957,7 +2957,7 @@ install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
     type under Multiplayer → Add Server), and **Link name** shows the page's whole web link, noting
     when the Cloudflare Tunnel sets it.
 
-### 1.33.3: Bedrock chat reaches the panel *(built, not released)*
+### 1.33.3: Bedrock chat reaches the panel *(released 2 Dec 2026)*
 
 Quentin, 2 Dec 2026, testing chat in Discord on Bedrock: "I can only see chats going from the
 panel to the game, not from the game to the panel." The chat relay pack asked for the stable
@@ -2972,6 +2972,51 @@ world's Beta APIs experiment (`experiments.gametest` in level.dat, little-endian
 written back tag for tag) while the server is stopped. A restart from the panel stops, turns it
 on, then starts; every start from the panel and every Bedrock update refresh the pack's module
 version. Tests: `tests/test_bedrocklevel.py`.
+
+### 1.33.4: names and ports for machines behind one address *(released 2 Dec 2026)*
+
+Quentin, 2 Dec 2026: "I have haproxy configured so by changing the hostname for the java servers
+and the port number for the bedrock servers, all servers should be able to host without
+conflicts." A Java server's own name on another port got an SRV record, which sends players to that
+port, past a proxy on 25565 that routes by the name in the handshake. **As built:** Server names
+has **A proxy routes Java players by name** (`java_proxy` in `cloudflare-names.json`): no SRV
+records, Java addresses without a port, and a Java server may take its machine's host name (no
+CNAME is made: the host's A record is the name). Each Java server still needs its own name. The
+single-server names are also grouped under a heading per machine, so long machine names aren't cut
+off. Tests: `tests/test_cfnames.py`. Port forwarding doesn't call Java servers sharing TCP 25565 a
+clash while the switch is on (Quentin: "We still need the option to be able to use the HAproxy and
+not report conflicts that do not exist").
+
+**Open on router (UPnP).** Quentin, 2 Dec 2026: "upnp was asked for and would be a useful
+feature", then "Does upnp support port forwarding from the router to different servers and ports?
+So that the random port configured on the router forwards to the standard port on the server? ...
+Making it once per server rather than having the master do all of the reconciliation. The recent
+changes for port forwarding resolve buttons can be reverted." A Resolve button that rewrote
+server.properties from the master was built and reverted before release. **As built:**
+`core/routerfwd.py`, off by default, per machine (`router-forwards.json`). Each machine forwards its
+own servers' rows (UPnP `AddPortMapping`, since miniupnpd lets a device map only to itself; the
+master switches a node through `PUT /api/port-forwarding/router` over its proxy). The outside port
+is the server's own when the router has it free, else the next free one (an outside port held by
+another machine is skipped or refused with 718); once chosen it's kept at each renewal. Leases of
+2 h renewed at half from the firewall watcher, permanent when the router refuses leases (725),
+724 (same port only) and 606 (ACL) explained. Only its own mappings are renewed or removed.
+`joinpage.local_summary()` reports the outside port, so join pages, Discord and Server names' SRV
+follow it; Port forwarding's rows show it, so no clash is reported. NetherNet gameplay: the
+outside UDP port is written into `server-udp-ports` as `address:outside:inside` with the router's
+GetExternalIPAddress (rewritten when it changes; put back when turned off), with a restart note.
+Quentin's test through pfSense (BDS 1.26.66): with `19141` or `19141:19141` players outside got
+the trust prompt, then the connection error; with `173.41.136.110:19141:19141` they joined, and so
+did a player at home on the LAN address. The 1.26.63 warning about that form was dropped. pfSense
+also needs an outbound NAT rule with Static Port per Bedrock machine (shown on the pfSense tab). Java game ports can be left to a proxy. Port forwarding's pfSense tab
+writes the ACL lines. Tests: `tests/test_routerfwd.py`.
+
+**At home on join pages.** Quentin's test the same night: "If I am inside my network, the join page
+doesn't work": the page loaded, but captain's name led to the UPnP port 25567, which pfSense doesn't
+reflect. A visitor on the server's home network (`joinsite.at_home()`: a private address that isn't
+loopback, the router or a listed proxy, or this home's own public address when coming through
+Cloudflare) also gets **At home**, the machine's LAN address and the server's own port, from
+`local_summary()["lan"]`; `public_view()` leaves it out for everyone else. With the proxy switch on,
+ticking Open on router leaves Java game ports off. Tests: `tests/test_joinpage.py`.
 
 ### 1.34: Minecraft chat in Discord *(built, not released)*
 
