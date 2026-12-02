@@ -3000,6 +3000,35 @@ SRV record points at the new port; otherwise it's listed to change by hand. With
 on, Java servers sharing TCP 25565 aren't counted as a clash. Tests: `tests/test_portforward.py`,
 `tests/test_portaudit.py`.
 
+### Planned (after 1.36): open ports on the router with UPnP *(planned)*
+
+Quentin, 2 Dec 2026, asked whether UPnP could do the port forwarding for Java and Bedrock servers
+and agreed it should be added: "it was asked for and would be a useful feature." Until now the
+panel only reads from the router (NAT-PMP/UPnP for the public address, 1.16.14; UPnP
+`GetGenericPortMappingEntry` for the port check, 1.23.1) and never changes it.
+
+Plan:
+
+- **Open on router (UPnP)** on Port forwarding, off by default, one switch per machine. Each
+  machine adds its own mappings (`AddPortMapping`), since IGDs only accept a mapping to the
+  asking host: a node does its own through a node route, the master shows the result.
+- Every forward Port forwarding lists (Java TCP, Bedrock TCP/UDP and its IPv6 port, Geyser,
+  voice chat and other mod ports from `core/modports.py`), described as `RedstonePanel <server>`.
+- **Outside port differs from inside port.** A clash can be fixed on the router instead of in
+  server.properties: outside 25566 to that machine's 25565. Resolve offers it as a choice when
+  UPnP is on; Java names then get the SRV record to the outside port, and Bedrock shows it.
+- Leases: ask for a lease, renew at half of it in the firewall sync loop, and fall back to a
+  permanent mapping when the router refuses leases. NAT-PMP/PCP as a second protocol.
+- Touch only mappings the panel made (kept in a state file); **Remove from router** and removing
+  a server or turning the switch off take them away. A mapping that points elsewhere is shown,
+  never replaced.
+- Refuses and explains carrier-grade NAT and double NAT (the outside router isn't reachable),
+  and says where to turn UPnP on (pfSense: Services > UPnP & NAT-PMP, off by default), with the
+  security note that any device on the LAN can open ports once it's on.
+- Windows: the same through the platform layer (no OS-specific code outside `core.platform`).
+- A router's own API (pfSense REST package) stays out unless asked: it means storing a router
+  admin key.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

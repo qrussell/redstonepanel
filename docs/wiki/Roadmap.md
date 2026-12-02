@@ -117,6 +117,15 @@ can), and Windows 10 installs with an end-of-support note. Windows on ARM comes 
 - **Panel Settings in tabs**, grouped by what they're for, with each card's state beside its
   title and **Find a setting** to search every tab.
 
+### Planned: open ports on the router with UPnP
+
+An optional **Open on router (UPnP)** switch on the Port forwarding page: the panel adds the
+router forwards for each server itself (Java, Bedrock, Geyser and voice chat), renews them and
+removes only the ones it made. It can also send another outside port to a server's own port, so
+two servers on different machines no longer fight over one outside port. Off by default, since
+many people keep UPnP off on their router; carrier-grade NAT and a second router in front still
+need doing by hand.
+
 ## Ideas under consideration
 
 Suggested after 1.15 and not scheduled yet. Each one fits the panel's rules; the ones marked ⭐
