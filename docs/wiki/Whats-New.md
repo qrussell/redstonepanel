@@ -9,6 +9,22 @@ the dashboard.
 
 ---
 
+## 1.33.4: names and ports for machines behind one address *(December 2026)*
+
+- **A proxy routes Java players by name** under Server names: for HAProxy, mc-router or
+  Velocity on port 25565. Java names get no SRV record, Java addresses show no port, and a Java
+  server may use its machine's host name.
+- **Names for single servers are grouped by machine**, under a heading for each, so long machine
+  names aren't cut off.
+- **Resolve** on Port forwarding: servers that want the same outside port get a suggested free
+  port (or one you type), saved in server.properties, and the panel asks whether to restart them.
+  With Server names on Cloudflare, a Java server gets its own name with an SRV record to its new
+  port, so players still type just the name.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding-resolve.png"><img src="../guide/images/port-forwarding-resolve.png" alt="Two servers want the same outside port, with Resolve" width="640"></picture>
+
+[Release notes](../../release-notes/v1.33.4.md)
+
 ## 1.33.3: Bedrock chat reaches the panel *(December 2026)*
 
 - Players' chat on a **Bedrock** server shows in **Live Chat** again. Its chat event is only in

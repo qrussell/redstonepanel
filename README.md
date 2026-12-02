@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.33
 
+**1.33.4** helps machines that share one internet address: a switch for a proxy that routes Java players by name, server names grouped by machine, and **Resolve** on Port forwarding, which moves clashing servers to free ports. See the [1.33.4 release notes](release-notes/v1.33.4.md).
+
 **1.33.3** shows Bedrock players' chat in Live Chat again: **Set up chat** adds the chat relay pack and turns on the world's Beta APIs experiment. See the [1.33.3 release notes](release-notes/v1.33.3.md).
 
 **1.33.2** names a join page's two addresses clearly: the page's web link and the server address players type in Minecraft. See the [1.33.2 release notes](release-notes/v1.33.2.md).
