@@ -674,8 +674,12 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
 - **Servers**: press **Set up** next to a server, tick **Make this server's join page
   public** and **Save page**. The link appears under the server, with **Copy link** to send
   to your players.
-  - **Link name** is the end of the link, for example `/join/survival`.
-  - **Address players type**. Leave it empty to use your internet address from **🔀 Port
+  - **Link name** is the end of the link, for example `/join/survival`. Under it is the page's
+    whole web link, which uses the join pages' address (the Cloudflare Tunnel's join name when
+    there is one).
+  - **Server address in Minecraft** is what players type under **Multiplayer → Add Server**: the
+    game server, not the page's web link, so it can differ from it (for example
+    `minecraft.example.org` for the game and `join.example.org` for the page). Leave it empty to use your internet address from **🔀 Port
     forwarding** with the server's own port. Type one here for a server with its own name, and
     add `:port` when your router shows a different port outside. The panel never publishes an
     address it worked out by itself: with no address anywhere, the page asks players to get it
