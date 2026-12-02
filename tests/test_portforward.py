@@ -168,6 +168,77 @@ class Conflicts(unittest.TestCase):
         self.assertEqual(P.conflicts(ms), [])
 
 
+class Resolve(unittest.TestCase):
+    """Port forwarding's Resolve (Quentin, 2 Dec 2026): Bedrock servers behind one public address that
+    want the same outside port get a suggested free one, or the admin's own, written to
+    server.properties only; the page then asks whether to restart them."""
+
+    def ov(self):
+        fwd = lambda p, q="udp": {"port": p, "proto": q, "kind": "forward"}  # noqa: E731
+        v6 = lambda p: {"port": p, "proto": "udp", "kind": "ipv6"}  # noqa: E731
+        be = lambda n, p: {"name": n, "edition": "Bedrock", "rows": [fwd(p), v6(str(int(p) + 1))]}  # noqa: E731
+        members = [
+            {"id": "local", "name": "captain", "servers": [be("minecraft-bedrock", "19132"),
+                                                           {"name": "minecraft-java", "edition": "Java", "rows": [fwd("25565", "tcp")]}]},
+            {"id": "n-bat", "name": "Batman", "public_ip": {"effective": ""},
+             "servers": [be("minecraft-bedrock", "19132"), {"name": "minecraft-java", "edition": "Java", "rows": [fwd("25565", "tcp")]}]},
+            {"id": "n-sup", "name": "Superman", "servers": [be("minecraft-bedrock", "19132"), be("minecraft-bedrock-2", "19134")]},
+            {"id": "n-vps", "name": "vps", "public_ip": {"effective": "81.2.69.50"}, "servers": [be("minecraft-bedrock", "19132")]},
+        ]
+        ov = {"role": "master", "members": members, "conflicts": P.conflicts(members)}
+        ov["resolve"] = P.resolve_plan(ov)
+        return ov
+
+    def test_the_plan_keeps_this_panels_server_and_skips_java_and_other_addresses(self):
+        plan = self.ov()["resolve"]
+        self.assertEqual([(m["member_id"], m["server"], m["old"], m["new"]) for m in plan["moves"]],
+                         [("n-bat", "minecraft-bedrock", "19132", 19136), ("n-sup", "minecraft-bedrock", "19132", 19138)])
+        self.assertEqual(plan["java"], [{"member": "Batman", "server": "minecraft-java", "port": "25565"}])
+
+    def test_the_admins_own_ports_are_checked(self):
+        ov = self.ov()
+        plan = P.resolve_plan(ov)
+        P._apply_chosen(ov, plan, {"n-bat/minecraft-bedrock": "19200"})
+        self.assertEqual([m["new"] for m in plan["moves"]], [19200, 19138])
+        for bad, why in (("19134", "already used"), ("19133", "already used"), ("abc", "number"), ("80", "between"),
+                         ("19137", "at once")):
+            plan = P.resolve_plan(ov)
+            with self.assertRaisesRegex(P.ForwardError, why):
+                P._apply_chosen(ov, plan, {"n-bat/minecraft-bedrock": "19138" if why == "at once" else bad,
+                                           "n-sup/minecraft-bedrock": bad if why == "at once" else "19138"})
+
+    def test_resolve_moves_each_one_on_its_own_machine_without_a_restart(self):
+        from core import cluster, cluster_client, portaudit
+        ov = self.ov()
+        calls = []
+
+        def call(node, method, path, body=None, **kw):
+            calls.append((node["id"], method, path, body))
+            return {"new": body["port"], "pending": node["id"] == "n-bat", "restarted": False}
+        with mock.patch.object(P, "overview", lambda actor=None: ov), \
+                mock.patch.object(cluster, "load_nodes", lambda: [{"id": "n-bat"}, {"id": "n-sup"}, {"id": "n-vps"}]), \
+                mock.patch.object(cluster_client, "call_node", side_effect=call), \
+                mock.patch.object(portaudit, "move", side_effect=AssertionError("nothing local moves")), \
+                mock.patch.object(P.manager, "write_log", lambda *a: None):
+            out = P.resolve("alex", {"n-sup/minecraft-bedrock": "19300"})
+        self.assertEqual(calls, [("n-bat", "POST", "/api/servers/minecraft-bedrock/ports/move", {"port": 19136, "stop": False}),
+                                 ("n-sup", "POST", "/api/servers/minecraft-bedrock/ports/move", {"port": 19300, "stop": False})])
+        self.assertEqual([(m["server"], m["new"], m["pending"]) for m in out["moved"]],
+                         [("minecraft-bedrock", 19136, True), ("minecraft-bedrock", 19300, False)])
+        self.assertEqual(out["failed"], [])
+
+    def test_a_node_that_picks_its_own_port_is_reported(self):
+        from core import cluster, cluster_client
+        ov = self.ov()
+        with mock.patch.object(P, "overview", lambda actor=None: ov), \
+                mock.patch.object(cluster, "load_nodes", lambda: [{"id": "n-bat"}, {"id": "n-sup"}]), \
+                mock.patch.object(cluster_client, "call_node", lambda *a, **kw: {"new": 19134}), \
+                mock.patch.object(P.manager, "write_log", lambda *a: None):
+            out = P.resolve("alex")
+        self.assertEqual(out["moved"], [])
+        self.assertTrue(all("update that node" in f["error"] for f in out["failed"]))
+
+
 class Members(unittest.TestCase):
     def test_old_node_falls_back_to_its_server_list(self):
         node = {"id": "n-1", "name": "pi", "url": "https://192.168.1.31:8443"}

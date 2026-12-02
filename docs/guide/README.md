@@ -573,7 +573,12 @@ looks after the firewall (`ufw`) on each machine.
     the same. Bedrock with `transport=raknet`: UDP on the server port.
 - **Two servers want the same outside port**: with one internet address, each outside port can
   go to only one server. Two servers on different machines that both use 25565 can't both be
-  forwarded; give one another port in its **Configuration** tab.
+  forwarded; give one another port in its **Configuration** tab. For **Bedrock** servers the box
+  has **Resolve**: each Bedrock server that clashes (on this panel or a node behind the same public
+  address) gets a suggested port that no server there uses, which you can change. Resolve saves the
+  ports in each server.properties, then asks whether to restart the running ones now (until then
+  they keep the old port). Then forward the new ports. Java servers aren't moved: give them their
+  own name behind a proxy (Server names) or another port.
 - **Check from here** connects to your internet address from this machine and, for Java and
   RakNet servers, asks the server for its name so it can tell when the wrong server answered.
   It only works when the router loops connections back inside (pfSense: **NAT Reflection**);

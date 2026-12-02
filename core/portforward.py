@@ -446,17 +446,18 @@ def conflicts(members):
         for s in m.get("servers") or []:
             for r in s.get("rows") or []:
                 if r["kind"] == "forward":
-                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where))
+                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where, m.get("id"), s.get("edition")))
     found = []
-    for i, (m1, s1, p1, q1, w1) in enumerate(wanted):
-        for m2, s2, p2, q2, w2 in wanted[i + 1:]:
+    for i, (m1, s1, p1, q1, w1, i1, e1) in enumerate(wanted):
+        for m2, s2, p2, q2, w2, i2, e2 in wanted[i + 1:]:
             if q1 == q2 and w1 == w2 and (m1, s1) != (m2, s2) and overlaps(p1, p2):
                 key = (q1, min(spec_range(p1)[0], spec_range(p2)[0]))
                 hit = next((c for c in found if (c["proto"], c["key"]) == key), None)
                 if not hit:
                     hit = {"proto": q1, "key": key, "port": p1, "users": []}
                     found.append(hit)
-                for u in ({"member": m1, "server": s1, "port": p1}, {"member": m2, "server": s2, "port": p2}):
+                for u in ({"member": m1, "server": s1, "port": p1, "member_id": i1, "edition": e1},
+                          {"member": m2, "server": s2, "port": p2, "member_id": i2, "edition": e2}):
                     if u not in hit["users"]:
                         hit["users"].append(u)
     for c in found:
@@ -483,8 +484,132 @@ def overview(list_servers=None, actor=None):
     for m in members:
         m["forward_to"] = m.get("lan_ip") or m.get("url_host")
     addr = load()["public_address"]
-    return {"role": role, "public_address": addr, "public_kind": classify(addr) if addr else None,
-            "members": members, "conflicts": conflicts(members)}
+    out = {"role": role, "public_address": addr, "public_kind": classify(addr) if addr else None,
+           "members": members, "conflicts": conflicts(members)}
+    out["resolve"] = resolve_plan(out) if out["conflicts"] else {"moves": [], "java": []}
+    return out
+
+
+def _ports_of(spec):
+    a, b = spec_range(spec)
+    return set(range(a, b + 1))
+
+
+def _used_behind(ov, skip=()):
+    """{public address: ports the servers behind it use (game, IPv6, gameplay, extras)}, leaving out
+    the servers in skip ({(member id, server)})."""
+    where_of = {m.get("id"): (m.get("public_ip") or {}).get("effective") or "" for m in ov["members"]}
+    used = {}
+    for m in ov["members"]:
+        w = where_of[m.get("id")]
+        for s in m.get("servers") or []:
+            if (m.get("id"), s.get("name")) in skip:
+                continue
+            for r in s.get("rows") or []:
+                if r["kind"] in ("forward", "ipv6"):
+                    try:
+                        used.setdefault(w, set()).update(_ports_of(r["port"]))
+                    except (ValueError, TypeError):
+                        pass
+    return where_of, used
+
+
+def _apply_chosen(ov, plan, chosen):
+    """Puts the admin's typed ports into plan["moves"], refusing one that clashes."""
+    if not isinstance(chosen, dict):
+        raise ForwardError("The chosen ports must be a list.")
+    if not chosen:
+        return
+    moving = {(m["member_id"], m["server"]) for m in plan["moves"]}
+    where_of, used = _used_behind(ov, skip=moving)
+    picked = {}
+    for mv in plan["moves"]:
+        want = chosen.get(f"{mv['member_id']}/{mv['server']}", mv["new"])
+        try:
+            want = int(str(want).strip())
+        except ValueError:
+            raise ForwardError(f"The port for {mv['server']} must be a number.")
+        if not 1024 <= want <= 65534:
+            raise ForwardError(f"The port for {mv['server']} must be between 1024 and 65534.")
+        w = where_of.get(mv["member_id"], "")
+        pair = {want, want + 1}                       # Bedrock's game port and its IPv6 port
+        clash = pair & used.get(w, set())
+        if clash:
+            raise ForwardError(f"Port {min(clash)} is already used by a server behind the same public address; "
+                               f"choose another one for {mv['server']}.")
+        if pair & picked.get(w, set()):
+            raise ForwardError(f"{mv['server']} and another server were given ports {want}-{want + 1} at once.")
+        picked.setdefault(w, set()).update(pair)
+        mv["new"] = want
+
+
+def resolve_plan(ov):
+    """Which Bedrock servers to move, and where, so no two servers behind one public address want
+    the same outside port: [{"member_id", "member", "server", "old", "new"}], plus the Java servers
+    left as they are ("java": [...]: a Java server is told apart by its name or its :port, so the
+    admin chooses). In each clash the first server keeps its port (a Java one always does); every
+    other Bedrock one gets the first even port from 19132 up whose pair (game and IPv6) no server
+    behind that address uses."""
+    where_of, used = _used_behind(ov)
+    moves, java, done = [], [], set()
+    for c in ov.get("conflicts") or []:
+        users = sorted(c["users"], key=lambda u: (u.get("edition") == "Bedrock", u.get("member_id") != "local"))
+        keep = users[0]
+        for u in users[1:]:
+            who = (u.get("member_id"), u["server"])
+            if who in done or who == (keep.get("member_id"), keep["server"]):
+                continue
+            done.add(who)
+            if u.get("edition") != "Bedrock" or not u.get("member_id"):
+                java.append({"member": u["member"], "server": u["server"], "port": u["port"]})
+                continue
+            w = where_of.get(u["member_id"], "")
+            taken = used.setdefault(w, set())
+            p = 19132
+            while p in taken or p + 1 in taken:
+                p += 2
+            taken.update((p, p + 1))
+            moves.append({"member_id": u["member_id"], "member": u["member"], "server": u["server"],
+                          "old": u["port"], "new": p})
+    return {"moves": moves, "java": java}
+
+
+def resolve(actor="?", chosen=None):
+    """Port forwarding's Resolve: moves the Bedrock servers resolve_plan() picks, each on its own
+    machine (a node through the cluster). Only server.properties changes: a running server keeps
+    its old port until it's restarted ("pending"), and the page asks whether to restart them now. chosen: the
+    admin's own ports over the suggested ones, {"<member id>/<server>": port}; each is checked
+    against every port the servers behind that public address use. Returns
+    {"moved": [...], "failed": [...], "java": [...]}; the page then lists what to forward."""
+    from core import cluster, cluster_client, portaudit
+    ov = overview(actor=actor)
+    plan = resolve_plan(ov)
+    _apply_chosen(ov, plan, chosen or {})
+    nodes = {n["id"]: n for n in cluster.load_nodes()} if ov["role"] == "master" else {}
+    moved, failed = [], []
+    for mv in plan["moves"]:
+        try:
+            if mv["member_id"] == "local":
+                r = portaudit.move(mv["server"], actor=actor, to=mv["new"], stop=False)
+            else:
+                node = nodes.get(mv["member_id"])
+                if not node:
+                    raise ForwardError("That node isn't in the cluster any more.")
+                r = cluster_client.call_node(node, "POST", f"/api/servers/{mv['server']}/ports/move",
+                                             body={"port": mv["new"], "stop": False}, timeout=60, actor=actor, role="admin")
+                if not isinstance(r, dict) or str(r.get("new")) != str(mv["new"]):
+                    raise ForwardError(f"It moved to {r.get('new') if isinstance(r, dict) else '?'} instead: update "
+                                       "that node so it can take a port from the master.")
+            moved.append(dict(mv, pending=bool(r.get("pending")), restarted=bool(r.get("restarted"))))
+        except (manager.ServerError, ForwardError, cluster_client.NodeError) as e:
+            failed.append(dict(mv, error=str(e)))
+        except Exception as e:
+            failed.append(dict(mv, error=f"{type(e).__name__}: {e}"))
+    if moved:
+        manager.write_log(f"[PORTS] {actor} resolved port clashes: " + ", ".join(
+            f"{m['server']}{' on ' + m['member'] if m['member_id'] != 'local' else ''} {m['old']} -> {m['new']}"
+            for m in moved) + ".")
+    return {"moved": moved, "failed": failed, "java": plan["java"]}
 
 
 # ---------------------------------------------------------------------------

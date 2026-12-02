@@ -651,10 +651,13 @@ def _why(p):
     return "in use"
 
 
-def move(server, actor="?", restart=None):
+def move(server, actor="?", restart=None, to=None, stop=True):
     """Moves a server's game port (and its IPv6, Query and gameplay ports with it) to the next
-    free one. A running server is stopped first and started again after (restart=None: if it
-    was running). Returns {"server", "old", "new", "proto", "restarted", "note"}."""
+    free one, or to `to` (the master's Resolve on Port forwarding picks one that's free on every
+    machine behind the same public address). A running server is stopped first and started again
+    after (restart=None: if it was running). stop=False only writes server.properties: a running
+    server keeps its old port until it's restarted ("pending": True). Returns {"server", "old",
+    "new", "proto", "restarted", "pending", "note"}."""
     manager._check_server(server)
     s = next((x for x in manager.list_servers() if x["name"] == server), None)
     if not s:
@@ -670,13 +673,26 @@ def move(server, actor="?", restart=None):
     claims = [c for c in all_claims() if c["server"] != server]
     held = {l["port"] for l in listeners(fresh=True) if owner(l, {x["name"] for x in manager.list_servers()}) != ("server", server)}
     taken = _taken_ports(claims, held) | manager._used_ports(exclude_dir=d)
-    new = _free_port(old, taken, step=1 if java else 2, need=2 if raknet else 1)
+    if to is not None:
+        try:
+            new = int(to)
+        except (TypeError, ValueError):
+            raise manager.ServerError("The new port must be a number.")
+        span = range(new, new + (2 if raknet else 1))
+        if not 1024 <= new <= 65535 - (len(span) - 1):
+            raise manager.ServerError("The new port must be between 1024 and 65535.")
+        if new == old:
+            raise manager.ServerError(f"{server} already uses port {old}.")
+        if any(p in taken for p in span) or _free_port(new - 1, taken, need=len(span)) != new:
+            raise manager.ServerError(f"Port {new} is in use on this machine.")
+    else:
+        new = _free_port(old, taken, step=1 if java else 2, need=2 if raknet else 1)
     if new is None:
         raise manager.ServerError("No free port was found after this one.")
     running = services.is_active(server) or services.unit_state(services.unit(server)) == "activating"
-    restart = running if restart is None else restart
+    restart = (running if restart is None else restart) and stop
     before = manager.server_firewall_rules(server)
-    if running:
+    if running and stop:
         services.stop(server)
     changes = {"server-port": str(new)}
     if raknet:
@@ -696,7 +712,8 @@ def move(server, actor="?", restart=None):
     note = (f"Players use port {new} now. If your router forwards {proto} {old} to this server, change it to {new}"
             + (" (and the gameplay ports)" if not java and not raknet else "") + ". The join page shows the new "
             f"port by itself.")
-    return {"server": server, "old": old, "new": new, "proto": proto.lower(), "restarted": bool(restart), "note": note}
+    return {"server": server, "old": old, "new": new, "proto": proto.lower(), "restarted": bool(restart),
+            "pending": bool(running and not stop), "note": note}
 
 
 # ---------------------------------------------------------------------------
