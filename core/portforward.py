@@ -284,9 +284,6 @@ def server_rows(s, props=None, extras=True):
             if not pairs:
                 issues.append("server-udp-ports isn't set, so Bedrock plays over random UDP ports that no "
                               "router rule can match. Set it to the server port in Configuration and restart.")
-            if bedrock_net.udp_ports_have_address(props.get("server-udp-ports", "")):
-                issues.append("server-udp-ports has a public address in front of the ports. Bedrock 1.26.63 "
-                              "stops accepting players with that form; use just the port.")
             rows.append(_row(NETHERNET_LAN_PORT, "udp", "lan", "LAN discovery",
                              "Shows the server in Friends > LAN on the home network. Shared by every Bedrock "
                              "server on this machine. Not needed from the internet."))

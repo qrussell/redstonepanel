@@ -12,9 +12,12 @@ What follows the outside port:
   * the join page, Discord and Server names (their SRV record), through joinpage.local_summary(),
     which reports the outside port (outside_port());
   * Port forwarding's rows, through portforward.local_report();
-  * Bedrock 1.26.50+ (NetherNet) tells players which UDP port to use, so its server-udp-ports is
-    written as `outside:inside` (the form BDS documents); a running server needs one restart for
-    that. Turning this off puts the old value back.
+  * Bedrock 1.26.50+ (NetherNet) tells players which address and UDP port to play on, so its
+    server-udp-ports is written as `public address:outside:inside` (the form BDS documents for a
+    server behind a router) with the router's internet address, or `outside:inside` when the router
+    doesn't say it. Without the address, players outside got as far as the trust prompt and then
+    timed out (Quentin's pfSense, BDS 1.26.66, 2 Dec 2026). It's rewritten when the address changes;
+    a running server needs one restart for a new value. Turning this off puts the old value back.
 
 A router running miniupnpd (pfSense, OPNsense, OpenWrt and most home routers) only lets a device
 map ports to itself, so every machine asks for its own; on a cluster the master turns it on for a
@@ -22,8 +25,10 @@ node through the node's own route (/api/port-forwarding/router, via the master's
 mappings this machine made are renewed or removed (router-forwards.json); a mapping that points at
 another machine is never replaced. No OS commands: sockets and HTTP only, the same on Windows.
 """
+import ipaddress
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -172,6 +177,27 @@ def _add(found, proto, outside, inside, ip, server, lease):
             f"<NewEnabled>1</NewEnabled><NewPortMappingDescription>{_xml(DESCRIPTION.format(server=server))}"
             f"</NewPortMappingDescription><NewLeaseDuration>{int(lease)}</NewLeaseDuration>")
     return _call(found[1], found[0], "AddPortMapping", args)
+
+
+def _external_address(found):
+    """The router's internet address (GetExternalIPAddress), or None when it doesn't say or it isn't a
+    public address (a second router or carrier-grade NAT in front: no use telling players that)."""
+    ok, ans = _call(found[1], found[0], "GetExternalIPAddress")
+    if not ok:
+        return None
+    m = re.search(r"<NewExternalIPAddress>\s*([0-9.]+)\s*</NewExternalIPAddress>", str(ans))
+    try:
+        a = ipaddress.ip_address(m.group(1)) if m else None
+    except ValueError:
+        return None
+    return str(a) if a and a.version == 4 and a.is_global else None
+
+
+def udp_value(public, outside, inside):
+    """server-udp-ports for a NetherNet server: 'public:outside:inside' when the router's address is
+    known, else 'outside:inside', or just the port when both sides are the same."""
+    ports = str(inside) if int(outside) == int(inside) else f"{outside}:{inside}"
+    return f"{public}:{outside}:{inside}" if public else ports
 
 
 def _delete(found, proto, outside):
@@ -324,11 +350,16 @@ def apply(actor="system", list_servers=None, control=None, mappings=None):
             rows[k] = {"state": "open", "outside": outside}
         # NetherNet gameplay: players are told the outside UDP port by server-udp-ports
         playing = set()
+        public_ip = None
+        if any(w["play"] for w in want.values()):
+            # a router that doesn't answer this once keeps the last address, so a hiccup doesn't
+            # rewrite server-udp-ports (and ask for a restart) twice
+            public_ip = _external_address(found) or (cfg.get("last") or {}).get("public")
         for k, w in want.items():
             if w["play"] and k in made and not w["fixed"]:
                 o = int(made[k]["outside"])
                 playing.add(w["server"])
-                _set_udp(cfg, w["server"], str(w["inside"]) if o == w["inside"] else f"{o}:{w['inside']}")
+                _set_udp(cfg, w["server"], udp_value(public_ip, o, w["inside"]))
         for server in list(cfg["udp_props"]):
             if server not in playing:
                 if server in names:
@@ -339,7 +370,7 @@ def apply(actor="system", list_servers=None, control=None, mappings=None):
                          if (cfg["made"].get(k) or {}).get("outside") != m["outside"])
         removed = sorted(set(cfg["made"]) - set(made))
         cfg["made"] = made
-        cfg["last"] = {"at": now, "ok": errors == 0, "router": gw, "ip": ip, "rows": rows}
+        cfg["last"] = {"at": now, "ok": errors == 0, "router": gw, "ip": ip, "rows": rows, "public": public_ip}
         _save(cfg)
         if changed or removed:
             manager.write_log(f"[ROUTER] {actor}: " + "; ".join(x for x in (
@@ -399,5 +430,5 @@ def public(cfg=None):
     last = cfg.get("last") or {}
     return {"enabled": cfg["enabled"], "java": cfg["java"], "made": len(cfg["made"]),
             "router": last.get("router"), "ip": last.get("ip"), "at": last.get("at"), "ok": last.get("ok"),
-            "error": last.get("error"), "rows": last.get("rows") or {},
+            "error": last.get("error"), "rows": last.get("rows") or {}, "public": last.get("public"),
             "outside": outside_ports(cfg), "restart": list(cfg["restart"])}

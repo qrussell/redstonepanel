@@ -904,7 +904,7 @@ def list_servers():
             # Bedrock network transport. NetherNet: TCP server-port for signaling + UDP server-udp-ports for gameplay
             "transport": transport,
             "udp_ports": udp_ports if is_bedrock else None,
-            # public-address form (IP:public:local) stopped the signaling listener on 1.26.63.1
+            # public-address form (IP:public:local), written by Open on router (1.33.4)
             "udp_ports_address": bedrock_net.udp_ports_have_address(udp_ports) if is_bedrock else False,
             "udp_ports_plain": bedrock_net.plain_udp_ports(udp_ports) if is_bedrock else None,
             "transport_rejected": bool(start and start["transport_rejected"]),
