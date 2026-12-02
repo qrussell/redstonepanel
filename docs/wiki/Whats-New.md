@@ -9,6 +9,15 @@ the dashboard.
 
 ---
 
+## 1.33.2: join page addresses, clearly named *(December 2026)*
+
+- A join page's form now shows the page's whole web link under **Link name**, with "set by
+  Cloudflare Tunnel" when the tunnel's join name is used.
+- The game address is called **Server address in Minecraft**: what players type under
+  Multiplayer → Add Server, which can differ from the page's web link.
+
+[Release notes](../../release-notes/v1.33.2.md)
+
 ## 1.33.1: one join pages address *(December 2026)*
 
 - With a join pages' name on the **Cloudflare Tunnel** card, every join link uses it. It
