@@ -369,9 +369,11 @@ def local_report(list_servers=None):
     active = fw.get("active")
     reserved = system.reserved_ports()
     out = []
+    router = _router()
     for s in servers:
         try:
             rows, issues = server_rows(s)
+            rows = _outside(rows, s["name"], router)
         except Exception as e:                     # one odd server mustn't break the page
             rows, issues = _from_firewall_rules(s), [f"Couldn't read its settings: {e}"]
         for r in rows:
@@ -395,7 +397,27 @@ def local_report(list_servers=None):
             "web": {"port": web, "scheme": scheme},
             "servers": out, "machine": machine,
             "reserved": [{"proto": q, "start": a, "end": b} for q, a, b in reserved],
-            "port_check": _port_check(list_servers)}
+            "port_check": _port_check(list_servers), "router": router}
+
+
+def _router():
+    """Open on router's state on this machine (1.33.4), or None when it can't be read."""
+    try:
+        from core import routerfwd
+        return routerfwd.public()
+    except Exception:
+        return None
+
+
+def _outside(rows, server, router):
+    """Rows the router forwards from another outside port (Open on router) show that port."""
+    ports = ((router or {}).get("outside") or {}).get(server) or {}
+    for r in rows:
+        if r["kind"] == "forward" and str(r["inside"]).isdigit():
+            o = ports.get(f"{r['proto']}/{r['inside']}")
+            if o and str(o) != str(r["port"]):
+                r["port"], r["router"] = str(o), True
+    return rows
 
 
 def _port_check(list_servers=None):
@@ -421,7 +443,7 @@ def _node_report(node, actor=None):
             raise cluster_client.NodeError("error", "The answer was incomplete.")
         return dict(base, state="ok", **{k: rep.get(k) for k in
                                          ("lan_ip", "lan_ips", "gateway", "ufw", "web", "servers", "machine",
-                                          "reserved", "port_check")})
+                                          "reserved", "port_check", "router")})
     except cluster_client.NodeError as e:
         if e.state not in ("too_old",) and e.status != 404:
             return dict(base, state=e.state, error=str(e), servers=[], machine=[])
@@ -446,17 +468,18 @@ def conflicts(members):
         for s in m.get("servers") or []:
             for r in s.get("rows") or []:
                 if r["kind"] == "forward":
-                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where))
+                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where, s.get("edition")))
     found = []
-    for i, (m1, s1, p1, q1, w1) in enumerate(wanted):
-        for m2, s2, p2, q2, w2 in wanted[i + 1:]:
+    for i, (m1, s1, p1, q1, w1, e1) in enumerate(wanted):
+        for m2, s2, p2, q2, w2, e2 in wanted[i + 1:]:
             if q1 == q2 and w1 == w2 and (m1, s1) != (m2, s2) and overlaps(p1, p2):
                 key = (q1, min(spec_range(p1)[0], spec_range(p2)[0]))
                 hit = next((c for c in found if (c["proto"], c["key"]) == key), None)
                 if not hit:
                     hit = {"proto": q1, "key": key, "port": p1, "users": []}
                     found.append(hit)
-                for u in ({"member": m1, "server": s1, "port": p1}, {"member": m2, "server": s2, "port": p2}):
+                for u in ({"member": m1, "server": s1, "port": p1, "edition": e1},
+                          {"member": m2, "server": s2, "port": p2, "edition": e2}):
                     if u not in hit["users"]:
                         hit["users"].append(u)
     for c in found:
@@ -483,8 +506,21 @@ def overview(list_servers=None, actor=None):
     for m in members:
         m["forward_to"] = m.get("lan_ip") or m.get("url_host")
     addr = load()["public_address"]
+    proxy = _java_proxy()
+    found = conflicts(members)
+    if proxy:                       # a proxy on 25565 (HAProxy, ...) sends each Java player on by the name typed
+        found = [c for c in found if not (c["proto"] == "tcp" and all(u.get("edition") == "Java" for u in c["users"]))]
     return {"role": role, "public_address": addr, "public_kind": classify(addr) if addr else None,
-            "members": members, "conflicts": conflicts(members)}
+            "members": members, "conflicts": found, "java_proxy": proxy}
+
+
+def _java_proxy():
+    """Server names' "A proxy routes Java players by name" switch (1.33.4)."""
+    try:
+        from core import cfnames
+        return bool(cfnames.load().get("java_proxy"))
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -588,6 +624,11 @@ def upnp_mappings(gateway, timeout=2.0, limit=256):
     found = _upnp_control(gateway, timeout)
     if not found:
         return None
+    return upnp_mappings_from(found, timeout, limit)
+
+
+def upnp_mappings_from(found, timeout=2.0, limit=256):
+    """upnp_mappings() for a (service type, control URL) already found."""
     out = []
     for i in range(limit):
         try:

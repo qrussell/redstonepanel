@@ -3227,6 +3227,24 @@ def port_forwarding_lookup_api(request: Request):
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
 
+@app.get("/api/port-forwarding/router")
+def port_forwarding_router_api(request: Request):
+    """Open on router (1.33.4): this machine's UPnP forwards. A master shows a node's through its proxy."""
+    _require_admin(request, "see port forwarding")
+    from core import routerfwd
+    return routerfwd.public()
+
+@app.put("/api/port-forwarding/router")
+def port_forwarding_router_set_api(request: Request, body: dict = Body(...)):
+    _require_admin(request, "change port forwarding")
+    from core import routerfwd
+    if not isinstance(body.get("enabled"), bool):
+        raise HTTPException(400, "enabled must be true or false.")
+    java = body.get("java")
+    if java is not None and not isinstance(java, bool):
+        raise HTTPException(400, "java must be true or false.")
+    return routerfwd.set_enabled(body["enabled"], java, request.state.user["username"])
+
 @app.put("/api/port-forwarding/nodes/{node_id}")
 def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):
     """1.29.2: how the master finds one node's public address (by itself, this panel's, or typed).

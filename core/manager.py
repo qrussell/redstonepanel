@@ -409,6 +409,11 @@ def firewall_watcher(every=120, first=20):
                 worldmap.tick()
             except Exception as e:
                 write_log(f"[MAP] Checking the world maps failed: {e}")
+            try:                               # 1.33.4: Open on router (UPnP forwards), renewed here
+                from core import routerfwd
+                routerfwd.tick()
+            except Exception as e:
+                write_log(f"[ROUTER] Updating the router's forwards failed: {e}")
             try:
                 sync_firewall()
             except Exception as e:             # never let this take the panel down
@@ -1296,6 +1301,11 @@ def control_server(server_name, action):
             services.control(services.unit(server_name), "stop", elevate=True)
             action = "start"
         refresh_bedrock_chat_pack(server_name)
+        try:                                   # 1.33.4: a new server-udp-ports from Open on router is used now
+            from core import routerfwd
+            routerfwd.started(server_name)
+        except Exception:
+            pass
     services.control(services.unit(server_name), action, elevate=True)
 
 def _unit_path(server_name):

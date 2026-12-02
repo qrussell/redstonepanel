@@ -112,6 +112,8 @@ NODE_ROUTES = (
     ("PUT", r"/api/cluster/held-backups/into/minecraft[A-Za-z0-9_.-]*/[^/]+"),
     # 1.16.14: the node's own port forwarding rows, for the master's Port forwarding page
     ("GET", r"/api/port-forwarding/local"),
+    # 1.33.4: Open on router (UPnP): the master turns it on for a node, which asks its own router
+    ("GET|PUT", r"/api/port-forwarding/router"),
     # 1.29.1: the node's own public address, for a host name on the master's Server names card
     ("GET", r"/api/cluster/public-ip"),
     # 1.30: a node's world map, for the master's join site (Map tab and join pages), and the land
