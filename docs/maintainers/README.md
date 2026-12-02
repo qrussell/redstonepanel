@@ -67,6 +67,21 @@ from force pushing. If the mirror's token ever changes to another account or a G
 add that account to the bypass list first, or the mirror will fail whenever it has to
 overwrite `main`.
 
+## Release candidates for developers
+
+Developers with a login can install release candidates with apt before a release is tagged.
+
+- The GitLab job `rc-deb` builds the .deb with an rc version and uploads it to this project's
+  package registry as `redstonepanel-rc`. On a `release/...` branch's merge request it runs on
+  every pipeline and makes `<version>~rc<pipeline number>`, which sorts below the final
+  `<version>`, so the release replaces it. On other merge requests it's a manual button that
+  makes `<version>+<branch>.<pipeline number>` for a quick test.
+- A timer on the GitLab server (private project `lab/internal-repo`) turns the newest 20 of those
+  into a signed apt repo within two minutes. It's served through the Cloudflare Tunnel with a
+  username and password per developer; `lab/internal-repo`'s README has the server setup and
+  the commands a developer runs once.
+- The stable apt repo (qrussell-repo, GitHub releases) is separate and never gets rc packages.
+
 ## Bringing in a GitHub pull request
 
 Contributors open pull requests on GitHub (see CONTRIBUTING.md). Review and discuss them there,
