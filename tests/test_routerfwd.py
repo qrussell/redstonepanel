@@ -29,6 +29,7 @@ class FakeRouter:
         self.table = {}            # (proto, outside) -> (ip, inside, description)
         self.same_port_only, self.permanent_only, self.deny = same_port_only, permanent_only, set(deny)
         self.calls = []
+        self.external = None       # GetExternalIPAddress answer; None = the router doesn't say
 
     def fault(self, code):
         body = f"<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>{code}</errorCode></UPnPError></detail></s:Fault></s:Body></s:Envelope>"
@@ -50,6 +51,10 @@ class FakeRouter:
                 raise self.fault(718)
             self.table[k] = (ip, inside, get("NewPortMappingDescription"))
             return "<ok/>"
+        if action == "GetExternalIPAddress":
+            if self.external is None:
+                raise self.fault(501)
+            return f"<NewExternalIPAddress>{self.external}</NewExternalIPAddress>"
         if action == "DeletePortMapping":
             if k not in self.table:
                 raise self.fault(714)
@@ -213,6 +218,43 @@ class Bedrock(Base):
                 mock.patch.object(P, "upnp_mappings_from", lambda found: self.router.listing()):
             R.set_enabled(False, actor="alex")
         self.assertEqual(self.props["minecraft-bedrock"], "")
+
+    def test_the_routers_public_address_goes_in_front(self):
+        # Quentin's pfSense, BDS 1.26.66: without the address players outside timed out after the
+        # trust prompt; with 173.41.136.110:19141:19141 they joined
+        self.router.external = "8.8.4.4"
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19132"
+        out = self.on()
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.4.4:19132:19132")
+        self.assertEqual(out["public"], "8.8.4.4")
+        self.assertEqual(out["restart"], ["minecraft-bedrock"])
+        # the rows still read the ports through the address
+        self.assertEqual(P.udp_port_pairs(self.props["minecraft-bedrock"]), [("19132", "19132")])
+        R.started("minecraft-bedrock")
+        # a router that doesn't answer once keeps the last address: nothing rewritten
+        self.router.external = None
+        self.assertEqual(self.apply()["restart"], [])
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.4.4:19132:19132")
+        # a new address is written, and the server needs a restart again
+        self.router.external = "8.8.8.8"
+        self.assertEqual(self.apply()["restart"], ["minecraft-bedrock"])
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.8.8:19132:19132")
+
+    def test_another_outside_port_with_the_address(self):
+        self.router.external = "8.8.4.4"
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.router.table[("udp", 19132)] = (OTHER, 19132, "x")
+        self.on()
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.4.4:19133:19132")
+
+    def test_a_private_router_address_is_left_out(self):
+        self.router.external = "100.64.3.4"            # carrier-grade NAT in front: no use to players
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19132"
+        self.on()
+        self.assertEqual(self.props["minecraft-bedrock"], "19132")
+        self.assertEqual(R.udp_value(None, 19142, 19141), "19142:19141")
 
     def test_its_own_port_free_needs_no_change(self):
         self.servers = [bedrock("minecraft-bedrock", "19132")]

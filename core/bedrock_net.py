@@ -5,8 +5,10 @@ logged as "Accepting clients on 0.0.0.0:19132") and carries gameplay over UDP se
 Two ways a server ends up unreachable without any error in its log are detected here:
   * the build only supports NetherNet but transport is something else ("TRANSPORT TYPE ERROR");
   * the signaling listener never started (no "Accepting clients" line since the last start).
-    Seen on 1.26.63.1 when server-udp-ports has the documented public-address form
-    (e.g. 203.0.113.7:19141:19141); the plain form (19141) works.
+    Seen on 1.26.63.1 with the public-address form of server-udp-ports and blamed on it then; on
+    1.26.66.1 that form works (it's what lets players outside a router join, written by Open on
+    router since 1.33.4) and the listener was seen missing after a restart within a minute of a
+    player's connection, so the port still being held is the likelier cause.
 """
 import re
 

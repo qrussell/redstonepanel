@@ -738,16 +738,9 @@ const ServerApp = {
             notes.push(`<div class="${warn}"><b>Players can't connect:</b> at its last start this server said it doesn't support ` +
                 `transport=${esc(srv.transport || '(not set)')}. This release only accepts NetherNet: set transport=nethernet in Properties and restart.</div>`);
         } else if (srv.edition === 'Bedrock' && srv.signaling_closed) {
-            const cause = srv.udp_ports_address
-                ? ` The likely cause is server-udp-ports=${esc(srv.udp_ports)}: with a public address in front, this release ` +
-                  `doesn't open the port. Use server-udp-ports=${esc(srv.udp_ports_plain)} instead and restart.`
-                : '';
             notes.push(`<div class="${warn}"><b>Players can't connect:</b> the server started but isn't accepting clients ` +
-                `on TCP port ${esc(srv.port)} (no "Accepting clients" line in its log since the last start).${cause}</div>`);
-        } else if (srv.edition === 'Bedrock' && srv.transport === 'nethernet' && srv.udp_ports_address) {
-            notes.push(`<div class="${warn}"><b>server-udp-ports=${esc(srv.udp_ports)}:</b> on Bedrock 1.26.63.1 the form with a public address ` +
-                `stops the server from accepting clients on TCP port ${esc(srv.port)}. ` +
-                `Use server-udp-ports=${esc(srv.udp_ports_plain)} instead and restart.</div>`);
+                `on TCP port ${esc(srv.port)} (no "Accepting clients" line in its log since the last start). Restart it; ` +
+                `if a player was connecting just before, wait a minute first so the port is free again.</div>`);
         } else if (srv.edition === 'Bedrock' && srv.transport === 'nethernet') {
             const udp = srv.udp_ports
                 ? `gameplay uses UDP ${esc(srv.udp_ports)}`
@@ -10099,6 +10092,8 @@ const ServerApp = {
 				.flatMap(r => String(r.inside).split(':').map(Number))).filter(n => n > 0);
 			return ins.length ? `allow 1024-65535 ${esc(m.forward_to)}/32 ${Math.min(...ins)}-${Math.max(...ins)}` : '';
 		}).filter(Boolean).join('\n');
+		const bedrockIps = d.members.filter(m => m.forward_to && (m.servers || []).some(s => s.edition === 'Bedrock'))
+			.map(m => m.forward_to).join(', ');
 		const pfRules = rules.map(r => `<tr class="border-b border-gray-100 dark:border-gray-700/60">
 			<td class="rp-card-head py-1.5 pr-3">${esc(r.server)}${r.member ? ` <span class="text-xs text-gray-500 font-normal">on ${esc(r.member)}</span>` : ''}</td>
 			<td data-label="Protocol" class="py-1.5 pr-3 font-mono">${r.protos.length > 1 ? 'TCP/UDP' : proto(r.protos[0])}</td>
@@ -10123,7 +10118,9 @@ const ServerApp = {
 			<li>Tick <b>Default deny</b> and add these lines under <b>ACL entries</b>, so only these machines can ask for forwards, and only to their game ports:
 				${acl ? `<pre class="mt-2 p-2 rounded bg-gray-100 dark:bg-gray-900 font-mono text-xs overflow-x-auto">${acl}</pre>` : ''}</li>
 			<li>Save, then tick <b>Open on router</b> above for each machine. Its forwards show under <b>Status &gt; UPnP IGD &amp; PCP</b> as “RedstonePanel <i>server</i>”.</li>
-		</ol>`;
+		</ol>
+		<p class="font-bold mt-4">Bedrock servers</p>
+		<p class="mt-1">pfSense changes the port on traffic going out, which Bedrock's gameplay connection doesn't survive. Go to <b>Firewall &gt; NAT &gt; Outbound</b>, pick <b>Hybrid Outbound NAT rule generation</b> and save, then add a rule for each machine with Bedrock servers${bedrockIps ? ` (${esc(bedrockIps)})` : ''}: <b>Interface</b> WAN, <b>Source</b> Network, the machine's address with <b>/32</b>, <b>Translation</b> Interface Address, and tick <b>Static Port</b>. Save and <b>Apply Changes</b>.</p>`;
 		const generic = `<ol class="list-decimal ml-5 space-y-2">
 			<li>Sign in to your router (usually <code>http://${esc(d.members[0].gateway || '192.168.1.1')}</code>). The setting is called <b>Port Forwarding</b>, <b>Virtual Servers</b>, <b>NAT</b> or <b>Applications &amp; Gaming</b>, depending on the make.</li>
 			<li><b>Give each machine a fixed address</b> first, so the forwards keep working after a restart: look for <b>DHCP reservation</b>, <b>Static lease</b> or <b>Address reservation</b>, for ${esc(ips || 'each machine')}.</li>
