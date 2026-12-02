@@ -6446,15 +6446,29 @@ const ServerApp = {
 			if (s.host && !s.live) return `<span class="text-yellow-700 dark:text-yellow-300">${esc(s.host)} isn't in Cloudflare yet</span>`;
 			return parts.length ? 'Players type ' + parts.join(' · ') + (s.host && s.edition === 'Java' && s.srv ? ` <span class="${note}">(an SRV record sends Java players to port ${esc(s.port)})</span>` : '') : '';
 		};
-		const rows = d.servers.map(s => `
+		// Grouped under each machine (this panel first), so a long machine name is never cut off
+		const row = s => `
 			<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate" title="${esc(s.name)}">${esc(s.name)}${s.member_name ? `<span class="${note} font-normal"> on ${esc(s.member_name)}</span>` : ''}</span>
-					<span class="${note} w-28 shrink-0">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
-					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name)}
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white break-all">${esc(s.name)}</span>
+					<span class="${note} w-40 shrink-0 whitespace-nowrap">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
+					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name + (s.member_name ? ' on ' + s.member_name : ''))}
 				</div>
 				${players(s) ? `<p class="${note} mt-1">${players(s)}</p>` : ''}
 				${s.error ? `<p class="text-xs text-red-500 mt-1">${esc(s.error)}</p>` : ''}
+			</div>`;
+		const groups = [];
+		d.servers.forEach(s => {
+			const machine = s.member_name || '';
+			let g = groups.find(x => x.machine === machine);
+			if (!g) groups.push(g = { machine, servers: [] });
+			g.servers.push(s);
+		});
+		groups.sort((x, y) => (x.machine ? 1 : 0) - (y.machine ? 1 : 0) || x.machine.localeCompare(y.machine));
+		const rows = groups.map(g => `
+			<div class="mt-3 first:mt-0">
+				<p class="text-sm font-bold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-700 pb-1">${g.machine ? esc(g.machine) : 'This panel'} <span class="${note} font-normal">· ${g.servers.length} server${g.servers.length === 1 ? '' : 's'}</span></p>
+				${g.servers.map(row).join('')}
 			</div>`).join('');
 		const last = d.last || {};
 		box.innerHTML = `
