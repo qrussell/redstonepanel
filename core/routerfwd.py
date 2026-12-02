@@ -432,6 +432,15 @@ def kick():
     _kick.set()
 
 
+def udp_managed():
+    """Bedrock servers whose server-udp-ports Open on router keeps (it rewrote them and is on)."""
+    try:
+        cfg = load()
+    except Exception:
+        return set()
+    return set(cfg["udp_props"]) if cfg["enabled"] else set()
+
+
 def public(cfg=None):
     cfg = cfg or load()
     last = cfg.get("last") or {}
