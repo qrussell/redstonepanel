@@ -1,3 +1,14 @@
+redstonepanel (1.33.3) noble; urgency=medium
+
+  * Bedrock chat reaches the panel: player chat on a Bedrock server shows
+    in Live Chat again. The chat relay pack now uses the beta Script API
+    matching the installed Bedrock version (the chat event is beta only),
+    and the panel turns on the world's Beta APIs experiment while the
+    server is stopped. Live Chat on Bedrock shows Set up chat, then
+    Restart now. Updates keep the pack matched to the Bedrock version.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Wed, 02 Dec 2026 05:40:00 +0000
+
 redstonepanel (1.33.2) noble; urgency=medium
 
   * Join pages: a page's form says which address is the game's and which is
