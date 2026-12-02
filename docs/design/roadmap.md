@@ -2973,6 +2973,33 @@ written back tag for tag) while the server is stopped. A restart from the panel 
 on, then starts; every start from the panel and every Bedrock update refresh the pack's module
 version. Tests: `tests/test_bedrocklevel.py`.
 
+### 1.33.4: names and ports for machines behind one address *(built, not released)*
+
+Quentin, 2 Dec 2026: "I have haproxy configured so by changing the hostname for the java servers
+and the port number for the bedrock servers, all servers should be able to host without
+conflicts." A Java server's own name on another port got an SRV record, which sends players to that
+port, past a proxy on 25565 that routes by the name in the handshake. **As built:** Server names
+has **A proxy routes Java players by name** (`java_proxy` in `cloudflare-names.json`): no SRV
+records, Java addresses without a port, and a Java server may take its machine's host name (no
+CNAME is made: the host's A record is the name). Each Java server still needs its own name. The
+single-server names are also grouped under a heading per machine, so long machine names aren't cut
+off. Tests: `tests/test_cfnames.py`.
+
+Port forwarding's clash box got **Resolve** for Bedrock (Quentin: "the port forwarding page can
+help resolve the issue by offering to make the bedrock servers not have port conflicts", with "the
+suggested port or a user defined port", committing to server.properties and then asking to
+restart). `portforward.resolve_plan()` keeps the first server in each clash (a Java one always) and
+suggests for every other Bedrock one the first even port from 19132 whose pair no server behind
+that public address uses; the admin's own ports are checked the same way. `portaudit.move(to=,
+stop=False)` writes only server.properties, on a node through `POST /api/servers/{name}/ports/move`;
+the page then asks whether to restart the running ones. Java (Quentin: "some changes will need to
+be done manually by the user or if cloudflare is configured, it can be resolved by cloudflare
+configuration update"): with Server names ready, a clashing Java server gets the first free port
+from 25566 and its own name (`<server>-<machine>` suggested), saved through `cfnames.save` so its
+SRV record points at the new port; otherwise it's listed to change by hand. With the proxy switch
+on, Java servers sharing TCP 25565 aren't counted as a clash. Tests: `tests/test_portforward.py`,
+`tests/test_portaudit.py`.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

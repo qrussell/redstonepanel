@@ -977,7 +977,7 @@ def server_names_api():
 
 @app.put("/api/settings/server-names")
 def set_server_names_api(request: Request, body: dict = Body(...)):
-    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip") if k in body}
+    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip", "java_proxy") if k in body}
     return _tunnel_call(cfnames.save, new, request.state.user["username"])
 
 @app.get("/api/cluster/public-ip")
@@ -3227,6 +3227,15 @@ def port_forwarding_lookup_api(request: Request):
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
 
+@app.post("/api/port-forwarding/resolve")
+def port_forwarding_resolve_api(request: Request, body: dict = Body(default={})):
+    """Moves Bedrock servers that want the same outside port as another server behind the same
+    public address to ports free on every machine there (each one's own Move, with a port)."""
+    _require_admin(request, "change a server's port")
+    body = body if isinstance(body, dict) else {}
+    chosen = {"ports": body.get("ports") or {}, "names": body.get("names") or {}}
+    return _ports_call(portforward.resolve, request.state.user["username"], chosen)
+
 @app.put("/api/port-forwarding/nodes/{node_id}")
 def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):
     """1.29.2: how the master finds one node's public address (by itself, this panel's, or typed).
@@ -3274,9 +3283,11 @@ def move_server_port_api(request: Request, server_name: str, body: dict = Body(d
     """Moves a server to the next free game port (the Port check's Move button)."""
     _require_admin(request, "change a server's port")
     restart = body.get("restart") if isinstance(body, dict) else None
+    to = body.get("port") if isinstance(body, dict) else None
+    stop = body.get("stop", True) is not False if isinstance(body, dict) else True
     try:
         return portaudit.move(server_name, actor=request.state.user["username"],
-                              restart=None if restart is None else bool(restart))
+                              restart=None if restart is None else bool(restart), to=to, stop=stop)
     except manager.ServerError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

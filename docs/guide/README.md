@@ -573,7 +573,15 @@ looks after the firewall (`ufw`) on each machine.
     the same. Bedrock with `transport=raknet`: UDP on the server port.
 - **Two servers want the same outside port**: with one internet address, each outside port can
   go to only one server. Two servers on different machines that both use 25565 can't both be
-  forwarded; give one another port in its **Configuration** tab.
+  forwarded; give one another port in its **Configuration** tab. For **Bedrock** servers the box
+  has **Resolve**: each Bedrock server that clashes (on this panel or a node behind the same public
+  address) gets a suggested port that no server there uses, which you can change. Resolve saves the
+  ports in each server.properties, then asks whether to restart the running ones now (until then
+  they keep the old port). Then forward the new ports. With **Server names on Cloudflare** set
+  up, Resolve moves a clashing **Java** server too: a free port from 25566 and its own name (you
+  can change both), whose SRV record lets Java players keep typing just the name. Without it, a
+  Java server is changed by hand (another port, and players add `:port`). With **A proxy routes
+  Java players by name** on, Java servers sharing 25565 aren't a clash at all.
 - **Check from here** connects to your internet address from this machine and, for Java and
   RakNet servers, asks the server for its name so it can tell when the wrong server answered.
   It only works when the router loops connections back inside (pfSense: **NAT Reflection**);
@@ -983,6 +991,16 @@ own name too, like `survival.example.org`:
   type just the name without a port. Each Java server needs its own name; a Java and a Bedrock
   server may share one;
 - **Bedrock** doesn't read SRV records, so Bedrock players still type the name and the port.
+
+The servers are listed under a heading for each machine (this panel first, then each node).
+
+**A proxy that routes Java players by name.** If a proxy such as HAProxy, mc-router or Velocity
+listens on port 25565 and sends each Java player to the right server by the name they typed, tick
+**A proxy routes Java players by name**. Then Java names get no SRV record (it would send players
+past the proxy, straight to the server's own port), Java join addresses show just the name, and a
+Java server may use its machine's host name as its own name. Each Java server still needs its own
+name, since that's all the proxy can tell them apart by. Bedrock players still type the name and
+the port.
 
 Without a host name, a server's own name is an A record to your address, as in 1.29.0. Names made
 in 1.29.0 turn into CNAMEs once you set a host name; clear the ones you don't need and the panel

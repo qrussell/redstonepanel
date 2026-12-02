@@ -6476,15 +6476,29 @@ const ServerApp = {
 			if (s.host && !s.live) return `<span class="text-yellow-700 dark:text-yellow-300">${esc(s.host)} isn't in Cloudflare yet</span>`;
 			return parts.length ? 'Players type ' + parts.join(' · ') + (s.host && s.edition === 'Java' && s.srv ? ` <span class="${note}">(an SRV record sends Java players to port ${esc(s.port)})</span>` : '') : '';
 		};
-		const rows = d.servers.map(s => `
+		// Grouped under each machine (this panel first), so a long machine name is never cut off
+		const row = s => `
 			<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate" title="${esc(s.name)}">${esc(s.name)}${s.member_name ? `<span class="${note} font-normal"> on ${esc(s.member_name)}</span>` : ''}</span>
-					<span class="${note} w-28 shrink-0">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
-					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name)}
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white break-all">${esc(s.name)}</span>
+					<span class="${note} w-40 shrink-0 whitespace-nowrap">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
+					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name + (s.member_name ? ' on ' + s.member_name : ''))}
 				</div>
 				${players(s) ? `<p class="${note} mt-1">${players(s)}</p>` : ''}
 				${s.error ? `<p class="text-xs text-red-500 mt-1">${esc(s.error)}</p>` : ''}
+			</div>`;
+		const groups = [];
+		d.servers.forEach(s => {
+			const machine = s.member_name || '';
+			let g = groups.find(x => x.machine === machine);
+			if (!g) groups.push(g = { machine, servers: [] });
+			g.servers.push(s);
+		});
+		groups.sort((x, y) => (x.machine ? 1 : 0) - (y.machine ? 1 : 0) || x.machine.localeCompare(y.machine));
+		const rows = groups.map(g => `
+			<div class="mt-3 first:mt-0">
+				<p class="text-xs uppercase tracking-wider text-theme bg-gray-100 dark:bg-gray-900 rounded px-2 py-1">🖥️ ${g.machine ? esc(g.machine) : 'This panel'} <span class="${note} normal-case tracking-normal">· ${g.servers.length} server${g.servers.length === 1 ? '' : 's'}</span></p>
+				${g.servers.map(row).join('')}
 			</div>`).join('');
 		const last = d.last || {};
 		box.innerHTML = `
@@ -6511,6 +6525,8 @@ const ServerApp = {
 			<details class="mb-3 rounded border border-gray-200 dark:border-gray-700 p-2" ${named.length ? 'open' : ''}>
 				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">Names for single servers <span class="${note} font-normal">(optional${named.length ? `, ${named.length} set` : ''})</span></summary>
 				<p class="${note} my-2">Only if you want one, like <span class="font-mono">survival.${esc(d.zone)}</span>. It points at the host name (a CNAME), and a Java server on another port also gets an SRV record, so Java players can leave the port off. Bedrock players still type the port. Leave empty for none.</p>
+				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer mb-2"><input type="checkbox" id="names-java-proxy" ${d.java_proxy ? 'checked' : ''} class="mt-1">
+					<span><b>A proxy routes Java players by name</b> <span class="${note}">(HAProxy, mc-router, Velocity, …, listening on port 25565). Java names then get no SRV record and players type just the name, with no port; a Java server may use its machine's host name. Each Java server needs its own name. Bedrock players still type the port.</span></span></label>
 				<div>${rows || `<p class="${note}">No servers yet.</p>`}</div>
 			</details>
 			<div class="flex flex-wrap gap-2">
@@ -6530,7 +6546,8 @@ const ServerApp = {
 			hosts[m] = h;
 		});
 		const mode = (document.querySelector('#set-server-names input[name="names-ip-mode"]:checked') || {}).value || 'auto';
-		const body = { names, hosts, ip_mode: mode };
+		const proxy = document.getElementById('names-java-proxy');
+		const body = { names, hosts, ip_mode: mode, ...(proxy ? { java_proxy: proxy.checked } : {}) };
 		if (mode === 'typed') body.ip = document.getElementById('names-ip').value.trim();
 		button.disabled = true; button.textContent = 'Saving…';
 		const res = await fetch('/api/settings/server-names', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -9778,6 +9795,7 @@ const ServerApp = {
 	// port forwarding rows; Move goes to the member that runs the server.
 	portsRouterCheck: null,
 	portsMoveNote: null,
+	portsResolveNote: null,
 
 	portCheckCard() {
 		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
@@ -9833,6 +9851,32 @@ const ServerApp = {
 			${unknown.length ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-3">Ports servers opened through a mod or plugin the panel doesn't know (no other server or mod is given them): ${unknown.join(', ')}.</p>` : ''}
 			${router}
 		</div>`;
+	},
+
+	async resolvePorts(btn) {
+		const ports = {};
+		const names = {};
+		document.querySelectorAll('[data-resolve-key]').forEach(i => { ports[i.dataset.resolveKey] = i.value.trim(); });
+		document.querySelectorAll('[data-resolve-name]').forEach(i => { names[i.dataset.resolveName] = i.value.trim(); });
+		btn.disabled = true;
+		btn.innerText = 'Saving...';
+		const res = await fetch('/api/port-forwarding/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ports, names }) });
+		if (!res.ok) { this.portsResolveNote = { ok: false, text: await this.apiError(res) }; return this.loadPorts(); }
+		const r = await res.json();
+		// Only server.properties changed: a running server keeps its old port until it restarts
+		const pending = r.moved.filter(m => m.pending);
+		if (pending.length && confirm(`Saved the new port${r.moved.length === 1 ? '' : 's'}. Restart ${pending.length === 1 ? pending[0].server + ' now so it uses its' : 'the ' + pending.length + ' running servers now so they use their'} new port?\n\nPlayers on ${pending.length === 1 ? 'it' : 'them'} are disconnected for a moment.`)) {
+			btn.innerText = 'Restarting...';
+			for (const m of pending) {
+				const node = m.member_id === 'local' ? null : m.member_id;
+				const rr = await fetch(apiUrl(`/api/servers/${encodeURIComponent(m.server)}/action`, node), {
+					method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'restart' }) });
+				if (rr.ok) { m.pending = false; m.restarted = true; }
+				else m.error = await this.apiError(rr);
+			}
+		}
+		this.portsResolveNote = Object.assign({ ok: true }, r);
+		this.loadPorts();
 	},
 
 	async portCheckMove(node, server, btn) {
@@ -9951,11 +9995,34 @@ const ServerApp = {
 		</div>`;
 
 		// 2. Ports two servers both need on the one public address
+		// Resolve (Quentin, 2 Dec 2026): each clashing Bedrock server gets a suggested free port,
+		// which the admin may change, and one click moves them all (on nodes too)
+		const plan = d.resolve || { moves: [], java: [] };
+		const rn = this.portsResolveNote;
+		const resolveNote = rn ? (rn.ok
+			? `<p class="font-bold mb-1">Moved ${rn.moved.length} server${rn.moved.length === 1 ? '' : 's'}</p><ul class="list-disc ml-5">${rn.moved.map(m => `<li><b>${esc(m.server)}</b>${multi ? ' on ' + esc(m.member) : ''}: ${esc(m.old)} → <b>${esc(m.new)}</b>${m.restarted ? ' (restarted)' : m.pending ? ` <span class="text-yellow-700 dark:text-yellow-300">(still on ${esc(m.old)} until it restarts${m.error ? ': ' + esc(m.error) : ''})</span>` : ''}</li>`).join('')}</ul>${rn.failed.length ? `<p class="mt-2 text-red-700 dark:text-red-300">Not moved: ${rn.failed.map(f => `<b>${esc(f.server)}</b>${multi ? ' on ' + esc(f.member) : ''} (${esc(f.error)})`).join('; ')}</p>` : ''}${rn.names_error ? `<p class="mt-2 text-red-700 dark:text-red-300">${esc(rn.names_error)}</p>` : ''}<p class="mt-2">Forward the new ports on your router: they're in the list below.</p>`
+			: `<p class="text-red-700 dark:text-red-300">${esc(rn.text)}</p>`) : '';
+		const javaNote = plan.java.length ? `<p class="mt-2 text-xs">Change by hand: ${plan.java.map(j => `<b>${esc(j.server)}</b>${multi ? ' on ' + esc(j.member) : ''}`).join(', ')} (Java). ${plan.names_ready
+			? 'Give it another port in its Configuration tab; players then add :port, or give it a name in Server names.'
+			: 'Set up Server names on Cloudflare (Panel Settings) and Resolve moves Java servers too, with a name players type without a port. Or give it another port in its Configuration tab; players then add :port.'}</p>` : '';
+		const resolveBox = plan.moves.length ? `<div class="mt-3 pt-3 border-t border-red-200 dark:border-red-800">
+			<p class="font-bold mb-1">Resolve</p>
+			<p class="mb-2">The panel can move ${plan.moves.length === 1 ? 'this server' : 'these servers'} to a port nobody behind this address uses. Keep the suggested port or type your own. Resolve saves them in each server.properties, then asks whether to restart the running ones. Then forward the new ports on your router.${plan.moves.some(m => m.edition === 'Java') ? ' A Java server also gets its own name on Cloudflare, with an SRV record to its new port, so Java players still type just the name.' : ''}</p>
+			<div class="space-y-2">${plan.moves.map(m => `<div class="flex flex-wrap items-center gap-2">
+				<span class="font-bold min-w-[10rem]">${esc(m.server)}${multi ? `<span class="font-normal"> on ${esc(m.member)}</span>` : ''}</span>
+				<span>${esc(m.old)} →</span>
+				<input data-resolve-key="${esc(m.member_id + '/' + m.server)}" value="${esc(m.new)}" inputmode="numeric" maxlength="5" aria-label="New port for ${esc(m.server)}" class="w-24 p-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono">
+				<span class="text-xs">(suggested ${esc(m.new)}${m.edition === 'Bedrock' ? '; IPv6 uses the next one' : ''})</span>
+				${m.edition === 'Java' ? `<span class="w-full flex flex-wrap items-center gap-1 sm:pl-[10rem]"><span class="text-xs">Name</span><input data-resolve-name="${esc(m.member_id + '/' + m.server)}" value="${esc(m.name)}" maxlength="63" aria-label="Name for ${esc(m.server)}" class="w-56 p-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono"><span class="font-mono text-xs">.${esc(m.zone)}</span></span>` : ''}</div>`).join('')}</div>
+			${javaNote}
+			${rn && !rn.ok ? `<p class="mt-2 text-red-700 dark:text-red-300">${esc(rn.text)}</p>` : ''}
+			<button onclick="ServerApp.resolvePorts(this)" class="mt-3 ${btn} bg-theme hover-bg-theme text-white">Resolve</button>
+		</div>` : (javaNote ? `<div class="mt-3 pt-3 border-t border-red-200 dark:border-red-800">${javaNote}</div>` : '');
 		const clashes = (d.conflicts || []).map(c => `<li><b>${proto(c.proto)} ${port(c.port)}</b>: ${c.users.map(u => `${esc(u.server)}${multi ? ' on ' + esc(u.member) : ''}`).join(' and ')}</li>`).join('');
 		const clashCard = clashes ? `<div class="p-4 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-300 dark:border-red-700 text-sm text-red-800 dark:text-red-200">
 			<p class="font-bold mb-1">Two servers want the same outside port</p>
 			<p class="mb-2">You have one internet address, so the router can send each outside port to only one server. Give one of them another port in its Configuration tab (a Java server's players then add <code>:port</code> to the address).</p>
-			<ul class="list-disc ml-5">${clashes}</ul></div>` : '';
+			<ul class="list-disc ml-5">${clashes}</ul>${resolveBox}</div>` : (resolveNote ? `<div class="p-4 rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-300 dark:border-green-700 text-sm text-green-800 dark:text-green-200">${resolveNote}</div>` : '');
 
 		// 3. What to forward
 		const issues = d.members.flatMap(m => (m.servers || []).flatMap(s => (s.issues || []).map(i => `<li><b>${esc(s.name)}</b>${multi ? ' on ' + memberLabel(m) : ''}: ${esc(i)}</li>`))).join('');
