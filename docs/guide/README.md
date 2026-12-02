@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.33.3**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.33.3 | **Bedrock chat reaches the panel**: Live Chat on a Bedrock server shows **Set up chat**, which adds the chat relay pack and turns on the world's Beta APIs experiment, so players' chat shows in the panel. | [Live Chat](#6-live-chat) |
 | 1.33.2 | **Join page addresses, clearly named**: a page's form shows its whole web link and calls the game address **Server address in Minecraft**. | [Join pages](#join-pages) |
 | 1.33.1 | **One join pages address**: the Cloudflare Tunnel's join name is the address every join link uses, and Join pages and Sign in with Discord say where an address is set, with a link. | [Through a proxy](#join-pages-through-a-proxy-haproxy-or-cloudflare-1219), [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) |
 | 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
@@ -1392,7 +1393,9 @@ The chat players see in game. Type in the box and click **Send**:
 world: on a Bedrock server Live Chat shows a note with **Set up chat**, then **Restart now**. The pack uses Bedrock's beta scripting
 API, so the panel also turns on the world's **Beta APIs** experiment (while the server is stopped,
 during that restart) and keeps the pack matched to the Bedrock version after each update. Beta
-APIs only add scripting features; they don't change gameplay.
+APIs only add scripting features; they don't change gameplay. *(1.33.3)*
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/live-chat-bedrock.png"><img src="images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat"></picture>
 
 ### Quick commands
 

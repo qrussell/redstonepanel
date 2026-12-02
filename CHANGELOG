@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.33.3 (2026-12-02)
+
+Release notes: release-notes/v1.33.3.md
+
+- Bedrock chat reaches the panel: player chat on a Bedrock server shows in Live Chat again. The chat relay pack now uses the beta Script API matching the installed Bedrock version (the chat event is beta only), and the panel turns on the world's Beta APIs experiment while the server is stopped. Live Chat on Bedrock shows Set up chat, then Restart now. Updates keep the pack matched to the Bedrock version.
+
 ## 1.33.2 (2026-12-02)
 
 Release notes: release-notes/v1.33.2.md
