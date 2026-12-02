@@ -1373,6 +1373,7 @@ const ServerApp = {
             body: JSON.stringify({ properties: updatedProps })
         });
         alert("Properties saved. Restart server to apply.");
+        this.loadProperties(this.activeServer.name);     // shows what Open on router filled in
     },
 
     async loadRawProperties() {
@@ -1389,6 +1390,7 @@ const ServerApp = {
             body: JSON.stringify({ content })
         });
         alert("Raw file saved.");
+        this.loadRawProperties();
     },
 
     // Consolidated list: players seen in the logs + everyone in ops.json / permissions.json

@@ -273,6 +273,24 @@ def _restore_udp(cfg, server):
         _write_udp(cfg, server, old)
 
 
+def _fill_empty_udp(servers):
+    """A NetherNet server with an empty server-udp-ports plays on random UDP ports no forward can
+    match: give it its own server-port, as a new server gets, so it can be forwarded."""
+    for s in servers:
+        if s.get("edition") != "Bedrock" or s.get("transport", "nethernet") != "nethernet":
+            continue
+        try:
+            d = s.get("directory") or manager.get_server_dir(s["name"])
+            props = manager.read_properties(d)
+            if str(props.get("server-udp-ports", "")).strip() or not manager.is_nethernet(props):
+                continue
+            if manager.fixed_udp_ports(d):
+                manager.write_log(f"[ROUTER] {s['name']} had no server-udp-ports; gave it its server port "
+                                  f"so Open on router can forward it.")
+        except Exception:
+            continue
+
+
 def started(server):
     """control_server() is starting it: it reads its new server-udp-ports now."""
     with _lock:
@@ -294,6 +312,8 @@ def apply(actor="system", list_servers=None, control=None, mappings=None):
         servers = (list_servers or manager.list_servers)()
         names = {s["name"] for s in servers}
         cfg["restart"] = [x for x in cfg["restart"] if x in names]
+        if cfg["enabled"]:
+            _fill_empty_udp(servers)
         want = wanted(cfg, lambda: servers) if cfg["enabled"] else {}
         gw = portforward.default_gateway()
         ip = portforward.primary_ip(gw) if gw else None
@@ -415,6 +435,10 @@ def due(cfg=None, now=None, list_servers=None):
     if made - want or (not cfg["enabled"] and cfg["udp_props"]):
         return True
     if want - made - (refused if recent else set()):
+        return True
+    # someone typed another outside gameplay port into server-udp-ports
+    if any(w["play"] and not w["fixed"] and k in cfg["made"] and int(cfg["made"][k]["outside"]) != w["outside"]
+           for k, w in wants.items()):
         return True
     leased = [m for m in cfg["made"].values() if m.get("lease")]
     return bool(leased) and now - min(m.get("at", 0) for m in leased) >= LEASE / 2

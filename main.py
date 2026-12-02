@@ -1602,11 +1602,22 @@ def update_raw_permissions(server_name: str, update: RawPropertiesUpdate):
     manager.write_permissions(server_name, update.content)
     return {"status": "success"}
 
+def _router_after_save(server_name):
+    """1.33.4: a saved server.properties may name a new Bedrock gameplay port: with Open on router
+    on, update the router and server-udp-ports now, so the editor's reload shows the result."""
+    try:
+        from core import routerfwd
+        if routerfwd.load()["enabled"]:
+            routerfwd.apply("editor")
+    except Exception as e:
+        manager.write_log(f"[ROUTER] After saving {server_name}'s properties: {e}")
+
 @app.post("/api/servers/{server_name}/properties")
 def update_properties(server_name: str, update: ServerPropertiesUpdate):
     before = manager.server_firewall_rules(server_name)
     manager.write_properties(manager.get_server_dir(server_name), update.properties)
     manager.properties_changed(server_name, before)
+    _router_after_save(server_name)
     return {"status": "success"}
 
 @app.get("/api/servers/{server_name}/properties/raw")
@@ -1618,6 +1629,7 @@ def update_raw_properties(server_name: str, update: RawPropertiesUpdate):
     before = manager.server_firewall_rules(server_name)
     manager.write_raw_properties(manager.get_server_dir(server_name), update.content)
     manager.properties_changed(server_name, before)
+    _router_after_save(server_name)
     return {"status": "success"}
 
 @app.get("/api/servers/{server_name}/players")
