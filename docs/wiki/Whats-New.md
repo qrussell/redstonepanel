@@ -15,7 +15,8 @@ the dashboard.
   forward its servers' ports to it, and renews them. Servers keep their own ports; when another
   machine already has that port on the router, this one gets the next free outside port. Join
   pages, the Discord server list and Server names show the outside port, so Java players with a
-  name still type just the name. pfSense steps and access-list lines are on the page.
+  name still type just the name. Bedrock servers are told your internet address and outside
+  gameplay port, which players outside need. pfSense steps and access-list lines are on the page.
 - **A proxy routes Java players by name** under Server names, for HAProxy, mc-router or Velocity
   on 25565: no SRV records, no port in Java addresses, and no clash reported for Java servers
   sharing 25565.

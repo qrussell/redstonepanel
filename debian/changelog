@@ -5,7 +5,12 @@ redstonepanel (1.33.4) noble; urgency=medium
     own ports; when another machine has that port on the router, this one
     gets the next free outside port. Join pages, the Discord server list
     and Server names show the outside port; Bedrock (NetherNet) is told it
-    in server-udp-ports. Turning it off removes only the panel's forwards.
+    in server-udp-ports with the router's internet address
+    (address:outside:inside), kept up to date. Turning it off removes only
+    the panel's forwards. pfSense steps add the outbound Static Port rule
+    Bedrock needs.
+  * Bedrock: the public-address form of server-udp-ports is no longer
+    reported as a problem (it works on 1.26.66).
   * Server names: "A proxy routes Java players by name" for HAProxy,
     mc-router or Velocity on 25565. Java names then get no SRV record,
     addresses show no port, and Port forwarding no longer reports Java

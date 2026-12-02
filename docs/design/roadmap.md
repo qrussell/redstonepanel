@@ -3002,8 +3002,12 @@ another machine is skipped or refused with 718); once chosen it's kept at each r
 724 (same port only) and 606 (ACL) explained. Only its own mappings are renewed or removed.
 `joinpage.local_summary()` reports the outside port, so join pages, Discord and Server names' SRV
 follow it; Port forwarding's rows show it, so no clash is reported. NetherNet gameplay: the
-outside UDP port is written into `server-udp-ports` as `outside:inside` (put back when turned
-off), with a restart note. Java game ports can be left to a proxy. Port forwarding's pfSense tab
+outside UDP port is written into `server-udp-ports` as `address:outside:inside` with the router's
+GetExternalIPAddress (rewritten when it changes; put back when turned off), with a restart note.
+Quentin's test through pfSense (BDS 1.26.66): with `19141` or `19141:19141` players outside got
+the trust prompt, then the connection error; with `173.41.136.110:19141:19141` they joined, and so
+did a player at home on the LAN address. The 1.26.63 warning about that form was dropped. pfSense
+also needs an outbound NAT rule with Static Port per Bedrock machine (shown on the pfSense tab). Java game ports can be left to a proxy. Port forwarding's pfSense tab
 writes the ACL lines. Tests: `tests/test_routerfwd.py`.
 
 **At home on join pages.** Quentin's test the same night: "If I am inside my network, the join page
