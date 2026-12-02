@@ -3227,14 +3227,23 @@ def port_forwarding_lookup_api(request: Request):
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.lookup_public_address)
 
-@app.post("/api/port-forwarding/resolve")
-def port_forwarding_resolve_api(request: Request, body: dict = Body(default={})):
-    """Moves Bedrock servers that want the same outside port as another server behind the same
-    public address to ports free on every machine there (each one's own Move, with a port)."""
-    _require_admin(request, "change a server's port")
-    body = body if isinstance(body, dict) else {}
-    chosen = {"ports": body.get("ports") or {}, "names": body.get("names") or {}}
-    return _ports_call(portforward.resolve, request.state.user["username"], chosen)
+@app.get("/api/port-forwarding/router")
+def port_forwarding_router_api(request: Request):
+    """Open on router (1.33.4): this machine's UPnP forwards. A master shows a node's through its proxy."""
+    _require_admin(request, "see port forwarding")
+    from core import routerfwd
+    return routerfwd.public()
+
+@app.put("/api/port-forwarding/router")
+def port_forwarding_router_set_api(request: Request, body: dict = Body(...)):
+    _require_admin(request, "change port forwarding")
+    from core import routerfwd
+    if not isinstance(body.get("enabled"), bool):
+        raise HTTPException(400, "enabled must be true or false.")
+    java = body.get("java")
+    if java is not None and not isinstance(java, bool):
+        raise HTTPException(400, "java must be true or false.")
+    return routerfwd.set_enabled(body["enabled"], java, request.state.user["username"])
 
 @app.put("/api/port-forwarding/nodes/{node_id}")
 def port_forwarding_node_api(request: Request, node_id: str, body: dict = Body(...)):
@@ -3283,11 +3292,9 @@ def move_server_port_api(request: Request, server_name: str, body: dict = Body(d
     """Moves a server to the next free game port (the Port check's Move button)."""
     _require_admin(request, "change a server's port")
     restart = body.get("restart") if isinstance(body, dict) else None
-    to = body.get("port") if isinstance(body, dict) else None
-    stop = body.get("stop", True) is not False if isinstance(body, dict) else True
     try:
         return portaudit.move(server_name, actor=request.state.user["username"],
-                              restart=None if restart is None else bool(restart), to=to, stop=stop)
+                              restart=None if restart is None else bool(restart))
     except manager.ServerError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

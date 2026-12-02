@@ -573,15 +573,29 @@ looks after the firewall (`ufw`) on each machine.
     the same. Bedrock with `transport=raknet`: UDP on the server port.
 - **Two servers want the same outside port**: with one internet address, each outside port can
   go to only one server. Two servers on different machines that both use 25565 can't both be
-  forwarded; give one another port in its **Configuration** tab. For **Bedrock** servers the box
-  has **Resolve**: each Bedrock server that clashes (on this panel or a node behind the same public
-  address) gets a suggested port that no server there uses, which you can change. Resolve saves the
-  ports in each server.properties, then asks whether to restart the running ones now (until then
-  they keep the old port). Then forward the new ports. With **Server names on Cloudflare** set
-  up, Resolve moves a clashing **Java** server too: a free port from 25566 and its own name (you
-  can change both), whose SRV record lets Java players keep typing just the name. Without it, a
-  Java server is changed by hand (another port, and players add `:port`). With **A proxy routes
-  Java players by name** on, Java servers sharing 25565 aren't a clash at all.
+  forwarded; give one another port in its **Configuration** tab, or turn on **Open on router**
+  below, which gives the second one another outside port on the router. With **A proxy routes
+  Java players by name** on (Server names), Java servers sharing 25565 aren't a clash.
+- **Open on router (UPnP)** *(1.33.4, off by default)*: the panel makes the forwards on your
+  router itself, with UPnP, and renews them. Tick it for each machine (on a cluster master, the
+  nodes are listed too; each machine asks the router for its own, since a router only lets a
+  device forward ports to itself). Every server keeps its own port: when another machine already
+  has that port on the router, this one gets the next free outside port, for example outside
+  25566 to Batman's 25565. Join pages, the Discord server list and Server names (its SRV record,
+  so Java players still type just the name) show the outside port. A Bedrock server (1.26.50 and
+  later) is told the outside gameplay port in its `server-udp-ports` (`outside:inside`), and
+  needs one restart from the panel. Untick **Java game ports too** where a proxy such as HAProxy
+  takes 25565. Turning it off removes only the forwards the panel made and puts
+  `server-udp-ports` back.
+
+  On **pfSense**: Services > UPnP IGD & PCP (UPnP & NAT-PMP on older versions): tick **Enable**
+  and **Allow UPnP Port Mapping**, External Interface WAN, Interfaces LAN, tick **Default deny**
+  and add one ACL line per machine, which **How to set it up** writes for you, for example
+  `allow 1024-65535 192.168.1.20/32 19132-25565`. The forwards show under Status > UPnP IGD &
+  PCP. A router with UPnP off, or a second router in front (double NAT, carrier-grade NAT), still
+  needs the forwards by hand.
+
+  <picture><source media="(prefers-color-scheme: light)" srcset="images/light/port-forwarding-router.png"><img src="images/port-forwarding-router.png" alt="Open on router: a forward for each machine, one of them on another outside port because another machine has the usual one"></picture>
 - **Check from here** connects to your internet address from this machine and, for Java and
   RakNet servers, asks the server for its name so it can tell when the wrong server answered.
   It only works when the router loops connections back inside (pfSense: **NAT Reflection**);

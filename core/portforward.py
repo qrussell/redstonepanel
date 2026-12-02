@@ -369,9 +369,11 @@ def local_report(list_servers=None):
     active = fw.get("active")
     reserved = system.reserved_ports()
     out = []
+    router = _router()
     for s in servers:
         try:
             rows, issues = server_rows(s)
+            rows = _outside(rows, s["name"], router)
         except Exception as e:                     # one odd server mustn't break the page
             rows, issues = _from_firewall_rules(s), [f"Couldn't read its settings: {e}"]
         for r in rows:
@@ -395,7 +397,27 @@ def local_report(list_servers=None):
             "web": {"port": web, "scheme": scheme},
             "servers": out, "machine": machine,
             "reserved": [{"proto": q, "start": a, "end": b} for q, a, b in reserved],
-            "port_check": _port_check(list_servers)}
+            "port_check": _port_check(list_servers), "router": router}
+
+
+def _router():
+    """Open on router's state on this machine (1.33.4), or None when it can't be read."""
+    try:
+        from core import routerfwd
+        return routerfwd.public()
+    except Exception:
+        return None
+
+
+def _outside(rows, server, router):
+    """Rows the router forwards from another outside port (Open on router) show that port."""
+    ports = ((router or {}).get("outside") or {}).get(server) or {}
+    for r in rows:
+        if r["kind"] == "forward" and str(r["inside"]).isdigit():
+            o = ports.get(f"{r['proto']}/{r['inside']}")
+            if o and str(o) != str(r["port"]):
+                r["port"], r["router"] = str(o), True
+    return rows
 
 
 def _port_check(list_servers=None):
@@ -421,7 +443,7 @@ def _node_report(node, actor=None):
             raise cluster_client.NodeError("error", "The answer was incomplete.")
         return dict(base, state="ok", **{k: rep.get(k) for k in
                                          ("lan_ip", "lan_ips", "gateway", "ufw", "web", "servers", "machine",
-                                          "reserved", "port_check")})
+                                          "reserved", "port_check", "router")})
     except cluster_client.NodeError as e:
         if e.state not in ("too_old",) and e.status != 404:
             return dict(base, state=e.state, error=str(e), servers=[], machine=[])
@@ -446,18 +468,18 @@ def conflicts(members):
         for s in m.get("servers") or []:
             for r in s.get("rows") or []:
                 if r["kind"] == "forward":
-                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where, m.get("id"), s.get("edition")))
+                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where, s.get("edition")))
     found = []
-    for i, (m1, s1, p1, q1, w1, i1, e1) in enumerate(wanted):
-        for m2, s2, p2, q2, w2, i2, e2 in wanted[i + 1:]:
+    for i, (m1, s1, p1, q1, w1, e1) in enumerate(wanted):
+        for m2, s2, p2, q2, w2, e2 in wanted[i + 1:]:
             if q1 == q2 and w1 == w2 and (m1, s1) != (m2, s2) and overlaps(p1, p2):
                 key = (q1, min(spec_range(p1)[0], spec_range(p2)[0]))
                 hit = next((c for c in found if (c["proto"], c["key"]) == key), None)
                 if not hit:
                     hit = {"proto": q1, "key": key, "port": p1, "users": []}
                     found.append(hit)
-                for u in ({"member": m1, "server": s1, "port": p1, "member_id": i1, "edition": e1},
-                          {"member": m2, "server": s2, "port": p2, "member_id": i2, "edition": e2}):
+                for u in ({"member": m1, "server": s1, "port": p1, "edition": e1},
+                          {"member": m2, "server": s2, "port": p2, "edition": e2}):
                     if u not in hit["users"]:
                         hit["users"].append(u)
     for c in found:
@@ -484,200 +506,21 @@ def overview(list_servers=None, actor=None):
     for m in members:
         m["forward_to"] = m.get("lan_ip") or m.get("url_host")
     addr = load()["public_address"]
-    names = _names_info()
+    proxy = _java_proxy()
     found = conflicts(members)
-    if names["proxy"]:              # a proxy on 25565 sends each Java player on by the name they typed
+    if proxy:                       # a proxy on 25565 (HAProxy, ...) sends each Java player on by the name typed
         found = [c for c in found if not (c["proto"] == "tcp" and all(u.get("edition") == "Java" for u in c["users"]))]
-    out = {"role": role, "public_address": addr, "public_kind": classify(addr) if addr else None,
-           "members": members, "conflicts": found, "java_proxy": names["proxy"]}
-    out["resolve"] = resolve_plan(out, names) if found else {"moves": [], "java": []}
-    return out
+    return {"role": role, "public_address": addr, "public_kind": classify(addr) if addr else None,
+            "members": members, "conflicts": found, "java_proxy": proxy}
 
 
-def _ports_of(spec):
-    a, b = spec_range(spec)
-    return set(range(a, b + 1))
-
-
-def _used_behind(ov, skip=()):
-    """{public address: ports the servers behind it use (game, IPv6, gameplay, extras)}, leaving out
-    the servers in skip ({(member id, server)})."""
-    where_of = {m.get("id"): (m.get("public_ip") or {}).get("effective") or "" for m in ov["members"]}
-    used = {}
-    for m in ov["members"]:
-        w = where_of[m.get("id")]
-        for s in m.get("servers") or []:
-            if (m.get("id"), s.get("name")) in skip:
-                continue
-            for r in s.get("rows") or []:
-                if r["kind"] in ("forward", "ipv6"):
-                    try:
-                        used.setdefault(w, set()).update(_ports_of(r["port"]))
-                    except (ValueError, TypeError):
-                        pass
-    return where_of, used
-
-
-def _apply_chosen(ov, plan, chosen):
-    """Puts the admin's typed ports into plan["moves"], refusing one that clashes."""
-    if not isinstance(chosen, dict):
-        raise ForwardError("The chosen ports must be a list.")
-    typed_names = chosen.get("names") if isinstance(chosen.get("names"), dict) else {}
-    chosen = chosen.get("ports") if isinstance(chosen.get("ports"), dict) else \
-        {k: v for k, v in chosen.items() if k != "names"}
-    for mv in plan["moves"]:
-        if mv.get("edition") == "Java":
-            label = str(typed_names.get(f"{mv['member_id']}/{mv['server']}", mv.get("name") or "")).strip().lower()
-            if mv.get("zone") and label.endswith("." + mv["zone"]):
-                label = label[:-len(mv["zone"]) - 1]
-            if not re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*", label):
-                raise ForwardError(f"Give {mv['server']} a name: letters, numbers and hyphens.")
-            mv["name"] = label
-    if not chosen:
-        return
-    moving = {(m["member_id"], m["server"]) for m in plan["moves"]}
-    where_of, used = _used_behind(ov, skip=moving)
-    picked = {}
-    for mv in plan["moves"]:
-        want = chosen.get(f"{mv['member_id']}/{mv['server']}", mv["new"])
-        try:
-            want = int(str(want).strip())
-        except ValueError:
-            raise ForwardError(f"The port for {mv['server']} must be a number.")
-        if not 1024 <= want <= 65534:
-            raise ForwardError(f"The port for {mv['server']} must be between 1024 and 65534.")
-        w = where_of.get(mv["member_id"], "")
-        pair = {want, want + 1} if mv.get("edition", "Bedrock") == "Bedrock" else {want}   # Bedrock: game + IPv6
-        clash = pair & used.get(w, set())
-        if clash:
-            raise ForwardError(f"Port {min(clash)} is already used by a server behind the same public address; "
-                               f"choose another one for {mv['server']}.")
-        if pair & picked.get(w, set()):
-            raise ForwardError(f"{mv['server']} and another server were given port {want} at once.")
-        picked.setdefault(w, set()).update(pair)
-        mv["new"] = want
-
-
-def _names_info():
-    """What Server names on Cloudflare can do for a Java clash: {"ready", "proxy", "labels"}."""
+def _java_proxy():
+    """Server names' "A proxy routes Java players by name" switch (1.33.4)."""
     try:
-        from core import cfnames, cftunnel
-        t, cfg = cftunnel.load(), cfnames.load()
-        zone = t.get("zone") or ""
-        labels = {h[:-len(zone) - 1] if zone and h.endswith("." + zone) else h for h in cfg["names"].values()}
-        labels |= {h["name"][:-len(zone) - 1] for h in cfg["hosts"].values() if zone and str(h.get("name") or "").endswith("." + zone)}
-        return {"ready": bool(t.get("token") and t.get("zone_id")), "proxy": cfg["java_proxy"], "labels": labels,
-                "names": dict(cfg["names"]), "zone": zone}
-    except Exception:
-        return {"ready": False, "proxy": False, "labels": set(), "names": {}, "zone": ""}
-
-
-def _label(text, taken):
-    base = re.sub(r"[^a-z0-9-]+", "-", str(text).lower()).strip("-")[:50] or "server"
-    label, n = base, 2
-    while label in taken:
-        label, n = f"{base}-{n}", n + 1
-    return label
-
-
-def names_key(member_id, server):
-    """A server's key in Server names: its name here, "<node id>/<name>" on a node."""
-    return server if member_id == "local" else f"{member_id}/{server}"
-
-
-def resolve_plan(ov, names=None):
-    """Which servers to move, and where, so no two servers behind one public address want the same
-    outside port: {"moves": [{"member_id", "member", "server", "edition", "old", "new", ["name"]}],
-    "java": [...]}. In each clash the first server keeps its port (a Java one, and this panel's,
-    first). Every other Bedrock one gets the first even port from 19132 up whose pair (game and
-    IPv6) no server behind that address uses. A Java one is moved only when Server names on
-    Cloudflare is set up: the first free port from 25566 and its own name, whose SRV record lets
-    players keep typing just the name. Otherwise it's left to the admin ("java")."""
-    names = names if names is not None else {"ready": False, "proxy": False, "labels": set()}
-    where_of, used = _used_behind(ov)
-    labels = set(names.get("labels") or ())
-    moves, java, done = [], [], set()
-    for c in ov.get("conflicts") or []:
-        users = sorted(c["users"], key=lambda u: (u.get("edition") == "Bedrock", u.get("member_id") != "local"))
-        keep = users[0]
-        for u in users[1:]:
-            who = (u.get("member_id"), u["server"])
-            if who in done or who == (keep.get("member_id"), keep["server"]):
-                continue
-            done.add(who)
-            w = where_of.get(u.get("member_id"), "")
-            taken = used.setdefault(w, set())
-            if u.get("edition") == "Bedrock" and u.get("member_id"):
-                p = 19132
-                while p in taken or p + 1 in taken:
-                    p += 2
-                taken.update((p, p + 1))
-                moves.append({"member_id": u["member_id"], "member": u["member"], "server": u["server"],
-                              "edition": "Bedrock", "old": u["port"], "new": p})
-            elif u.get("edition") == "Java" and u.get("member_id") and names.get("ready") and not names.get("proxy"):
-                p = 25566
-                while p in taken:
-                    p += 1
-                taken.add(p)
-                key = names_key(u["member_id"], u["server"])
-                have = (names.get("names") or {}).get(key, "")
-                zone = names.get("zone") or ""
-                label = have[:-len(zone) - 1] if have and zone and have.endswith("." + zone) else \
-                    _label(u["server"] if u["member_id"] == "local" else f"{u['server']}-{u['member']}", labels)
-                labels.add(label)
-                moves.append({"member_id": u["member_id"], "member": u["member"], "server": u["server"],
-                              "edition": "Java", "old": u["port"], "new": p, "name": label, "zone": zone})
-            else:
-                java.append({"member": u["member"], "server": u["server"], "port": u["port"]})
-    return {"moves": moves, "java": java, "names_ready": bool(names.get("ready")), "proxy": bool(names.get("proxy"))}
-
-
-def resolve(actor="?", chosen=None):
-    """Port forwarding's Resolve: moves the Bedrock servers resolve_plan() picks, each on its own
-    machine (a node through the cluster). Only server.properties changes: a running server keeps
-    its old port until it's restarted ("pending"), and the page asks whether to restart them now. chosen: the
-    admin's own ports over the suggested ones, {"<member id>/<server>": port}; each is checked
-    against every port the servers behind that public address use. Returns
-    {"moved": [...], "failed": [...], "java": [...]}; the page then lists what to forward."""
-    from core import cluster, cluster_client, portaudit
-    ov = overview(actor=actor)
-    plan = ov.get("resolve") or resolve_plan(ov)
-    _apply_chosen(ov, plan, chosen or {})
-    nodes = {n["id"]: n for n in cluster.load_nodes()} if ov["role"] == "master" else {}
-    moved, failed = [], []
-    for mv in plan["moves"]:
-        try:
-            if mv["member_id"] == "local":
-                r = portaudit.move(mv["server"], actor=actor, to=mv["new"], stop=False)
-            else:
-                node = nodes.get(mv["member_id"])
-                if not node:
-                    raise ForwardError("That node isn't in the cluster any more.")
-                r = cluster_client.call_node(node, "POST", f"/api/servers/{mv['server']}/ports/move",
-                                             body={"port": mv["new"], "stop": False}, timeout=60, actor=actor, role="admin")
-                if not isinstance(r, dict) or str(r.get("new")) != str(mv["new"]):
-                    raise ForwardError(f"It moved to {r.get('new') if isinstance(r, dict) else '?'} instead: update "
-                                       "that node so it can take a port from the master.")
-            moved.append(dict(mv, pending=bool(r.get("pending")), restarted=bool(r.get("restarted"))))
-        except (manager.ServerError, ForwardError, cluster_client.NodeError) as e:
-            failed.append(dict(mv, error=str(e)))
-        except Exception as e:
-            failed.append(dict(mv, error=f"{type(e).__name__}: {e}"))
-    if moved:
-        manager.write_log(f"[PORTS] {actor} resolved port clashes: " + ", ".join(
-            f"{m['server']}{' on ' + m['member'] if m['member_id'] != 'local' else ''} {m['old']} -> {m['new']}"
-            for m in moved) + ".")
-    names_error = ""
-    named = {names_key(m["member_id"], m["server"]): m["name"] for m in moved if m.get("edition") == "Java" and m.get("name")}
-    if named:
-        # Java players keep typing just the name: its SRV record points at the new port
         from core import cfnames
-        try:
-            cfnames.save({"names": dict(cfnames.load()["names"], **named)}, actor)
-        except Exception as e:
-            names_error = (f"The ports moved, but the names weren't saved ({e}). Java players add :port to the "
-                           "address until you give those servers a name in Server names.")
-    return {"moved": moved, "failed": failed, "java": plan["java"], "names_error": names_error}
+        return bool(cfnames.load().get("java_proxy"))
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -781,6 +624,11 @@ def upnp_mappings(gateway, timeout=2.0, limit=256):
     found = _upnp_control(gateway, timeout)
     if not found:
         return None
+    return upnp_mappings_from(found, timeout, limit)
+
+
+def upnp_mappings_from(found, timeout=2.0, limit=256):
+    """upnp_mappings() for a (service type, control URL) already found."""
     out = []
     for i in range(limit):
         try:

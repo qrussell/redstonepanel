@@ -607,6 +607,23 @@ def local_summary(server, list_servers=None):
         out["icon"] = ping["icon"] if len(ping["icon"]) <= ICON_MAX * 4 // 3 + 4 else ""
     if edition == "Java" and not out["icon"]:
         out["icon"] = _icon_file(server)
+    return _router_ports(out)
+
+
+def _router_ports(out):
+    """1.33.4: with Open on router, players use the port the router forwards (it can differ from the
+    server's own when another machine has that one). Join pages, Discord and Server names all read
+    the port from here."""
+    try:
+        from core import routerfwd
+        ports = routerfwd.outside_ports().get(out["name"]) or {}
+    except Exception:
+        return out
+    proto = "tcp" if out["edition"] == "Java" or out.get("transport") == "nethernet" else "udp"
+    if out["port"] and ports.get(f"{proto}/{out['port']}"):
+        out["port"] = str(ports[f"{proto}/{out['port']}"])
+    if out.get("geyser_port") and ports.get(f"udp/{out['geyser_port']}"):
+        out["geyser_port"] = str(ports[f"udp/{out['geyser_port']}"])
     return out
 
 

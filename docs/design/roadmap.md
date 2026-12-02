@@ -2983,22 +2983,28 @@ has **A proxy routes Java players by name** (`java_proxy` in `cloudflare-names.j
 records, Java addresses without a port, and a Java server may take its machine's host name (no
 CNAME is made: the host's A record is the name). Each Java server still needs its own name. The
 single-server names are also grouped under a heading per machine, so long machine names aren't cut
-off. Tests: `tests/test_cfnames.py`.
+off. Tests: `tests/test_cfnames.py`. Port forwarding doesn't call Java servers sharing TCP 25565 a
+clash while the switch is on (Quentin: "We still need the option to be able to use the HAproxy and
+not report conflicts that do not exist").
 
-Port forwarding's clash box got **Resolve** for Bedrock (Quentin: "the port forwarding page can
-help resolve the issue by offering to make the bedrock servers not have port conflicts", with "the
-suggested port or a user defined port", committing to server.properties and then asking to
-restart). `portforward.resolve_plan()` keeps the first server in each clash (a Java one always) and
-suggests for every other Bedrock one the first even port from 19132 whose pair no server behind
-that public address uses; the admin's own ports are checked the same way. `portaudit.move(to=,
-stop=False)` writes only server.properties, on a node through `POST /api/servers/{name}/ports/move`;
-the page then asks whether to restart the running ones. Java (Quentin: "some changes will need to
-be done manually by the user or if cloudflare is configured, it can be resolved by cloudflare
-configuration update"): with Server names ready, a clashing Java server gets the first free port
-from 25566 and its own name (`<server>-<machine>` suggested), saved through `cfnames.save` so its
-SRV record points at the new port; otherwise it's listed to change by hand. With the proxy switch
-on, Java servers sharing TCP 25565 aren't counted as a clash. Tests: `tests/test_portforward.py`,
-`tests/test_portaudit.py`.
+**Open on router (UPnP).** Quentin, 2 Dec 2026: "upnp was asked for and would be a useful
+feature", then "Does upnp support port forwarding from the router to different servers and ports?
+So that the random port configured on the router forwards to the standard port on the server? ...
+Making it once per server rather than having the master do all of the reconciliation. The recent
+changes for port forwarding resolve buttons can be reverted." A Resolve button that rewrote
+server.properties from the master was built and reverted before release. **As built:**
+`core/routerfwd.py`, off by default, per machine (`router-forwards.json`). Each machine forwards its
+own servers' rows (UPnP `AddPortMapping`, since miniupnpd lets a device map only to itself; the
+master switches a node through `PUT /api/port-forwarding/router` over its proxy). The outside port
+is the server's own when the router has it free, else the next free one (an outside port held by
+another machine is skipped or refused with 718); once chosen it's kept at each renewal. Leases of
+2 h renewed at half from the firewall watcher, permanent when the router refuses leases (725),
+724 (same port only) and 606 (ACL) explained. Only its own mappings are renewed or removed.
+`joinpage.local_summary()` reports the outside port, so join pages, Discord and Server names' SRV
+follow it; Port forwarding's rows show it, so no clash is reported. NetherNet gameplay: the
+outside UDP port is written into `server-udp-ports` as `outside:inside` (put back when turned
+off), with a restart note. Java game ports can be left to a proxy. Port forwarding's pfSense tab
+writes the ACL lines. Tests: `tests/test_routerfwd.py`.
 
 ## Groundwork (do alongside, before promoting)
 
