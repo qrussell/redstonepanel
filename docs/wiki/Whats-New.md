@@ -9,6 +9,25 @@ the dashboard.
 
 ---
 
+## 1.33.4: open on router, and a proxy switch *(December 2026)*
+
+- **Open on router (UPnP)** on Port forwarding, off by default: each machine asks your router to
+  forward its servers' ports to it, and renews them. Servers keep their own ports; when another
+  machine already has that port on the router, this one gets the next free outside port. Join
+  pages, the Discord server list and Server names show the outside port, so Java players with a
+  name still type just the name. Bedrock servers are told your internet address and outside
+  gameplay port, which players outside need. pfSense steps and access-list lines are on the page.
+- **A proxy routes Java players by name** under Server names, for HAProxy, mc-router or Velocity
+  on 25565: no SRV records, no port in Java addresses, and no clash reported for Java servers
+  sharing 25565.
+- **Names for single servers are grouped by machine**, so long machine names aren't cut off.
+- **At home** on join pages: visitors on the server's home network also get its home address,
+  since a router may not loop the public address back inside.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding-router.png"><img src="../guide/images/port-forwarding-router.png" alt="Open on router on Port forwarding" width="640"></picture>
+
+[Release notes](../../release-notes/v1.33.4.md)
+
 ## 1.33.3: Bedrock chat reaches the panel *(December 2026)*
 
 - Players' chat on a **Bedrock** server shows in **Live Chat** again. Its chat event is only in
