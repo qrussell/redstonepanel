@@ -20,6 +20,8 @@ the dashboard.
   on 25565: no SRV records, no port in Java addresses, and no clash reported for Java servers
   sharing 25565.
 - **Names for single servers are grouped by machine**, so long machine names aren't cut off.
+- **At home** on join pages: visitors on the server's home network also get its home address,
+  since a router may not loop the public address back inside.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding-router.png"><img src="../guide/images/port-forwarding-router.png" alt="Open on router on Port forwarding" width="640"></picture>
 
