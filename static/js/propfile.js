@@ -135,6 +135,8 @@ const PropFile = {
     // How to show one value, the same way Configuration's Visual Editor does:
     //   {type: 'bool', options: [true, false] spelled as the file spells them}
     //   {type: 'enum', options}, {type: 'number'} or {type: 'text'}
+    TEXT_KEYS: ['server-udp-ports'],
+
     widget(key, value) {
         if (/^(true|false)$/i.test(value)) {
             const style = value === value.toUpperCase() ? s => s.toUpperCase()
@@ -143,7 +145,9 @@ const PropFile = {
         }
         const en = this.ENUMS[key];
         if (en && en.includes(value)) return { type: 'enum', options: en };
-        if (/^-?\d+(\.\d+)?$/.test(value)) return { type: 'number' };
+        // a number today but not always: server-udp-ports also takes 19142:19141 and
+        // 203.0.113.7:19142:19141, which a number box can't hold
+        if (/^-?\d+(\.\d+)?$/.test(value) && !this.TEXT_KEYS.includes(key)) return { type: 'number' };
         return { type: 'text' };
     },
 };
