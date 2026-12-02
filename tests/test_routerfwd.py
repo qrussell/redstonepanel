@@ -265,6 +265,28 @@ class Bedrock(Base):
         R._save(cfg)
         self.assertEqual(R.udp_managed(), set())
 
+    def test_an_emptied_value_gets_its_server_port_back(self):
+        self.router.external = "8.8.4.4"
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19140"
+        self.on()
+        self.props["minecraft-bedrock"] = ""                             # deleted in the editor
+        fill = lambda d: self.props.__setitem__(d, "19132") or True        # manager.fixed_udp_ports
+        with mock.patch.object(manager, "fixed_udp_ports", fill), \
+                mock.patch.object(manager, "is_nethernet", lambda props: True):
+            self.apply()
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.4.4:19132:19132")
+        self.assertEqual(self.router.table[("udp", 19132)][:2], (ME, 19132))
+
+    def test_a_typed_outside_port_is_noticed_without_waiting_for_renewal(self):
+        self.router.external = "8.8.4.4"
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19132"
+        self.on()
+        self.assertFalse(R.due())
+        self.props["minecraft-bedrock"] = "8.8.4.4:19150:19132"
+        self.assertTrue(R.due())
+
     def test_a_typed_range_is_left_alone(self):
         self.router.external = "8.8.4.4"
         self.servers = [bedrock("minecraft-bedrock", "19132")]
