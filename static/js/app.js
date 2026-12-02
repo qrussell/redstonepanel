@@ -844,6 +844,7 @@ const ServerApp = {
         }
         // The user may have switched servers while this request was in flight
         if (!this.activeServer || this.activeServer.name !== serverName) return;
+        this.renderChatPack(data.chat_pack);
         
         // Increased threshold to 50px to account for sub-pixel rendering and line-heights
         const isScrolledToBottom = box.scrollHeight - box.clientHeight <= box.scrollTop + 50;
@@ -875,6 +876,35 @@ const ServerApp = {
                 box.scrollTop = box.scrollHeight;
             });
         }
+    },
+
+    // Bedrock doesn't log player chat: the chat relay pack does it (1.33.3: it needs Beta APIs,
+    // which the panel turns on during a restart from here)
+    renderChatPack(state) {
+        const box = document.getElementById('chat-pack');
+        if (!box) return;
+        const html = state === 'missing'
+            ? `Bedrock doesn't show player chat to the panel by itself. <b>Set up chat</b> adds a small chat relay pack to this world and turns on its <b>Beta APIs</b> experiment (scripting only, gameplay stays the same), so chat shows here and in Discord. <button onclick="ServerApp.setupChatPack()" class="ml-1 bg-theme hover-bg-theme text-white font-bold px-3 py-1 rounded">Set up chat</button>`
+            : state === 'restart'
+            ? `The chat relay pack is ready. Restart the server from here to turn it on. <button onclick="ServerApp.sendPower('restart')" class="ml-1 bg-theme hover-bg-theme text-white font-bold px-3 py-1 rounded">Restart now</button>`
+            : '';
+        if (box.dataset.state === (state || '')) return;
+        box.dataset.state = state || '';
+        box.innerHTML = html;
+        box.classList.toggle('hidden', !html);
+    },
+
+    async setupChatPack() {
+        if (!this.activeServer) return;
+        const res = await api(`/api/servers/${this.activeServer.name}/chat/setup`, { method: 'POST' });
+        if (!res.ok) {
+            let msg = `HTTP ${res.status}`;
+            try { msg = (await res.json()).detail || msg; } catch (e) { /* keep the status */ }
+            const box = document.getElementById('chat-pack');
+            if (box) { box.dataset.state = 'error'; box.textContent = `Setting up chat failed: ${msg}`; }
+            return;
+        }
+        this.loadChat();
     },
 
     handleChatKey(event) {

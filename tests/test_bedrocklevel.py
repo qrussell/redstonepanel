@@ -195,6 +195,20 @@ class InstallPack(unittest.TestCase):
         manager.refresh_bedrock_chat_pack("minecraft-bedrock")
         self.assertEqual(self.manifest()["dependencies"][0]["version"], "2.12.0-beta")
 
+    def test_live_chat_state(self):
+        state = lambda: manager.chat_pack_state("minecraft-bedrock")
+        self.assertEqual(state(), "missing")
+        self.running = True
+        manager.install_bedrock_chat_pack("minecraft-bedrock")
+        self.assertEqual(state(), "restart")                     # Beta APIs wait for the restart
+        self.running = False
+        manager.refresh_bedrock_chat_pack("minecraft-bedrock")
+        self.assertEqual(state(), "ready")
+        with mock.patch("core.updates.bedrock_installed", lambda d: "1.26.75.1"):
+            self.assertEqual(state(), "restart")                 # updated: the pack moves on at start
+        with mock.patch.object(manager, "is_bedrock_folder", lambda d: False):
+            self.assertIsNone(state())
+
     def test_no_pack_means_nothing_is_touched(self):
         manager.refresh_bedrock_chat_pack("minecraft-bedrock")
         self.assertFalse(os.path.exists(os.path.join(self.d, "behavior_packs")))

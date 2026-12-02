@@ -2644,6 +2644,36 @@ def chat_pack_needs_stop(server_name):
         return False
 
 
+def chat_pack_state(server_name):
+    """Live Chat's note for a Bedrock server: None (Java), "missing" (no chat relay pack: player
+    chat can't reach the panel), "restart" (installed, waiting for a restart from the panel) or
+    "ready"."""
+    from core import bedrocklevel, updates
+    try:
+        d = get_server_dir(server_name)
+        if not is_bedrock_folder(d):
+            return None
+        world_dir = os.path.join(d, "worlds", read_properties(d).get("level-name", "world"))
+        with system.game_files():
+            if not _chat_pack_in_world(world_dir):
+                return "missing"
+            try:
+                with open(os.path.join(d, "behavior_packs", CHAT_PACK_DIR, "manifest.json")) as f:
+                    dep = json.load(f)["dependencies"][0]["version"]
+            except (OSError, ValueError, KeyError, IndexError, TypeError):
+                dep = None
+            if dep != chat_pack_module_version(updates.bedrock_installed(d)):
+                return "restart"
+            try:
+                with open(os.path.join(world_dir, "level.dat"), "rb") as f:
+                    on = bedrocklevel.beta_apis_on(bedrocklevel.parse(f.read(bedrocklevel.MAX_SIZE + 1))[2])
+            except FileNotFoundError:
+                return "restart"
+        return "ready" if on else "restart"
+    except Exception:
+        return None
+
+
 def refresh_bedrock_chat_pack(server_name, d=None):
     """Before a Bedrock server starts (and after an update): the pack's module version matches the
     installed Bedrock, and the world has Beta APIs on. Does nothing without the pack."""

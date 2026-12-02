@@ -1389,7 +1389,7 @@ The chat players see in game. Type in the box and click **Send**:
 **Clear** empties the panel's view; it doesn't touch the server.
 
 **Bedrock** doesn't write player chat to its log, so the panel adds a small chat relay pack to the
-world: **Set up chat**, then **Restart** from the panel. The pack uses Bedrock's beta scripting
+world: on a Bedrock server Live Chat shows a note with **Set up chat**, then **Restart now**. The pack uses Bedrock's beta scripting
 API, so the panel also turns on the world's **Beta APIs** experiment (while the server is stopped,
 during that restart) and keeps the pack matched to the Bedrock version after each update. Beta
 APIs only add scripting features; they don't change gameplay.
