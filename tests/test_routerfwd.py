@@ -241,6 +241,29 @@ class Bedrock(Base):
         self.assertEqual(self.apply()["restart"], ["minecraft-bedrock"])
         self.assertEqual(self.props["minecraft-bedrock"], "8.8.8.8:19132:19132")
 
+    def test_a_typed_outside_port_is_kept(self):
+        self.router.external = "8.8.4.4"
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19132"
+        self.on()
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.4.4:19132:19132")
+        self.props["minecraft-bedrock"] = "8.8.4.4:19150:19132"         # typed in Configuration
+        R.apply("alex", control=CONTROL, mappings=self.router.listing())
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.4.4:19150:19132")
+        self.assertEqual(self.router.table[("udp", 19150)][:2], (ME, 19132))
+        self.assertNotIn(("udp", 19132), self.router.table)
+
+    def test_a_typed_range_is_left_alone(self):
+        self.router.external = "8.8.4.4"
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19132"
+        self.on()
+        self.props["minecraft-bedrock"] = "8.8.4.4:19400-19401:19400-19401"
+        R.apply("alex", control=CONTROL, mappings=self.router.listing())
+        self.assertEqual(self.props["minecraft-bedrock"], "8.8.4.4:19400-19401:19400-19401")
+        self.assertEqual(R.load()["udp_props"], {})
+        self.assertEqual(self.router.table[("udp", 19400)][:2], (ME, 19400))
+
     def test_an_upgraded_panel_asks_for_the_address_at_once(self):
         self.servers = [bedrock("minecraft-bedrock", "19132")]
         self.props["minecraft-bedrock"] = "19132"
