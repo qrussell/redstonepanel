@@ -588,7 +588,9 @@ looks after the firewall (`ufw`) on each machine.
   later) is told your internet address and the outside gameplay port in its `server-udp-ports`
   (`address:outside:inside`, the address from the router, kept up to date when it changes), and
   needs one restart from the panel each time that changes. An outside port or a port range you
-  type into `server-udp-ports` is kept; the panel only keeps the address current. Without the address, players outside
+  type into `server-udp-ports` is kept; the panel only keeps the address current. Saving
+  server.properties in the panel updates the router at once; an edit made outside the panel is
+  picked up within about 2 minutes. Without the address, players outside
   get as far as the trust prompt and then the connection error. Untick **Java game ports too** where a proxy such as HAProxy
   takes 25565. Turning it off removes only the forwards the panel made and puts
   `server-udp-ports` back.
