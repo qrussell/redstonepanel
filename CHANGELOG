@@ -9,7 +9,7 @@ it, are in `release-notes/` and on the releases page: https://github.com/qrussel
 Release notes: release-notes/v1.33.4.md
 
 - Open on router (UPnP), off by default: each machine asks the router to forward its servers' ports to it and renews them. Servers keep their own ports; when another machine has that port on the router, this one gets the next free outside port. Join pages, the Discord server list and Server names show the outside port; Bedrock (NetherNet) is told it in server-udp-ports with the router's internet address (address:outside:inside), kept up to date. Turning it off removes only the panel's forwards. pfSense steps add the outbound Static Port rule Bedrock needs.
-- Bedrock: the public-address form of server-udp-ports is no longer reported as a problem (it works on 1.26.66).
+- Bedrock: the public-address form of server-udp-ports is no longer reported as a problem (it works on 1.26.66), and the Visual Editor shows server-udp-ports as a text box.
 - Server names: "A proxy routes Java players by name" for HAProxy, mc-router or Velocity on 25565. Java names then get no SRV record, addresses show no port, and Port forwarding no longer reports Java servers sharing 25565 as a clash. Names for single servers are grouped under a heading for each machine.
 - Join pages: visitors on the server's own home network also see an "At home" address (the machine's LAN address and the server's port), since a router may not loop the public address back inside.
 
