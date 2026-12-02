@@ -6467,7 +6467,7 @@ const ServerApp = {
 		groups.sort((x, y) => (x.machine ? 1 : 0) - (y.machine ? 1 : 0) || x.machine.localeCompare(y.machine));
 		const rows = groups.map(g => `
 			<div class="mt-3 first:mt-0">
-				<p class="text-sm font-bold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-700 pb-1">${g.machine ? esc(g.machine) : 'This panel'} <span class="${note} font-normal">· ${g.servers.length} server${g.servers.length === 1 ? '' : 's'}</span></p>
+				<p class="text-xs uppercase tracking-wider text-theme bg-gray-100 dark:bg-gray-900 rounded px-2 py-1">🖥️ ${g.machine ? esc(g.machine) : 'This panel'} <span class="${note} normal-case tracking-normal">· ${g.servers.length} server${g.servers.length === 1 ? '' : 's'}</span></p>
 				${g.servers.map(row).join('')}
 			</div>`).join('');
 		const last = d.last || {};
