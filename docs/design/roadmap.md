@@ -2957,6 +2957,22 @@ install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
     type under Multiplayer → Add Server), and **Link name** shows the page's whole web link, noting
     when the Cloudflare Tunnel sets it.
 
+### 1.33.3: Bedrock chat reaches the panel *(built, not released)*
+
+Quentin, 2 Dec 2026, testing chat in Discord on Bedrock: "I can only see chats going from the
+panel to the game, not from the game to the panel." The chat relay pack asked for the stable
+Script API (`@minecraft/server` 2.0.0), but `world.afterEvents.chatSend` is still only in the beta
+module, so the pack's script stopped at its first line and no chat ever reached `server.log`
+(Live Chat on Bedrock had the same problem since the pack was added).
+
+**As built.** The pack now asks for the beta module of the Bedrock version installed
+(`CHAT_PACK_BETA`, from the `@minecraft/server` releases: 1.26.60 runs 2.12.0-beta, counting on
+one minor version per ten patch versions past the table), and `core/bedrocklevel.py` turns on the
+world's Beta APIs experiment (`experiments.gametest` in level.dat, little-endian NBT read and
+written back tag for tag) while the server is stopped. A restart from the panel stops, turns it
+on, then starts; every start from the panel and every Bedrock update refresh the pack's module
+version. Tests: `tests/test_bedrocklevel.py`.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
