@@ -335,7 +335,9 @@ def apply(actor="system", list_servers=None, control=None, mappings=None):
         taken = {(m["proto"], int(m["outside"])) for k, m in made.items() if k not in want}
         for k, w in sorted(want.items()):
             had = made.get(k)
-            prefer = int(had["outside"]) if had else w["outside"]
+            # a gameplay port's outside port lives in server-udp-ports, so the file wins (someone
+            # may have typed another one); anything else keeps the one it has on the router
+            prefer = w["outside"] if w["play"] or not had else int(had["outside"])
             outside, lease, err = _map_one(found, w, ip, theirs, taken, prefer)
             if outside is None:
                 errors += 1
@@ -360,12 +362,13 @@ def apply(actor="system", list_servers=None, control=None, mappings=None):
                 o = int(made[k]["outside"])
                 playing.add(w["server"])
                 _set_udp(cfg, w["server"], udp_value(public_ip, o, w["inside"]))
+        own = {w["server"] for w in want.values() if w["play"] and w["fixed"]}
         for server in list(cfg["udp_props"]):
             if server not in playing:
-                if server in names:
+                if server in names and server not in own:
                     _restore_udp(cfg, server)
                 else:
-                    cfg["udp_props"].pop(server)
+                    cfg["udp_props"].pop(server)       # gone, or a range someone typed: theirs now
         changed = sorted(f"{m['outside']}/{m['proto']}->{m['inside']}" for k, m in made.items()
                          if (cfg["made"].get(k) or {}).get("outside") != m["outside"])
         removed = sorted(set(cfg["made"]) - set(made))
