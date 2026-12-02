@@ -130,16 +130,43 @@ class Settings(Base):
 
 class PublicView(Base):
     ALLOWED = {"can_see", "can_stop", "path", "title", "edition", "loader", "loader_key", "minecraft", "needs", "status", "players",
-               "address", "geyser", "pack", "player_pack", "note", "link", "has_icon", "can_start"}
+               "address", "home", "geyser", "pack", "player_pack", "note", "link", "has_icon", "can_start"}
 
     def test_only_the_fixed_fields_leave(self):
         s = summary(directory="/opt/minecraft-survival", rcon_port="25575", lan_ip="192.168.1.20", node="Basement",
                     java_path="/usr/lib/jvm/x", firewall_rules=[["25565", "tcp"]])
-        view = J.public_view(self.on(), s)
+        view = J.public_view(self.on(), dict(s, lan={"ip": "192.168.1.20", "port": "25565", "geyser_port": ""}))
         self.assertEqual(set(view), self.ALLOWED)
+        self.assertIsNone(view["home"])                   # the LAN address only for a visitor at home
         text = json.dumps(view)
         for secret in ("/opt/", "25575", "192.168.1.20", "Basement", "/usr/lib", "minecraft-survival", "Alex"):
             self.assertNotIn(secret, text)
+
+    def test_at_home_shows_the_lan_address(self):
+        s = summary(lan={"ip": "10.0.0.36", "port": "25565", "geyser_port": "19132"}, port="25567")
+        self.assertEqual(J.public_view(self.on(), s, at_home=True)["home"],
+                         {"java": "10.0.0.36", "bedrock": {"host": "10.0.0.36", "port": "19132"}})
+        s["lan"]["port"] = "25566"
+        self.assertEqual(J.public_view(self.on(), s, at_home=True)["home"]["java"], "10.0.0.36:25566")
+        s["lan"]["ip"] = "8.8.8.8"                         # never a public address
+        self.assertIsNone(J.public_view(self.on(), s, at_home=True)["home"])
+        bedrock = summary(edition="Bedrock", lan={"ip": "10.0.0.36", "port": "19132"})
+        self.assertEqual(J.public_view(self.on(), bedrock, at_home=True)["home"]["bedrock"], {"host": "10.0.0.36", "port": "19132"})
+
+    def test_who_counts_as_at_home(self):
+        from core import joinsite as JS
+        with mock.patch.object(JS.portforward, "load", lambda: {"public_address": "203.0.113.7"}), \
+                mock.patch.object(JS.portforward, "default_gateway", lambda: "192.168.1.1"), \
+                mock.patch("core.cfnames.load", lambda: {"current_ip": "203.0.113.8"}), \
+                mock.patch("core.cfnames.node_own", lambda cfg, member: member == "n-away"):
+            self.assertTrue(JS.at_home("192.168.1.50"))
+            self.assertTrue(JS.at_home("203.0.113.7"))          # at home, through Cloudflare
+            self.assertTrue(JS.at_home("203.0.113.8"))
+            for nope in ("127.0.0.1", "192.168.1.1", "100.64.1.2", "8.8.4.4", "", "x"):
+                self.assertFalse(JS.at_home(nope), nope)
+            self.assertFalse(JS.at_home("192.168.1.50", "n-away/minecraft-java"))
+            with mock.patch.object(JS.panel_settings, "load", lambda: {"join_proxies": ["192.168.1.0/24"]}):
+                self.assertFalse(JS.at_home("192.168.1.50"))     # a listed proxy stands for every visitor
 
     def test_player_names_only_when_switched_on(self):
         self.assertIsNone(J.public_view(self.on(), summary())["players"]["names"])

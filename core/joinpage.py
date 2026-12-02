@@ -10,7 +10,8 @@ has to be reachable from the internet. This module holds what each page is allow
     the modpack it was made from, who is online). A cluster master reads the same from a node
     (GET /api/servers/NAME/join-info, node token) and serves the pages for the node's servers; nodes
     open nothing new;
-  * public_view(): the fixed list of fields that leaves the machine. Never a LAN address, a
+  * public_view(): the fixed list of fields that leaves the machine. Never a LAN address (1.33.4:
+    except to a visitor on the server's own home network, see joinsite.at_home()), a
     machine or node name, a folder, the panel's version, an account name or a plugin list.
 
 The address players type is only ever what an admin typed (here, or as the public address on
@@ -607,6 +608,14 @@ def local_summary(server, list_servers=None):
         out["icon"] = ping["icon"] if len(ping["icon"]) <= ICON_MAX * 4 // 3 + 4 else ""
     if edition == "Java" and not out["icon"]:
         out["icon"] = _icon_file(server)
+    # 1.33.4: the machine's LAN address and the server's own ports, for visitors on the same home
+    # network (a forward made over UPnP, or one without NAT reflection, doesn't loop back inside).
+    # Kept out of public_view() unless the visitor is at home.
+    try:
+        lan_ip = portforward.primary_ip()
+    except Exception:
+        lan_ip = None
+    out["lan"] = {"ip": lan_ip, "port": out["port"], "geyser_port": out["geyser_port"]} if lan_ip else None
     return _router_ports(out)
 
 
@@ -806,9 +815,30 @@ def _player_pack_view(cfg, s):
             "ask": p["ask"]}
 
 
-def public_view(cfg, s, public_address=None, key=None, can=None):
+def home_address(s):
+    """What players on the server's own home network type (1.33.4): its machine's LAN address and
+    its own port, in addresses()'s shape. None when it isn't known."""
+    lan = s.get("lan") if isinstance(s.get("lan"), dict) else None
+    try:
+        ip = str(ipaddress.ip_address(str((lan or {}).get("ip") or "")))
+    except ValueError:
+        return None
+    if not ipaddress.ip_address(ip).is_private:
+        return None
+    port = str(lan.get("port") or "")
+    if s.get("edition") == "Java":
+        geyser = str(lan.get("geyser_port") or "")
+        return {"java": ip if port in ("", "25565") else f"{ip}:{port}",
+                "bedrock": {"host": ip, "port": geyser} if geyser else None}
+    if s.get("edition") == "Bedrock":
+        return {"java": "", "bedrock": {"host": ip, "port": port or "19132"}}
+    return None
+
+
+def public_view(cfg, s, public_address=None, key=None, can=None, at_home=False):
     """The page's whole content, from the fixed list of fields that may leave the machine.
-    can (1.28): what this visitor may do, from abilities(); left out = an open page's."""
+    can (1.28): what this visitor may do, from abilities(); left out = an open page's. at_home
+    (1.33.4): the visitor is on the server's home network, so the LAN address is shown too."""
     can = can or abilities(cfg, key, None)
     loader = s.get("loader") or ""
     players = s.get("players") if s.get("status") == "online" else None
@@ -830,6 +860,7 @@ def public_view(cfg, s, public_address=None, key=None, can=None):
             "online": players.get("online"), "max": players.get("max"),
             "names": list(players.get("names") or [])[:NAMES_MAX] if cfg["show_players"] else None},
         "address": addresses(cfg, s, public_address, key),
+        "home": home_address(s) if at_home else None,
         "geyser": bool(s.get("geyser_port")) and s.get("edition") == "Java",
         "pack": pack_links(cfg, s) if needs == "mods" else None,
         "player_pack": _player_pack_view(cfg, s) if needs == "mods" else None,
