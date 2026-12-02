@@ -233,6 +233,35 @@ class HostNames(NamesBase):
         a = joinpage.addresses(joinpage.defaults("creative"), {"edition": "Java", "port": "25566"}, key="creative")
         self.assertEqual(a["java"], "creative.example.org")
 
+    def test_a_proxy_that_routes_java_by_name(self):
+        # 1.33.x: HAProxy/mc-router/Velocity on 25565 reads the name players typed: no SRV records
+        # (they would send players past the proxy), no port for Java, and a Java server may use its
+        # machine's host name. Bedrock keeps its port.
+        with self.assertRaisesRegex(N.NamesError, "host name of this panel"):
+            N.save({"hosts": {"local": {"name": "minecraft"}}, "names": {"survival": "minecraft"}}, "alex")
+        out = N.save({"hosts": {"local": {"name": "minecraft"}}, "java_proxy": True,
+                      "names": {"survival": "minecraft", "creative": "creative", "bedrock": "be"}}, "alex")
+        self.assertTrue(out["java_proxy"])
+        self.assertEqual(self.records("SRV"), {})
+        self.assertEqual(list(self.records("A")), ["minecraft.example.org"])     # the host's own record, once
+        cn = self.records("CNAME")
+        self.assertEqual((cn["be.example.org"]["content"], cn["creative.example.org"]["content"]),
+                         ("minecraft.example.org", "minecraft.example.org"))
+        self.assertNotIn("minecraft.example.org", cn)
+        rows = {s["key"]: s for s in out["servers"]}
+        self.assertEqual(rows["creative"]["players"]["java"], "creative.example.org")
+        self.assertEqual(rows["survival"]["players"]["java"], "minecraft.example.org")
+        self.assertEqual(rows["bedrock"]["players"]["bedrock"], {"host": "be.example.org", "port": "19132"})
+        a = joinpage.addresses(joinpage.defaults("creative"), {"edition": "Java", "port": "25566"}, key="creative")
+        self.assertEqual(a["java"], "creative.example.org")
+        with self.assertRaisesRegex(N.NamesError, "both Java servers"):
+            N.save({"names": {"survival": "creative", "creative": "creative"}}, "alex")
+        out = N.save({"java_proxy": False, "names": {"creative": "creative"}}, "alex")      # off: SRV again
+        self.assertFalse(out["java_proxy"])
+        self.assertEqual(list(self.records("SRV")), ["_minecraft._tcp.creative.example.org"])
+        with self.assertRaisesRegex(N.NamesError, "host name of this panel"):
+            N.save({"names": {"survival": "minecraft"}}, "alex")
+
     def test_names_from_1_29_0_turn_into_cnames(self):
         N.save({"names": {"survival": "java", "bedrock": "bedrock"}}, "alex")
         self.assertEqual(sorted(self.records("A")), ["bedrock.example.org", "java.example.org"])

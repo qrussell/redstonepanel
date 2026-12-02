@@ -6481,6 +6481,8 @@ const ServerApp = {
 			<details class="mb-3 rounded border border-gray-200 dark:border-gray-700 p-2" ${named.length ? 'open' : ''}>
 				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">Names for single servers <span class="${note} font-normal">(optional${named.length ? `, ${named.length} set` : ''})</span></summary>
 				<p class="${note} my-2">Only if you want one, like <span class="font-mono">survival.${esc(d.zone)}</span>. It points at the host name (a CNAME), and a Java server on another port also gets an SRV record, so Java players can leave the port off. Bedrock players still type the port. Leave empty for none.</p>
+				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer mb-2"><input type="checkbox" id="names-java-proxy" ${d.java_proxy ? 'checked' : ''} class="mt-1">
+					<span><b>A proxy routes Java players by name</b> <span class="${note}">(HAProxy, mc-router, Velocity, …, listening on port 25565). Java names then get no SRV record and players type just the name, with no port; a Java server may use its machine's host name. Each Java server needs its own name. Bedrock players still type the port.</span></span></label>
 				<div>${rows || `<p class="${note}">No servers yet.</p>`}</div>
 			</details>
 			<div class="flex flex-wrap gap-2">
@@ -6500,7 +6502,8 @@ const ServerApp = {
 			hosts[m] = h;
 		});
 		const mode = (document.querySelector('#set-server-names input[name="names-ip-mode"]:checked') || {}).value || 'auto';
-		const body = { names, hosts, ip_mode: mode };
+		const proxy = document.getElementById('names-java-proxy');
+		const body = { names, hosts, ip_mode: mode, ...(proxy ? { java_proxy: proxy.checked } : {}) };
 		if (mode === 'typed') body.ip = document.getElementById('names-ip').value.trim();
 		button.disabled = true; button.textContent = 'Saving…';
 		const res = await fetch('/api/settings/server-names', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

@@ -2957,6 +2957,18 @@ install test's Performance-before-RCON check from `feature/windows-perf-rcon`.
     type under Multiplayer → Add Server), and **Link name** shows the page's whole web link, noting
     when the Cloudflare Tunnel sets it.
 
+### Server names behind a Java proxy *(built, not released)*
+
+Quentin, 2 Dec 2026: "I have haproxy configured so by changing the hostname for the java servers
+and the port number for the bedrock servers, all servers should be able to host without
+conflicts." A Java server's own name on another port got an SRV record, which sends players to that
+port, past a proxy on 25565 that routes by the name in the handshake. **As built:** Server names
+has **A proxy routes Java players by name** (`java_proxy` in `cloudflare-names.json`): no SRV
+records, Java addresses without a port, and a Java server may take its machine's host name (no
+CNAME is made: the host's A record is the name). Each Java server still needs its own name. The
+single-server names are also grouped under a heading per machine, so long machine names aren't cut
+off. Tests: `tests/test_cfnames.py`.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

@@ -984,6 +984,16 @@ own name too, like `survival.example.org`:
   server may share one;
 - **Bedrock** doesn't read SRV records, so Bedrock players still type the name and the port.
 
+The servers are listed under a heading for each machine (this panel first, then each node).
+
+**A proxy that routes Java players by name.** If a proxy such as HAProxy, mc-router or Velocity
+listens on port 25565 and sends each Java player to the right server by the name they typed, tick
+**A proxy routes Java players by name**. Then Java names get no SRV record (it would send players
+past the proxy, straight to the server's own port), Java join addresses show just the name, and a
+Java server may use its machine's host name as its own name. Each Java server still needs its own
+name, since that's all the proxy can tell them apart by. Bedrock players still type the name and
+the port.
+
 Without a host name, a server's own name is an A record to your address, as in 1.29.0. Names made
 in 1.29.0 turn into CNAMEs once you set a host name; clear the ones you don't need and the panel
 removes them.

@@ -977,7 +977,7 @@ def server_names_api():
 
 @app.put("/api/settings/server-names")
 def set_server_names_api(request: Request, body: dict = Body(...)):
-    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip") if k in body}
+    new = {k: body[k] for k in ("names", "hosts", "ip_mode", "ip", "java_proxy") if k in body}
     return _tunnel_call(cfnames.save, new, request.state.user["username"])
 
 @app.get("/api/cluster/public-ip")
