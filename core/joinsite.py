@@ -50,6 +50,7 @@ from core import discordauth
 from core import joinpage
 from core import twofactor
 from core import manager
+from core import portforward
 from core import settings as panel_settings
 
 ASSET_DIR = os.path.join(panel_settings.APP_DIR, "static", "join")
@@ -239,7 +240,21 @@ def _java_address_block(view):
     a = view["address"]
     if not a["java"]:
         return ('<p class="warn">The address isn\'t set up on this page yet. Ask whoever runs the server for it.</p>')
-    return _copy_row("Server address", a["java"], "the server address")
+    return _copy_row("Server address", a["java"], "the server address") + _home_row(view, "java")
+
+
+def _home_row(view, edition):
+    """1.33.4: the address for players on the server's own home network."""
+    h = (view.get("home") or {})
+    if edition == "java" and h.get("java") and h["java"] != view["address"]["java"]:
+        return (_copy_row("At home", h["java"], "the address at home")
+                + '<p class="small">On the same home network as the server? Use this address instead.</p>')
+    b = h.get("bedrock") if edition == "bedrock" else None
+    a = view["address"]["bedrock"] or {}
+    if b and (b["host"], str(b["port"])) != (a.get("host"), str(a.get("port"))):
+        return (_copy_row("At home", f'{b["host"]} port {b["port"]}', "the address at home")
+                + '<p class="small">On the same home network as the server? Use this address and port instead.</p>')
+    return ""
 
 
 def _bedrock_block(view, heading):
@@ -251,6 +266,7 @@ def _bedrock_block(view, heading):
     return (f'<section class="card"><h2>{e(heading)}</h2>'
             + _copy_row("Server address", a["host"], "the server address")
             + _copy_row("Port", a["port"], "the port")
+            + _home_row(view, "bedrock")
             + f'<p><a class="btn primary" href="{e(link)}">Add this server to Minecraft</a></p>'
             '<p class="small">The button works on phones, tablets and Windows with Minecraft installed. '
             'Or add it by hand:</p>'
@@ -513,9 +529,37 @@ def render_no_index():
 # ---------------------------------------------------------------------------
 # Requests
 # ---------------------------------------------------------------------------
-def _view(key, cfg, visitor=None):
+def at_home(ip, key=None):
+    """1.33.4: whether a visitor is on the home network of the server's machine, so the page may
+    show its LAN address: a private address (not loopback, not the router, not a listed proxy,
+    which would stand for every visitor), or this home's own public address (a visitor at home
+    who came through Cloudflare). A node at another place (its own public address) never counts."""
+    v = _ip(ip)
+    if v is None or v.is_loopback or v.is_link_local or v.is_unspecified:
+        return False
+    try:
+        from core import cfnames
+        cfg = cfnames.load()
+        member = joinpage.split_key(key)[0] if key else "local"
+        if member != "local" and cfnames.node_own(cfg, member):
+            return False
+        home_ips = {cfg.get("current_ip") or ""}
+    except Exception:
+        home_ips = set()
+    home_ips.add(portforward.load()["public_address"] or "")
+    if any(str(v) == str(_ip(h)) for h in home_ips if _ip(h)):
+        return True
+    if not v.is_private or v in ipaddress.ip_network("100.64.0.0/10"):
+        return False
+    s = panel_settings.load()
+    if _from_proxy(v, s.get("join_proxies") or []) or str(v) == str(portforward.default_gateway() or ""):
+        return False
+    return True
+
+
+def _view(key, cfg, visitor=None, ip=None):
     can = joinpage.abilities(cfg, key, visitor)
-    view = joinpage.public_view(cfg, joinpage.summary(key), key=key, can=can)
+    view = joinpage.public_view(cfg, joinpage.summary(key), key=key, can=can, at_home=bool(ip) and at_home(ip, key))
     view["map"] = bool(can.get("map"))            # 1.30: a Map button
     view["map_land"] = view["map"] and bool(cfg.get("map_land"))
     # The buttons this visitor may press, kept on the page (hidden) while the server runs, so they
@@ -860,7 +904,7 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
     try:
         if len(parts) == 1:
             ctx = _ctx(cfg, visitor, "/join/" + parts[0], expired) if gated else None
-            return Answer(render_page(_view(key, cfg, visitor), ctx), content_type="text/html; charset=utf-8",
+            return Answer(render_page(_view(key, cfg, visitor, ip), ctx), content_type="text/html; charset=utf-8",
                           extra={"Vary": "Cookie"} if gated else None)
         if parts[1] == "status.json":
             import json

@@ -3006,6 +3006,14 @@ outside UDP port is written into `server-udp-ports` as `outside:inside` (put bac
 off), with a restart note. Java game ports can be left to a proxy. Port forwarding's pfSense tab
 writes the ACL lines. Tests: `tests/test_routerfwd.py`.
 
+**At home on join pages.** Quentin's test the same night: "If I am inside my network, the join page
+doesn't work": the page loaded, but captain's name led to the UPnP port 25567, which pfSense doesn't
+reflect. A visitor on the server's home network (`joinsite.at_home()`: a private address that isn't
+loopback, the router or a listed proxy, or this home's own public address when coming through
+Cloudflare) also gets **At home**, the machine's LAN address and the server's own port, from
+`local_summary()["lan"]`; `public_view()` leaves it out for everyone else. With the proxy switch on,
+ticking Open on router leaves Java game ports off. Tests: `tests/test_joinpage.py`.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

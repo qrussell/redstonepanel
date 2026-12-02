@@ -706,7 +706,9 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
     forwarding** with the server's own port. Type one here for a server with its own name, and
     add `:port` when your router shows a different port outside. The panel never publishes an
     address it worked out by itself: with no address anywhere, the page asks players to get it
-    from you.
+    from you. *(1.33.4)* A visitor on the server's own home network also sees **At home** with
+    the machine's LAN address and the server's own port, since many routers don't loop the public
+    address back inside (pfSense never does for forwards made over UPnP). Nobody else sees it.
 
     <picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-page-addresses.png"><img src="images/join-page-addresses.png" alt="A join page's form: the Link name with the page's whole web link, set by Cloudflare Tunnel, and the Server address in Minecraft"></picture>
   - **Unlisted** gives the page a long random link instead of the link name, for a

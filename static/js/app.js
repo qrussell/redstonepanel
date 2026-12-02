@@ -9760,7 +9760,7 @@ const ServerApp = {
 				: `<span class="text-green-700 dark:text-green-300">${open} forward${open === 1 ? '' : 's'} on the router${r.router ? ' at ' + esc(r.router) : ''}</span>`;
 			return `<li class="py-2 border-b border-gray-100 dark:border-gray-700/60">
 				<div class="flex flex-wrap items-center gap-3">
-					${name}<label class="inline-flex items-center gap-2"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="ServerApp.setRouter('${esc(node)}', this.checked, null, this)"> Open on router</label>
+					${name}<label class="inline-flex items-center gap-2"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="ServerApp.setRouter('${esc(node)}', this.checked, this.checked && !${r.enabled} && ${!!d.java_proxy} ? false : null, this)"> Open on router</label>
 					<label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" ${r.java ? 'checked' : ''} ${r.enabled ? '' : 'disabled'} onchange="ServerApp.setRouter('${esc(node)}', true, this.checked, this)"> Java game ports too</label>
 					<span class="text-xs">${status}</span>
 				</div>
