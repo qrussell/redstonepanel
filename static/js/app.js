@@ -1321,9 +1321,12 @@ const ServerApp = {
         } else {
             input = `<input type="${w.type === 'number' ? 'number' : 'text'}" ${w.type === 'number' ? 'step="any"' : ''} ${attrs} value="${esc(value)}" class="${cls}">`;
         }
+        // 1.33.4: Open on router keeps this one's address part current
+        const routerNote = key === 'server-udp-ports' && this.activeServer && this.activeServer.udp_ports_router
+            ? `<p class="text-xs font-normal mt-1 text-gray-500 dark:text-gray-400">Open on router keeps the address current. Ports you type here are kept.</p>` : '';
         return `
                 <div class="prop-row bg-white dark:bg-gray-800 p-4 rounded border border-gray-200 dark:border-gray-700 flex justify-between items-center gap-4 shadow-sm" data-key="${esc(key)}">
-                    <div class="flex-1 min-w-0"><label class="text-sm font-bold text-gray-700 dark:text-gray-300 break-words">${esc(key)}</label></div>
+                    <div class="flex-1 min-w-0"><label class="text-sm font-bold text-gray-700 dark:text-gray-300 break-words">${esc(key)}</label>${routerNote}</div>
                     <div class="w-1/2">${input}</div>
                 </div>`;
     },

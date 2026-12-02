@@ -253,6 +253,18 @@ class Bedrock(Base):
         self.assertEqual(self.router.table[("udp", 19150)][:2], (ME, 19132))
         self.assertNotIn(("udp", 19132), self.router.table)
 
+    def test_the_editor_is_told_which_servers_it_keeps(self):
+        self.router.external = "8.8.4.4"
+        self.servers = [bedrock("minecraft-bedrock", "19132")]
+        self.props["minecraft-bedrock"] = "19132"
+        self.assertEqual(R.udp_managed(), set())
+        self.on()
+        self.assertEqual(R.udp_managed(), {"minecraft-bedrock"})
+        cfg = R.load()
+        cfg["enabled"] = False
+        R._save(cfg)
+        self.assertEqual(R.udp_managed(), set())
+
     def test_a_typed_range_is_left_alone(self):
         self.router.external = "8.8.4.4"
         self.servers = [bedrock("minecraft-bedrock", "19132")]
