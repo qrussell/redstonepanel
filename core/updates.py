@@ -795,6 +795,7 @@ def run_update(server, warn=0, actor="?", sleep=time.sleep, force=False):
             result["error"] = f"installing the new files failed: {e}"
             raise UpdateError(result["error"])
         system.give_to_game_account(d)
+        manager.refresh_bedrock_chat_pack(server, d)     # the new version runs another beta module
         if was_running:
             services.start(server)
             how = wait_started(server, d, offset, sleep=sleep)
@@ -842,6 +843,7 @@ def _roll_back(server, d, stash, created, before, pre, was_running):
             # The new version may have converted the world before it failed; the old one can't read that
             backups.restore_backup(server, pre["file"])
         system.give_to_game_account(d)
+        manager.refresh_bedrock_chat_pack(server, d)
     except Exception as e:
         manager.write_log(f"[UPDATE] Putting {server} back failed: {e}. Its \"Before update\" backup is "
                           f"{pre['file'] if pre else 'missing'}.")
