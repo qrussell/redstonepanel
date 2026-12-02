@@ -165,7 +165,7 @@ rc-deb:
     # (the file keeps its real name).
     - REG_VERSION=$(printf '%s' "$RC" | tr '~' '-')
     - FILE=$(basename "$DEB" | sed 's/~/%7E/g; s/+/%2B/g')
-    - curl --fail-with-body -sS -H "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$DEB" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/redstonepanel-rc/$REG_VERSION/$FILE"
+    - 'curl --fail-with-body -sS -H "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$DEB" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/redstonepanel-rc/$REG_VERSION/$FILE"'
     - echo "published $(basename "$DEB"); developers get it with apt within two minutes"
   artifacts:
     paths:
