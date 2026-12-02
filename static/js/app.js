@@ -9626,9 +9626,9 @@ const ServerApp = {
 				</label>
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 					<label class="${note}">Link name<input id="join-slug-${id}" maxlength="40" value="${esc(p.slug)}" class="${field} w-full mt-1 font-mono">
-						<span class="block mt-1">The end of the link: /join/<b>${esc(p.slug)}</b></span></label>
-					<label class="${note}">Address players type<input id="join-address-${id}" maxlength="260" value="${esc(p.address)}" placeholder="${esc(d.public_address || 'play.example.com')}" class="${field} w-full mt-1 font-mono">
-						<span class="block mt-1">Empty: ${d.public_address ? `<b>${esc(d.public_address)}</b>, from Port forwarding,` : 'the address from Port forwarding'} with this server's port. Add <span class="font-mono">:port</span> if the router shows a different one outside.</span></label>
+						<span class="block mt-1 break-all">The page's web link: ${d.public_url ? `${esc(d.public_url)}/<b>${esc(p.slug)}</b>` : `/join/<b>${esc(p.slug)}</b>`}${(d.proxy || {}).tunnel ? ` (web address set by <button type="button" onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button>)` : ''}</span></label>
+					<label class="${note}">Server address in Minecraft<input id="join-address-${id}" maxlength="260" value="${esc(p.address)}" placeholder="${esc(d.public_address || 'play.example.com')}" class="${field} w-full mt-1 font-mono">
+						<span class="block mt-1">What players type in Minecraft under Multiplayer → Add Server, shown on the page. It's the game server, not the page's web link. Empty: ${d.public_address ? `<b>${esc(d.public_address)}</b>, from Port forwarding,` : 'the address from Port forwarding'} with this server's port. Add <span class="font-mono">:port</span> if the router shows a different one outside.</span></label>
 				</div>
 				<label class="flex items-start gap-2 text-sm cursor-pointer">
 					<input type="checkbox" id="join-unlisted-${id}" ${p.unlisted ? 'checked' : ''} class="mt-1">
