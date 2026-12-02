@@ -2755,7 +2755,7 @@ class ChatMessage(BaseModel):
 @app.get("/api/servers/{server_name}/chat")
 def get_server_chat(server_name: str):
     messages = manager.get_chat_history(server_name)
-    return {"messages": messages}
+    return {"messages": messages, "chat_pack": manager.chat_pack_state(server_name)}
 
 @app.post("/api/servers/{server_name}/chat")
 def send_server_chat(server_name: str, payload: ChatMessage):
