@@ -9825,10 +9825,12 @@ const ServerApp = {
 
 	async resolvePorts(btn) {
 		const ports = {};
+		const names = {};
 		document.querySelectorAll('[data-resolve-key]').forEach(i => { ports[i.dataset.resolveKey] = i.value.trim(); });
+		document.querySelectorAll('[data-resolve-name]').forEach(i => { names[i.dataset.resolveName] = i.value.trim(); });
 		btn.disabled = true;
 		btn.innerText = 'Saving...';
-		const res = await fetch('/api/port-forwarding/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ports }) });
+		const res = await fetch('/api/port-forwarding/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ports, names }) });
 		if (!res.ok) { this.portsResolveNote = { ok: false, text: await this.apiError(res) }; return this.loadPorts(); }
 		const r = await res.json();
 		// Only server.properties changed: a running server keeps its old port until it restarts
@@ -9968,20 +9970,24 @@ const ServerApp = {
 		const plan = d.resolve || { moves: [], java: [] };
 		const rn = this.portsResolveNote;
 		const resolveNote = rn ? (rn.ok
-			? `<p class="font-bold mb-1">Moved ${rn.moved.length} server${rn.moved.length === 1 ? '' : 's'}</p><ul class="list-disc ml-5">${rn.moved.map(m => `<li><b>${esc(m.server)}</b>${multi ? ' on ' + esc(m.member) : ''}: ${esc(m.old)} → <b>${esc(m.new)}</b>${m.restarted ? ' (restarted)' : m.pending ? ` <span class="text-yellow-700 dark:text-yellow-300">(still on ${esc(m.old)} until it restarts${m.error ? ': ' + esc(m.error) : ''})</span>` : ''}</li>`).join('')}</ul>${rn.failed.length ? `<p class="mt-2 text-red-700 dark:text-red-300">Not moved: ${rn.failed.map(f => `<b>${esc(f.server)}</b>${multi ? ' on ' + esc(f.member) : ''} (${esc(f.error)})`).join('; ')}</p>` : ''}<p class="mt-2">Forward the new ports on your router: they're in the list below.</p>`
+			? `<p class="font-bold mb-1">Moved ${rn.moved.length} server${rn.moved.length === 1 ? '' : 's'}</p><ul class="list-disc ml-5">${rn.moved.map(m => `<li><b>${esc(m.server)}</b>${multi ? ' on ' + esc(m.member) : ''}: ${esc(m.old)} → <b>${esc(m.new)}</b>${m.restarted ? ' (restarted)' : m.pending ? ` <span class="text-yellow-700 dark:text-yellow-300">(still on ${esc(m.old)} until it restarts${m.error ? ': ' + esc(m.error) : ''})</span>` : ''}</li>`).join('')}</ul>${rn.failed.length ? `<p class="mt-2 text-red-700 dark:text-red-300">Not moved: ${rn.failed.map(f => `<b>${esc(f.server)}</b>${multi ? ' on ' + esc(f.member) : ''} (${esc(f.error)})`).join('; ')}</p>` : ''}${rn.names_error ? `<p class="mt-2 text-red-700 dark:text-red-300">${esc(rn.names_error)}</p>` : ''}<p class="mt-2">Forward the new ports on your router: they're in the list below.</p>`
 			: `<p class="text-red-700 dark:text-red-300">${esc(rn.text)}</p>`) : '';
+		const javaNote = plan.java.length ? `<p class="mt-2 text-xs">Change by hand: ${plan.java.map(j => `<b>${esc(j.server)}</b>${multi ? ' on ' + esc(j.member) : ''}`).join(', ')} (Java). ${plan.names_ready
+			? 'Give it another port in its Configuration tab; players then add :port, or give it a name in Server names.'
+			: 'Set up Server names on Cloudflare (Panel Settings) and Resolve moves Java servers too, with a name players type without a port. Or give it another port in its Configuration tab; players then add :port.'}</p>` : '';
 		const resolveBox = plan.moves.length ? `<div class="mt-3 pt-3 border-t border-red-200 dark:border-red-800">
 			<p class="font-bold mb-1">Resolve</p>
-			<p class="mb-2">The panel can move ${plan.moves.length === 1 ? 'this Bedrock server' : 'these Bedrock servers'} to a port nobody behind this address uses. Keep the suggested port or type your own. Resolve saves them in each server.properties, then asks whether to restart the running ones. Then forward the new ports on your router.</p>
+			<p class="mb-2">The panel can move ${plan.moves.length === 1 ? 'this server' : 'these servers'} to a port nobody behind this address uses. Keep the suggested port or type your own. Resolve saves them in each server.properties, then asks whether to restart the running ones. Then forward the new ports on your router.${plan.moves.some(m => m.edition === 'Java') ? ' A Java server also gets its own name on Cloudflare, with an SRV record to its new port, so Java players still type just the name.' : ''}</p>
 			<div class="space-y-2">${plan.moves.map(m => `<div class="flex flex-wrap items-center gap-2">
 				<span class="font-bold min-w-[10rem]">${esc(m.server)}${multi ? `<span class="font-normal"> on ${esc(m.member)}</span>` : ''}</span>
 				<span>${esc(m.old)} →</span>
 				<input data-resolve-key="${esc(m.member_id + '/' + m.server)}" value="${esc(m.new)}" inputmode="numeric" maxlength="5" aria-label="New port for ${esc(m.server)}" class="w-24 p-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono">
-				<span class="text-xs">(suggested ${esc(m.new)}; IPv6 uses the next one)</span></div>`).join('')}</div>
-			${plan.java.length ? `<p class="mt-2 text-xs">Java servers aren't moved: ${plan.java.map(j => `<b>${esc(j.server)}</b>${multi ? ' on ' + esc(j.member) : ''}`).join(', ')}. Give them their own name behind a proxy (Server names), or another port in Configuration.</p>` : ''}
+				<span class="text-xs">(suggested ${esc(m.new)}${m.edition === 'Bedrock' ? '; IPv6 uses the next one' : ''})</span>
+				${m.edition === 'Java' ? `<span class="w-full flex flex-wrap items-center gap-1 sm:pl-[10rem]"><span class="text-xs">Name</span><input data-resolve-name="${esc(m.member_id + '/' + m.server)}" value="${esc(m.name)}" maxlength="63" aria-label="Name for ${esc(m.server)}" class="w-56 p-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono"><span class="font-mono text-xs">.${esc(m.zone)}</span></span>` : ''}</div>`).join('')}</div>
+			${javaNote}
 			${rn && !rn.ok ? `<p class="mt-2 text-red-700 dark:text-red-300">${esc(rn.text)}</p>` : ''}
 			<button onclick="ServerApp.resolvePorts(this)" class="mt-3 ${btn} bg-theme hover-bg-theme text-white">Resolve</button>
-		</div>` : (plan.java.length ? `<p class="mt-2 text-xs">The clash is between Java servers: give them their own name behind a proxy (Server names), or another port in Configuration.</p>` : '');
+		</div>` : (javaNote ? `<div class="mt-3 pt-3 border-t border-red-200 dark:border-red-800">${javaNote}</div>` : '');
 		const clashes = (d.conflicts || []).map(c => `<li><b>${proto(c.proto)} ${port(c.port)}</b>: ${c.users.map(u => `${esc(u.server)}${multi ? ' on ' + esc(u.member) : ''}`).join(' and ')}</li>`).join('');
 		const clashCard = clashes ? `<div class="p-4 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-300 dark:border-red-700 text-sm text-red-800 dark:text-red-200">
 			<p class="font-bold mb-1">Two servers want the same outside port</p>
