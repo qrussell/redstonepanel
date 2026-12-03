@@ -1,3 +1,22 @@
+redstonepanel (1.34.2) noble; urgency=medium
+
+  * Nodes no longer drop out of the server list. A node with several
+    servers took 3-4 seconds to list them and the master gave up after 4,
+    so the node showed as unreachable now and then. The node now asks
+    systemd about all its servers in one call and looks up each folder
+    once, so the listing is several times faster however many servers
+    there are. The master waits at least 15 seconds (longer for a slow
+    node), one missed answer keeps the node's last list, and panel.log
+    says when a node is marked unreachable and why.
+  * Open on router finds the router on machines with several network
+    adapters (Windows with VMware or VPN adapters): the search now leaves
+    by the adapter facing the router and is also sent to the router's own
+    address.
+  * Windows: chat from Discord no longer shows strange characters in a
+    Bedrock server (colour codes, accents and emoji).
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Thu, 03 Dec 2026 05:00:00 +0000
+
 redstonepanel (1.34.1) noble; urgency=medium
 
   * Minecraft chat in Discord on a cluster: chat to and from Discord now

@@ -208,6 +208,7 @@ class Members(unittest.TestCase):
 
 
 class Network(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "reads Linux's /proc/net/route")
     def test_gateway_from_proc(self):
         route = ("Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\n"
                  "eth0\t0001A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\n"
