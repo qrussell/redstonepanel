@@ -135,6 +135,7 @@ class CodesAndRules(unittest.TestCase):
         for m, p in refused:
             self.assertFalse(C.path_allowed(m, p), f"{m} {p}")
 
+    @unittest.skipUnless(HAVE_FASTAPI, "needs fastapi")
     def test_every_node_only_route_is_in_the_allowlist(self):
         """A /api/cluster/... route that only the master calls has to be in NODE_ROUTES too, or the node
         answers 403 (chat in Discord worked on the master's own servers and on no node's, in 1.34 rc)."""
