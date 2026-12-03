@@ -19,7 +19,7 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 ## Recently shipped
 
 One row per release, newest first. The full notes are in
-[What's New](Whats-New.md) and the [release notes](https://github.com/qrussell/redstonepanel/releases).
+[What's New](../guide/guides/whats-new.md) and the [release notes](https://github.com/qrussell/redstonepanel/releases).
 
 | Version | Date | What it added |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ One row per release, newest first. The full notes are in
 | 1.26.0 | 26 Nov | **Sleep mode** (stop an empty server, start it when a player joins) and a Start button on join pages. |
 | 1.25.0 | 26 Nov | **API tokens** for scripts and bots, **Start at boot**, and Open dashboard signed in on cluster nodes. |
 
-Earlier releases, from 1.16 to 1.24, including the whole Windows version, are in [What's New](Whats-New.md).
+Earlier releases, from 1.16 to 1.24, including the whole Windows version, are in [What's New](../guide/guides/whats-new.md).
 
 ## Ideas under consideration
 

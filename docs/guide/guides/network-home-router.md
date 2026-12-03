@@ -7,7 +7,7 @@
 > **Time:** about 20 minutes · **You need:** admin access to the router, and a router that has a
 > public address (checked in step 1).
 
-pfSense and OPNsense need two extra things for Bedrock; use [setup guide E](Setup-Guides.md#e-bedrock-behind-pfsense-or-opnsense)
+pfSense and OPNsense need two extra things for Bedrock; use [setup guide E](setup-guides.md#e-bedrock-behind-pfsense-or-opnsense)
 alongside this one.
 
 ## Before you start
@@ -15,7 +15,7 @@ alongside this one.
 - **Fixed LAN addresses.** In the router, give each machine that runs servers a DHCP reservation. A
   forward stops working when the machine's address changes.
 - **Which kind of player is it?** Players at home use the LAN address and need no router changes
-  (see [Internal network only](Network-Internal-Only.md)). This guide is for players elsewhere.
+  (see [Internal network only](network-internal-only.md)). This guide is for players elsewhere.
 
 ## Steps
 
@@ -75,13 +75,13 @@ you can forward just that and keep the panel off the internet.
 3. Copy the link and send it.
 
 Prefer a name on your own domain and no forwarded web port? Use a
-[Cloudflare Tunnel](Network-Cloudflare-Tunnel.md) for this step.
+[Cloudflare Tunnel](network-cloudflare-tunnel.md) for this step.
 
 ### 4. Give players a name instead of a number (optional)
 
 Your address can change. **Server names** (Cloudflare) keeps a name pointing at it; or use any
 dynamic DNS service and type its name under **Your internet address**. See
-[Cloudflare Tunnel](Network-Cloudflare-Tunnel.md#server-names-for-the-game).
+[Cloudflare Tunnel](network-cloudflare-tunnel.md#server-names-for-the-game).
 
 ## Test it
 
@@ -101,9 +101,9 @@ can't work whatever the router says. What does:
   on their box if it is doing the NAT. For double NAT, put the first router in bridge mode, or
   forward on both.
 - Run the game server on a **cluster node on a VPS** with a public address, and keep the master at
-  home. See [Adding nodes](Adding-Nodes.md).
+  home. See [Adding nodes](adding-nodes.md).
 - Use a **VPN** (Tailscale, WireGuard) for players you trust. See
-  [Internal network only](Network-Internal-Only.md#let-people-in-from-outside-without-opening-the-router-a-vpn).
+  [Internal network only](network-internal-only.md#let-people-in-from-outside-without-opening-the-router-a-vpn).
 - A Cloudflare Tunnel doesn't help the game: it carries web pages only.
 
 ## If something doesn't work
@@ -112,15 +112,15 @@ can't work whatever the router says. What does:
 | --- | --- |
 | Friends can't connect, you can | Test from mobile data. Check **Port check** and the machine's firewall (`sudo ufw status`). **Needs attention** lists blocked ports with the fix. |
 | Open on router says the router didn't answer | UPnP must be on. A second router in front of yours doesn't pass UPnP: forward on both or bridge the first. On Windows with several network adapters, update to 1.34.2 or later. |
-| Bedrock players get to the trust prompt, then an error | The router rewrites outgoing ports (pfSense and OPNsense do): [setup guide E](Setup-Guides.md#e-bedrock-behind-pfsense-or-opnsense). Also check `server-udp-ports` has your public address. |
-| Bedrock "spyglass" error and nothing in the log | `allow-list` is on and empty. See [Players can't connect](../guide/README.md#players-cant-connect). |
+| Bedrock players get to the trust prompt, then an error | The router rewrites outgoing ports (pfSense and OPNsense do): [setup guide E](setup-guides.md#e-bedrock-behind-pfsense-or-opnsense). Also check `server-udp-ports` has your public address. |
+| Bedrock "spyglass" error and nothing in the log | `allow-list` is on and empty. See [Players can't connect](../20-troubleshooting.md#players-cant-connect). |
 | Two servers want the same outside port | Turn on **Open on router**, or give one server another port in **Configuration**. |
 | A forward stopped working by itself | The machine's LAN address changed. Make a DHCP reservation, then fix the forward. |
 | The join page shows an address that doesn't work | Check **Your internet address** and the page's **Server address in Minecraft** (add `:port` if the router shows another port outside). |
 
 ## Related
 
-[Network setup: which one is mine?](Network-Setup.md) ·
-[Setup guides D and E](Setup-Guides.md#d-players-from-the-internet) ·
-[User Manual: Port forwarding](../guide/README.md#port-forwarding) ·
-[The router in Troubleshooting](../guide/README.md#the-router-forwards-upnp-pfsense-and-opnsense)
+[Network setup: which one is mine?](network-setup.md) ·
+[Setup guides D and E](setup-guides.md#d-players-from-the-internet) ·
+[User Manual: Port forwarding](../03-the-dashboard.md#port-forwarding) ·
+[The router in Troubleshooting](../20-troubleshooting.md#the-router-forwards-upnp-pfsense-and-opnsense)

@@ -22,13 +22,13 @@ own traffic needs a forwarded port (or a VPN). That one fact decides most setups
 
 | My situation | Guide |
 | --- | --- |
-| Only people on my home or office network play, and nobody needs to come in from outside | [Internal network only](Network-Internal-Only.md) |
-| Friends outside my home play, and I have a normal home router (the box from the provider, or a TP-Link, Asus, Ubiquiti and similar) | [A basic home router](Network-Home-Router.md) |
-| I want the panel and join pages on my own domain with a real certificate and no forwarded web port | [Cloudflare Tunnel](Network-Cloudflare-Tunnel.md) (the game still needs the home-router guide) |
-| I already run HAProxy (for example on pfSense) for my website | [HAProxy](Network-HAProxy.md) |
-| I use pfSense or OPNsense and Bedrock players outside fail at the trust prompt | [Setup guide E](Setup-Guides.md#e-bedrock-behind-pfsense-or-opnsense), then [A basic home router](Network-Home-Router.md) |
-| My provider shares one address between homes (CGNAT), or a second router sits in front of mine | [A basic home router](Network-Home-Router.md#when-forwarding-cant-work-cgnat-and-double-nat) |
-| Several machines, some at other places | [Adding nodes](Adding-Nodes.md), then the guide for each place |
+| Only people on my home or office network play, and nobody needs to come in from outside | [Internal network only](network-internal-only.md) |
+| Friends outside my home play, and I have a normal home router (the box from the provider, or a TP-Link, Asus, Ubiquiti and similar) | [A basic home router](network-home-router.md) |
+| I want the panel and join pages on my own domain with a real certificate and no forwarded web port | [Cloudflare Tunnel](network-cloudflare-tunnel.md) (the game still needs the home-router guide) |
+| I already run HAProxy (for example on pfSense) for my website | [HAProxy](network-haproxy.md) |
+| I use pfSense or OPNsense and Bedrock players outside fail at the trust prompt | [Setup guide E](setup-guides.md#e-bedrock-behind-pfsense-or-opnsense), then [A basic home router](network-home-router.md) |
+| My provider shares one address between homes (CGNAT), or a second router sits in front of mine | [A basic home router](network-home-router.md#when-forwarding-cant-work-cgnat-and-double-nat) |
+| Several machines, some at other places | [Adding nodes](adding-nodes.md), then the guide for each place |
 
 You can combine them. A common home setup is **a basic home router** for the game plus
 **Cloudflare Tunnel** for the panel and join pages.
@@ -58,17 +58,17 @@ Open **🔀 Port forwarding → Your internet address → Ask the router**, then
 
 | The address you see | It means |
 | --- | --- |
-| A normal public address | You can forward ports. Use [a basic home router](Network-Home-Router.md). |
+| A normal public address | You can forward ports. Use [a basic home router](network-home-router.md). |
 | 100.64.x.x to 100.127.x.x | Your provider shares one address between homes (carrier-grade NAT). Forwarding can't work. |
 | 192.168.x.x or 10.x.x.x | Another router sits in front of yours (double NAT). |
 
 ## If something doesn't work
 
 Every network guide ends with its own checks. For the general ones, start with the manual's
-[Players can't connect](../guide/README.md#players-cant-connect) and the **Port check** at the top of
+[Players can't connect](../20-troubleshooting.md#players-cant-connect) and the **Port check** at the top of
 **🔀 Port forwarding**.
 
 ## Related
 
-[Setup guides](Setup-Guides.md) · [Architecture](Architecture.md) (what talks to what) ·
-[User Manual: Port forwarding](../guide/README.md#port-forwarding) · [FAQ](FAQ.md)
+[Setup guides](setup-guides.md) · [Architecture](../../wiki/Architecture.md) (what talks to what) ·
+[User Manual: Port forwarding](../03-the-dashboard.md#port-forwarding) · [FAQ](../../wiki/FAQ.md)

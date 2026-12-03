@@ -12,7 +12,7 @@ port (**8444**). It never carries the panel's own pages (the sign-in page and da
 doesn't carry the game. Do not forward 8444 on your router as well, if you tick **Only through the
 proxy** below.
 
-If you don't run HAProxy, a [Cloudflare Tunnel](Network-Cloudflare-Tunnel.md) does the same job
+If you don't run HAProxy, a [Cloudflare Tunnel](network-cloudflare-tunnel.md) does the same job
 without any forwarded port.
 
 ## Before you start
@@ -94,6 +94,6 @@ read SRV records and isn't routed by name.
 
 ## Related
 
-[Network setup: which one is mine?](Network-Setup.md) · [Cloudflare Tunnel](Network-Cloudflare-Tunnel.md) ·
-[User Manual: Join pages through a proxy](../guide/README.md#join-pages-through-a-proxy-haproxy-or-cloudflare-1219) ·
-[Server names](../guide/README.md#server-names-on-cloudflare-129-host-names-1291)
+[Network setup: which one is mine?](network-setup.md) · [Cloudflare Tunnel](network-cloudflare-tunnel.md) ·
+[User Manual: Join pages through a proxy](../03-the-dashboard.md#join-pages-through-a-proxy-haproxy-or-cloudflare-1219) ·
+[Server names](../03-the-dashboard.md#server-names-on-cloudflare-129-host-names-1291)

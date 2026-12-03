@@ -22,13 +22,16 @@ class Screenshots(unittest.TestCase):
 
 
 class Manual(unittest.TestCase):
-    """1.32.1: the user manual said "written for 1.23.2" nine releases later. Its version and its
-    New since table follow the package (debian/changelog), so a release can't forget them."""
+    """1.32.1: the user manual said "written for 1.23.2" nine releases later. The guide's version
+    (docs/guide/README.md) and its New since table (docs/guide/new-since.md) follow the package (debian/changelog), so a release can't forget them."""
     def setUp(self):
         with open(os.path.join(ROOT, "debian", "changelog"), encoding="utf-8") as f:
             self.version = re.match(r"redstonepanel \(([^)]+)\)", f.readline()).group(1)
-        with open(os.path.join(ROOT, "docs", "guide", "README.md"), encoding="utf-8") as f:
+        guide = os.path.join(ROOT, "docs", "guide")
+        with open(os.path.join(guide, "README.md"), encoding="utf-8") as f:
             self.manual = f.read()
+        with open(os.path.join(guide, "new-since.md"), encoding="utf-8") as f:
+            self.new_since = f.read()
 
     def test_written_for_the_packaged_version(self):
         m = re.search(r"written for\s+version \*\*([^*]+)\*\*", self.manual)
@@ -36,10 +39,10 @@ class Manual(unittest.TestCase):
         self.assertEqual(m.group(1), self.version, "update \"written for version\" in docs/guide/README.md")
 
     def test_new_since_lists_the_packaged_version(self):
-        rows = re.findall(r"(?m)^\| (\d+\.\d+(?:\.\d+)?) \|", self.manual)
+        rows = re.findall(r"(?m)^\| (\d+\.\d+(?:\.\d+)?) \|", self.new_since)
         short = re.sub(r"\.0$", "", self.version)
         self.assertTrue({self.version, short} & set(rows),
-                        f"add a {self.version} row to the manual's New since table")
+                        f"add a {self.version} row to docs/guide/new-since.md")
 
 
 if __name__ == "__main__":

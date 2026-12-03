@@ -4,8 +4,8 @@
 > and a few safe commands for moderators.
 > **You end up with:** one Discord channel per server with a status message, optional two-way chat,
 > and `/mc` for chosen people.
-> **Time:** about 20 minutes · **You need:** [the bot](Discord-Bot-and-Start.md) connected, and
-> **Discord access** set (see [Whitelist and who plays where](Discord-Whitelist-and-Access.md)).
+> **Time:** about 20 minutes · **You need:** [the bot](discord-bot-and-start.md) connected, and
+> **Discord access** set (see [Whitelist and who plays where](discord-whitelist-and-access.md)).
 
 Each part is independent: use the list, the chat or the commands, or all three. In a cluster, do all
 of it on the master; channel names start with the machine's name (`#vader-minecraft-bedrock`) and chat
@@ -36,7 +36,7 @@ Whitelist by Discord on) lets a player type their Java name or Bedrock gamertag 
 Turning the list off removes its messages and, if you tick it, the channels it made. It never deletes
 anything it didn't post or make.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-list.png"><img src="../guide/images/discord-list.png" alt="Server list in Discord: the panel makes the channels, shows the address, players and a Start button, with a channel per server and the roles that open it"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-list.png"><img src="../images/discord-list.png" alt="Server list in Discord: the panel makes the channels, shows the address, players and a Start button, with a channel per server and the roles that open it"></picture>
 
 ## Minecraft chat in Discord
 
@@ -72,7 +72,7 @@ panel also turns on `content-log-console-output-enabled`.
 become a command. Lines go out together at most every 1.5 seconds, and from Discord each person may
 send one message every 2 seconds. The panel never stores or logs chat itself.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-chat.png"><img src="../guide/images/discord-chat.png" alt="Minecraft chat in Discord: Every server one way, a Java server both ways in its own channel, a Bedrock server with a separate chat channel"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-chat.png"><img src="../images/discord-chat.png" alt="Minecraft chat in Discord: Every server one way, a Java server both ways in its own channel, a Bedrock server with a separate chat channel"></picture>
 
 ## Commands from Discord (/mc)
 
@@ -104,7 +104,7 @@ per person.
 Answers are private. Each person can run 10 commands a minute, each server takes 30. Java servers
 need RCON, which Live Chat sets up the first time you send a message.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-commands.png"><img src="../guide/images/discord-commands.png" alt="Commands from Discord in Panel Settings: Every server with the world and player commands ticked and op off, creative-lab with its own list, a Moderators role row and an audit channel"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-commands.png"><img src="../images/discord-commands.png" alt="Commands from Discord in Panel Settings: Every server with the world and player commands ticked and op off, creative-lab with its own list, a Moderators role row and an audit channel"></picture>
 
 ## Test it
 
@@ -129,7 +129,7 @@ need RCON, which Live Chat sets up the first time you send a message.
 
 ## Next
 
-[Discord guides](Discord-Guides.md) · [Discord for your Minecraft community](Discord.md) (channel
-layout, voice) · [User Manual: the server list](../guide/README.md#discord-access-and-the-server-list-132),
-[chat](../guide/README.md#minecraft-chat-in-discord-134),
-[commands](../guide/README.md#commands-from-discord-135)
+[Discord guides](discord-guides.md) · [Discord for your Minecraft community](discord-community.md) (channel
+layout, voice) · [User Manual: the server list](../17-panel-settings.md#discord-access-and-the-server-list-132),
+[chat](../17-panel-settings.md#minecraft-chat-in-discord-134),
+[commands](../17-panel-settings.md#commands-from-discord-135)

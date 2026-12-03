@@ -75,7 +75,7 @@ OPNsense) or **Tailscale**. Their VPN address then works like a LAN address:
 - Nothing is forwarded on your router, and the panel stays off the internet.
 
 For a cluster over a VPN, make the join code with the master's VPN address; see
-[Adding nodes](Adding-Nodes.md).
+[Adding nodes](adding-nodes.md).
 
 ## If something doesn't work
 
@@ -85,10 +85,10 @@ For a cluster over a VPN, make the join code with the master's VPN address; see
 | Players can't join from another device | Check `ufw status` or Windows Firewall: **Needs attention** lists blocked game ports. Check the server's version matches the player's. |
 | The browser says the connection isn't private | HTTPS uses the panel's own certificate. Accept it once, or install the CA from **Settings → Connection**. |
 | The LAN address changed | Make a DHCP reservation in the router, then update what players use. |
-| A Bedrock server doesn't appear in the LAN list | Join once through **Servers → Add Server** with the address and port; after that the LAN list works. See [Troubleshooting](../guide/README.md#bedrock-servers). |
+| A Bedrock server doesn't appear in the LAN list | Join once through **Servers → Add Server** with the address and port; after that the LAN list works. See [Troubleshooting](../20-troubleshooting.md#bedrock-servers). |
 
 ## Related
 
-[Network setup: which one is mine?](Network-Setup.md) ·
-[A basic home router](Network-Home-Router.md) · [Quick start](Quick-Start.md) ·
-[User Manual: Settings and HTTPS](../guide/README.md#17-panel-settings-name-https-sign-in)
+[Network setup: which one is mine?](network-setup.md) ·
+[A basic home router](network-home-router.md) · [Quick start](quick-start.md) ·
+[User Manual: Settings and HTTPS](../17-panel-settings.md#17-panel-settings-name-https-sign-in)

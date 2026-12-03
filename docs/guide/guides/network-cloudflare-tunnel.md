@@ -9,7 +9,7 @@
 
 **What a tunnel does and doesn't do.** A tunnel carries **web pages** (the panel, join pages, the
 world map). It never carries the game: Java and Bedrock players still need a forwarded port (see
-[A basic home router](Network-Home-Router.md)) or a VPN. SFTP stays a forwarded port too.
+[A basic home router](network-home-router.md)) or a VPN. SFTP stays a forwarded port too.
 
 ## Before you start
 
@@ -110,11 +110,11 @@ installed it. A tunnel you made yourself is never deleted.
 | Bedrock players can't use the name | Bedrock doesn't read SRV records: type the name and the port. |
 | Join links show the wrong address | The tunnel's names win over addresses typed elsewhere; look for **Set by Cloudflare Tunnel** on **Join pages**. |
 | Passkeys stopped working | The panel got a new name: add the passkey again there. |
-| Behind CGNAT or double NAT | Names can't help the game. See [A basic home router](Network-Home-Router.md#when-forwarding-cant-work-cgnat-and-double-nat). |
+| Behind CGNAT or double NAT | Names can't help the game. See [A basic home router](network-home-router.md#when-forwarding-cant-work-cgnat-and-double-nat). |
 
 ## Related
 
-[Network setup: which one is mine?](Network-Setup.md) · [HAProxy](Network-HAProxy.md) ·
-[Setup guide G](Setup-Guides.md#g-cloudflare-tunnel-and-server-names) ·
-[User Manual: Cloudflare Tunnel](../guide/README.md#cloudflare-tunnel-set-up-by-the-panel-129) ·
-[Server names](../guide/README.md#server-names-on-cloudflare-129-host-names-1291)
+[Network setup: which one is mine?](network-setup.md) · [HAProxy](network-haproxy.md) ·
+[Setup guide G](setup-guides.md#g-cloudflare-tunnel-and-server-names) ·
+[User Manual: Cloudflare Tunnel](../03-the-dashboard.md#cloudflare-tunnel-set-up-by-the-panel-129) ·
+[Server names](../03-the-dashboard.md#server-names-on-cloudflare-129-host-names-1291)

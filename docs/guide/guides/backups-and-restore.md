@@ -49,7 +49,7 @@ you delete them.
 ### 2. Get told when something fails
 
 **🛡️ Settings → Alerts & Discord → Notifications**: tick **Backup failed** and **Backup copy to another
-member or storage failed**, and send a test. See [Discord alerts](Discord-Alerts.md). The dashboard's
+member or storage failed**, and send a test. See [Discord alerts](discord-alerts.md). The dashboard's
 **Needs attention** lists a failed backup too.
 
 ### 3. Keep a copy off the machine
@@ -85,7 +85,7 @@ Copies start in the background straight after each backup, even while the panel 
 panel checks every few minutes for anything missing. Each copy is checked with SHA-256 on arrival and
 again before restore.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/offsite-copies.png"><img src="../guide/images/offsite-copies.png" alt="Off-site copies on the Backups tab"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/offsite-copies.png"><img src="../images/offsite-copies.png" alt="Off-site copies on the Backups tab"></picture>
 
 ## Restore
 
@@ -103,7 +103,7 @@ again before restore.
 
 **♻️ N removed servers: restore** in the sidebar (or **➕ New Server → Removed servers**) brings back a
 server uninstalled with **Keep World**: same name, its old port unless another server took it, its
-schedule. See [Restore a removed server](../guide/README.md#15-restore-a-removed-server).
+schedule. See [Restore a removed server](../15-restore-a-removed-server.md#15-restore-a-removed-server).
 
 ### The machine is gone (off-site copy)
 
@@ -123,7 +123,7 @@ schedule. See [Restore a removed server](../guide/README.md#15-restore-a-removed
 ### Take just the world
 
 **World library** can keep worlds apart from servers, and **From backup storage** brings one back
-also on a new machine. See [User Manual: World library](../guide/README.md#the-world-library-page).
+also on a new machine. See [User Manual: World library](../10-worlds-and-maps.md#the-world-library-page).
 
 ## Test it: practice a restore
 
@@ -160,7 +160,7 @@ Without off-site storage, restore in place during a quiet hour: take **Back up n
 
 ## Related
 
-[Server maintenance: backups](Server-Maintenance.md#3-backups) · [Setup guide I](Setup-Guides.md#i-backups-and-upkeep) ·
-[User Manual: Backups](../guide/README.md#9-backups) ·
-[Off-site copies](../guide/README.md#off-site-copies-ssh-or-s3-storage) ·
-[Backup storage](../guide/README.md#backup-storage) · [Troubleshooting](../guide/README.md#backups-troubleshooting)
+[Server maintenance: backups](server-maintenance.md#3-backups) · [Setup guide I](setup-guides.md#i-backups-and-upkeep) ·
+[User Manual: Backups](../09-backups.md#9-backups) ·
+[Off-site copies](../09-backups.md#off-site-copies-ssh-or-s3-storage) ·
+[Backup storage](../17-panel-settings.md#backup-storage) · [Troubleshooting](../20-troubleshooting.md#backups-troubleshooting)

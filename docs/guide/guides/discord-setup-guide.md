@@ -5,12 +5,12 @@ Minecraft servers**: making the bot, connecting it, designing the Discord server
 Onboarding), and letting only the right people into each Minecraft server. It sits between two
 other pages and doesn't repeat them:
 
-- [Discord for your Minecraft community](Discord.md) is the plain "how do I lay out a Discord"
+- [Discord for your Minecraft community](discord-community.md) is the plain "how do I lay out a Discord"
   walk-through, with alerts by webhook and optional chat bridges.
-- The [User Manual](../guide/README.md#17-panel-settings-name-https-sign-in) describes each panel
+- The [User Manual](../17-panel-settings.md#17-panel-settings-name-https-sign-in) describes each panel
   setting in detail.
 
-If you only want one thing from Discord (alerts, `/start`, sign-in), the [Discord guides](Discord-Guides.md) are shorter and organised by use case.
+If you only want one thing from Discord (alerts, `/start`, sign-in), the [Discord guides](discord-guides.md) are shorter and organised by use case.
 
 Everything here works the same on Linux and Windows, and on a cluster you do it **once, on the
 master**. Nothing needs a forwarded port: the panel's bot connects out to Discord.
@@ -251,7 +251,7 @@ Once the bot is connected and Discord access is set:
   page** link and **Start** and **Register** buttons. Make sure the bot has **Manage Channels**,
   **Manage Roles** and **Create Invite**; use **add the bot again** if the card says one is missing.
 - **/start** lets people wake a server from Discord. Choose who may use it and which servers. Pair it
-  with [Sleep mode](../guide/README.md#sleep-mode) so servers stop themselves when nobody plays.
+  with [Sleep mode](../08-maintenance.md#sleep-mode) so servers stop themselves when nobody plays.
 - **Minecraft chat in Discord**: choose **Minecraft to Discord** or **Both ways** for every server
   or per server. The chat shares the server's channel (or a separate `-chat` channel if you tick that).
   **Both ways** needs **Message Content Intent**. On a **Bedrock** server press **Set up chat** on
@@ -292,7 +292,7 @@ removes someone from the panel and join pages at once.
 
 **F. Invite by link.** Today, **Make invite** under Discord access makes a trusted invite that
 gives a role, and the panel tells which invite a new member used. A planned release (1.36, see the
-[roadmap](Roadmap.md)) adds **Invite links** in one place with types (**Auto member**, **Approve by
+[roadmap](../../wiki/Roadmap.md)) adds **Invite links** in one place with types (**Auto member**, **Approve by
 hand**, **Onboarding + approve**), **Send invite** from the panel (your own email app), and **Apply
 to join** with up to five written questions. Until it ships, use Make invite and the approval
 buttons described above.
@@ -330,7 +330,7 @@ buttons described above.
 | Roles take minutes to apply | Turn on **Server Members Intent**. |
 | Bedrock chat is empty | **Live Chat → Set up chat**, then restart; the panel also sets `content-log-console-output-enabled`. |
 
-More in the manual's [Troubleshooting](../guide/README.md#20-troubleshooting).
+More in the manual's [Troubleshooting](../20-troubleshooting.md#20-troubleshooting).
 
 ## 13. Checklist
 
@@ -350,8 +350,8 @@ More in the manual's [Troubleshooting](../guide/README.md#20-troubleshooting).
 
 ---
 
-**Related pages:** [Discord for your Minecraft community](Discord.md) ·
-[User Manual → Discord /start](../guide/README.md#discord-start) ·
-[Whitelist by Discord](../guide/README.md#whitelist-by-discord-128) ·
-[Minecraft chat in Discord](../guide/README.md#minecraft-chat-in-discord-134) ·
-[Setup guides](Setup-Guides.md) · [FAQ](FAQ.md)
+**Related pages:** [Discord for your Minecraft community](discord-community.md) ·
+[User Manual → Discord /start](../17-panel-settings.md#discord-start) ·
+[Whitelist by Discord](../17-panel-settings.md#whitelist-by-discord-128) ·
+[Minecraft chat in Discord](../17-panel-settings.md#minecraft-chat-in-discord-134) ·
+[Setup guides](setup-guides.md) · [FAQ](../../wiki/FAQ.md)

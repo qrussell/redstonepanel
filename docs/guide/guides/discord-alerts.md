@@ -61,5 +61,5 @@ real thing, stop a server from the panel with **Server stopped** ticked.
 
 ## Next
 
-[The bot and /start](Discord-Bot-and-Start.md) · [Discord guides](Discord-Guides.md) ·
-[User Manual: Notifications](../guide/README.md#notifications)
+[The bot and /start](discord-bot-and-start.md) · [Discord guides](discord-guides.md) ·
+[User Manual: Notifications](../17-panel-settings.md#notifications)

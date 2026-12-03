@@ -54,7 +54,7 @@ flowchart LR
 ```
 
 - **Carrier-grade NAT** (a 100.64 to 100.127 address) or **double NAT** (a private WAN address)
-  means nothing here can work; see [Setup guides → D](Setup-Guides.md#d-players-from-the-internet).
+  means nothing here can work; see [Setup guides → D](../guide/guides/setup-guides.md#d-players-from-the-internet).
 - Players at home use the machine's LAN address; many routers don't loop the public address back.
 
 ## 3. A cluster: master and nodes
@@ -217,5 +217,5 @@ Defender Firewall) and the master must reach each node's 8443.
 
 ---
 
-**Related pages:** [Setup guides](Setup-Guides.md) · [Quick start](Quick-Start.md) ·
-[Adding nodes](Adding-Nodes.md) · [User Manual → Port forwarding](../guide/README.md#port-forwarding)
+**Related pages:** [Setup guides](../guide/guides/setup-guides.md) · [Quick start](../guide/guides/quick-start.md) ·
+[Adding nodes](../guide/guides/adding-nodes.md) · [User Manual → Port forwarding](../guide/03-the-dashboard.md#port-forwarding)

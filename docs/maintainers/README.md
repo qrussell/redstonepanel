@@ -55,8 +55,8 @@ The steps are in the README's [Releases](../../README.md#releases) section. The 
 easy to miss:
 
 - The release's own MR changes the version in `debian/changelog`, `CHANGELOG`,
-  `packaging/redstonepanel.8`, the manual's "written for" line and **New since** table
-  (`tests/test_release_notes.py` fails otherwise), `docs/wiki/Whats-New.md`, the README's
+  `packaging/redstonepanel.8`, the guide's "written for" line (`docs/guide/README.md`) and **New since** table
+  (`docs/guide/new-since.md`; `tests/test_release_notes.py` fails otherwise), `docs/guide/guides/whats-new.md`, the README's
   "What's new", and both roadmaps. The wiki and roadmap pages say which version is the latest.
 - Retake a documentation picture only where something visible changed; when a visible element is
   added to a screen, retake every picture of that screen (dark and light).

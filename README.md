@@ -16,7 +16,7 @@ On Windows it is one installer, and every game server is a Windows service.
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/hero.png"><img src="docs/guide/images/hero.png" alt="The RedstonePanel dashboard on a cluster master"></picture>
 
 **[🚀 Quick start](#quick-start)** · **[⬇️ Install](#install)** · **[📖 User manual](docs/guide/README.md)** ·
-**[✨ What's new](docs/wiki/Whats-New.md)** · **[❓ Is it right for me?](docs/wiki/FAQ.md)** ·
+**[✨ What's new](docs/guide/guides/whats-new.md)** · **[❓ Is it right for me?](docs/wiki/FAQ.md)** ·
 **[🛣️ Roadmap](docs/wiki/Roadmap.md)** · **[📚 Wiki](docs/wiki/Home.md)** ·
 **[💬 Discord](https://discord.gg/B5YkQm3zaX)**
 
@@ -26,7 +26,7 @@ From a fresh Ubuntu, Debian or 64-bit Raspberry Pi OS machine (see
 [Supported systems](#supported-systems)) to players joining, in about five minutes. On a
 Windows PC, download `RedstonePanel-<version>-x64.msi` from the
 [latest release](https://github.com/qrussell/redstonepanel/releases/latest) instead and follow
-[On Windows](docs/wiki/Installation.md#on-windows).
+[On Windows](docs/guide/guides/installation.md#on-windows).
 
 **1. Install the panel.**
 
@@ -54,7 +54,7 @@ schedules, HTTPS and crash alerts in Discord.
 The installer adds the signed qrussell-repo apt repository and runs
 `apt install redstonepanel`, so `apt upgrade` keeps the panel current. Prefer to do it by
 hand, or to use a `.deb`? See [Install](#install) below or the
-[installation page](docs/wiki/Installation.md). The [user manual](docs/guide/README.md) covers
+[installation page](docs/guide/guides/installation.md). The [user manual](docs/guide/README.md) covers
 every feature step by step.
 
 ## Why RedstonePanel
@@ -75,10 +75,10 @@ every feature step by step.
 
 | | |
 | --- | --- |
-| <a href="docs/guide/README.md#3-the-dashboard"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/dashboard.png"><img src="docs/guide/images/dashboard.png" alt="Dashboard"></picture></a> **Dashboard:** the machine, every server and what needs attention | <a href="docs/guide/README.md#5-overview"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/overview.png"><img src="docs/guide/images/overview.png" alt="Server overview"></picture></a> **Each server:** start, stop, restart, and a tab for everything |
-| <a href="docs/guide/README.md#12-mods-plugins-and-add-ons"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/mods.png"><img src="docs/guide/images/mods.png" alt="Mods"></picture></a> **Mods and plugins:** what's installed, a catalog, updates | <a href="docs/guide/README.md#9-backups"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/backups.png"><img src="docs/guide/images/backups.png" alt="Backups"></picture></a> **Backups:** schedules, restore, download |
-| <a href="docs/guide/README.md#11-files"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/files.png"><img src="docs/guide/images/files.png" alt="Files"></picture></a> **Files:** browse, upload, edit configs | <a href="docs/guide/README.md#6-live-chat"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/live-chat.png"><img src="docs/guide/images/live-chat.png" alt="Live chat"></picture></a> **Live chat** and server commands |
-| <a href="docs/guide/README.md#4-create-or-import-a-server"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/new-server.png"><img src="docs/guide/images/new-server.png" alt="New Server"></picture></a> **New Server:** edition, type, version and, on a cluster, where | <a href="docs/guide/README.md#18-clusters"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/cluster.png"><img src="docs/guide/images/cluster.png" alt="Cluster"></picture></a> **Cluster:** every panel and its servers on one page |
+| <a href="docs/guide/03-the-dashboard.md#3-the-dashboard"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/dashboard.png"><img src="docs/guide/images/dashboard.png" alt="Dashboard"></picture></a> **Dashboard:** the machine, every server and what needs attention | <a href="docs/guide/05-overview.md#5-overview"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/overview.png"><img src="docs/guide/images/overview.png" alt="Server overview"></picture></a> **Each server:** start, stop, restart, and a tab for everything |
+| <a href="docs/guide/12-mods-plugins-and-add-ons.md#12-mods-plugins-and-add-ons"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/mods.png"><img src="docs/guide/images/mods.png" alt="Mods"></picture></a> **Mods and plugins:** what's installed, a catalog, updates | <a href="docs/guide/09-backups.md#9-backups"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/backups.png"><img src="docs/guide/images/backups.png" alt="Backups"></picture></a> **Backups:** schedules, restore, download |
+| <a href="docs/guide/11-files.md#11-files"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/files.png"><img src="docs/guide/images/files.png" alt="Files"></picture></a> **Files:** browse, upload, edit configs | <a href="docs/guide/06-live-chat.md#6-live-chat"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/live-chat.png"><img src="docs/guide/images/live-chat.png" alt="Live chat"></picture></a> **Live chat** and server commands |
+| <a href="docs/guide/04-create-or-import-a-server.md#4-create-or-import-a-server"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/new-server.png"><img src="docs/guide/images/new-server.png" alt="New Server"></picture></a> **New Server:** edition, type, version and, on a cluster, where | <a href="docs/guide/18-clusters.md#18-clusters"><picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/cluster.png"><img src="docs/guide/images/cluster.png" alt="Cluster"></picture></a> **Cluster:** every panel and its servers on one page |
 
 The screenshots follow your light or dark theme (on GitHub; GitLab shows the dark ones). To
 see them in the other theme:
@@ -87,10 +87,10 @@ see them in the other theme:
 <summary>🌙 <b>Show the tour in the dark theme</b></summary>
 
 <table>
-<tr><td><a href="docs/guide/README.md#3-the-dashboard"><img src="docs/guide/images/dashboard.png" width="420" alt="Dashboard (dark theme)"></a><br>Dashboard</td><td><a href="docs/guide/README.md#5-overview"><img src="docs/guide/images/overview.png" width="420" alt="Each server (dark theme)"></a><br>Each server</td></tr>
-<tr><td><a href="docs/guide/README.md#12-mods-plugins-and-add-ons"><img src="docs/guide/images/mods.png" width="420" alt="Mods and plugins (dark theme)"></a><br>Mods and plugins</td><td><a href="docs/guide/README.md#9-backups"><img src="docs/guide/images/backups.png" width="420" alt="Backups (dark theme)"></a><br>Backups</td></tr>
-<tr><td><a href="docs/guide/README.md#11-files"><img src="docs/guide/images/files.png" width="420" alt="Files (dark theme)"></a><br>Files</td><td><a href="docs/guide/README.md#6-live-chat"><img src="docs/guide/images/live-chat.png" width="420" alt="Live chat (dark theme)"></a><br>Live chat</td></tr>
-<tr><td><a href="docs/guide/README.md#4-create-or-import-a-server"><img src="docs/guide/images/new-server.png" width="420" alt="New Server (dark theme)"></a><br>New Server</td><td><a href="docs/guide/README.md#18-clusters"><img src="docs/guide/images/cluster.png" width="420" alt="Cluster (dark theme)"></a><br>Cluster</td></tr>
+<tr><td><a href="docs/guide/03-the-dashboard.md#3-the-dashboard"><img src="docs/guide/images/dashboard.png" width="420" alt="Dashboard (dark theme)"></a><br>Dashboard</td><td><a href="docs/guide/05-overview.md#5-overview"><img src="docs/guide/images/overview.png" width="420" alt="Each server (dark theme)"></a><br>Each server</td></tr>
+<tr><td><a href="docs/guide/12-mods-plugins-and-add-ons.md#12-mods-plugins-and-add-ons"><img src="docs/guide/images/mods.png" width="420" alt="Mods and plugins (dark theme)"></a><br>Mods and plugins</td><td><a href="docs/guide/09-backups.md#9-backups"><img src="docs/guide/images/backups.png" width="420" alt="Backups (dark theme)"></a><br>Backups</td></tr>
+<tr><td><a href="docs/guide/11-files.md#11-files"><img src="docs/guide/images/files.png" width="420" alt="Files (dark theme)"></a><br>Files</td><td><a href="docs/guide/06-live-chat.md#6-live-chat"><img src="docs/guide/images/live-chat.png" width="420" alt="Live chat (dark theme)"></a><br>Live chat</td></tr>
+<tr><td><a href="docs/guide/04-create-or-import-a-server.md#4-create-or-import-a-server"><img src="docs/guide/images/new-server.png" width="420" alt="New Server (dark theme)"></a><br>New Server</td><td><a href="docs/guide/18-clusters.md#18-clusters"><img src="docs/guide/images/cluster.png" width="420" alt="Cluster (dark theme)"></a><br>Cluster</td></tr>
 </table>
 
 </details>
@@ -98,10 +98,10 @@ see them in the other theme:
 <summary>☀️ <b>Show the tour in the light theme</b></summary>
 
 <table>
-<tr><td><a href="docs/guide/README.md#3-the-dashboard"><img src="docs/guide/images/light/dashboard.png" width="420" alt="Dashboard (light theme)"></a><br>Dashboard</td><td><a href="docs/guide/README.md#5-overview"><img src="docs/guide/images/light/overview.png" width="420" alt="Each server (light theme)"></a><br>Each server</td></tr>
-<tr><td><a href="docs/guide/README.md#12-mods-plugins-and-add-ons"><img src="docs/guide/images/light/mods.png" width="420" alt="Mods and plugins (light theme)"></a><br>Mods and plugins</td><td><a href="docs/guide/README.md#9-backups"><img src="docs/guide/images/light/backups.png" width="420" alt="Backups (light theme)"></a><br>Backups</td></tr>
-<tr><td><a href="docs/guide/README.md#11-files"><img src="docs/guide/images/light/files.png" width="420" alt="Files (light theme)"></a><br>Files</td><td><a href="docs/guide/README.md#6-live-chat"><img src="docs/guide/images/light/live-chat.png" width="420" alt="Live chat (light theme)"></a><br>Live chat</td></tr>
-<tr><td><a href="docs/guide/README.md#4-create-or-import-a-server"><img src="docs/guide/images/light/new-server.png" width="420" alt="New Server (light theme)"></a><br>New Server</td><td><a href="docs/guide/README.md#18-clusters"><img src="docs/guide/images/light/cluster.png" width="420" alt="Cluster (light theme)"></a><br>Cluster</td></tr>
+<tr><td><a href="docs/guide/03-the-dashboard.md#3-the-dashboard"><img src="docs/guide/images/light/dashboard.png" width="420" alt="Dashboard (light theme)"></a><br>Dashboard</td><td><a href="docs/guide/05-overview.md#5-overview"><img src="docs/guide/images/light/overview.png" width="420" alt="Each server (light theme)"></a><br>Each server</td></tr>
+<tr><td><a href="docs/guide/12-mods-plugins-and-add-ons.md#12-mods-plugins-and-add-ons"><img src="docs/guide/images/light/mods.png" width="420" alt="Mods and plugins (light theme)"></a><br>Mods and plugins</td><td><a href="docs/guide/09-backups.md#9-backups"><img src="docs/guide/images/light/backups.png" width="420" alt="Backups (light theme)"></a><br>Backups</td></tr>
+<tr><td><a href="docs/guide/11-files.md#11-files"><img src="docs/guide/images/light/files.png" width="420" alt="Files (light theme)"></a><br>Files</td><td><a href="docs/guide/06-live-chat.md#6-live-chat"><img src="docs/guide/images/light/live-chat.png" width="420" alt="Live chat (light theme)"></a><br>Live chat</td></tr>
+<tr><td><a href="docs/guide/04-create-or-import-a-server.md#4-create-or-import-a-server"><img src="docs/guide/images/light/new-server.png" width="420" alt="New Server (light theme)"></a><br>New Server</td><td><a href="docs/guide/18-clusters.md#18-clusters"><img src="docs/guide/images/light/cluster.png" width="420" alt="Cluster (light theme)"></a><br>Cluster</td></tr>
 </table>
 
 </details>
@@ -198,7 +198,7 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.22
 
-**RedstonePanel on Windows (preview)**. A Windows installer for Windows 11 and Windows Server 2022 or 2025 runs Java servers on one computer, with backups, schedules, the console, Live Chat, the file manager, add-ons, join pages and more; each game server is an ordinary Windows service. Bedrock, modpacks, limits and clusters follow in 1.23 and 1.24. See [On Windows](docs/wiki/Installation.md#on-windows) and the [1.22.0 release notes](release-notes/v1.22.0.md).
+**RedstonePanel on Windows (preview)**. A Windows installer for Windows 11 and Windows Server 2022 or 2025 runs Java servers on one computer, with backups, schedules, the console, Live Chat, the file manager, add-ons, join pages and more; each game server is an ordinary Windows service. Bedrock, modpacks, limits and clusters follow in 1.23 and 1.24. See [On Windows](docs/guide/guides/installation.md#on-windows) and the [1.22.0 release notes](release-notes/v1.22.0.md).
 
 ## What's new in 1.21
 
@@ -311,7 +311,7 @@ memory, backup and restart schedules and Phantom. The old machine keeps its file
 server until you click **Delete the old copy**, and a move that fails undoes itself. **Copy…**
 makes a second copy without stopping the server, and templates can be copied between the master
 and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
-[every release's highlights](docs/wiki/Whats-New.md).
+[every release's highlights](docs/guide/guides/whats-new.md).
 
 ## All features
 
@@ -426,9 +426,9 @@ Debian 13 and 64-bit Raspberry Pi OS**, on x86-64 and ARM64 machines.
 | | |
 | --- | --- |
 | [User manual](docs/guide/README.md) | How to use every feature, step by step, with screenshots. |
-| [Installation](docs/wiki/Installation.md) | Requirements, the one-line installer, apt by hand, the `.deb`, upgrading and removing. |
-| [What's new](docs/wiki/Whats-New.md) | Every release's highlights, newest first. Full notes are in [release-notes/](release-notes). |
-| [Discord setup](docs/wiki/Discord.md) | A Discord for your community: a private space per Minecraft server, the panel's alerts and chat in Discord, and voice. |
+| [Installation](docs/guide/guides/installation.md) | Requirements, the one-line installer, apt by hand, the `.deb`, upgrading and removing. |
+| [What's new](docs/guide/guides/whats-new.md) | Every release's highlights, newest first. Full notes are in [release-notes/](release-notes). |
+| [Discord setup](docs/guide/guides/discord-community.md) | A Discord for your community: a private space per Minecraft server, the panel's alerts and chat in Discord, and voice. |
 | [FAQ](docs/wiki/FAQ.md) | Is RedstonePanel right for you, and common questions. |
 | [Roadmap](docs/wiki/Roadmap.md) | What's planned next, and ideas under consideration. |
 | `man redstonepanel` | Every command-line option. |
@@ -453,7 +453,7 @@ It does what the next section does by hand.
 Download `RedstonePanel-<version>-x64.msi` from the
 [latest release](https://github.com/qrussell/redstonepanel/releases/latest), open it, then open
 **http://localhost:8080**. The steps, what works differently on Windows, and where things are
-kept: [On Windows](docs/wiki/Installation.md#on-windows).
+kept: [On Windows](docs/guide/guides/installation.md#on-windows).
 
 ### Supported systems
 
@@ -466,7 +466,7 @@ kept: [On Windows](docs/wiki/Installation.md#on-windows).
 | Debian 13 (trixie) | ✅ tested | ✅ tested | Debian packages Java 21 and 25 only (see [Java](#what-gets-installed)). |
 | Raspberry Pi OS, 64-bit (Debian 13 based) | | ✅ Pi 4 and Pi 5 | Java servers only. See [Raspberry Pi](#raspberry-pi). |
 | Ubuntu 25.04 and 25.10 | ✅ | ✅ | Still installs, but Ubuntu no longer updates them: upgrade to 26.04. |
-| Windows 11, Windows Server 2022 and 2025 | ✅ Server 2022 and 2025 tested | | From 1.22, with its own installer: Java and Bedrock servers on one computer (1.23), clusters with Linux machines and SFTP (1.24). See [On Windows](docs/wiki/Installation.md#on-windows). Windows 10 installs but isn't tested. |
+| Windows 11, Windows Server 2022 and 2025 | ✅ Server 2022 and 2025 tested | | From 1.22, with its own installer: Java and Bedrock servers on one computer (1.23), clusters with Linux machines and SFTP (1.24). See [On Windows](docs/guide/guides/installation.md#on-windows). Windows 10 installs but isn't tested. |
 
 **Bedrock servers need an x86-64 machine.** Mojang only makes Bedrock Dedicated Server for
 64-bit Intel and AMD Linux, so on ARM64 (a Raspberry Pi, an ARM VPS) the panel hides Bedrock
@@ -957,7 +957,9 @@ GitHub's generated notes if the file is missing). The tag must match the version
 tag and attaches `RedstonePanel-<version>-x64.msi` to that GitHub Release. The qrussell-repo apt
 repository picks up the release within 4 hours.
 
-The wiki pages live in `docs/wiki/` (plus the user manual, `docs/guide/README.md`) and are
+The guide, its chapters and the use-case guides live in `docs/guide/` and are read in the
+repository, so they are updated with each release and match its version. The wiki pages (what
+RedstonePanel is and how it fits together) live in `docs/wiki/` and are
 published to both wikis whenever they change on `main` and on every release:
 `.github/workflows/wiki.yml` updates the GitHub wiki, and the `wiki` job in `.gitlab-ci.yml`
 updates the GitLab wiki (`packaging/publish-gitlab-wiki.py`). Both use

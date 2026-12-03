@@ -4,7 +4,7 @@
 > join pages.
 > **You end up with:** admins and helpers who sign in with a linked Discord account, and optionally
 > members who sign in on their Discord roles with only the permissions you give them.
-> **Time:** about 10 minutes · **You need:** a Discord application (the [bot](Discord-Bot-and-Start.md)'s
+> **Time:** about 10 minutes · **You need:** a Discord application (the [bot](discord-bot-and-start.md)'s
 > is fine), and to know the address people open the panel at.
 
 Nothing changes for anyone until you set it up. **No Discord role ever makes anyone a panel
@@ -21,7 +21,7 @@ admin.**
 ## Before you start
 
 - **The address people open the panel at.** Discord sends people back there, so it must be exact,
-  including `https://` and the port. If you use a [Cloudflare Tunnel](Network-Cloudflare-Tunnel.md), its
+  including `https://` and the port. If you use a [Cloudflare Tunnel](network-cloudflare-tunnel.md), its
   panel name is used automatically.
 - If join pages are on a different address, you need a redirect for that one too.
 
@@ -43,7 +43,7 @@ admin.**
 8. Optional: **Only Discord accounts with two-factor on** refuses role sign-ins from Discord accounts
    without it.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-signin-settings.png"><img src="../guide/images/discord-signin-settings.png" alt="Sign in with Discord in Panel Settings: client ID, redirect addresses, the Discord server, a Players and a Moderators role row, and the Discord accounts that signed in"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-signin-settings.png"><img src="../images/discord-signin-settings.png" alt="Sign in with Discord in Panel Settings: client ID, redirect addresses, the Discord server, a Players and a Moderators role row, and the Discord accounts that signed in"></picture>
 
 ### Link your own account (admins and helpers)
 
@@ -85,6 +85,6 @@ Each panel has its own sign-in settings and accounts, like its Users page.
 
 ## Next
 
-[Whitelist and who plays where](Discord-Whitelist-and-Access.md) · [Discord guides](Discord-Guides.md) ·
-[User Manual: Sign in with Discord](../guide/README.md#sign-in-with-discord-128) ·
-[Join pages](../guide/README.md#who-can-see-a-join-page-128)
+[Whitelist and who plays where](discord-whitelist-and-access.md) · [Discord guides](discord-guides.md) ·
+[User Manual: Sign in with Discord](../17-panel-settings.md#sign-in-with-discord-128) ·
+[Join pages](../03-the-dashboard.md#who-can-see-a-join-page-128)

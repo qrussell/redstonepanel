@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Copies the wiki pages (docs/wiki/*.md) and the user manual (docs/guide/README.md, published as
-User-Manual) into a folder laid out as the project's GitHub or GitLab wiki.
+"""Copies the wiki pages (docs/wiki/*.md) into a folder laid out as the project's GitHub or GitLab
+wiki. The wiki explains what RedstonePanel is and how it fits together. The guide, the chapters and
+the release notes live in the repository (docs/guide/) and are linked from it, so the wiki never
+holds a second copy that can drift. Pages the wiki used to hold are published as short "moved" pages
+(STUBS), so old links and saved bookmarks still land somewhere useful.
 
     python3 packaging/sync-wiki.py WIKI_DIR              for the GitHub wiki (a checkout of it)
     python3 packaging/sync-wiki.py --gitlab WIKI_DIR     for the GitLab wiki
@@ -12,7 +15,9 @@ for the wiki on the way:
 - `../guide/images/a.png`, `images/a.png`  -> the image on raw.githubusercontent.com (GitLab:
                                                the project's /-/raw/ URL), in Markdown links and
                                                in `src="…"`/`srcset="…"` of <img>/<source> tags
-- `../../README.md#x`, `../design/x.md`    -> the file on github.com (GitLab: /-/blob/)
+- `../guide/01-install.md#x`, `../../README.md#x`, `../design/x.md`
+                                            -> the file in the repository: github.com/…/blob/main
+                                               (GitLab: /-/blob/)
 
 On GitLab the home page is `home` and the sidebar `_sidebar`. GITHUB_REPOSITORY (owner/name),
 GITLAB_PROJECT_URL and BRANCH pick where links point; they default to qrussell/redstonepanel,
@@ -26,8 +31,18 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIKI_SRC = os.path.join(ROOT, "docs", "wiki")
-MANUAL = os.path.join(ROOT, "docs", "guide", "README.md")
-MANUAL_PAGE = "User-Manual"
+# Wiki pages that moved into the repository's guide (docs/guide/): name -> (title, file in the repo)
+STUBS = {
+    "User-Manual": ("User manual", "docs/guide/README.md"),
+    "Installation": ("Installation", "docs/guide/guides/installation.md"),
+    "Quick-Start": ("Quick start", "docs/guide/guides/quick-start.md"),
+    "Server-Maintenance": ("Server maintenance", "docs/guide/guides/server-maintenance.md"),
+    "Modded-Servers": ("Modded servers", "docs/guide/guides/modded-servers.md"),
+    "Adding-Nodes": ("Adding nodes", "docs/guide/guides/adding-nodes.md"),
+    "Discord": ("Discord for your Minecraft community", "docs/guide/guides/discord-community.md"),
+    "Discord-Setup-Guide": ("Discord setup guide", "docs/guide/guides/discord-setup-guide.md"),
+    "Whats-New": ("What's New", "docs/guide/guides/whats-new.md"),
+}
 GITLAB_NAMES = {"Home": "home", "_Sidebar": "_sidebar"}
 SPECIAL = ("_Sidebar", "_Footer")
 
@@ -37,10 +52,8 @@ ATTR = re.compile(r"""(\b(?:src|srcset)=")([^"\s]+)(")""")
 
 
 def pages():
-    """{page name: source file}: every docs/wiki/*.md, plus the manual."""
-    found = {f[:-3]: os.path.join(WIKI_SRC, f) for f in sorted(os.listdir(WIKI_SRC)) if f.endswith(".md")}
-    found[MANUAL_PAGE] = MANUAL
-    return found
+    """{page name: source file}: every docs/wiki/*.md."""
+    return {f[:-3]: os.path.join(WIKI_SRC, f) for f in sorted(os.listdir(WIKI_SRC)) if f.endswith(".md")}
 
 
 def rewrite(text, src_dir, names, raw, blob, rename=None, gitlab=False):
@@ -65,8 +78,6 @@ def rewrite(text, src_dir, names, raw, blob, rename=None, gitlab=False):
         rel = os.path.relpath(full, ROOT).replace(os.sep, "/")
         if rel.startswith(".."):
             return m.group(0)
-        if os.path.normpath(full) == os.path.normpath(MANUAL):
-            return f"{m.group(1)}{MANUAL_PAGE}{anchor}{m.group(3)}"
         if os.path.normpath(os.path.dirname(full)) == os.path.normpath(WIKI_SRC) and rel.endswith(".md"):
             return f"{m.group(1)}{page(os.path.basename(rel)[:-3])}{anchor}{m.group(3)}"
         base = raw if re.search(r"\.(png|jpe?g|gif|svg|webp)$", rel, re.I) else blob
@@ -97,6 +108,15 @@ def build(out, gitlab=False):
             f.write(text)
         written.append((target, rel))
         print(f"{target}.md  <-  {rel}")
+    for name, (title, rel) in STUBS.items():
+        text = (f"# {title}\n\nThis page moved into the repository, where it is updated with every "
+                f"release so it always matches the version you install.\n\n"
+                f"**[{title}]({blob}/{rel})**\n\nStart from the "
+                f"[guide]({blob}/docs/guide/README.md), or see [Which guide do I need?]({rename.get('Setup-Guides', 'Setup-Guides')}).\n")
+        with open(os.path.join(out, name + ".md"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        written.append((name, rel))
+        print(f"{name}.md  (moved)  ->  {rel}")
     return written
 
 

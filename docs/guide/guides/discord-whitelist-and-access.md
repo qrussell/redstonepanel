@@ -4,7 +4,7 @@
 > play on which Minecraft server, and members to put themselves on the whitelist.
 > **You end up with:** players who link their Minecraft name once, and a whitelist (Bedrock:
 > allowlist) the panel keeps in step with their Discord roles.
-> **Time:** about 30 minutes · **You need:** [the bot](Discord-Bot-and-Start.md) connected, and a
+> **Time:** about 30 minutes · **You need:** [the bot](discord-bot-and-start.md) connected, and a
 > plan for which roles open which servers.
 
 The panel never asks for a person's age and never adds anyone because of what they said. It uses the
@@ -29,7 +29,7 @@ Is a role enough? For a group of friends, yes. For a public invite (for example 
 
 ### 1. Prepare the bot
 
-1. Finish [The bot and /start](Discord-Bot-and-Start.md).
+1. Finish [The bot and /start](discord-bot-and-start.md).
 2. In the Developer Portal under **Bot**, turn on **Server Members Intent** and tick **Server Members
    Intent is on** in the panel. The panel then hears role changes, joins and leaves at once. Without
    it, it reads linked people's roles every 5 minutes.
@@ -54,7 +54,7 @@ and never expires.
 The same roles then decide: the server's whitelist, which Discord channels exist for it, and who sees
 and starts it on its join page (**Same as Discord access**).
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-access.png"><img src="../guide/images/discord-access.png" alt="Discord access: the Member role with its invite, an Ages 10-16 group opening two servers, and each server's own role, list setting and the roles that open it"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-access.png"><img src="../images/discord-access.png" alt="Discord access: the Member role with its invite, an Ages 10-16 group opening two servers, and each server's own role, list setting and the roles that open it"></picture>
 
 ### 3. Turn on Whitelist by Discord
 
@@ -73,14 +73,14 @@ and starts it on its join page (**Same as Discord access**).
 5. Make **Link your Minecraft name** available: choose a channel members see
    (`#pick-your-servers`) and press **Post the button**. Pin it.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-whitelist.png"><img src="../guide/images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings: a choice per server, a moderator approves each new person, the moderators' channel, a trusted and a needs-approval invite, a request waiting and the linked accounts"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings: a choice per server, a moderator approves each new person, the moderators' channel, a trusted and a needs-approval invite, a request waiting and the linked accounts"></picture>
 
 ### 4. Join pages that follow the same roles
 
 On each server's join page, **Who can see this page → Same as Discord access** (or **Signed in, by
 permission**, row by row) lets the same roles see how to join and press **Start**. **Must be in our
 Discord server** shows the **Discord invite link** you paste to visitors who aren't in it. This needs
-[Sign in with Discord](Discord-Sign-In.md) for the Discord rows.
+[Sign in with Discord](discord-sign-in.md) for the Discord rows.
 
 ## How players link their name
 
@@ -126,6 +126,6 @@ Set it up on the master: it keeps the whitelists of servers on its nodes too.
 
 ## Next
 
-[Server list, chat and commands](Discord-Chat-and-Commands.md) · [Discord guides](Discord-Guides.md) ·
-[Discord setup guide: recipes](Discord-Setup-Guide.md#10-recipes) ·
-[User Manual: Whitelist by Discord](../guide/README.md#whitelist-by-discord-128)
+[Server list, chat and commands](discord-chat-and-commands.md) · [Discord guides](discord-guides.md) ·
+[Discord setup guide: recipes](discord-setup-guide.md#10-recipes) ·
+[User Manual: Whitelist by Discord](../17-panel-settings.md#whitelist-by-discord-128)

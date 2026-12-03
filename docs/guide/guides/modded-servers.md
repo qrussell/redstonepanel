@@ -103,7 +103,7 @@ players outside need them. A mod the panel doesn't know that fails to open its p
    other mod server offers a **player pack**, a download made from the server's own mods.
 2. Players install the pack in Modrinth App or Prism Launcher, then add the server.
 3. For outside players forward the game port (and any voice-chat port) as in the
-   [Setup guides](Setup-Guides.md#d-players-from-the-internet).
+   [Setup guides](setup-guides.md#d-players-from-the-internet).
 
 ## 7. Updating and rolling back
 
@@ -119,7 +119,7 @@ players outside need them. A mod the panel doesn't know that fails to open its p
 
 Bedrock servers take **Add-ons**: drag `.mcpack` or `.mcaddon` files onto the tab. Each pack is
 added to the active world; restart the server. More in the manual's
-[Mods, plugins and add-ons](../guide/README.md#12-mods-plugins-and-add-ons).
+[Mods, plugins and add-ons](../12-mods-plugins-and-add-ons.md#12-mods-plugins-and-add-ons).
 
 ## 9. Troubleshooting
 
@@ -130,9 +130,9 @@ added to the active world; restart the server. More in the manual's
 | "Needs fabric-api" | Install Fabric API first. |
 | Out of memory | Raise the heap; remove heavy mods. |
 | "Address already in use" | A mod's port clashes; see **Port check**. |
-| Players can't join | Same mods and version on their side; see [Troubleshooting](../guide/README.md#players-cant-connect). |
+| Players can't join | Same mods and version on their side; see [Troubleshooting](../20-troubleshooting.md#players-cant-connect). |
 
 ---
 
-**Related:** [User Manual → Mods and plugins](../guide/README.md#12-mods-plugins-and-add-ons) ·
-[Modpack](../guide/README.md#modpack) · [Quick start](Quick-Start.md) · [Architecture](Architecture.md)
+**Related:** [User Manual → Mods and plugins](../12-mods-plugins-and-add-ons.md#12-mods-plugins-and-add-ons) ·
+[Modpack](../08-maintenance.md#modpack) · [Quick start](quick-start.md) · [Architecture](../../wiki/Architecture.md)

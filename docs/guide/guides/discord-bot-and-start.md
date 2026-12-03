@@ -15,7 +15,7 @@ change anything.
 
 - Decide which Discord server and which people (everyone, or certain roles).
 - Decide which Minecraft servers `/start` may start.
-- Pair it with [Sleep mode](../guide/README.md#sleep-mode) so servers stop themselves again when
+- Pair it with [Sleep mode](../08-maintenance.md#sleep-mode) so servers stop themselves again when
   nobody plays.
 
 ## Steps
@@ -29,8 +29,8 @@ change anything.
 3. **Bot → Reset Token** and copy the token. It's a password: shown once, never posted, reset if it
    leaks.
 4. **Privileged Gateway Intents** are only needed for other features. Leave them off for `/start`
-   alone. The guides for [whitelist](Discord-Whitelist-and-Access.md) and
-   [chat](Discord-Chat-and-Commands.md) say which to turn on.
+   alone. The guides for [whitelist](discord-whitelist-and-access.md) and
+   [chat](discord-chat-and-commands.md) say which to turn on.
 
 ### 2. Connect it to the panel
 
@@ -45,7 +45,7 @@ change anything.
    Discord server's owner and anyone with Administrator there always may.
 5. Choose which servers it may start: every server (including later ones), or only some.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-settings.png"><img src="../guide/images/discord-settings.png" alt="The Discord section of Panel Settings: connected as Redstone Bot, one Discord server ticked, only the Players role may use it, every server"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-settings.png"><img src="../images/discord-settings.png" alt="The Discord section of Panel Settings: connected as Redstone Bot, one Discord server ticked, only the Players role may use it, every server"></picture>
 
 ### 3. Roles, if you will give any
 
@@ -89,7 +89,7 @@ needs a different token (one token is one connection).
 
 ## Next
 
-[Whitelist and who plays where](Discord-Whitelist-and-Access.md) ·
-[Sign in with Discord](Discord-Sign-In.md) ·
-[Server list, chat and commands](Discord-Chat-and-Commands.md) · [Discord guides](Discord-Guides.md) ·
-[User Manual: Discord /start](../guide/README.md#discord-start)
+[Whitelist and who plays where](discord-whitelist-and-access.md) ·
+[Sign in with Discord](discord-sign-in.md) ·
+[Server list, chat and commands](discord-chat-and-commands.md) · [Discord guides](discord-guides.md) ·
+[User Manual: Discord /start](../17-panel-settings.md#discord-start)
