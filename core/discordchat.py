@@ -367,7 +367,10 @@ def feed(server, cursor):
 def parse_sent(line):
     """A line of what the panel's Live Chat sent (manager._record_sent) -> a chat event or None."""
     try:
-        text = str(json.loads(line).get("text") or "")
+        rec = json.loads(line)
+        if rec.get("src"):
+            return None                          # a Discord message carried in: never sent back
+        text = str(rec.get("text") or "")
     except (ValueError, AttributeError):
         return None
     text = re.sub(r"^\[Server\]\s*", "", text)
@@ -781,9 +784,33 @@ def is_relay_command(command):
     return True
 
 
+def shown_text(command):
+    """The plain text a relay command shows in game ("[Discord] Name: text"), for Live Chat."""
+    try:
+        got = json.loads(command[len("tellraw @a "):])
+    except ValueError:
+        return ""
+    parts = got if isinstance(got, list) else (got.get("rawtext") or [])
+    text = "".join(str(p.get("text") or "") if isinstance(p, dict) else str(p) for p in parts)
+    return CONTROL_RE.sub(" ", re.sub("§.", "", text)).strip()[:1200]
+
+
+def _record(server, command):
+    """Live Chat in the panel shows what came in from Discord (the game doesn't log it)."""
+    from core import manager
+    text = shown_text(command)
+    if text:
+        manager._record_sent(server, text, prefix="", src="discord")
+
+
 def relay_local(server, command):
     """Sends a command this module built to a server on this panel. Java: RCON only when it's
-    already set up (never a restart from here). Bedrock: its console."""
+    already set up (never a restart from here). Bedrock: its console. Then Live Chat shows it."""
+    _send_local(server, command)
+    _record(server, command)
+
+
+def _send_local(server, command):
     from core import manager, rcon
     from core.platform import console
     d, java = _local(server)

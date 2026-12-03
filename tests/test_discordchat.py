@@ -478,6 +478,18 @@ class PollTest(Base):
         with mock.patch.object(manager, "chat_pack_state", lambda name: "ready"):
             self.assertEqual(C.attention(), [])
 
+    def test_discord_messages_show_in_live_chat_and_never_loop_back(self):
+        self.turn_on(BEDROCK["key"], mode="both")
+        C.sync(token="t", api=self.discord)
+        C.poll_once("t", self.discord)
+        with mock.patch.object(C, "_send_local", lambda server, command: None):
+            C.relay_local("minecraft-bedrock", C.tellraw(False, "Alex", "hi *there*"))
+            C.relay_local("minecraft-java", C.tellraw(True, "Sam", "yo"))
+        self.assertEqual(manager._load_sent("minecraft-bedrock")[-1][1], "[Discord] Alex: hi *there*")
+        self.assertEqual(manager._load_sent("minecraft-java")[-1][1], "[Discord] Sam: yo")
+        self.assertEqual(C.poll_once("t", self.discord), 0, "not sent back to Discord")
+        self.assertEqual(self.discord.posts, [])
+
     def test_an_old_cursor_still_works(self):
         self.turn_on(JAVA["key"])
         C.sync(token="t", api=self.discord)

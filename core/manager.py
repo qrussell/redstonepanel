@@ -2259,11 +2259,16 @@ def _is_java(server_name):
 def _sent_file(server_name):
     return os.path.join(CHAT_DIR, f"chat_sent_{server_name}.jsonl")
 
-def _record_sent(server_name, text):
-    """Panel-originated broadcasts never appear in the server log, so remember them ourselves."""
+def _record_sent(server_name, text, prefix="[Server] ", src=None):
+    """Panel-originated broadcasts never appear in the server log, so remember them ourselves.
+    src="discord": a message the Discord bridge carried in; Live Chat shows it, and the bridge doesn't
+    send it back to Discord."""
     try:
+        rec = {"ts": time.time(), "text": f"{prefix}{text}"}
+        if src:
+            rec["src"] = src
         with open(_sent_file(server_name), "a") as f:
-            f.write(json.dumps({"ts": time.time(), "text": f"[Server] {text}"}) + "\n")
+            f.write(json.dumps(rec) + "\n")
     except Exception as e:
         write_log(f"[ERROR] Could not record sent chat: {e}")
 
