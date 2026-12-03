@@ -9,6 +9,18 @@ the dashboard.
 
 ---
 
+## 1.34.4: Basics first in Panel Settings *(December 2026)*
+
+- **Panel Settings starts with a Basics tab:** panel name, servers folder, connection, sign-in, and
+  links to Port forwarding and Backup schedules, all open.
+- **The advanced features are on other tabs,** closed until you press **Open**: Accounts & access,
+  Internet & players, Backups & files, and Alerts & Discord.
+- **Links and Find a setting open the card they land on.**
+
+[Release notes](../../release-notes/v1.34.4.md)
+
+---
+
 ## 1.34.3: setup help *(December 2026)*
 
 - **An allow list that is on but empty is flagged.** Nobody can join, and on Bedrock it fails like a

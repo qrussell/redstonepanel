@@ -633,7 +633,7 @@ class Shooter:
         def settings():
             page.reload()
             page.wait_for_timeout(4000)
-            page.evaluate("ServerApp.openPanelSettings('name')")
+            page.evaluate("ServerApp.openPanelSettings()")
             page.wait_for_timeout(3500)
             shot("panel-settings")                 # 1.29: the first tab (Basics since 1.35), with the tab bar
             # Each card is on its tab (1.29): settingsGo opens the tab and scrolls to the card
