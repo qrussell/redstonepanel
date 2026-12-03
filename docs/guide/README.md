@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.34.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.34.3**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -67,6 +67,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.34.3 | **Setup help**: an allow list that is on but empty is flagged, Discord says why a message was refused, a node's chat card points to the master, and a pfSense or OPNsense router gets the Bedrock static-port tip. | [Security](#security-133), [Minecraft chat in Discord](#minecraft-chat-in-discord-134), [Port forwarding](#port-forwarding) |
 | 1.34.2 | **Nodes stay in the server list**: listing a node's servers is faster and one missed answer no longer drops it. **Open on router** finds the router on PCs with several network adapters. | [Clusters](#18-clusters) |
 | 1.34.1 | **Chat in Discord for servers on a node** works in both directions (a node refused its master's chat requests before). | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
 | 1.34.0 | **Minecraft chat in Discord**: the panel's bot carries a server's chat to Discord and, with Both ways, Discord's chat into the game, in one channel per server (the server list's); what you send from Live Chat goes there too; channels name the machine on a cluster. | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |

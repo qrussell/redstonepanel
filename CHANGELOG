@@ -4,6 +4,16 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.34.3 (2026-12-03)
+
+Release notes: release-notes/v1.34.3.md
+
+- A whitelist or allowlist that is on but empty is flagged. Nobody can join, and on Bedrock it fails like a closed port. The server's Security card and Needs attention now say so, with a button that adds the ops and the last week's players and a link to Whitelist & Access.
+- A Discord message the panel can't pass to the game (an unlinked name, or a server that isn't running) gets a short reply with the reason as well as the reaction, at most once every 10 minutes for each person.
+- On a cluster node, the Minecraft chat in Discord card says the setting lives on the master's card.
+- Port forwarding shows the static-port outbound NAT rule Bedrock needs when the router answers UPnP as pfSense, OPNsense or another FreeBSD router, for each machine with a Bedrock server.
+- New guides: troubleshooting by symptom, setup guides, a quick start, a Discord setup guide, server maintenance, modded servers, adding nodes and architecture diagrams.
+
 ## 1.34.2 (2026-12-03)
 
 Release notes: release-notes/v1.34.2.md
