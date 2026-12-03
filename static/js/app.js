@@ -6602,7 +6602,7 @@ const ServerApp = {
 		const pv = d.preview || {};
 		const last = d.last || {};
 		const signInNote = !(this.settingsData || {}).require_2fa_admins && d.panel_public && d.panel_host
-			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under <button onclick="ServerApp.openPanelSettings('signin')" class="underline">Sign-in &amp; security → Sign-in</button>.</p>` : '';
+			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under <button onclick="ServerApp.openPanelSettings('signin')" class="underline">Basics → Sign-in</button>.</p>` : '';
 		box.innerHTML = `
 			${found}${made}
 			<div class="flex flex-wrap gap-4 mb-2 text-sm">
@@ -6935,7 +6935,9 @@ const ServerApp = {
 			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
 			remove: 'uninstall delete remove', 
 		};
-		const card = (id, icon, title, lead, hints, body, extra = '') => `
+		// Cards shown open: the Basics tab, plus the Cluster and Remove tabs (one card each); every other card starts closed (Open on its header)
+		const basic = ['name', 'servers-folder', 'connection', 'signin', 'ports', 'backups', 'setup', 'cluster', 'remove'];
+		const card = (id, icon, title, lead, hints, body, extra = '', adv = id && !basic.includes(id) && !extra.includes('link')) => `
 			<section ${id ? `id="set-section-${id}" data-keys="${keys[id] || ''}"` : ''} class="rp-set-card ${extra.includes('link') ? 'rp-set-link ' : ''}rounded-lg border ${extra.includes('danger') ? 'border-red-300 dark:border-red-900' : 'border-gray-200 dark:border-gray-700'} bg-white dark:bg-gray-800 shadow-sm scroll-mt-28">
 				<header class="flex items-start gap-3 px-4 py-3 rounded-t-lg border-b ${extra.includes('danger') ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900' : 'rp-set-head'}">
 					<span class="text-lg leading-6 shrink-0" aria-hidden="true">${icon}</span>
@@ -6944,18 +6946,19 @@ const ServerApp = {
 						<p class="${note}">${lead}</p>
 						${hints ? hint(hints) : ''}
 					</div>
+					${adv ? `<button type="button" onclick="ServerApp.settingsCardToggle('${id}')" aria-expanded="false" aria-controls="set-body-${id}" class="rp-set-toggle shrink-0 px-2.5 py-1 rounded text-xs font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white"><span class="rp-set-toggle-text">Open</span> <span aria-hidden="true">▾</span></button>` : ''}
 				</header>
-				<div class="p-4">${body}</div>
+				<div ${adv ? `id="set-body-${id}"` : ''} class="rp-set-body p-4 ${adv ? 'hidden' : ''}">${body}</div>
 			</section>`;
 		const loading = id => `<div id="${id}"><p class="${note}">Loading...</p></div>`;
 		// A card that points to the page where something is set, so it's found from Settings too
 		const go = (label, action) => `<button onclick="ServerApp.closePanelSettings(); ${action}" class="px-3 py-1.5 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">${label} →</button>`;
 		const tabs = [
-			['general', '⚙️', 'General'],
-			['security', '🔒', 'Sign-in & security'],
-			['internet', '🌍', 'Players & internet'],
-			['files', '💾', 'Files & backups'],
-			['discord', '💬', 'Discord'],
+			['general', '🚀', 'Basics'],
+			['security', '👥', 'Accounts & access'],
+			['internet', '🌍', 'Internet & players'],
+			['files', '💾', 'Backups & files'],
+			['discord', '💬', 'Alerts & Discord'],
 			['cluster', '🖧', 'Cluster'],
 			['remove', '🗑️', 'Remove'],
 		];
@@ -6986,23 +6989,18 @@ const ServerApp = {
 			${d.runtime.https_error ? `<p class="text-sm p-2 mt-4 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">⚠️ ${esc(d.runtime.https_error)}</p>` : ''}
 
 			<div class="mt-4 -mx-2 sm:mx-0 p-2 sm:p-4 rounded-lg bg-gray-100 dark:bg-gray-900">
-			${panel('general', 'What this panel is called, the setup guide, and the alerts it sends.', `
+			${panel('general', 'Everything the panel needs to host Minecraft servers. The advanced features are in the other tabs, closed until you open them. Panel name, Connection and Sign-in are saved with <b>Save</b> at the bottom.', `
 				${card('name', '🏷️', 'Panel name', 'The name shown in the sidebar, the browser tab and on the sign-in page.',
 					`<p>It tells this server's panel apart from others, and anyone can see it on the sign-in page before signing in.</p>
 					 <p>Leave it empty to use the server's host name, <b>${esc(d.defaults.panel_name)}</b>. Saved with <b>Save</b> at the bottom.</p>`,
 					`<input id="set-panel-name" maxlength="40" value="${esc(s.panel_name)}" placeholder="${esc(d.defaults.panel_name)}" class="${field}" aria-label="Panel name">`)}
-				${card('setup', '🧭', 'Setup guide', 'The checklist on the dashboard that walks through the first steps.',
-					`<p>It shows on the dashboard until every step is done or you hide it. Hiding it never changes a setting.</p>`,
-					this.setupSettingsRow())}
-				${card('notifications', '🔔', 'Notifications', 'Messages to a Discord channel or a web address when something happens to a server.',
-					`<p>Send a message to a Discord channel, or any web address that takes a JSON POST, when something happens to a server. Crashes are reported even while the panel itself is stopped.</p>`,
-					loading('set-notifications'))}`)}
-
-			${panel('security', 'How browsers reach the panel and who may use it. Connection and Sign-in are saved with <b>Save</b> at the bottom; the other cards save on their own. People and their permissions are on the <b>Users</b> page.', `
+				${card('servers-folder', '📁', 'Servers folder', 'Where new game servers are made.',
+					`<p>Changing it only affects new servers. Servers you already have stay where they are and keep working.</p>`,
+					loading('set-servers-folder'))}
 				${card('connection', '🔐', 'Connection', 'HTTP or HTTPS, and the ports the panel listens on.',
 					`<p><b>HTTP</b> is fine on a home network you trust. <b>HTTPS</b> encrypts everything, including passwords; it's needed for the terminal, passkeys and installing the panel as an app.</p>
 					 <p>A self-signed certificate makes browsers warn until each device imports the panel's CA certificate. Your own certificate (for a real domain name) is trusted as it is.</p>
-					 <p>Publishing the panel on the internet? Use <button onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (Players &amp; internet tab) or a reverse proxy such as Caddy or nginx with a real domain, instead of forwarding the panel's port on your router.</p>
+					 <p>Publishing the panel on the internet? Use <button onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (Internet &amp; players tab) or a reverse proxy such as Caddy or nginx with a real domain, instead of forwarding the panel's port on your router.</p>
 					 <p>Saving a change here restarts the panel on its new address, and this page follows it there.</p>`,
 					`<div class="space-y-2 mb-3">
 						${clusterRole === 'master'
@@ -7050,6 +7048,17 @@ const ServerApp = {
 						${hint(`<p>Without signing in, the panel only answers to its own IP addresses and host name. Add any other local name you use to reach it.</p>`, 'About extra host names')}
 						<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-2">⚠️ Don't use this if the panel sits behind a reverse proxy on the same network: everyone coming through the proxy would look local. (Requests carrying proxy headers are never trusted.)</p>
 					</div>`)}
+				${card('ports', '🔀', 'Port forwarding', 'What to forward on your router so players outside your home can join. On the Port forwarding page.',
+					`<p>It lists each server's game port, the protocol (TCP or UDP) and this machine's address on your network, in the words your router uses, and checks from outside whether each port is open.</p>`,
+					go('🔀 Open Port forwarding', 'ServerApp.openPorts()'), 'link')}
+				${card('backups', '🗓️', 'Backup schedules', 'When each server backs up and how many copies it keeps. On each server\'s Backups tab.',
+					`<p>Pick a server in the sidebar, then its <b>Backups</b> tab. Backup storage, above, only adds a second copy somewhere else.</p>`,
+					`<p class="${note}">Daily at 04:00, keeping 7, is a good start.</p>`, 'link')}
+				${card('setup', '🧭', 'Setup guide', 'The checklist on the dashboard that walks through the first steps.',
+					`<p>It shows on the dashboard until every step is done or you hide it. Hiding it never changes a setting.</p>`,
+					this.setupSettingsRow())}`)}
+
+			${panel('security', 'Advanced: people, tokens and the terminal. Click <b>Open</b> on a card to see it. People and their permissions are on the <b>Users</b> page.', `
 				${card('users', '👥', 'Users and permissions', 'Add people and choose what they may do on each server. On the Users page.',
 					`<p>Admins can do everything. Everyone else gets permissions per server, like starting it, using the console or editing files. ${this.onWindows() ? 'Windows' : 'Linux'} accounts can sign in too, and Discord roles can give permissions (Discord tab).</p>`,
 					go('👥 Open Users', 'ServerApp.openUsersModal()'), 'link')}
@@ -7067,7 +7076,7 @@ const ServerApp = {
 					loading('set-terminal'))}
 				</div>`)}
 
-			${panel('internet', 'How players and you reach things from outside your home.', `
+			${panel('internet', 'Advanced: how players and you reach things from outside your home. Click <b>Open</b> on a card to see it.', `
 				<div class="grid sm:grid-cols-2 gap-3 text-sm">
 					<div class="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
 						<p class="font-bold text-gray-900 dark:text-white">🎮 Playing: the game itself</p>
@@ -7078,9 +7087,6 @@ const ServerApp = {
 						<p class="${note} mt-1">Opened in a browser. <b>Join pages</b> tell players the address and how to join. <b>Cloudflare Tunnel</b> puts the panel and the join pages at your own names with nothing to forward.</p>
 					</div>
 				</div>
-				${card('ports', '🔀', 'Port forwarding', 'What to forward on your router so players outside your home can join. On the Port forwarding page.',
-					`<p>It lists each server's game port, the protocol (TCP or UDP) and this machine's address on your network, in the words your router uses, and checks from outside whether each port is open.</p>`,
-					go('🔀 Open Port forwarding', 'ServerApp.openPorts()'), 'link')}
 				${card('join', '🔗', 'Join pages', 'A public page per server with its address and how to join, and the mods players need. On the Join pages page.',
 					`<p>Turn them on, choose which servers have one and who can see it, and share the link. Players reach them through the Cloudflare Tunnel below, or through the join pages' own port forwarded on your router.</p>`,
 					go('🔗 Open Join pages', 'ServerApp.openJoin()'), 'link')}
@@ -7093,22 +7099,19 @@ const ServerApp = {
 					 <p>The panel checks the public address every 5 minutes and moves the names when it changes. The game ports are still forwarded on your router (Port forwarding): a tunnel can't carry the game. It uses the token and domain above (Zone · DNS · Edit); no tunnel is needed.</p>`,
 					loading('set-server-names'))}`)}
 
-			${panel('files', 'Where servers live, where backup copies go, and moving files with SFTP.', `
+			${panel('files', 'Advanced: a second place for backup copies, and moving files with SFTP.', `
 				${card('storage', '🗄️', 'Backup storage', 'Another place to copy backups to: an SSH server or S3-compatible storage.',
 					`<p>Copies of the game servers' backups off this machine, so they survive losing its disk. Each server's <b>Backups</b> tab says which storage gets its copies and lets you restore from them.</p>
 					 <p>A server can also be brought back on a new machine from here (Import → From backup storage). In a cluster, each machine copies its own servers' backups.</p>`,
 					loading('set-storage'))}
-				${card('backups', '🗓️', 'Backup schedules', 'When each server backs up and how many copies it keeps. On each server\'s Backups tab.',
-					`<p>Pick a server in the sidebar, then its <b>Backups</b> tab. Backup storage, above, only adds a second copy somewhere else.</p>`,
-					`<p class="${note}">Daily at 04:00, keeping 7, is a good start.</p>`, 'link')}
-				${card('servers-folder', '📁', 'Servers folder', 'Where new game servers are made.',
-					`<p>Changing it only affects new servers. Servers you already have stay where they are and keep working.</p>`,
-					loading('set-servers-folder'))}
 				${card('sftp', '🔄', 'SFTP', 'Move files with FileZilla or WinSCP.',
 					`<p>SFTP has its own switch: turning it on or off never restarts the panel. People outside your home also need its port forwarded on your router.</p>`,
 					loading('set-sftp'))}`)}
 
-			${panel('discord', 'Connect the panel to your Discord server: a bot for /start, signing in with Discord, and a whitelist from Discord roles.', `
+			${panel('discord', 'Advanced: alerts when something happens to a server, and connecting the panel to your Discord server (a bot for /start, signing in with Discord, a whitelist from Discord roles). Click <b>Open</b> on a card to see it.', `
+				${card('notifications', '🔔', 'Notifications', 'Messages to a Discord channel or a web address when something happens to a server.',
+					`<p>Send a message to a Discord channel, or any web address that takes a JSON POST, when something happens to a server. Crashes are reported even while the panel itself is stopped.</p>`,
+					loading('set-notifications'))}
 				${card('discord', '🤖', 'Discord bot', 'Lets people in your Discord start a server with /start, or wake it from Sleep Mode.',
 					`<p>The panel itself is the bot: it connects out to Discord, so nothing has to be forwarded. It can only start the servers you choose, and everything it does is logged as <span class="font-mono">discord:NAME</span>.</p>
 					 <p>Sign in with Discord and Whitelist by Discord below use the same bot.</p>`,
@@ -7152,7 +7155,7 @@ const ServerApp = {
 
 			<div id="set-savebar" class="sticky -bottom-4 sm:-bottom-6 z-10 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 mt-4 px-4 sm:px-6 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
 				<p id="set-error" class="hidden text-sm text-red-500 mb-2"></p>
-				<p class="${note} mb-2">Save applies the panel name (General) and Connection and Sign-in (Sign-in &amp; security).</p>
+				<p class="${note} mb-2">Save applies the panel name, Connection and Sign-in (all on Basics).</p>
 				<div class="flex gap-2">
 					<button onclick="ServerApp.closePanelSettings()" class="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Cancel</button>
 					<button id="set-save" onclick="ServerApp.savePanelSettings()" class="flex-1 px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold">Save</button>
@@ -7214,12 +7217,13 @@ const ServerApp = {
 				const text = `${c.textContent} ${c.dataset.keys || ''}`.toLowerCase();
 				const ok = !words.length || words.every(w => text.includes(w));
 				c.classList.toggle('rp-set-miss', !ok);
+				if (ok && words.length) this.settingsCardToggle(c.id.replace('set-section-', ''), true);
 				if (ok && !c.closest('.hidden:not(.rp-set-panel)')) hit = true;
 			});
 			if (words.length) p.classList.toggle('hidden', !hit);
 			any = any || hit;
 		});
-		// The two "how players reach things" boxes on Players & internet only show on that tab
+		// The two "how players reach things" boxes on Internet & players only show on that tab
 		root.querySelectorAll('#set-panel-internet > .grid').forEach(g => g.classList.toggle('hidden', words.length > 0));
 		document.getElementById('set-find-none').classList.toggle('hidden', !words.length || any);
 		if (!words.length) this.settingsTab(this.settingsTabLast || 'general');
@@ -7228,6 +7232,16 @@ const ServerApp = {
 			const bar = document.getElementById('set-savebar');
 			if (bar) bar.classList.add('hidden');
 		}
+	},
+
+	// Advanced cards start closed: Open shows the card's settings
+	settingsCardToggle(id, open) {
+		const body = document.getElementById(`set-body-${id}`), sec = document.getElementById(`set-section-${id}`);
+		if (!body || !sec) return;
+		const show = open === undefined ? body.classList.contains('hidden') : !!open;
+		body.classList.toggle('hidden', !show);
+		const b = sec.querySelector('.rp-set-toggle');
+		if (b) { b.setAttribute('aria-expanded', show ? 'true' : 'false'); b.querySelector('.rp-set-toggle-text').textContent = show ? 'Close' : 'Open'; }
 	},
 
 	// Which tab a card is on (openPanelSettings('tunnel') and the links into Settings)
@@ -7257,11 +7271,11 @@ const ServerApp = {
 		});
 		// Save only covers the panel name and Connection / Sign-in, so it shows on their tabs
 		const bar = document.getElementById('set-savebar');
-		if (bar) bar.classList.toggle('hidden', !['general', 'security'].includes(id));
+		if (bar) bar.classList.toggle('hidden', id !== 'general');
 		this.settingsTabLast = id;
 		const box = document.getElementById('settings-content');
 		const target = section && document.getElementById(`set-section-${section}`);
-		if (target) target.scrollIntoView({ block: 'start' });
+		if (target) { this.settingsCardToggle(section, true); target.scrollIntoView({ block: 'start' }); }
 		else if (box) box.scrollTop = 0;
 	},
 

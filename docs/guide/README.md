@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.34.3**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.34.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -67,6 +67,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.34.4 | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until you press **Open**. |
 | 1.34.3 | **Setup help**: an allow list that is on but empty is flagged, Discord says why a message was refused, a node's chat card points to the master, and a pfSense or OPNsense router gets the Bedrock static-port tip. | [Security](#security-133), [Minecraft chat in Discord](#minecraft-chat-in-discord-134), [Port forwarding](#port-forwarding) |
 | 1.34.2 | **Nodes stay in the server list**: listing a node's servers is faster and one missed answer no longer drops it. **Open on router** finds the router on PCs with several network adapters. | [Clusters](#18-clusters) |
 | 1.34.1 | **Chat in Discord for servers on a node** works in both directions (a node refused its master's chat requests before). | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
@@ -1014,7 +1015,7 @@ tunnel's health.
 With the API token saved, the panel can give this machine a **host name**, like
 `minecraft.example.org`, that players type instead of your public address. Every server on the
 machine is reached at that one name with its own port, like `minecraft.example.org:25566`. Under
-**🛡️ Settings → Players & internet → Server names**, type the name under **Host name** and press
+**🛡️ Settings → Internet & players → Server names**, type the name under **Host name** and press
 **Save names**. If **Port forwarding**'s public address is already a name in your Cloudflare
 domain, the field is filled in from it.
 
@@ -2624,26 +2625,28 @@ An admin account controls a service that runs as root, so treat it like `sudo` a
 
 ## 17. Panel Settings: name, HTTPS, sign-in
 
-**🛡️ Settings** (admins). Since 1.29 the settings are in tabs, by what they're for:
+**🛡️ Settings** (admins). The settings are in tabs. The first tab, **🚀 Basics**, has everything the
+panel needs to host Minecraft servers, all open. The advanced features are on the other tabs,
+and their cards stay closed until you press **Open** on them:
 
 | Tab | What's on it |
 | --- | --- |
-| ⚙️ **General** | Panel name, Setup guide, Notifications |
-| 🔒 **Sign-in & security** | Connection (HTTP or HTTPS), Sign-in, Users and permissions, your password, API tokens, Terminal |
-| 🌍 **Players & internet** | Port forwarding, Join pages, Cloudflare Tunnel, Server names |
-| 💾 **Files & backups** | Backup storage, Backup schedules, Servers folder, SFTP |
-| 💬 **Discord** | Discord bot, Sign in with Discord, Whitelist by Discord |
+| 🚀 **Basics** | Panel name, Servers folder, Connection (HTTP or HTTPS), Sign-in, Port forwarding, Backup schedules, Setup guide |
+| 👥 **Accounts & access** | Users and permissions, your password, API tokens, Terminal |
+| 🌍 **Internet & players** | Join pages, Cloudflare Tunnel, Server names |
+| 💾 **Backups & files** | Backup storage, SFTP |
+| 💬 **Alerts & Discord** | Notifications, Discord bot, Sign in with Discord, Whitelist by Discord, Discord access, Server list, Minecraft chat |
 | 🖧 **Cluster** | Cluster, Cluster page |
 | 🗑️ **Remove** | Remove RedstonePanel |
 
 Each card shows its state beside its title (for example **HTTPS**, **On** or **Not set up**), and
-the longer explanations are hints you open with **What's this?**. Not sure where something is?
+the longer explanations are hints you open with **How this works**. Not sure where something is?
 Type in **Find a setting** at the top, in everyday words like `router`, `backup` or `discord`:
-it searches every tab at once. Cards such as Port forwarding and Users and permissions point to
-the page where those are set. **Save** at the bottom covers the General and Sign-in & security
-tabs; the other cards have their own buttons.
+it searches every tab at once and opens the cards it finds. Cards such as Port forwarding and
+Users and permissions point to the page where those are set. **Save** at the bottom of
+**Basics** covers the panel name, Connection and Sign-in; the other cards have their own buttons.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings.png"><img src="images/panel-settings.png" alt="Panel Settings in tabs: the General tab with Find a setting"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings.png"><img src="images/panel-settings.png" alt="Panel Settings in tabs: the Basics tab with Find a setting"></picture>
 
 **Panel name**: shown in the sidebar, the browser tab and on the sign-in page. It defaults to
 the machine's host name and helps when you run several panels.
@@ -2651,7 +2654,7 @@ the machine's host name and helps when you run several panels.
 **Setup guide**: how many of the dashboard's setup steps are done, with **Show it on the
 dashboard** or **Hide it** (see [The dashboard](#3-the-dashboard)).
 
-**Connection** (on **Sign-in & security**):
+**Connection** (on **Basics**):
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings-1.png"><img src="images/panel-settings-1.png" alt="Panel Settings on a cluster master: connection and sign-in"></picture>
 
