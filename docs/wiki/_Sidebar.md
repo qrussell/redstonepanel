@@ -5,6 +5,7 @@
 - [✨ What's New](Whats-New.md)
 - [🚀 Quick start](Quick-Start.md)
 - [🧭 Setup guides](Setup-Guides.md)
+- [🔧 Server maintenance](Server-Maintenance.md)
 - [🧱 Modded servers](Modded-Servers.md)
 - [🖧 Adding nodes](Adding-Nodes.md)
 - [🗺️ Architecture](Architecture.md)

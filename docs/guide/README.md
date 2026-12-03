@@ -56,6 +56,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 | Manage servers on several machines | [Clusters](#18-clusters) |
 | Fix "players can't connect" or a lock-out | [Troubleshooting](#20-troubleshooting) |
 | Get one Java and one Bedrock server running fast | [Quick start](../wiki/Quick-Start.md) |
+| Look after a server: routine, and why each setting matters | [Server maintenance](../wiki/Server-Maintenance.md) |
 | Add a modded server or modpack | [Modded servers](../wiki/Modded-Servers.md) |
 | Add another machine to my cluster | [Adding nodes](../wiki/Adding-Nodes.md) |
 | See what talks to what and which ports to open | [Architecture](../wiki/Architecture.md) |

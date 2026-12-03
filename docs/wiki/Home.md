@@ -15,6 +15,7 @@ installs and updates with `apt`. Latest version: see [Releases](https://github.c
 | 📖 **[User Manual](../guide/README.md)** | Every feature, step by step, with screenshots. |
 | ✨ **[What's New](Whats-New.md)** | The highlights of every release, newest first. |
 | 🚀 **[Quick start](Quick-Start.md)** | One Java and one Bedrock server running in about 15 minutes. |
+| 🔧 **[Server maintenance](Server-Maintenance.md)** | A routine, and why each server setting might be needed. |
 | 🧱 **[Modded servers](Modded-Servers.md)** | Loaders, modpacks, mods, memory and ports. |
 | 🖧 **[Adding nodes](Adding-Nodes.md)** | Add Linux, Windows and Pi machines to a cluster. |
 | 🗺️ **[Architecture](Architecture.md)** | Diagrams of what talks to what, and which ports to open. |
