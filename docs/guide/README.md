@@ -55,6 +55,10 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 | Turn on HTTPS | [Panel Settings](#17-panel-settings-name-https-sign-in) |
 | Manage servers on several machines | [Clusters](#18-clusters) |
 | Fix "players can't connect" or a lock-out | [Troubleshooting](#20-troubleshooting) |
+| Get one Java and one Bedrock server running fast | [Quick start](../wiki/Quick-Start.md) |
+| Add a modded server or modpack | [Modded servers](../wiki/Modded-Servers.md) |
+| Add another machine to my cluster | [Adding nodes](../wiki/Adding-Nodes.md) |
+| See what talks to what and which ports to open | [Architecture](../wiki/Architecture.md) |
 | Follow a start-to-finish setup (home router, pfSense, cluster, Cloudflare) | [Setup guides](../wiki/Setup-Guides.md) |
 | Set up Discord from the Developer Portal to roles and Onboarding | [Discord setup guide](../wiki/Discord-Setup-Guide.md) |
 
