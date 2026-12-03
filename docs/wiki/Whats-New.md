@@ -9,6 +9,17 @@ the dashboard.
 
 ---
 
+## 1.35.2: update nodes from the master *(December 2026)*
+
+- **Each node's card on the master's dashboard** shows whether a newer RedstonePanel is available,
+  with **Check for updates** and **Update now** for admins.
+- **Windows nodes** ask first, because their Minecraft servers restart during the update.
+- **Nodes before 1.35.2** are updated on their own dashboard once; the card's **Update ↗** opens it.
+
+[Release notes](../../release-notes/v1.35.2.md)
+
+---
+
 ## 1.35.1: `/mc` in a server's own channel *(December 2026)*
 
 - **In a server's own Discord channel, `/mc` means that server:** no server to pick, the list offers
