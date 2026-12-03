@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.35.0**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.35.1**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -23,6 +23,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.35.1 | 3 Dec | **`/mc` in a server's own channel** runs on that channel's server, with no server to pick. |
 | **1.35.0** | 3 Dec | **Commands from Discord.** `/mc` lets people you choose set a game rule, difficulty, time, weather, a game mode, kick, the whitelist and (only where you allow it) op, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. |
 | 1.34.1 | 3 Dec | **Chat in Discord on cluster nodes** works in both directions. |
 | 1.34.4 | 3 Dec | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until opened. |

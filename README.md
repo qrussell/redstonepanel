@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.35
 
+**1.35.1** makes `/mc` in a server's own Discord channel mean that server, with no server to pick. See the [1.35.1 release notes](release-notes/v1.35.1.md).
+
 **1.35.0** lets people you choose change a server from Discord with `/mc`: a game rule, difficulty, time, weather, game mode, kick, the whitelist, and op where you allow it. Off until you turn it on, per server, following the panel's permissions, and every command is logged. See the [1.35.0 release notes](release-notes/v1.35.0.md).
 
 ## What's new in 1.34

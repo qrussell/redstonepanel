@@ -405,5 +405,69 @@ class AutocompleteTest(Base):
                                                   focused="player")), ["Steve"])
 
 
+class ServerChannelTest(Base):
+    """1.35.1: in a server's own channel /mc needs no server, and means that channel's server."""
+    JC, BC = "400000000000000001", "400000000000000002"
+
+    def setUp(self):
+        super().setUp()
+        M.save_settings({"servers": {"*": {"enabled": True}},
+                         "roles": [{"role": MOD, "servers": ["*"], "groups": ["world", "players"]}]})
+        from core import discordchat, discordlist
+        chans = {"minecraft-java": self.JC, "minecraft-bedrock": self.BC, NODE["key"]: self.BC}   # Bedrock shares
+        self.extra = [mock.patch.object(discordchat, "channels_of", lambda cfg=None, servers=None: dict(chans)),
+                      mock.patch.object(discordlist, "load", lambda: {}),
+                      mock.patch.object(discordlist, "own_channel", lambda key, cfg=None: "")]
+        for p in self.extra:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def mc(self, sub, opts, channel, **kw):
+        d = interaction(sub, opts, **kw)
+        d["channel_id"] = channel
+        return d
+
+    def test_no_server_needed_in_its_own_channel(self):
+        self.run_mc(self.mc("time", {"value": "day"}, self.JC))
+        self.assertEqual(self.ran, [("minecraft-java", "time set day")])
+
+    def test_naming_the_same_server_is_fine_another_is_refused(self):
+        self.run_mc(self.mc("time", {"value": "day", "server": "minecraft-java"}, self.JC))
+        self.assertEqual(len(self.ran), 1)
+        resp = self.run_mc(self.mc("time", {"value": "day", "server": "minecraft-bedrock"}, self.JC))
+        self.assertIn("This channel is for minecraft-java", resp["data"]["content"])
+        self.assertEqual(len(self.ran), 1)
+
+    def test_elsewhere_a_server_is_needed(self):
+        resp = self.run_mc(self.mc("time", {"value": "day"}, "400000000000000099"))
+        self.assertIn("Pick a server", resp["data"]["content"])
+        self.assertEqual(self.ran, [])
+        self.run_mc(self.mc("time", {"value": "day", "server": "minecraft-java"}, "400000000000000099"))
+        self.assertEqual(self.ran, [("minecraft-java", "time set day")])
+
+    def test_a_channel_shared_by_two_servers_is_not_one_servers(self):
+        resp = self.run_mc(self.mc("time", {"value": "day"}, self.BC))
+        self.assertIn("Pick a server", resp["data"]["content"])
+
+    def test_autocomplete_lists_only_this_channels_server(self):
+        d = self.mc("time", {"server": ""}, self.JC, kind=4, focused="server")
+        self.assertEqual([c["value"] for c in M.answer(d, now=1000)[0]["data"]["choices"]], ["minecraft-java"])
+        d = self.mc("time", {"server": ""}, "400000000000000099", kind=4, focused="server")
+        self.assertEqual(len(M.answer(d, now=1000)[0]["data"]["choices"]), 3)
+
+    def test_player_autocomplete_follows_the_channel(self):
+        d = self.mc("kick", {"player": "st"}, self.JC, kind=4, focused="player")
+        self.assertEqual([c["value"] for c in M.answer(d, now=1000)[0]["data"]["choices"]], ["Steve"])
+
+    def test_the_server_option_is_last_and_optional(self):
+        for sub in M.MC_COMMAND["options"]:
+            opts = sub["options"]
+            server = [o for o in opts if o["name"] == "server"][0]
+            self.assertFalse(server["required"])
+            self.assertEqual(opts[-1]["name"], "server")
+            req = [o["required"] for o in opts]
+            self.assertEqual(req, sorted(req, reverse=True), sub["name"])    # required ones first
+
+
 if __name__ == "__main__":
     unittest.main()

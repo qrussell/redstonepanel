@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.35.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.35.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -67,6 +67,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.35.1 | **`/mc` in a server's own channel** runs on that channel's server, with no server to pick; elsewhere you still pick one. | [Commands from Discord](#commands-from-discord-135) |
 | 1.35.0 | **Commands from Discord**: `/mc` sets a game rule, the difficulty, time or weather, a game mode, kicks, changes the whitelist and, where you allow it, ops, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. | [Commands from Discord](#commands-from-discord-135) |
 | 1.34.4 | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until you press **Open**. |
 | 1.34.3 | **Setup help**: an allow list that is on but empty is flagged, Discord says why a message was refused, a node's chat card points to the master, and a pfSense or OPNsense router gets the Bedrock static-port tip. | [Security](#security-133), [Minecraft chat in Discord](#minecraft-chat-in-discord-134), [Port forwarding](#port-forwarding) |
@@ -3116,6 +3117,8 @@ There's no free-text console: each value is picked from a list or checked, and t
 command. Panel Settings → **Discord** → **Commands from Discord**.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-commands.png"><img src="images/discord-commands.png" alt="Commands from Discord in Panel Settings: Every server with the world and player commands ticked and op off, creative-lab with its own list (keepInventory and mobGriefing, Creative allowed), a Moderators role row and an audit channel"></picture>
+
+**Which server.** In a server's own channel (its chat channel, or the one the server list made for it) leave **server** empty: `/mc` runs on that channel's server, the list offers only that server, and naming another one is refused. In the general or an admin channel, or one shared by several servers, you pick the server.
 
 **Which commands each server allows.** The **Every server** row holds the defaults; any server can
 have **Its own**:
