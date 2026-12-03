@@ -192,6 +192,15 @@ server. Invites the panel makes give the right role, so a friend invited to the 
 #minecraft-java. The steps are in the User Manual under
 [Discord access and the server list](../guide/README.md#discord-access-and-the-server-list-132).
 
+### Let moderators change a server from Discord *(1.35)*
+
+`/mc` lets people you choose set a game rule, the time, weather or difficulty, a player's game mode,
+kick, whitelist, and (only where you allow it) op, without opening the panel. Each server has its own
+list of allowed commands, and a person needs a linked panel account or a Discord role row that
+allows that kind of command. Discord server admins get nothing by default, op needs a Confirm press,
+and every command is logged. See
+[Commands from Discord](../guide/README.md#commands-from-discord-135).
+
 ## 6. Let players pick their servers
 
 Players need the right roles to see a server's channels. Three ways to give them out:

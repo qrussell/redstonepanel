@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.35.0 (2026-12-03)
+
+Release notes: release-notes/v1.35.0.md
+
+- Commands from Discord: /mc lets people you choose set a game rule, the difficulty, the time or weather, a player's game mode, kick, change the whitelist and, only where you allow it, op, without opening the panel. Each server (and Every server) says which commands it allows; who may use them follows the panel's own permissions, op needs a Confirm press, and every command is logged. Works on servers on cluster nodes too. Off until you turn it on in Panel Settings, Discord, Commands from Discord.
+
 ## 1.34.4 (2026-12-03)
 
 Release notes: release-notes/v1.34.4.md

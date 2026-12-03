@@ -117,7 +117,8 @@ class CodesAndRules(unittest.TestCase):
                    ("POST", "/api/java/runtimes/install"), ("GET", "/api/java/requirement"),
                    # 1.34: Minecraft chat in Discord reads and writes a node's chat through these
                    ("GET", "/api/cluster/chat-feed/minecraft-bedrock"),
-                   ("POST", "/api/cluster/chat-relay/minecraft-bedrock")]
+                   ("POST", "/api/cluster/chat-relay/minecraft-bedrock"),
+                   ("POST", "/api/cluster/discord-command/minecraft-bedrock")]
         refused = [("GET", "/api/users"), ("POST", "/api/users"), ("PUT", "/api/settings"),
                    ("GET", "/api/settings/cluster"), ("POST", "/api/settings/cluster/backup"),
                    ("PUT", "/api/settings/notifications"), ("POST", "/api/panel/update"),
@@ -559,6 +560,7 @@ class RouteCoverage(unittest.TestCase):
                 ("POST", "/api/cluster/sign-in"),                 # 1.25: Open dashboard, signed in
                 ("GET", "/api/cluster/chat-feed/{server_name}"),  # 1.34: Minecraft chat in Discord
                 ("POST", "/api/cluster/chat-relay/{server_name}"),
+                ("POST", "/api/cluster/discord-command/{server_name}"),
                 ("GET", "/api/cluster/maps/{server_name}/{path:path}"),   # 1.30: a node's world map
                 ("POST", "/api/cluster/maps/{server_name}/_rp/land"),
                 ("POST", "/api/cluster/maps/{server_name}/_rp/ticket"),

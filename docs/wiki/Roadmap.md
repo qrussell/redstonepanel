@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.34.4**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.35.0**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -13,7 +13,6 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 | Version | What | Status |
 | --- | --- | --- |
-| **1.35** | **Commands from Discord.** `/mc` lets people you choose change a server from Discord without opening the panel: a game rule, difficulty, time, weather, game mode, kick, whitelist, and (only if you allow it) op. You choose which commands each server allows, who may use them follows the panel's own permissions, and every command is logged. | Built, in testing |
 | **1.36** | **Invite links.** Discord access gets invite links by kind (including join-only), an Applicant role for people waiting for a moderator, an **Apply to join** one-try link, Discord buttons on join pages, and **Send invite** that opens your own email app. | Planned |
 
 
@@ -24,6 +23,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| **1.35.0** | 3 Dec | **Commands from Discord.** `/mc` lets people you choose set a game rule, difficulty, time, weather, a game mode, kick, the whitelist and (only where you allow it) op, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. |
 | 1.34.1 | 3 Dec | **Chat in Discord on cluster nodes** works in both directions. |
 | 1.34.4 | 3 Dec | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until opened. |
 | 1.34.3 | 3 Dec | **Setup help**: an empty allow list is flagged, Discord says why a message was refused, and a pfSense or OPNsense router gets the Bedrock tip. |

@@ -6932,6 +6932,7 @@ const ServerApp = {
 			'discord-access': 'roles role member group groups age kids adults channel channels invite access',
 			'discord-list': 'server list channel channels servers status message register start embed',
 			'discord-chat': 'chat bridge relay messages talk channel minecraft discord both ways joins',
+			'discord-commands': 'commands mc gamerule gamemode op deop kick whitelist weather time difficulty moderator audit',
 			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
 			remove: 'uninstall delete remove', 
 		};
@@ -7135,7 +7136,11 @@ const ServerApp = {
 				${card('discord-chat', '💬', 'Minecraft chat in Discord', 'Server chat in a Discord channel, one way or both ways.',
 					`<p>The bot posts each server's chat (and, if you like, joins, leaves, starts and stops) in the server's own channel: the one the server list made for it, else one it makes. Tick <b>Chat in a separate channel</b> to keep chat apart. The roles that open the server under <b>Discord access</b> can read it. With <b>Both ways</b> they can also write there, and it shows in game as <code>[Discord] Name: text</code>.</p>
 					 <p>Nothing is installed on the server: Java chat is read from its log and sent with RCON; Bedrock needs the chat relay pack (Live Chat, <b>Set up chat</b>). Mentions never ping anyone, and nothing typed in Discord can become a command.</p>`,
-					loading('set-discord-chat'))}`)}
+					loading('set-discord-chat'))}
+				${card('discord-commands', '⌨️', 'Commands from Discord', 'Let chosen people change game rules, game modes and players with /mc.',
+					`<p><code>/mc</code> runs only the commands you tick here, with values picked from lists: game rules, difficulty, time, weather, game mode, kick, whitelist, and op if you allow it. There is no free-text console from Discord.</p>
+					 <p>Two checks, both needed: the server allows the command, and the person may run it. People whose Discord is linked to a panel account get what that account may do (<b>Console & chat</b>: world settings, <b>Players</b>: players, admins: everything). Role rows below give the same to Discord roles. Discord server admins get nothing by default.</p>`,
+					loading('set-discord-commands'))}`)}
 
 			${panel('cluster', 'One panel (the master) sees and controls the game servers of other RedstonePanels (its nodes).', `
 				${card('cluster', '🖧', 'Cluster', 'Create a cluster, join one, or manage its members.',
@@ -7175,7 +7180,7 @@ const ServerApp = {
 		this.loadSftpSettings();
 		this.loadTerminalSettings();
 		this.loadApiTokens();
-		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); this.loadDiscordAccess(); this.loadDiscordList(); this.loadDiscordChat(); });   // all use the bot's Discord servers
+		this.loadDiscordSettings().then(() => { this.loadDiscordSignin(); this.loadDiscordWhitelist(); this.loadDiscordAccess(); this.loadDiscordList(); this.loadDiscordChat(); this.loadDiscordCommands(); });   // all use the bot's Discord servers
 		this.loadServersFolder();
 		this.loadTunnelSettings();
 		this.loadServerNames();
@@ -7944,6 +7949,107 @@ const ServerApp = {
 		await this.loadDiscordSettings();
 		this.loadDiscordChat();
 		setTimeout(() => this.loadDiscordChat(), 6000);   // the channels are made a few seconds later
+	},
+
+	// --- 1.35: Commands from Discord (core/discordcmd.py) ---
+	async loadDiscordCommands() {
+		const box = document.getElementById('set-discord-commands');
+		if (!box) return;
+		const res = await fetch('/api/settings/discord-commands');
+		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
+		this.dcmd = await res.json();
+		this.dcmd.roles = JSON.parse(JSON.stringify(this.dcmd.roles || []));
+		this.renderDiscordCommands();
+	},
+
+	renderDiscordCommands() {
+		const box = document.getElementById('set-discord-commands');
+		const d = this.dcmd, esc = t => this.escapeHtml(String(t ?? ''));
+		if (!box || !d) return;
+		const on = [d.every, ...(d.servers || []).map(s => s.row)].some(r => r.enabled);
+		this.setBadge('discord-commands', on ? 'On' : 'Off', on ? 'ok' : 'off');
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
+		const check = 'inline-flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 min-h-[44px] md:min-h-0';
+		const grey = 'px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white';
+		const groupName = { world: 'World', players: 'Players', ops: 'Ops' };
+		const labels = { gamerule: 'gamerule', difficulty: 'difficulty', time: 'time', weather: 'weather', gamemode: 'gamemode', kick: 'kick', whitelist: 'whitelist', op: 'op', deop: 'deop' };
+		const rowForm = r => `<label class="${check}"><input type="checkbox" class="dm-enabled" ${r.enabled ? 'checked' : ''}> <b>Commands from Discord</b></label>
+			<div class="mt-1 text-sm text-gray-700 dark:text-gray-300">${['world', 'players', 'ops'].map(g => `<div class="flex flex-wrap gap-x-3"><span class="${note} w-16 pt-1">${groupName[g]}</span>${d.commands.filter(c => d.groups[c] === g).map(c => `<label class="${check}"><input type="checkbox" class="dm-cmd" value="${c}" ${r.commands.includes(c) ? 'checked' : ''}> <code>${labels[c]}</code></label>`).join('')}</div>`).join('')}</div>
+			<label class="${note} block mt-1">Game rules allowed (empty: all), separated by commas
+				<input class="dm-rules ${field} w-full md:w-96 font-mono block mt-1" value="${esc((r.gamerules || []).join(', '))}" placeholder="keepInventory, mobGriefing"></label>
+			<div class="flex flex-wrap gap-x-3 mt-1"><span class="${note} pt-1">Game modes</span>${d.gamemodes.map(m => `<label class="${check}"><input type="checkbox" class="dm-mode" value="${m}" ${r.gamemodes.includes(m) ? 'checked' : ''}> ${m[0].toUpperCase() + m.slice(1)}</label>`).join('')}</div>
+			<label class="${check} mt-1"><input type="checkbox" class="dm-op" ${r.allow_op ? 'checked' : ''}> <span><b>Allow op from Discord</b> <span class="${note}">An operator can do everything in game. Each op needs Confirm, nobody can op their own linked name, and servers with online-mode off refuse it.</span></span></label>`;
+		const roles = (d.discord_roles || []).filter(r => r.name !== '@everyone');
+		const roleSelect = v => roles.length
+			? `<select class="dm-role ${field}"><option value="">Choose a role</option>${roles.map(r => `<option value="${esc(r.id)}" ${r.id === v ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`
+			: `<input class="dm-role ${field} font-mono w-48" inputmode="numeric" value="${esc(v)}" placeholder="Role ID">`;
+		const chans = d.channels || [];
+		const audit = chans.length
+			? `<select id="dm-audit" class="${field}"><option value="">None (the panel's log only)</option>${chans.map(c => `<option value="${esc(c.id)}" ${c.id === d.audit_channel ? 'selected' : ''}>#${esc(c.name)}</option>`).join('')}</select>`
+			: `<input id="dm-audit" class="${field} font-mono w-48" inputmode="numeric" value="${esc(d.audit_channel)}" placeholder="Channel ID (optional)">`;
+		const botNote = !d.bot_on ? 'Set up the bot under <b>Discord bot</b> above first.' : '';
+		box.innerHTML = `
+			${botNote ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">${botNote}</p>` : ''}
+			<div class="dm-row rounded border border-gray-200 dark:border-gray-700 p-2 mb-3" data-key="*">
+				<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Every server</p>${rowForm(d.every)}
+			</div>
+			<div class="divide-y divide-gray-100 dark:divide-gray-700/60">${(d.servers || []).map(s => `<div class="dm-row py-2" data-key="${esc(s.key)}">
+				<div class="flex flex-wrap items-center gap-2"><b class="text-sm text-gray-900 dark:text-white min-w-[8rem]">${esc(s.name)}${s.where ? ` <span class="${note}">on ${esc(s.where)}</span>` : ''} <span class="${note}">${esc(s.edition)}</span></b>
+					<select class="dm-same ${field}" onchange="this.closest('.dm-row').querySelector('.dm-own').classList.toggle('hidden', this.value === 'same')"><option value="same" ${s.own ? '' : 'selected'}>Same as every server</option><option value="own" ${s.own ? 'selected' : ''}>Its own</option></select>
+					<span class="${note}">${s.row.enabled ? (s.row.allow_op ? 'On, op allowed' : 'On') : 'Off'}</span></div>
+				<div class="dm-own ${s.own ? '' : 'hidden'} mt-1">${rowForm(s.row)}</div>
+			</div>`).join('') || `<p class="${note}">No servers yet.</p>`}</div>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Discord roles</p>
+			<p class="${note} mb-2">People with a linked panel account already get what it may do. Here you can let a Discord role run a group of commands too, on every server or chosen ones. Ops is never given unless ticked, and only works where op is allowed.</p>
+			<div id="dm-roles">${d.roles.map((r, i) => `<div class="dm-rolerow rounded border border-gray-200 dark:border-gray-700 p-2 mb-2" data-i="${i}">
+				<div class="flex flex-wrap items-center gap-2">${roleSelect(r.role)}
+					${['world', 'players', 'ops'].map(g => `<label class="${check}"><input type="checkbox" class="dm-group" value="${g}" ${r.groups.includes(g) ? 'checked' : ''}> ${groupName[g]}</label>`).join('')}
+					<label class="${check}"><input type="checkbox" class="dm-creative" ${r.creative ? 'checked' : ''}> Creative and Spectator</label>
+					<button type="button" class="text-sm underline text-red-600 dark:text-red-400" onclick="ServerApp.dmRoleRemove(${i})">Remove</button></div>
+				<div class="flex flex-wrap gap-x-3 mt-1"><label class="${check}"><input type="checkbox" class="dm-r-server" value="*" ${r.servers.includes('*') ? 'checked' : ''}> Every server</label>
+					${(d.servers || []).map(s => `<label class="${check}"><input type="checkbox" class="dm-r-server" value="${esc(s.key)}" ${r.servers.includes(s.key) ? 'checked' : ''}> ${esc(s.name + (s.where ? ' on ' + s.where : ''))}</label>`).join('')}</div>
+			</div>`).join('')}</div>
+			<button type="button" class="${grey}" onclick="ServerApp.dmRoleAdd()">Add a role</button>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Audit</p>
+			<label class="${note} block">Every command run or refused goes to the panel's log. Also post it in${audit}</label>
+			<p id="dm-error" class="hidden text-sm text-red-500 mt-2"></p>
+			<button onclick="ServerApp.saveDiscordCommands(this)" class="mt-3 px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save commands from Discord</button>`;
+	},
+
+	dmCollectRoles() {
+		const box = document.getElementById('set-discord-commands');
+		return [...box.querySelectorAll('.dm-rolerow')].map(el => ({ role: (el.querySelector('.dm-role').value || '').trim(),
+			groups: [...el.querySelectorAll('.dm-group:checked')].map(x => x.value), creative: el.querySelector('.dm-creative').checked,
+			servers: [...el.querySelectorAll('.dm-r-server:checked')].map(x => x.value) }));
+	},
+
+	dmRoleAdd() { this.dcmd.roles = [...this.dmCollectRoles(), { role: '', groups: ['world'], creative: false, servers: ['*'] }]; this.renderDiscordCommands(); },
+	dmRoleRemove(i) { const rows = this.dmCollectRoles(); rows.splice(i, 1); this.dcmd.roles = rows; this.renderDiscordCommands(); },
+
+	async saveDiscordCommands(button) {
+		const err = document.getElementById('dm-error');
+		err.classList.add('hidden');
+		const box = document.getElementById('set-discord-commands');
+		const servers = {};
+		box.querySelectorAll('.dm-row').forEach(row => {
+			const key = row.dataset.key, same = row.querySelector('.dm-same');
+			if (same && same.value === 'same') { servers[key] = null; return; }
+			const own = same ? row.querySelector('.dm-own') : row;
+			servers[key] = { enabled: own.querySelector('.dm-enabled').checked, allow_op: own.querySelector('.dm-op').checked,
+				commands: [...own.querySelectorAll('.dm-cmd:checked')].map(x => x.value), gamemodes: [...own.querySelectorAll('.dm-mode:checked')].map(x => x.value),
+				gamerules: own.querySelector('.dm-rules').value };
+		});
+		const roles = this.dmCollectRoles().filter(r => r.role || r.groups.length);
+		if (Object.values(servers).some(r => r && r.allow_op) && !(this.dcmd.every.allow_op || (this.dcmd.servers || []).some(s => s.row.allow_op))
+			&& !confirm('Allow op from Discord? Operators can do everything in game. Only people you gave Ops (or panel admins) can use it, and each op needs Confirm.')) return;
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-commands', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ servers, roles, audit_channel: (document.getElementById('dm-audit').value || '').trim() }) });
+		button.disabled = false;
+		if (!res.ok) { err.textContent = await this.apiError(res); err.classList.remove('hidden'); return; }
+		this.dcmd = await res.json();
+		this.renderDiscordCommands();
 	},
 
 	// --- 1.28: Whitelist by Discord (core/discordwl.py, the bot's side in core/discordbot_wl.py) ---

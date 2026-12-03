@@ -584,6 +584,9 @@ def answer(d, cfg=None, now=None):
     now = time.time() if now is None else now
     data = d.get("data") or {}
     cid = str(data.get("custom_id") or "")
+    if (d.get("type") == 3 and cid.startswith("rpc:")) or (d.get("type") in (2, 4) and data.get("name") == "mc"):
+        from core import discordcmd           # 1.35: /mc and its Confirm button
+        return discordcmd.answer(d, now)
     if (d.get("type") in (3, 5) and cid.startswith("rpl:")) or (d.get("type") == 2 and data.get("name") == "servers"):
         from core import discordlist          # 1.32: the server list's buttons, Register form and /servers
         return discordlist.answer(d, now)
@@ -591,7 +594,7 @@ def answer(d, cfg=None, now=None):
         from core import discordbot_wl
         return discordbot_wl.answer(d, now)
     if data.get("name") != "start" or d.get("type") not in (2, 4):
-        return _reply("This panel only knows /start, /minecraft and /servers.", True), None
+        return _reply("This panel only knows /start, /minecraft, /servers and /mc.", True), None
     guild = str(d.get("guild_id") or "")
     if not guild:
         return _reply("Use /start in a Discord server, not in a direct message.", True), None
@@ -948,9 +951,10 @@ def intents_changed():
 
 
 def commands():
-    from core import discordlist, discordwl
+    from core import discordcmd, discordlist, discordwl
     return COMMANDS + ([MINECRAFT_COMMAND] if discordwl.load()["enabled"] else []) \
-        + ([discordlist.SERVERS_COMMAND] if discordlist.load()["enabled"] else [])
+        + ([discordlist.SERVERS_COMMAND] if discordlist.load()["enabled"] else []) \
+        + ([discordcmd.MC_COMMAND] if discordcmd.enabled_anywhere() else [])
 
 
 def refresh_commands():

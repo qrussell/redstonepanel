@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.34.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.35.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -67,6 +67,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.35.0 | **Commands from Discord**: `/mc` sets a game rule, the difficulty, time or weather, a game mode, kicks, changes the whitelist and, where you allow it, ops, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. | [Commands from Discord](#commands-from-discord-135) |
 | 1.34.4 | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until you press **Open**. |
 | 1.34.3 | **Setup help**: an allow list that is on but empty is flagged, Discord says why a message was refused, a node's chat card points to the master, and a pfSense or OPNsense router gets the Bedrock static-port tip. | [Security](#security-133), [Minecraft chat in Discord](#minecraft-chat-in-discord-134), [Port forwarding](#port-forwarding) |
 | 1.34.2 | **Nodes stay in the server list**: listing a node's servers is faster and one missed answer no longer drops it. **Open on router** finds the router on PCs with several network adapters. | [Clusters](#18-clusters) |
@@ -3106,6 +3107,49 @@ channel; a flood is cut short with *…and 12 more lines (see Live Chat)*. From 
 may send one message every 2 seconds and a channel 20 in 10 seconds (⏳). A stopped or sleeping
 server gets 💤 instead. Chat itself is never stored or logged by the panel. On a cluster the
 master's bot handles every node's servers.
+
+### Commands from Discord *(1.35)*
+
+`/mc` lets chosen people change a server from Discord without the panel: a game rule, the
+difficulty, the time or weather, a player's game mode, kick, the whitelist, and op if you allow it.
+There's no free-text console: each value is picked from a list or checked, and the panel builds the
+command. Panel Settings → **Discord** → **Commands from Discord**.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-commands.png"><img src="images/discord-commands.png" alt="Commands from Discord in Panel Settings: Every server with the world and player commands ticked and op off, creative-lab with its own list (keepInventory and mobGriefing, Creative allowed), a Moderators role row and an audit channel"></picture>
+
+**Which commands each server allows.** The **Every server** row holds the defaults; any server can
+have **Its own**:
+
+- **Commands from Discord** on or off (off until you turn it on).
+- A tick per command. World (`gamerule`, `difficulty`, `time`, `weather`) and Players
+  (`gamemode`, `kick`, `whitelist`) are ticked; `op` and `deop` aren't.
+- **Game rules allowed**: empty for all, or a list such as `keepInventory, mobGriefing` for an event
+  server (old and new names both match, so `keep_inventory` counts too).
+- **Game modes**: Survival and Adventure are ticked; tick Creative and Spectator on a creative
+  server.
+- **Allow op from Discord** (off).
+
+**Who may run them.** Both have to agree: the server allows the command, and the person may run it.
+
+| Who | World | Players | Ops |
+|---|---|---|---|
+| Discord linked to a panel account with **Console & chat** on the server | ✓ | | |
+| … with **Players** | | ✓ (and Creative) | |
+| … a panel admin | ✓ | ✓ | ✓ where op is allowed |
+| A **Discord role** row you add (every server or chosen ones) | if ticked | if ticked | if ticked, where op is allowed |
+| Roles that give permissions under **Sign in with Discord** | like a panel account | like a panel account | never |
+| Discord server admins, with none of the above | nothing | nothing | nothing |
+
+**Op is everything in game**, so besides **Allow op** and an Ops grant: the person presses
+**Confirm** within a minute, nobody can op the Minecraft name linked to their own Discord (unless
+they're a panel admin), and a server with `online-mode=false` refuses it. At most 3 op changes an
+hour per person. Bedrock's **visitor** role isn't offered: Bedrock reads it only at start, so set it
+on the server's Players tab.
+
+Answers are private. Each person can run 10 commands a minute, each server takes 30. A stopped
+server answers that it isn't running. Every command, run or refused, is written to the panel's log
+(`discord:NAME (id) ran gamemode adventure Steve on minecraft-java`), and to an **audit channel**
+if you pick one. Java servers need RCON, which Live Chat sets up the first time you send a message.
 
 ## 18. Clusters
 

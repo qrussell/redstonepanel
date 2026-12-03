@@ -127,6 +127,8 @@ NODE_ROUTES = (
     # 1.34: the master's bot reads a node's chat and sends it a message from Discord
     ("GET", r"/api/cluster/chat-feed/minecraft[A-Za-z0-9_.@-]*"),
     ("POST", r"/api/cluster/chat-relay/minecraft[A-Za-z0-9_.@-]*"),
+    # 1.35: the master's bot runs a /mc command on a node's server
+    ("POST", r"/api/cluster/discord-command/minecraft[A-Za-z0-9_.@-]*"),
 )
 # What the master's proxy (/api/cluster/nodes/{id}/proxy/...) passes on for its users: the node
 # routes except the cluster's own plumbing, which only the master itself calls.
