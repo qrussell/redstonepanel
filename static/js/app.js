@@ -9088,7 +9088,15 @@ const ServerApp = {
 		if (s.update) text = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200">⬆ ${esc(s.update)} available</span>`;
 		else if (behind) text = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200" title="This panel runs ${esc(master)}. Check for updates to see what the node's package source offers.">⬆ older than ${esc(master)} (the master)</span>`;
 		else text = `<span class="text-xs text-green-600 dark:text-green-400">✓ Up to date</span>`;
-		if (old) return `<p class="mt-1">${text}</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Update this node yourself once (open it with the link above). From 1.35.2 on, it can be updated here.</p>`;
+		if (old) {
+			// Before 1.35.2 a node takes no update from the master: Update opens its own dashboard
+			// (signed in where it allows that), where Update now is one click
+			const go = !admin || !(s.update || behind) ? ''
+				: this.canSignInToNode(n)
+					? ` <button onclick="ServerApp.openNodeSignedIn(${arg}, this)" title="Opens ${esc(n.name)}'s own dashboard, signed in as you: press Update now there" class="${btn} bg-theme hover-bg-theme">Update ↗</button>`
+					: ` <a href="${esc(n.url)}/" target="_blank" rel="noopener" title="Opens ${esc(n.name)}'s own dashboard: sign in and press Update now there" class="${btn} bg-theme hover-bg-theme">Update ↗</a>`;
+			return `<p class="mt-1 flex flex-wrap items-center gap-1">${text}${go}</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">This node runs a version from before 1.35.2, so it updates on its own dashboard this once. After that, it updates right here.</p>`;
+		}
 		const buttons = admin ? ` ${s.update ? `<button onclick="ServerApp.startPanelUpdate(${arg})" class="${btn} bg-theme hover-bg-theme">Update now</button>` : ''}`
 			+ ` <button onclick="ServerApp.checkPanelUpdate(this${arg ? ', ' + arg : ''})" class="${btn} bg-gray-500 hover:bg-gray-600">Check for updates</button>` : '';
 		return `<p class="mt-1 flex flex-wrap items-center gap-1">${text}${buttons}</p>`;
