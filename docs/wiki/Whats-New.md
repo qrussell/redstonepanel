@@ -9,6 +9,18 @@ the dashboard.
 
 ---
 
+## 1.35.0: commands from Discord *(December 2026)*
+
+- **`/mc` runs chosen commands on a server from Discord:** a game rule, difficulty, time, weather,
+  a player's game mode, kick, the whitelist, and (only where you allow it) op.
+- **Each server has its own list of allowed commands,** off until you turn it on. Who may use them
+  follows the panel's permissions; op needs a Confirm press; every command is logged.
+- **Works on servers on nodes** too: upgrade the nodes.
+
+[Release notes](../../release-notes/v1.35.0.md)
+
+---
+
 ## 1.34.4: Basics first in Panel Settings *(December 2026)*
 
 - **Panel Settings starts with a Basics tab:** panel name, servers folder, connection, sign-in, and

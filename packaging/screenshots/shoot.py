@@ -814,6 +814,59 @@ class Shooter:
                     page.unroute(route)
         step("discord chat", discord_chat)
 
+        # 1.35: Commands from Discord, from canned data: Every server with commands on, one server
+        # with its own list for an event, and a Moderators role row.
+        def discord_commands():
+            bot = {"enabled": True, "has_token": True, "token_hint": "x7Qa", "servers": ["*"],
+                   "guilds": ["111111111111111111"], "roles": [], "updated": None, "updated_by": "steve",
+                   "invite": "https://discord.com/oauth2/authorize?client_id=999999999999999999",
+                   "status": {"state": "online", "error": None, "user": "Redstone Bot", "app_id": "999999999999999999",
+                              "since": None, "guilds": [{"id": "111111111111111111", "name": "Basement Crew",
+                                                         "roles": [{"id": "333333333333333333", "name": "Moderators"}]}]}}
+            row = lambda **k: dict({"enabled": True, "commands": ["gamerule", "difficulty", "time", "weather", "gamemode",
+                                                                  "kick", "whitelist"],
+                                    "gamerules": [], "gamemodes": ["survival", "adventure"], "allow_op": False}, **k)
+            servers = [
+                {"key": "survival", "name": "survival", "where": "Survival Box", "edition": "Java", "own": False,
+                 "row": row()},
+                {"key": "creative-lab", "name": "creative-lab", "where": "Creative Lab", "edition": "Java", "own": True,
+                 "row": row(gamerules=["keepInventory", "mobGriefing"],
+                            gamemodes=["survival", "adventure", "creative"])}]
+            canned = {"every": row(), "servers": servers,
+                      "roles": [{"role": "333333333333333333", "servers": ["*"], "groups": ["world", "players"],
+                                 "creative": False}],
+                      "audit_channel": "555555555555555552",
+                      "commands": ["gamerule", "difficulty", "time", "weather", "gamemode", "kick", "whitelist", "op", "deop"],
+                      "groups": {"gamerule": "world", "difficulty": "world", "time": "world", "weather": "world",
+                                 "gamemode": "players", "kick": "players", "whitelist": "players", "op": "ops",
+                                 "deop": "ops"},
+                      "gamemodes": ["survival", "creative", "adventure", "spectator"], "updated": None,
+                      "updated_by": "steve", "guild_used": "111111111111111111", "bot_on": True,
+                      "bot": bot["status"], "discord_roles": bot["status"]["guilds"][0]["roles"],
+                      "channels": [{"id": "555555555555555551", "name": "general"},
+                                   {"id": "555555555555555552", "name": "mod-log"}]}
+            routes = {"**/api/settings/discord": bot, "**/api/settings/discord-commands": canned}
+            def answer(body):
+                return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+            for route, body in routes.items():
+                page.route(route, answer(body))
+            page.set_viewport_size({"width": 1440, "height": 1300})     # the card is taller than the screen
+            try:
+                page.evaluate("ServerApp.openPanelSettings('discord-commands')")
+                page.wait_for_selector("#set-section-discord-commands", timeout=20000)
+                page.wait_for_timeout(1500)
+                page.evaluate("document.querySelectorAll('body *').forEach(e => { if (getComputedStyle(e)"
+                              ".position === 'sticky') e.style.position = 'static' })")
+                page.evaluate("document.getElementById('set-section-discord-commands').scrollIntoView({block: 'start'})")
+                page.wait_for_timeout(500)
+                shot("discord-commands", element="#set-discord-commands")
+                self.close_modals()
+            finally:
+                page.set_viewport_size({"width": 1440, "height": 900})
+                for route in routes:
+                    page.unroute(route)
+        step("discord commands", discord_commands)
+
         # 1.29: the Cloudflare Tunnel card and Server names, on Internet & players. The demo has
         # no Cloudflare account (or tunnel), so both come from the panel's own answer with a
         # tunnel the panel set up laid over it: example.org names, and Creative Lab's dashboard
