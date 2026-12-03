@@ -545,6 +545,27 @@ WAN_SERVICE_RE = re.compile(r"<serviceType>\s*(urn:schemas-upnp-org:service:WAN(
                             r".*?<controlURL>\s*([^<\s]+)\s*</controlURL>", re.S)
 
 
+def _send_search(s, msg, gateway):
+    """The SSDP search, out of the adapter that faces the router. Left to itself, multicast leaves
+    by whichever adapter Windows ranks first (a VMware, VPN or unplugged one), and the router never
+    hears it. It's sent to the router's own address too, in case multicast doesn't get there."""
+    ip = primary_ip(gateway)
+    if ip:
+        try:
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
+        except OSError:
+            pass
+    error, sent = None, False
+    for target in ("239.255.255.250", gateway):
+        try:
+            s.sendto(msg, (target, 1900))
+            sent = True
+        except OSError as e:
+            error = e
+    if not sent:
+        raise error
+
+
 def _upnp_control(gateway, timeout=2.0):
     """(service type, control URL) of the gateway's UPnP WAN connection, or None. Only a
     description on the gateway's own address is fetched."""
@@ -554,7 +575,7 @@ def _upnp_control(gateway, timeout=2.0):
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.settimeout(timeout)
-            s.sendto(msg, ("239.255.255.250", 1900))
+            _send_search(s, msg, gateway)
             end = time.time() + timeout
             while time.time() < end and not location:
                 data, src = s.recvfrom(4096)
