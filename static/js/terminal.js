@@ -45,6 +45,9 @@ const RPTerminal = {
                         <button data-act="close" class="px-3 py-1 rounded text-xs font-bold bg-red-600 hover:bg-red-700 text-white">Close</button>
                     </div>
                 </div>
+                ${opts.hint ? `<div class="mx-3 mt-2 text-sm p-2 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 flex flex-wrap items-center gap-2">
+                    <span>${esc(opts.hint.text)} <code class="font-mono font-bold">${esc(opts.hint.command)}</code></span>
+                    <button data-act="hint" class="${btn}" title="Types it for you after you've signed in; press Enter to run it">Type it</button></div>` : ''}
                 <p data-warning class="hidden mx-3 mt-2 text-sm p-2 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200"></p>
                 <div data-screen class="flex-1 min-h-0 m-3 rounded overflow-hidden" style="background:#111827;padding:4px"></div>
                 <div data-keys class="md:hidden flex flex-wrap gap-1 px-3 pb-2">${keys.map(([label, send]) =>
@@ -117,6 +120,7 @@ const RPTerminal = {
                 term.focus();
             };
         });
+        if (opts.hint) $('[data-act="hint"]').onclick = () => { send(opts.hint.command); term.focus(); };
         $('[data-act="copy"]').onclick = async () => {
             const text = term.getSelection();
             if (text && navigator.clipboard) await navigator.clipboard.writeText(text).catch(() => {});

@@ -327,7 +327,7 @@ def _node_host(node, summarize):
         generation = _forgotten.get(node["id"], 0)
     base = {"id": node["id"], "name": node["name"], "url": node["url"], "version": node.get("version"),
             "cluster_api": node.get("cluster_api"), "master_sign_in": node.get("master_sign_in") is True,
-            "platform": node.get("platform")}
+            "platform": node.get("platform"), "terminal": node.get("terminal")}
     try:
         rep = call_node(node, "GET", "/api/host", timeout=15)
         result = dict(base, state="ok", summary=summarize(rep) if isinstance(rep, dict) else None)
