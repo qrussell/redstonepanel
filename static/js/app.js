@@ -7884,10 +7884,24 @@ const ServerApp = {
 					<select class="dc-same ${field}" onchange="this.closest('.dc-row').querySelector('.dc-own').classList.toggle('hidden', this.value === 'same')"><option value="same" ${s.own ? '' : 'selected'}>Same as every server</option><option value="own" ${s.own ? 'selected' : ''}>Its own</option></select></div>
 				<div class="dc-own ${s.own ? '' : 'hidden'} mt-1"><div class="flex flex-wrap items-center gap-2">${modeSelect(s.row.mode)} ${chanSelect(s.row.channel && !s.made_name ? s.row.channel : '')}</div>
 					<div class="flex flex-wrap gap-x-4 mt-1">${ticks(s.row)}</div></div>
-				<p class="${note}">${s.row.mode === 'off' ? 'Off.' : (s.row.mode === 'both' ? 'Both ways. ' : 'Minecraft to Discord. ') + where(s)}${s.edition === 'Bedrock' && s.row.mode !== 'off' ? ' Bedrock needs the chat relay pack: Live Chat, <b>Set up chat</b>.' : ''}</p>
+				<p class="${note}">${s.row.mode === 'off' ? 'Off.' : (s.row.mode === 'both' ? 'Both ways. ' : 'Minecraft to Discord. ') + where(s)}${s.edition === 'Bedrock' && s.row.mode !== 'off' && !s.pack ? ' Bedrock needs the chat relay pack: Live Chat, <b>Set up chat</b>.' : ''}</p>
+				${s.pack === 'missing' ? `<p class="text-sm text-amber-600 dark:text-amber-400">This Bedrock server has no chat relay pack, so its players' chat can't reach Discord. <button onclick="ServerApp.setupDiscordChatPack('${esc(s.name)}', this)" class="ml-1 bg-theme hover-bg-theme text-white font-bold px-3 py-1 rounded">Set up chat</button> then restart the server.</p>`
+					: s.pack === 'restart' ? `<p class="text-sm text-amber-600 dark:text-amber-400">The chat relay pack is installed. Restart this server from the panel to turn it on.</p>` : ''}
 			</div>`).join('') || `<p class="${note}">No servers yet.</p>`}</div>
 			<p id="dc-error" class="hidden text-sm text-red-500 mt-2"></p>
 			<button onclick="ServerApp.saveDiscordChat(this)" class="mt-3 px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save chat in Discord</button>`;
+	},
+
+	async setupDiscordChatPack(name, button) {
+		button.disabled = true;
+		const res = await api(`/api/servers/${encodeURIComponent(name)}/chat/setup`, { method: 'POST' });
+		if (!res.ok) {
+			const err = document.getElementById('dc-error');
+			err.textContent = await this.apiError(res); err.classList.remove('hidden');
+			button.disabled = false;
+			return;
+		}
+		this.loadDiscordChat();
 	},
 
 	async saveDiscordChat(button) {

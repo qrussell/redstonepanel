@@ -468,6 +468,16 @@ class PollTest(Base):
         self.assertEqual(self.discord.posts[0], (cid, {"content": "**minecraft\\-bedrock**: hello \\*all\\*",
                                                        "allowed_mentions": {"parse": []}, "flags": 4}))
 
+    def test_a_bedrock_server_without_the_pack_is_flagged(self):
+        self.turn_on(BEDROCK["key"])
+        BEDROCK.setdefault("member", "local")
+        with mock.patch.object(manager, "chat_pack_state", lambda name: "missing"):
+            self.assertIn("no chat relay pack", " ".join(C.attention()))
+            row = next(r for r in C.public()["servers"] if r["key"] == BEDROCK["key"])
+            self.assertEqual(row["pack"], "missing")
+        with mock.patch.object(manager, "chat_pack_state", lambda name: "ready"):
+            self.assertEqual(C.attention(), [])
+
     def test_an_old_cursor_still_works(self):
         self.turn_on(JAVA["key"])
         C.sync(token="t", api=self.discord)

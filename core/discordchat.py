@@ -901,9 +901,26 @@ def _status(key):
 # ---------------------------------------------------------------------------
 # What the settings card shows
 # ---------------------------------------------------------------------------
+def _pack_state(s):
+    """For a Bedrock server on this panel: "missing" (no chat relay pack, so its players' chat can't
+    reach Discord), "restart" (installed, waiting for a restart) or "ready"; None otherwise."""
+    if s.get("edition") != "Bedrock" or s.get("member") != "local":
+        return None
+    from core import manager
+    return manager.chat_pack_state(s["name"])
+
+
 def attention():
     cfg = load()
-    return [f"Minecraft chat in Discord: {cfg['warning']}"] if cfg["warning"] and bridged(cfg) else []
+    out = [f"Minecraft chat in Discord: {cfg['warning']}"] if cfg["warning"] and bridged(cfg) else []
+    for key, (s, r) in bridged(cfg).items():
+        state = _pack_state(s)
+        if state == "missing":
+            out.append(f"Minecraft chat in Discord: {s['name']} has no chat relay pack, so its players' chat can't "
+                       "reach Discord. Open its Live Chat and press Set up chat.")
+        elif state == "restart":
+            out.append(f"Minecraft chat in Discord: {s['name']}'s chat relay pack is waiting for a restart.")
+    return out
 
 
 def public(cfg=None):
@@ -920,12 +937,13 @@ def public(cfg=None):
         r = row(s["key"], cfg)
         made = cfg["made"].get(s["key"]) or {}
         in_list = "" if r["channel"] or r["separate"] else discordlist.own_channel(s["key"], listed)
+        pack = _pack_state(s) if r["mode"] != "off" else None
         if in_list:
             made = {"id": in_list, "name": list_names.get(in_list, "")}
         rows.append({"key": s["key"], "name": s["name"], "where": s["where"], "edition": s["edition"],
                      "own": s["key"] in cfg["servers"], "row": r,
                      "channel": r["channel"] or made.get("id") or "", "made_name": made.get("name") or "",
-                     "in_list": bool(in_list),
+                     "in_list": bool(in_list), "pack": pack,
                      "roles": discordaccess.roles_for(s["key"]) if r["mode"] != "off" else []})
     return {"every": cfg["servers"][ALL], "servers": rows, "warning": cfg["warning"],
             "content_intent": discordbot.content_intent_state(),
