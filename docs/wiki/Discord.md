@@ -13,7 +13,7 @@ server for console and phone players), and you want one Discord where:
 - you and your moderators get the panel's alerts in a private channel.
 
 You don't need any programming. Steps 1–5 take about half an hour and need nothing installed.
-Steps 6 and 7 (chat bridges and voice chat) are optional extras.
+Steps 6 to 8 (picking servers, chat in Discord and voice chat) are optional extras.
 
 **Contents**
 
@@ -228,8 +228,8 @@ Plugin and mod bridges run **on the Minecraft server**, so what you can use depe
 | --- | --- |
 | **Paper** (plugins) | **DiscordSRV** is the most widely used: chat, joins and deaths, a console channel for staff, account linking and role sync. Download it from its official page and drop the `.jar` on the server's **Plugins** tab, or look for it under **Find plugins**. |
 | **Fabric** (mods) | Search **Find mods** for "Discord" and pick a *server-side* bridge mod that has a build for your version. Read its page: setup differs per mod. |
-| **Vanilla** | No plugins or mods, so no bridge. Use the server's Discord channels for chat, or switch it to Paper or Fabric in place with **Maintenance → Server type** (RedstonePanel 1.19 and later), which keeps the world. |
-| **Bedrock** | No plugin system, so no bridge on the server itself. The panel's alerts still work. |
+| **Vanilla** | No plugins or mods, so no plugin bridge, but the panel's own chat in Discord (1.34, above) works. To use a plugin bridge anyway, switch it to Paper or Fabric in place with **Maintenance → Server type** (RedstonePanel 1.19 and later), which keeps the world. |
+| **Bedrock** | No plugin system, so no plugin bridge on the server itself. The panel's own chat in Discord (1.34, above) works through its chat relay pack, and the panel's alerts still work. |
 
 **Setting up a bridge bot** (the same idea for any bridge):
 
@@ -305,7 +305,7 @@ them *in the game*, and only on the same Minecraft server. It doesn't use Discor
 - [ ] Webhook pasted into **RedstonePanel → Settings → Notifications**, test message received.
 - [ ] **Onboarding** question "Which servers do you play on?" giving the server roles.
 - [ ] Each server's address posted in its own channel.
-- [ ] Optional: a chat bridge on Paper/Fabric servers, each to its own channel.
+- [ ] Optional: **Minecraft chat in Discord** in Panel Settings → Discord (1.34), or a plugin bridge on Paper/Fabric servers, each to its own channel.
 - [ ] Optional: Simple Voice Chat, a different UDP port per server, opened in ufw.
 - [ ] Verification level and AutoMod on; backups scheduled.
 

@@ -10,7 +10,7 @@ in, and where the security features live. Contributors only need
 | | Role |
 | --- | --- |
 | **GitLab** `https://gitlab.cielocloud.dev/lab/redstonepanel` | **Source of truth.** All changes merge here through merge requests into `main`. GitLab CI (`.gitlab-ci.yml`) runs the checks, unit tests on each supported system, the .deb build and the GitLab release. |
-| **GitHub** `https://github.com/qrussell/redstonepanel` | **Push mirror** of GitLab (remote mirror id 14, all branches and tags). Hosts the public face: issues, Discussions, pull requests, releases, the wiki, GitHub Pages and the security features. GitHub Actions (`release.yml`) runs the install, ARM64 and cluster tests and publishes the GitHub release. |
+| **GitHub** `https://github.com/qrussell/redstonepanel` | **Push mirror** of GitLab (remote mirror id 14, all branches and tags). Hosts the public face: issues, Discussions, pull requests, releases, the wiki, GitHub Pages and the security features. GitHub Actions runs the install, ARM64, cluster and feature tests and publishes the GitHub release (`release.yml`), and builds, tests and attaches the Windows installer (`windows.yml`; GitLab has no Windows runner). |
 
 Website: <https://redstonepanel.cielocloud.org> (GitHub Pages, `docs/CNAME`).
 
@@ -49,6 +49,22 @@ passes. To post one again by hand:
 5. After a merge or a release tag, the mirror can take minutes. To push it now:
    `POST /api/v4/projects/lab%2Fredstonepanel/remote_mirrors/14/sync` (answers 204).
 
+### Releasing
+
+The steps are in the README's [Releases](../../README.md#releases) section. The parts that are
+easy to miss:
+
+- The release's own MR changes the version in `debian/changelog`, `CHANGELOG`,
+  `packaging/redstonepanel.8`, the manual's "written for" line and **New since** table
+  (`tests/test_release_notes.py` fails otherwise), `docs/wiki/Whats-New.md`, the README's
+  "What's new", and both roadmaps. The wiki and roadmap pages say which version is the latest.
+- Retake a documentation picture only where something visible changed; when a visible element is
+  added to a screen, retake every picture of that screen (dark and light).
+- The website cards in `docs/index.html` move in a separate MR merged right after the tag, because
+  the site serves from `main`.
+- Every tag needs the maintainer's go. A release on GitHub is the `.deb` from `release.yml` plus
+  the `.msi` from `windows.yml`; check that both attached.
+
 ### Branch and tag protection
 
 Set up on 2026-11-24. Check both places before changing how the mirror authenticates.
@@ -73,9 +89,11 @@ Developers with a login can install release candidates with apt before a release
 
 - The GitLab job `rc-deb` builds the .deb with an rc version and uploads it to this project's
   package registry as `redstonepanel-rc`. On a `release/...` branch's merge request it runs on
-  every pipeline and makes `<version>~rc<pipeline number>`, which sorts below the final
-  `<version>`, so the release replaces it. On other merge requests it's a manual button that
-  makes `<version>+<branch>.<pipeline number>` for a quick test.
+  every pipeline and makes `<version>~rc<UTC build time, YYYYmmddHHMM>`, which sorts below the
+  final `<version>`, so the release replaces it. The number is the build time, so the newest build
+  always ranks highest. Hand-built rcs must use the same scheme (`date -u +%Y%m%d%H%M`), or a CI
+  build made earlier would outrank them. On other merge requests it's a manual button that makes
+  `<version>~dev<UTC build time>.<branch>` for a quick test; `~dev` sorts below every rc.
 - A timer on the GitLab server (private project `lab/internal-repo`) turns the newest 20 of those
   into a signed apt repo within two minutes. It's served through the Cloudflare Tunnel with a
   username and password per developer; `lab/internal-repo`'s README has the server setup and
