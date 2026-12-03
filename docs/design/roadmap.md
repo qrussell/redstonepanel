@@ -3082,6 +3082,21 @@ or disallowed by server?" Plan: [discord-chat-bridge.md](discord-chat-bridge.md)
   audit channel. Nodes: `POST /api/cluster/discord-command/{server}` (node token only).
 - Panel Settings → Discord → **Commands from Discord** card. Tests: `tests/test_discordcmd.py`.
 
+### 1.35.2: update nodes from the master *(Dec 2026)*
+
+Quentin, 3 Dec 2026: "can the update check be on each node card in the master dashboard?", then a
+button on the card "so I don't need to go to the node dashboard", behaving exactly as each panel's
+own dashboard does.
+
+As built: a node accepts `GET`/`POST /api/panel/update` and `POST /api/panel/update/check` from its
+master (node allowlist, cluster contract 11), and only from a master admin. The master's dashboard
+cards show each node's own update check (**⬆ X available** / **✓ Up to date**) with **Check for
+updates** and **Update now** through the proxy; a Windows node's confirm says its Minecraft servers
+restart. A node before 1.35.2 gets **Update ↗**, which opens its dashboard signed in (a terminal
+fallback was built and dropped: it only mattered for that one first update). Tested: unit tests
+(node side: admin passes, master user and older masters refused; proxy passes the three routes),
+cards checked with canned data in light and dark.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
