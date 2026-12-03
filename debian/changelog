@@ -1,3 +1,13 @@
+redstonepanel (1.35.1) noble; urgency=medium
+
+  * /mc in a server's own Discord channel now means that server: you
+    don't pick one, the server list only offers that channel's server,
+    and naming another server there is refused. In general, admin and
+    shared channels you still pick the server. The server box moves to
+    the end of each /mc command and is optional.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Thu, 03 Dec 2026 18:40:00 +0000
+
 redstonepanel (1.35.0) noble; urgency=medium
 
   * Commands from Discord: /mc lets people you choose set a game rule,

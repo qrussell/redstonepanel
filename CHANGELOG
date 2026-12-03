@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.35.1 (2026-12-03)
+
+Release notes: release-notes/v1.35.1.md
+
+- /mc in a server's own Discord channel now means that server: you don't pick one, the server list only offers that channel's server, and naming another server there is refused. In general, admin and shared channels you still pick the server. The server box moves to the end of each /mc command and is optional.
+
 ## 1.35.0 (2026-12-03)
 
 Release notes: release-notes/v1.35.0.md

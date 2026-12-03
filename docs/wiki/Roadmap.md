@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.35.0**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.35.1**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -23,6 +23,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.35.1 | 3 Dec | **`/mc` in a server's own channel** runs on that channel's server, with no server to pick. |
 | **1.35.0** | 3 Dec | **Commands from Discord.** `/mc` lets people you choose set a game rule, difficulty, time, weather, a game mode, kick, the whitelist and (only where you allow it) op, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. |
 | 1.34.1 | 3 Dec | **Chat in Discord on cluster nodes** works in both directions. |
 | 1.34.4 | 3 Dec | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until opened. |
@@ -60,6 +61,7 @@ close the gaps people most often notice when choosing a panel.
 | ~~**Server list in Discord**~~ *(released in 1.32)*: the panel's bot keeps a #servers channel with one message per server that has a join page (status, players, address, Join page link, Start and Register buttons), updated by itself. Members register their Java or Bedrock name right on a server's message to be whitelisted there, one name per server. Access by Discord role, with or without join pages: a **Member** role for every server, groups of servers (for example Ages 10-16 and Adults), a role per server, or a mix. Servers whose join page is for some Discord roles go in a channel only those roles can see. | Communities keep a #servers channel by hand, and it goes stale. |
 | ~~**Security checks**~~ *(released in 1.33)*: each server's Overview gets a Security card that flags the whitelist (allowlist) off, online-mode off, a weak RCON password or RCON open in the firewall, the management server open beyond the machine and Log4Shell on old Java versions. How serious each one is depends on whether the server can be reached from the internet. **Fix** buttons turn the whitelist on (adding ops and recent players first), set a strong RCON password or close RCON's port; admins can **Accept risk** with a note, and it shows again if anything changes. Errors go to Needs attention and a webhook. | A server on the internet with its whitelist off, or RCON open with a tutorial's password, is the most common way small servers get griefed. |
 | ~~**Discord two-way bridge**~~ *(released in 1.34)*: game chat to a Discord channel and back, Java and Bedrock, with nothing installed on the server. | Builds on the panel's own bot. |
+| **Invite links and Send invite:** each Discord invite gets a type: **Auto member** for friends, **Approve by hand** (a lobby until a moderator approves) or **Onboarding + approve** for a public post, or **Join only**. A join page can show a button for your Discord server, one for the server's own channel, or both, each picking one of these links (or a custom link), and **Send invite** opens your email app with the invite written. Public links can ask a few written questions first (**Apply to join**). | Communities want one public link that waits for approval and private links that let friends straight in. |
 
 ## Later, when someone asks for it
 

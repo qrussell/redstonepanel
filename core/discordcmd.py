@@ -512,7 +512,9 @@ def _run(s, command):
 # The Discord side
 # ---------------------------------------------------------------------------
 def _opt_server():
-    return {"type": 3, "name": "server", "description": "Which server", "required": True, "autocomplete": True}
+    """Optional (1.35.1): in a server's own channel it is that server. Discord wants optional options last."""
+    return {"type": 3, "name": "server", "description": "Which server (not needed in a server's own channel)",
+            "required": False, "autocomplete": True}
 
 
 def _opt_player(desc="The player's name"):
@@ -530,27 +532,28 @@ MC_COMMAND = {
     "contexts": [0], "integration_types": [0],
     "options": [
         {"type": 1, "name": "gamerule", "description": "Set a game rule", "options": [
-            _opt_server(),
             {"type": 3, "name": "rule", "description": "Which game rule", "required": True, "autocomplete": True,
              "max_length": 48},
-            {"type": 3, "name": "value", "description": "true, false or a number", "required": True, "max_length": 7}]},
+            {"type": 3, "name": "value", "description": "true, false or a number", "required": True, "max_length": 7},
+            _opt_server()]},
         {"type": 1, "name": "difficulty", "description": "Set the difficulty", "options": [
-            _opt_server(), _choices("level", "The difficulty", DIFFICULTIES)]},
+            _choices("level", "The difficulty", DIFFICULTIES), _opt_server()]},
         {"type": 1, "name": "time", "description": "Set the time of day", "options": [
-            _opt_server(), _choices("value", "The time", TIMES)]},
+            _choices("value", "The time", TIMES), _opt_server()]},
         {"type": 1, "name": "weather", "description": "Set the weather", "options": [
-            _opt_server(), _choices("kind", "The weather", WEATHERS)]},
+            _choices("kind", "The weather", WEATHERS), _opt_server()]},
         {"type": 1, "name": "gamemode", "description": "Set a player's game mode", "options": [
-            _opt_server(), _choices("mode", "The game mode", GAMEMODES), _opt_player()]},
+            _choices("mode", "The game mode", GAMEMODES), _opt_player(), _opt_server()]},
         {"type": 1, "name": "kick", "description": "Kick a player", "options": [
-            _opt_server(), _opt_player(),
-            {"type": 3, "name": "reason", "description": "Why (they see it)", "required": False, "max_length": 100}]},
+            _opt_player(),
+            {"type": 3, "name": "reason", "description": "Why (they see it)", "required": False, "max_length": 100},
+            _opt_server()]},
         {"type": 1, "name": "whitelist", "description": "Add or remove a player on the whitelist", "options": [
-            _opt_server(), _choices("action", "Add or remove", ("add", "remove")), _opt_player()]},
+            _choices("action", "Add or remove", ("add", "remove")), _opt_player(), _opt_server()]},
         {"type": 1, "name": "op", "description": "Make a player an operator (full rights in game)", "options": [
-            _opt_server(), _opt_player()]},
+            _opt_player(), _opt_server()]},
         {"type": 1, "name": "deop", "description": "Take operator rights away", "options": [
-            _opt_server(), _opt_player()]},
+            _opt_player(), _opt_server()]},
     ],
 }
 
@@ -592,6 +595,41 @@ def _parse(d):
 def _target(value, servers):
     from core import discordbot
     return discordbot._find(value, servers)
+
+
+def channel_server(channel_id, servers):
+    """The one server a Discord channel belongs to (its chat channel or its server list channel), or None
+    for general, admin and shared channels. In that channel /mc needs no server (1.35.1)."""
+    from core import discordchat, discordlist
+    cid = str(channel_id or "")
+    if not cid:
+        return None
+    try:
+        chans = discordchat.channels_of(servers=servers)
+        listed = discordlist.load()
+    except Exception:                             # noqa: BLE001
+        return None
+    keys = {k for k, c in chans.items() if c == cid}
+    keys |= {s["key"] for s in servers if discordlist.own_channel(s["key"], listed) == cid}
+    if len(keys) != 1:
+        return None
+    return next((s for s in servers if s["key"] == next(iter(keys))), None)
+
+
+def _resolve(d, opts, servers):
+    """(server, error text) for a /mc interaction: the server's own channel decides; elsewhere pick one."""
+    here = channel_server(d.get("channel_id"), servers)
+    given = _target(opts.get("server"), servers) if opts.get("server") else None
+    if here:
+        if given and given["key"] != here["key"]:
+            return None, (f"This channel is for {here['name']}. To run it on another server, use /mc in the "
+                          "general or admin channel.")
+        return here, None
+    if opts.get("server") and not given:
+        return None, "There's no such server here. Pick one from the list."
+    if not given:
+        return None, "Pick a server, or use /mc in a server's own channel."
+    return given, None
 
 
 def _limited(did, key, op, now):
@@ -648,12 +686,13 @@ def answer(d, now=None, api=None):
     cfg = load()
     servers = _servers()
     if d.get("type") == 4:
-        return {"type": 8, "data": {"choices": _autocomplete(sub, opts, focused, did, roles, servers, cfg)}}, None
+        return {"type": 8, "data": {"choices": _autocomplete(sub, opts, focused, did, roles, servers, cfg,
+                                                             channel_server(d.get("channel_id"), servers))}}, None
     if sub not in GROUPS:
         return _reply("Pick one of /mc's commands."), None
-    target = _target(opts.get("server"), servers)
-    if not target:
-        return _reply("There's no such server here. Pick one from the list."), None
+    target, why_not = _resolve(d, opts, servers)
+    if why_not:
+        return _reply(why_not), None
     key = target["key"]
     java = target.get("edition") != "Bedrock"
     try:
@@ -750,13 +789,15 @@ def _confirmed(d, did, who, now, api):
     return _execute(d, did, who, target, p["command"], now, api, update=True)
 
 
-def _autocomplete(sub, opts, focused, did, roles, servers, cfg):
+def _autocomplete(sub, opts, focused, did, roles, servers, cfg, here=None):
     from core import discordbot
     typed = str(opts.get(focused) or "").lower()
     if focused == "server":
         group = GROUPS.get(sub)
         out = []
         for s in servers:
+            if here and s["key"] != here["key"]:
+                continue
             r = row(s["key"], cfg)
             if not r["enabled"] or sub not in r["commands"]:
                 continue
@@ -765,7 +806,7 @@ def _autocomplete(sub, opts, focused, did, roles, servers, cfg):
             if typed in s["name"].lower() or typed in (s.get("where") or "").lower():
                 out.append({"name": discordbot._label(s), "value": s["key"]})
         return out[:25]
-    target = _target(opts.get("server"), servers)
+    target = here or _target(opts.get("server"), servers)
     if focused == "rule":
         java = not target or target.get("edition") != "Bedrock"
         names = _gamerule_names(java)
