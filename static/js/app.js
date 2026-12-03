@@ -8601,42 +8601,10 @@ const ServerApp = {
 	},
 
 	// --- 1.21.10: the terminal (static/js/terminal.js). Admins only, on a Linux machine, when on. ---
-	openTerminal(nodeId, nodeName, hint) {
+	openTerminal(nodeId, nodeName) {
 		const t = this.terminalInfo || {};
 		const name = nodeName || (this.dashData && this.dashData.host && (this.dashData.host.name || this.dashData.host.hostname));
-		RPTerminal.start({ node: nodeId || '', name, idleMinutes: t.idle_minutes, hint });
-	},
-
-	// 1.35.2: Update on a node from before 1.35.2, which takes no update from the master: on its own
-	// dashboard (signed in where it allows that), or in its terminal through the master, which
-	// works from wherever the master's dashboard does
-	updateOldNode(nodeId, button) {
-		const n = this.dashHosts && this.dashHosts.nodes.find(x => x.id === nodeId);
-		if (!n) return;
-		const esc = t => this.escapeHtml(t === null || t === undefined ? '' : String(t));
-		const terminal = this.canOpenNodeTerminal(n);
-		const signedIn = this.canSignInToNode(n);
-		const command = n.platform === 'windows' ? 'redstonepanel upgrade' : 'sudo redstonepanel upgrade';
-		const big = 'w-full text-left px-4 py-3 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-white';
-		document.getElementById('modal-content').innerHTML = `
-			<h2 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Update ${esc(n.name)}</h2>
-			<p class="text-sm text-gray-600 dark:text-gray-300 mb-3">${esc(n.name)} runs RedstonePanel ${esc((n.summary || {}).version || '?')}, from before 1.35.2, so it can't be updated from here yet. Update it one of these ways this once; after that, <b>Update now</b> on its card does it.${n.platform === 'windows' ? ' Its Minecraft servers restart while the Windows installer runs.' : ''}</p>
-			<div class="flex flex-col gap-2 mb-3">
-				<button id="old-node-dash" class="${big}"><b>Open its dashboard${signedIn ? ', signed in' : ''} ↗</b><br><span class="text-xs text-gray-500 dark:text-gray-400">Then press Update now there. Needs ${esc(n.url)} to be reachable from where you are.</span></button>
-				${terminal ? `<button id="old-node-term" class="${big}"><b>⌨️ Update in its terminal</b><br><span class="text-xs text-gray-500 dark:text-gray-400">Through this panel, so it works from anywhere this dashboard does. Sign in, then run <code>${esc(command)}</code> (the Type it button types it).</span></button>`
-					: `<p class="text-xs text-gray-500 dark:text-gray-400">Its terminal isn't available from here${n.platform === 'windows' ? '' : ' (turn it on in its Panel Settings, or open it on the node)'}.</p>`}
-			</div>
-			<button onclick="ServerApp.closeModal()" class="w-full px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Cancel</button>`;
-		document.getElementById('modal-overlay').classList.remove('hidden');
-		document.getElementById('old-node-dash').onclick = e => {
-			this.closeModal();
-			if (signedIn) this.openNodeSignedIn(n.id, e.currentTarget);
-			else window.open(`${n.url}/`, '_blank', 'noopener');
-		};
-		if (terminal) document.getElementById('old-node-term').onclick = () => {
-			this.closeModal();
-			this.openTerminal(n.id, n.name, { text: 'Sign in, then run', command });
-		};
+		RPTerminal.start({ node: nodeId || '', name, idleMinutes: t.idle_minutes });
 	},
 
 	// 1.25: a master admin opens a node's own panel signed in (the node allows it unless its admin
@@ -9124,8 +9092,10 @@ const ServerApp = {
 			// Before 1.35.2 a node takes no update from the master: Update opens its own dashboard
 			// (signed in where it allows that), where Update now is one click
 			const go = !admin || !(s.update || behind) ? ''
-				: ` <button onclick="ServerApp.updateOldNode(${arg}, this)" title="On its own dashboard or in its terminal, this once" class="${btn} bg-theme hover-bg-theme">Update…</button>`;
-			return `<p class="mt-1 flex flex-wrap items-center gap-1">${text}${go}</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">This node runs a version from before 1.35.2, so it updates on its own dashboard or in its terminal this once. After that, it updates right here.</p>`;
+				: this.canSignInToNode(n)
+					? ` <button onclick="ServerApp.openNodeSignedIn(${arg}, this)" title="Opens ${esc(n.name)}'s own dashboard, signed in as you: press Update now there" class="${btn} bg-theme hover-bg-theme">Update ↗</button>`
+					: ` <a href="${esc(n.url)}/" target="_blank" rel="noopener" title="Opens ${esc(n.name)}'s own dashboard: sign in and press Update now there" class="${btn} bg-theme hover-bg-theme">Update ↗</a>`;
+			return `<p class="mt-1 flex flex-wrap items-center gap-1">${text}${go}</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">This node runs a version from before 1.35.2, so it updates on its own dashboard this once. After that, it updates right here.</p>`;
 		}
 		const buttons = admin ? ` ${s.update ? `<button onclick="ServerApp.startPanelUpdate(${arg})" class="${btn} bg-theme hover-bg-theme">Update now</button>` : ''}`
 			+ ` <button onclick="ServerApp.checkPanelUpdate(this${arg ? ', ' + arg : ''})" class="${btn} bg-gray-500 hover:bg-gray-600">Check for updates</button>` : '';
