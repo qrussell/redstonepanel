@@ -39,7 +39,8 @@ See [Installation](Installation.md) for the other ways and what to do next.
 
 ## Which systems does it run on?
 
-Ubuntu 24.04 LTS, 26.04 LTS and 26.10, Linux Mint 22 and 23, Debian 13, and
+**Windows** 11 and Windows Server 2022 and 2025 (Windows 10 installs but isn't tested), with the
+[installer](Installation.md#on-windows). On Linux: Ubuntu 24.04 LTS, 26.04 LTS and 26.10, Linux Mint 22 and 23, Debian 13, and
 Raspberry Pi OS (64-bit), on x86-64 (Intel, AMD) and ARM64 machines. Ubuntu 25.04 and 25.10
 still install, but Ubuntu no longer updates them. Debian 12, Linux Mint 21 and older, LMDE,
 32-bit systems and other distributions aren't supported. See
@@ -164,7 +165,7 @@ you choose to. See [Installation → Removing](Installation#removing).
 The panel runs as root, because it creates systemd units, installs packages and opens firewall
 ports. So:
 
-- sign-in uses Linux accounts (PAM) or panel accounts, with **admin** and **user** roles;
+- sign-in uses Linux accounts (PAM, or Windows accounts on Windows) or panel accounts, with **admin** and **user** roles;
   admins are effectively root, so treat admin accounts like `sudo`;
 - HTTPS can be self-signed, your own certificate (certbot), or a cluster's CA;
 - the file manager and SFTP can't leave a server's folder and never follow symlinks; SFTP is

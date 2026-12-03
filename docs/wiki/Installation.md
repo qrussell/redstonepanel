@@ -1,13 +1,21 @@
 # Installing RedstonePanel
 
-RedstonePanel installs in about a minute on a fresh Ubuntu or Debian server or a Raspberry Pi,
-and updates with the rest of the system through `apt`. On a Windows PC, see
-[On Windows](#on-windows).
+RedstonePanel installs in about a minute on a **Windows PC**, a fresh **Ubuntu or Debian**
+server or a **Raspberry Pi**. Pick your system:
+
+| You have | Install with |
+| --- | --- |
+| **Windows 11** or Windows Server 2022/2025 | [The Windows installer (.msi)](#on-windows) |
+| **Ubuntu, Debian or Linux Mint** (a server, PC or VPS) | [One command](#option-1-one-command-easiest), the [apt repository](#option-2-the-apt-repository-by-hand) or a [.deb file](#option-3-a-deb-file) |
+| **A Raspberry Pi 4 or 5** | [The Linux one-liner on Raspberry Pi OS 64-bit](#on-a-raspberry-pi) |
+
+On Linux the panel updates with the rest of the system through `apt`; on Windows it updates
+itself with **Update now**.
 
 ## What you need
 
-- **One of these systems**, on a machine you have `sudo` on: a home server, a spare PC, a
-  Raspberry Pi, a VPS or a virtual machine.
+- **One of these systems**, on a machine you have `sudo` (Linux) or administrator (Windows)
+  rights on: a home server, a spare PC, a Raspberry Pi, a VPS or a virtual machine.
 
   | System | x86-64 (Intel, AMD) | ARM64 |
   | --- | --- | --- |
@@ -15,6 +23,7 @@ and updates with the rest of the system through `apt`. On a Windows PC, see
   | Linux Mint 22 or 23 (built on Ubuntu 24.04 and 26.04) | ✅ | |
   | Debian 13 (trixie) | ✅ | ✅ |
   | Raspberry Pi OS 64-bit, on a Raspberry Pi 4 or 5 | | ✅ |
+  | Windows 11, or Windows Server 2022 or 2025 (see [On Windows](#on-windows)) | ✅ | |
 
   Ubuntu 25.04 and 25.10 still install but no longer get updates from Ubuntu. Debian 12 (and
   the Raspberry Pi OS built on it), Linux Mint 21 and older, LMDE, 32-bit systems and other
@@ -27,7 +36,8 @@ and updates with the rest of the system through `apt`. On a Windows PC, see
   server is set up with a 2 GB heap (1 GB on a machine with 3 GB or less), and a Bedrock server
   usually needs 1–2 GB.
 - **Ports:** 8080 for the panel (8443 once HTTPS is on), 25565+ (TCP) for Java servers and
-  19132+ (TCP and UDP) plus UDP 7551 for Bedrock servers.
+  19132+ (TCP and UDP) plus UDP 7551 for Bedrock servers. On Windows the installer's firewall
+  rules cover the panel, and the panel opens each server's ports itself.
 - Nothing else. Java is installed later, only when a Java server needs it, and only the version
   it needs.
 
@@ -146,6 +156,9 @@ You then install each new version the same way.
 
 ## First steps
 
+*On Windows the installer opens the panel for you and walks you through choosing a password (see
+step 3 of [On Windows](#on-windows)), so start at step 3 here.*
+
 1. Open **http://&lt;server&gt;:8080/** in a browser.
 2. Sign in with your Linux username and password. Members of the `sudo` group are panel
    admins. To add someone without giving them `sudo`, either
@@ -167,7 +180,9 @@ The [User Manual](../guide/README.md) covers each of these in detail.
 
 ## Updating
 
-When a new version is out, the dashboard's **Needs attention** says so and the **Host** card
+**On Windows**, use **Update now** or run the newer installer (see [On Windows](#on-windows)).
+
+**On Linux**, when a new version is out, the dashboard's **Needs attention** says so and the **Host** card
 offers **Update now** (admins). Or from a terminal:
 
 ```bash
@@ -179,7 +194,9 @@ running through an update. With a `.deb`, install the newer file the same way as
 
 ## Removing
 
-Don't just remove the package while game servers are running or start at boot: they would stay
+**On Windows**, see the **Remove** bullet under [On Windows](#on-windows).
+
+**On Linux**, don't just remove the package while game servers are running or start at boot: they would stay
 on this machine with nothing to manage them, holding their ports, with no backups, restarts or
 updates. Remove the panel safely with either:
 
@@ -200,13 +217,17 @@ come back from **New server → Removed servers** after installing the panel aga
 
 ## Where things are
 
-| What | Where |
+| What | Where on Linux |
 | --- | --- |
 | Game servers | `/opt/minecraft-*`, or the folder you chose (below) |
 | Backups | `/var/backups/redstonepanel/<server>/` |
 | Panel settings, accounts, templates | `/var/lib/redstonepanel` |
 | Activity log | `/var/log/redstonepanel/panel.log` |
 | Panel service | `systemctl status redstonepanel` |
+
+**On Windows**, servers, backups and settings are under `C:\ProgramData\RedstonePanel` (or the
+folder you chose in the installer), the panel is the service **RedstonePanel**, and the log is
+in that folder's `logs` folder.
 
 ### Keeping servers on another disk
 
@@ -246,6 +267,11 @@ proxy with a real certificate in front of the panel, as the
 [README explains](../../README.md#exposing-the-panel-to-the-internet).
 
 ## Locked out?
+
+On Windows, in an administrator prompt: `redstonepanel reset-password admin`, or
+`redstonepanel reset-security` to go back to plain HTTP on port 8080.
+
+On Linux:
 
 ```bash
 sudo redstonepanel reset-security
