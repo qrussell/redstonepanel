@@ -123,8 +123,14 @@ dx rpm "curl -sk -b /tmp/jar -F file=@/tmp/blob.bin 'https://127.0.0.1:8443$S/fi
 [ "$(code jar GET "$P/api/java/runtimes")" = 200 ] && ok "proxy: a master admin can" || bad "proxy: admin Java"
 [ "$(code ujar GET "$S/properties")" = 200 ] && ok "proxy: a master user can configure servers" || bad "proxy: user configure"
 
-# never: users, settings, membership, erasing files, panel updates
-for t in "GET /api/users" "PUT /api/settings" "DELETE /api/cluster/membership" "POST /api/panel/update" \
+# 1.35.2: updating the node's panel reaches the node for an admin (it answers for itself: 200 or
+# 400 "no newer version"), never for a master user
+c=$(code jar GET "$P/api/panel/update"); [ "$c" = 200 ] && ok "proxy: a master admin reads the node's update status" || bad "proxy: admin update status (got $c)"
+c=$(code jar POST "$P/api/panel/update"); [ "$c" = 400 ] && ok "proxy: Update now reaches the node (nothing newer: 400)" || bad "proxy: admin Update now (got $c)"
+c=$(code ujar POST "$P/api/panel/update"); [ "$c" = 403 ] && ok "proxy: a master user can't update the node" || bad "proxy: user Update now (got $c)"
+
+# never: users, settings, membership, erasing files
+for t in "GET /api/users" "PUT /api/settings" "DELETE /api/cluster/membership" \
          "DELETE /api/servers/removed/minecraft-test" "GET /api/settings/cluster"; do
     set -- $t
     c=$(code jar "$1" "$P$2")
