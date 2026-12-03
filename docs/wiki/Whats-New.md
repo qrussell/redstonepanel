@@ -9,6 +9,16 @@ the dashboard.
 
 ---
 
+## 1.35.1: `/mc` in a server's own channel *(December 2026)*
+
+- **In a server's own Discord channel, `/mc` means that server:** no server to pick, the list offers
+  only that server, and naming another one there is refused.
+- **Elsewhere you still pick the server.** The server box is now last and optional.
+
+[Release notes](../../release-notes/v1.35.1.md)
+
+---
+
 ## 1.35.0: commands from Discord *(December 2026)*
 
 - **`/mc` runs chosen commands on a server from Discord:** a game rule, difficulty, time, weather,
