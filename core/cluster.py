@@ -124,6 +124,9 @@ NODE_ROUTES = (
     # there too), and a world copied here from another member (cluster plumbing)
     ("GET|POST|PUT|DELETE", r"/api/library(/[^/]+)*"),
     ("PUT", r"/api/cluster/world-library/in/w-[0-9a-f]{16}"),
+    # 1.34: the master's bot reads a node's chat and sends it a message from Discord
+    ("GET", r"/api/cluster/chat-feed/minecraft[A-Za-z0-9_.@-]*"),
+    ("POST", r"/api/cluster/chat-relay/minecraft[A-Za-z0-9_.@-]*"),
 )
 # What the master's proxy (/api/cluster/nodes/{id}/proxy/...) passes on for its users: the node
 # routes except the cluster's own plumbing, which only the master itself calls.

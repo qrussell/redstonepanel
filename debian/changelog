@@ -1,3 +1,12 @@
+redstonepanel (1.34.1) noble; urgency=medium
+
+  * Minecraft chat in Discord on a cluster: chat to and from Discord now
+    works for servers on a node. A node refused its master's chat requests
+    ("Not allowed for the cluster master"), so only the master's own
+    servers could chat. Upgrade the nodes as well as the master.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Thu, 03 Dec 2026 03:00:00 +0000
+
 redstonepanel (1.34.0) noble; urgency=medium
 
   * Minecraft chat in Discord: the panel's bot carries a server's chat to
