@@ -9,11 +9,13 @@ the dashboard.
 
 ---
 
-## 1.34.2: nodes stay in the server list *(December 2026)*
+## 1.34.2: nodes stay in the server list, Open on router with several adapters *(December 2026)*
 
 - **A node no longer shows as disconnected now and then.** Listing a node's servers is several times
   faster, the master waits up to 15 seconds for it, and one missed answer keeps the last list instead
   of dropping the node. `panel.log` says when a node is marked unreachable, and why.
+- **Open on router finds the router on machines with several network adapters**, such as a Windows PC
+  with VMware or VPN adapters.
 
 [Release notes](../../release-notes/v1.34.2.md)
 

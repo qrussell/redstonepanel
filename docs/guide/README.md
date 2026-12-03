@@ -60,7 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
-| 1.34.2 | **Nodes stay in the server list**: listing a node's servers is faster and one missed answer no longer drops it. | [Clusters](#18-clusters) |
+| 1.34.2 | **Nodes stay in the server list**: listing a node's servers is faster and one missed answer no longer drops it. **Open on router** finds the router on PCs with several network adapters. | [Clusters](#18-clusters) |
 | 1.34.1 | **Chat in Discord for servers on a node** works in both directions (a node refused its master's chat requests before). | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
 | 1.34.0 | **Minecraft chat in Discord**: the panel's bot carries a server's chat to Discord and, with Both ways, Discord's chat into the game, in one channel per server (the server list's); what you send from Live Chat goes there too; channels name the machine on a cluster. | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
 | 1.33.4 | **Open on router and a proxy switch**: Port forwarding can make the router's forwards itself with UPnP, giving a server another outside port when another machine has its own; Server names gets **A proxy routes Java players by name** and lists names under each machine. | [Port forwarding](#port-forwarding), [Server names](#server-names-on-cloudflare-129-host-names-1291) |
