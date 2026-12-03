@@ -2646,6 +2646,15 @@ for servers and hosts at the same time and draw members first. Tests: `tests/tes
     panel's `app.js` and stylesheet (and the join pages') are linked with a hash of their content,
     since the .deb's fixed file dates let browsers and Cloudflare revalidate an old copy.
 
+    **Basics first** (3 Dec 2026, Quentin: the first page should be only what the panel needs to
+    host a Minecraft server). The first tab is now **Basics**, all open: Panel name, Servers
+    folder, Connection, Sign-in, and links to Port forwarding and Backup schedules, plus the
+    Setup guide. Everything else sits on **Accounts & access**, **Internet & players**,
+    **Backups & files** and **Alerts & Discord** (Notifications moved there) with each card
+    closed until **Open** is pressed; Cluster and Remove keep their tabs. Links into Settings and
+    Find a setting open the card they land on. **Save** shows only on Basics. Display only: no
+    setting, endpoint or stored value changed.
+
     **Real test** (28 Nov 2026, Quentin's Cloudflare account, Docker on his PC): **Set up a
     tunnel** on a panel without cloudflared installed it from Cloudflare's apt source, made the
     tunnel and opened the panel and join pages at their names; the token checks found a token

@@ -635,12 +635,12 @@ class Shooter:
             page.wait_for_timeout(4000)
             page.evaluate("ServerApp.openPanelSettings('name')")
             page.wait_for_timeout(3500)
-            shot("panel-settings")                 # 1.29: the General tab, with the tab bar
+            shot("panel-settings")                 # 1.29: the first tab (Basics since 1.35), with the tab bar
             # Each card is on its tab (1.29): settingsGo opens the tab and scrolls to the card
             for card, name in (("notifications", "notifications"),
                                ("storage", "backup-storage"),        # 1.16.11: the demo's SSH storage on Creative Lab
                                ("servers-folder", "servers-folder"),  # 1.21.1
-                               ("connection", "panel-settings-1")):   # Sign-in & security
+                               ("connection", "panel-settings-1")):   # Basics
                 page.evaluate(f"ServerApp.settingsGo('{card}')")
                 # the card scrolls to the top, under the sticky tab bar: show its title too
                 page.evaluate("document.getElementById('settings-content').scrollBy(0, -110)")
@@ -814,7 +814,7 @@ class Shooter:
                     page.unroute(route)
         step("discord chat", discord_chat)
 
-        # 1.29: the Cloudflare Tunnel card and Server names, on Players & internet. The demo has
+        # 1.29: the Cloudflare Tunnel card and Server names, on Internet & players. The demo has
         # no Cloudflare account (or tunnel), so both come from the panel's own answer with a
         # tunnel the panel set up laid over it: example.org names, and Creative Lab's dashboard
         # through the master's tunnel.
