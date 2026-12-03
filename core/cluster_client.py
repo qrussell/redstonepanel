@@ -17,12 +17,16 @@ from core import cluster
 from core import settings as panel_settings
 
 TIMEOUT = 4
+LIST_TIMEOUT = 15      # 1.34.2: a node with many servers takes 3-4 s to list them; 4 s dropped it
+STALE_FOR = 120        # a node's last good listing is kept this long through a single miss
 MAX_BODY = 1 << 20
 OVERVIEW_TTL = 10
 LAST_OK_EVERY = 60
 
 _cache_lock = threading.Lock()
 _cache = {}          # node id -> (time, result)
+_last_good = {}      # node id -> (time, result) of the last listing that worked
+_misses = {}         # node id -> consecutive failed listings
 _forgotten = {}      # node id -> how many times forget_cached() dropped it (a fetch that started
                      # before a change mustn't put its older answer back afterwards)
 
@@ -212,6 +216,33 @@ def upload(node, path, chunks, length, actor=None, role=None):
     return _answer(res.status, raw)
 
 
+def _log(msg):
+    try:
+        from core import manager
+        manager.write_log(msg)
+    except Exception:
+        pass
+
+
+def _hold_or_fail(node, err, now):
+    """1.34.2: one failed listing keeps the last good answer (the node isn't dropped for a blip);
+    a second one in a row marks it unreachable. Both are logged with the reason. Returns the
+    last good result to show, or None to show the failure."""
+    nid = node["id"]
+    with _cache_lock:
+        _misses[nid] = _misses.get(nid, 0) + 1
+        misses = _misses[nid]
+        good = _last_good.get(nid)
+    reason = f"{err.state}: {err}"
+    if err.state == "unreachable" and misses == 1 and good and now - good[0] < STALE_FOR:
+        _log(f"[CLUSTER] Node '{node['name']}' didn't answer the server list ({reason}); "
+             f"showing its last answer for now.")
+        return dict(good[1], stale=True)
+    if misses <= 2:
+        _log(f"[CLUSTER] Node '{node['name']}' is marked {err.state} ({reason}).")
+    return None
+
+
 def _node_servers(node, fresh=False):
     now = time.time()
     with _cache_lock:
@@ -224,8 +255,12 @@ def _node_servers(node, fresh=False):
             "cluster_api": node.get("cluster_api"), "verify": cluster.node_verify(node),
             "terminal": node.get("terminal"), "master_sign_in": node.get("master_sign_in") is True}
     try:
-        servers = call_node(node, "GET", "/api/servers")
+        servers = call_node(node, "GET", "/api/servers", timeout=LIST_TIMEOUT)
         result = dict(base, state="ok", servers=servers if isinstance(servers, list) else [])
+        with _cache_lock:
+            if _misses.pop(node["id"], 0):
+                _log(f"[CLUSTER] Node '{node['name']}' answers the server list again.")
+            _last_good[node["id"]] = (now, result)
         if now - (node.get("last_ok") or 0) > LAST_OK_EVERY:
             fields = {"last_ok": int(now)}
             fields.update(_hello_fields(node))
@@ -237,7 +272,7 @@ def _node_servers(node, fresh=False):
             except cluster.ClusterError:
                 pass
     except NodeError as e:
-        result = dict(base, state=e.state, error=str(e), servers=[])
+        result = _hold_or_fail(node, e, now) or dict(base, state=e.state, error=str(e), servers=[])
     with _cache_lock:
         if _forgotten.get(node["id"], 0) == generation:
             _cache[node["id"]] = (now, result)
@@ -313,7 +348,11 @@ def forget_cached(node_id=None):
             _forgotten[i] = _forgotten.get(i, 0) + 1
         if node_id is None:
             _cache.clear()
+            _last_good.clear()
+            _misses.clear()
         else:
+            _last_good.pop(node_id, None)
+            _misses.pop(node_id, None)
             _cache.pop(node_id, None)
             _cache.pop(("host", node_id), None)
 

@@ -9,6 +9,7 @@ import urllib.parse
 import uuid
 import secrets
 import time
+import contextlib
 import threading
 
 import stat
@@ -572,9 +573,31 @@ def server_run_as(svc_name):
     return user
 
 
+_pinned = threading.local()
+
+@contextlib.contextmanager
+def pinned_dirs():
+    """1.34.2: inside this block get_server_dir asks systemd once per server and remembers the
+    answer, for code that reads many files of the same servers in one go (a server listing used
+    to make dozens of systemctl calls). Per thread; the answers are dropped when the block ends."""
+    outer = getattr(_pinned, "dirs", None)
+    if outer is None:
+        _pinned.dirs = {}
+    try:
+        yield
+    finally:
+        if outer is None:
+            _pinned.dirs = None
+
 def get_server_dir(svc_name):
+    memo = getattr(_pinned, "dirs", None)
+    if memo is not None and svc_name in memo:
+        return memo[svc_name]
     d = services.working_dir(svc_name)
-    return d if d else paths.server_dir(svc_name)
+    d = d if d else paths.server_dir(svc_name)
+    if memo is not None:
+        memo[svc_name] = d
+    return d
 
 def _java_properties(dir_path):
     """Java Edition escapes server.properties like java.util.Properties; Bedrock doesn't."""
