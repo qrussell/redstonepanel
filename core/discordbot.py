@@ -47,6 +47,9 @@ GATEWAY_QUERY = "?v=10&encoding=json"
 INTENTS = 1                         # GUILDS: the names and roles of the Discord servers the bot is in
 INTENT_MEMBERS = 2                  # GUILD_MEMBERS (privileged, 1.28): role changes, joins and leaves
 INTENT_INVITES = 64                 # GUILD_INVITES (1.28): which invite a new member used
+INTENT_MESSAGES = 1 << 9            # GUILD_MESSAGES (1.34): messages in chat channels that go both ways
+INTENT_CONTENT = 1 << 15            # MESSAGE_CONTENT (privileged, 1.34): what those messages say
+APP_CONTENT_FLAGS = (1 << 18) | (1 << 19)   # the application's Message Content intent is on (full or limited)
 WL_PERMISSIONS = 1024 + 2048 + 32 + 268435456   # view and send in channels, Manage Server (invites), Manage Roles
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_.\-]{50,100}$")
 ID_RE = re.compile(r"^[0-9]{15,22}$")
@@ -65,6 +68,9 @@ FATAL_CLOSE = {4004: "Discord refused the bot token. Copy a new one from the Dev
                4013: "Discord refused the gateway intents.",
                4014: "Discord refused the Server Members Intent. Turn it on in the Developer Portal (Bot, "
                      "Privileged Gateway Intents), or untick it under Whitelist by Discord."}
+CONTENT_REFUSED = ("Messages from Discord can't reach the game: the Message Content Intent is off. Turn it on in "
+                   "the Developer Portal (your application, Bot, Privileged Gateway Intents, Message Content Intent), "
+                   "then save Minecraft chat in Discord again. Chat still goes from Minecraft to Discord.")
 FRESH_CLOSE = {4007, 4009}          # the session can't be resumed: identify again
 COMMANDS = [{
     "name": "start", "type": 1,
@@ -88,6 +94,7 @@ _lock = threading.RLock()
 _bot = {"thread": None, "stop": None, "ws": None}
 _status = {"state": "off", "error": None, "user": None, "app_id": None, "guilds": {}, "since": None, "warning": None}
 _members_refused = threading.Event()  # 1.28: Discord refused the members intent; run without it until the next save
+_content_refused = threading.Event()  # 1.34: the Message Content intent is off in the Developer Portal
 _starts = {}                        # server key -> time of the last /start
 _starts_by_user = {}                # Discord user id -> [times]
 _servers_cache = {"at": 0, "list": []}
@@ -198,8 +205,10 @@ def public(cfg=None):
     guilds = [dict(id=gid, **g) for gid, g in sorted(st["guilds"].items(), key=lambda x: x[1].get("name", "").lower())]
     from core import discordwl
     from core import discordlist, discordaccess
+    from core import discordchat
     perms = (WL_PERMISSIONS if discordwl.load()["enabled"] else 0) \
-        | (discordlist.LIST_PERMISSIONS if discordlist.load()["enabled"] or discordaccess.load()["enabled"] else 0)
+        | (discordlist.LIST_PERMISSIONS if discordlist.load()["enabled"] or discordaccess.load()["enabled"] else 0) \
+        | (discordchat.CHAT_PERMISSIONS if discordchat.bridged() else 0)
     invite = (f"https://discord.com/oauth2/authorize?client_id={st['app_id']}&scope=bot%20applications.commands"
               f"&permissions={perms}") if st["app_id"] else None
     return {"enabled": cfg["enabled"], "has_token": bool(cfg["token"]), "token_hint": cfg["token"][-4:] if cfg["token"] else "",
@@ -478,16 +487,20 @@ def _all_servers(fresh=False):
     if not fresh and now - _servers_cache["at"] < SERVERS_TTL:
         return _servers_cache["list"]
     from core import cluster, manager
+    from core import settings as panel_settings
     out = []
     if cluster.role() == "master":
         from core import cluster_client
-        for n in cluster_client.overview(manager.list_servers)["nodes"]:
+        nodes = cluster_client.overview(manager.list_servers)["nodes"]
+        for n in nodes:
             for s in n.get("servers") or []:
                 if isinstance(s, dict) and s.get("name"):
                     member = "local" if n.get("local") else n["id"]
                     out.append({"key": grants_mod.server_key(s["name"], None if member == "local" else member),
                                 "member": member, "name": s["name"], "edition": s.get("edition") or "",
-                                "where": "" if member == "local" else n.get("name") or member})
+                                # in a cluster every server says which machine it is on (1.34), the master's too
+                                "where": (panel_settings.display_name() if len(nodes) > 1 else "")
+                                if member == "local" else n.get("name") or member})
     else:
         for s in manager.list_servers():
             if s.get("name"):
@@ -766,6 +779,8 @@ class Gateway:
             if hello.get("op") != 10:
                 raise Reconnect("no hello")
             interval = float(hello["d"]["heartbeat_interval"]) / 1000.0
+            if not (self.session_id and self.seq is not None):
+                check_app_flags(self.token)            # 1.34: is the Message Content intent on?
             if self.session_id and self.seq is not None:
                 self._send({"op": 6, "d": {"token": self.token, "session_id": self.session_id, "seq": self.seq}})
             else:
@@ -786,6 +801,13 @@ class Gateway:
                     self.acked = False
                     next_beat = time.monotonic() + interval
         except Closed as e:
+            if e.code == 4014 and intents() & INTENT_CONTENT:
+                # 1.34: chat both ways asked for message content the Developer Portal doesn't allow
+                _content_refused.set()
+                _set_status(warning=CONTENT_REFUSED)
+                _log("[DISCORD] " + CONTENT_REFUSED)
+                self.session_id = self.seq = None
+                raise Reconnect("the Message Content Intent isn't turned on in the Developer Portal")
             if e.code == 4014 and intents() & INTENT_MEMBERS:
                 # Ticked in the panel but not turned on in the Developer Portal: keep /start and the
                 # whitelist running without it (roles are then re-read every few minutes)
@@ -859,6 +881,10 @@ class Gateway:
                         g["roles"].append({"id": rid, "name": str(role.get("name"))[:100]})
         elif t == "INTERACTION_CREATE":
             self.on_interaction(d)
+        elif t == "MESSAGE_CREATE":
+            from core import discordchat               # 1.34: a message in a chat channel that goes both ways
+            threading.Thread(target=discordchat.on_message, args=(d, self.token), name="discord-chat-in",
+                             daemon=True).start()
         elif t in ("GUILD_MEMBER_ADD", "GUILD_MEMBER_UPDATE", "GUILD_MEMBER_REMOVE", "INVITE_CREATE", "INVITE_DELETE"):
             from core import discordbot_wl
             threading.Thread(target=discordbot_wl.event, args=(t, d, self.token), name="discord-members",
@@ -871,12 +897,54 @@ class Gateway:
 
 def intents():
     """GUILDS, and with Whitelist by Discord the members intent (when the admin turned it on in the
-    Developer Portal) and invites."""
-    from core import discordwl
+    Developer Portal) and invites; with chat both ways (1.34) messages and their content."""
+    from core import discordchat, discordwl
+    out = INTENTS
+    try:
+        if discordchat.any_both():
+            out |= INTENT_MESSAGES | (0 if _content_refused.is_set() else INTENT_CONTENT)
+    except Exception:                            # noqa: BLE001
+        pass
     wl = discordwl.load()
     if not wl["enabled"]:
-        return INTENTS
-    return INTENTS | INTENT_INVITES | (INTENT_MEMBERS if wl["members_intent"] and not _members_refused.is_set() else 0)
+        return out
+    return out | INTENT_INVITES | (INTENT_MEMBERS if wl["members_intent"] and not _members_refused.is_set() else 0)
+
+
+def check_app_flags(token):
+    """1.34: Discord says in the application's flags whether the Message Content intent is on. When
+    chat goes both ways and it's off, the bot connects without it (and says why) instead of being
+    refused. When Discord can't be asked, the 4014 close does the same."""
+    try:
+        from core import discordchat
+        if not discordchat.any_both():
+            return
+        got = api("GET", "/applications/@me", token=token) or {}
+    except Exception:                            # noqa: BLE001
+        return
+    if int(got.get("flags") or 0) & APP_CONTENT_FLAGS:
+        _content_refused.clear()
+    elif not _content_refused.is_set():
+        _content_refused.set()
+        _set_status(warning=CONTENT_REFUSED)
+        _log("[DISCORD] " + CONTENT_REFUSED)
+
+
+def content_intent_state():
+    """For the chat card: "unused" (no chat both ways), "off" (refused) or "on"."""
+    from core import discordchat
+    if not discordchat.any_both():
+        return "unused"
+    return "off" if _content_refused.is_set() else "on"
+
+
+def intents_changed():
+    """After a chat settings save: reconnect when the bot now needs other intents (1.34)."""
+    with _lock:
+        running = _bot["thread"] is not None
+        had = _bot.get("intents")
+    if running and had is not None and had != intents():
+        apply()
 
 
 def commands():
@@ -912,6 +980,8 @@ def _run(token, stop):
                      daemon=True).start()
     from core import discordlist                 # 1.32: the server list follows the bot
     threading.Thread(target=discordlist.loop, args=(token, stop), name="discord-list", daemon=True).start()
+    from core import discordchat                 # 1.34: Minecraft chat in Discord
+    threading.Thread(target=discordchat.loop, args=(token, stop), name="discord-chat", daemon=True).start()
     try:
         Gateway(token, stop).run()
     except Fatal as e:
@@ -931,15 +1001,16 @@ def apply():
     with _lock:
         if _bot["stop"]:
             _bot["stop"].set()
-        _bot.update(thread=None, stop=None, ws=None)
+        _bot.update(thread=None, stop=None, ws=None, intents=None)
         _members_refused.clear()
+        _content_refused.clear()
         _status["warning"] = None
         if not (cfg["enabled"] and cfg["token"]):
             _status.update(state="off", error=None, user=None, since=None, guilds={})
             return
         stop = threading.Event()
         thread = threading.Thread(target=_run, args=(cfg["token"], stop), name="discord-bot", daemon=True)
-        _bot.update(thread=thread, stop=stop)
+        _bot.update(thread=thread, stop=stop, intents=intents())
         _status.update(state="connecting", error=None, guilds={})
     thread.start()
 

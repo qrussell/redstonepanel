@@ -647,6 +647,12 @@ def _needs_attention(rep, failed, phantoms, listed=None):
             out.append(_attention("warn", text, where="discord"))
     except Exception:
         pass
+    try:                                        # 1.34: Minecraft chat in Discord
+        from core import discordchat
+        for text in discordchat.attention():
+            out.append(_attention("warn", text, where="discord"))
+    except Exception:
+        pass
     try:                                        # 1.23.1: the Port check (other programs, clashes)
         from core import portaudit
         for level, text, server in portaudit.attention():

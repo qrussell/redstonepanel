@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.34.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.34.0 | **Minecraft chat in Discord**: the panel's bot carries a server's chat to Discord and, with Both ways, Discord's chat into the game, in one channel per server (the server list's); what you send from Live Chat goes there too; channels name the machine on a cluster. | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
 | 1.33.4 | **Open on router and a proxy switch**: Port forwarding can make the router's forwards itself with UPnP, giving a server another outside port when another machine has its own; Server names gets **A proxy routes Java players by name** and lists names under each machine. | [Port forwarding](#port-forwarding), [Server names](#server-names-on-cloudflare-129-host-names-1291) |
 | 1.33.3 | **Bedrock chat reaches the panel**: Live Chat on a Bedrock server shows **Set up chat**, which adds the chat relay pack and turns on the world's Beta APIs experiment, so players' chat shows in the panel. | [Live Chat](#6-live-chat) |
 | 1.33.2 | **Join page addresses, clearly named**: a page's form shows its whole web link and calls the game address **Server address in Minecraft**. | [Join pages](#join-pages) |
@@ -3030,6 +3031,50 @@ own. **`/servers`** answers privately with the servers that person may see.
 The bot needs **Manage Channels**, **Manage Roles** and **Create Invite** for this: use **add the bot
 again** in the card, and in Discord's **Server Settings → Roles** drag the bot's role above the
 roles it gives (the card warns when it isn't).
+
+### Minecraft chat in Discord *(1.34)*
+
+The panel's bot can carry a server's chat into Discord, and Discord messages back into the game,
+without a plugin or mod. Under Panel Settings → **Discord** → **Minecraft chat in Discord**, choose
+for **Every server**, or for one server with **Its own**:
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-chat.png"><img src="images/discord-chat.png" alt="Minecraft chat in Discord: Every server one way, a Java server both ways in its own channel, a Bedrock server with a separate chat channel"></picture>
+
+| Setting | What it does |
+|---|---|
+| **Off** | Nothing (the default). |
+| **Minecraft to Discord** | Chat goes to the server's channel, including what you send from Live Chat in the panel (under the server's name). People there read it but can't write. |
+| **Both ways** | People who can read the channel can also write there; it shows in game as **[Discord] Name: text**. |
+| **Channel** | **The panel makes one**: the server's own channel, the one the [server list](#discord-access-and-the-server-list-132) already made for it (**#minecraft-java**), or one the panel makes with that name when the list has none. Or pick an existing channel. A channel picked under Every server is shared, and each line starts with the server's name. |
+| **Chat in a separate channel** | Off by default. Puts chat in a channel of its own (**#minecraft-java-chat**) and leaves the server's channel read only. |
+| **Joins and leaves**, **Starts and stops** | Also post *Steve joined*, *Server started* and so on. |
+| **Only people who linked a Minecraft name may talk** | Both ways: only people who linked a name with Whitelist by Discord (`/minecraft` or **Register**). Others get a 🔗 reaction. |
+
+On a cluster, channel names start with the machine the server runs on (**#vader-minecraft-bedrock**,
+**#captain-minecraft-java**), so servers with the same name on different machines can be told apart.
+So each server has one channel in Discord: its status message from the server list at the top,
+and its chat below. The channel can be read by the roles that open the server under **Discord
+access** (else everyone in your Discord). Turning a server's chat off keeps the channel and its
+history, but nobody can write there any more.
+
+- **Java** chat is read from the server's log and Discord messages are sent with RCON. If RCON isn't
+  set up yet, send one message from **Live Chat** first: the panel sets it up there (that restarts
+  the server once); the chat bridge never restarts a server.
+- **Bedrock** needs the chat relay pack, because Bedrock doesn't write chat to its log: Live Chat →
+  **Set up chat**, then restart. It also turns on `content-log-console-output-enabled` in
+  `server.properties`, which Bedrock needs before the pack's chat lines reach its log, and the chat
+  card warns when a bridged Bedrock server has no pack yet.
+- **Both ways** needs **Message Content Intent**: in the Discord Developer Portal, your application
+  → **Bot** → turn it on, then save the card again. Without it chat still goes from Minecraft to
+  Discord, and the card says so.
+- The bot needs **Manage Channels** and **Add Reactions**: use **add the bot again** in the card.
+
+Mentions never ping anyone, links don't unfurl, and nothing typed in Discord can become a command:
+the text is always data inside a `tellraw`. Lines are sent together at most every 1.5 seconds per
+channel; a flood is cut short with *…and 12 more lines (see Live Chat)*. From Discord, each person
+may send one message every 2 seconds and a channel 20 in 10 seconds (⏳). A stopped or sleeping
+server gets 💤 instead. Chat itself is never stored or logged by the panel. On a cluster the
+master's bot handles every node's servers.
 
 ## 18. Clusters
 

@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.34
+
+**1.34** carries your servers' chat into Discord, and Discord's back into the game, with nothing installed on the server: one channel per server, off by default, set under Panel Settings → Discord. See the [1.34.0 release notes](release-notes/v1.34.0.md).
+
 ## What's new in 1.33
 
 **1.33.4** can make your router's port forwards itself with UPnP (**Open on router**), giving a server another outside port when another machine has its usual one, and adds a switch for a proxy that routes Java players by name. See the [1.33.4 release notes](release-notes/v1.33.4.md).

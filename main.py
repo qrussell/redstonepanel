@@ -153,7 +153,7 @@ ADMIN_API = ("/api/users", "/api/settings")
 TOKEN_REFUSED_API = ("/api/auth/", "/api/terminal")
 NODE_ONLY_API = ("/api/cluster/hello", "/api/cluster/public-ip", "/api/cluster/membership", "/api/cluster/cert", "/api/cluster/templates",
                  "/api/cluster/transfers", "/api/cluster/held-backups", "/api/cluster/sign-in", "/api/cluster/maps/",
-                 "/api/cluster/world-library/in/")
+                 "/api/cluster/world-library/in/", "/api/cluster/chat-feed/", "/api/cluster/chat-relay/")
 CLUSTER_USER_API = ("/api/cluster/overview", "/api/cluster/hosts", "/api/cluster/nodes/", "/api/cluster/moves",
                     "/api/cluster/moved/", "/api/cluster/backup-copies")
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
@@ -3210,6 +3210,28 @@ def cluster_receive_template_api(request: Request, body: dict = Body(...)):
     manager.save_templates(templates)
     return {"status": "success", "id": t["id"]}
 
+# --- 1.34: Minecraft chat in Discord on a node's server: the master's bot reads and relays
+@app.get("/api/cluster/chat-feed/{server_name}")
+def cluster_chat_feed_api(server_name: str, cursor: str = ""):
+    from core import discordchat
+    try:
+        return discordchat.feed(server_name, cursor)
+    except discordchat.ChatBridgeError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@app.post("/api/cluster/chat-relay/{server_name}")
+def cluster_chat_relay_api(server_name: str, body: dict = Body(...)):
+    """Only a message from Discord (a tellraw the master built), never any other command."""
+    from core import discordchat
+    command = str(body.get("command") or "")
+    if not discordchat.is_relay_command(command):
+        raise HTTPException(status_code=400, detail="Only chat messages from Discord are relayed.")
+    try:
+        discordchat.relay_local(server_name, command)
+    except discordchat.ChatBridgeError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    return {"status": "success"}
+
 # --- 1.16.14: what to forward on the internet router, per server and per cluster member (admins)
 def _ports_call(fn, *a, **kw):
     try:
@@ -4336,6 +4358,35 @@ def discord_access_save_api(request: Request, req: DiscordAccessUpdate):
     except discordaccess.AccessError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return discord_access_settings_api()
+
+# --- 1.34: Minecraft chat in Discord (core/discordchat.py)
+class DiscordChatUpdate(BaseModel):
+    servers: Optional[dict] = None
+
+@app.get("/api/settings/discord-chat")
+def discord_chat_settings_api():
+    from core import discordaccess, discordbot_wl, discordchat
+    out = discordchat.public()
+    bot = discordbot.public()
+    g = discordaccess.guild()
+    out["guild_used"] = g
+    out["bot_on"] = bot["enabled"] and bot["has_token"]
+    out["bot"], out["bot_invite"] = bot["status"], bot["invite"]
+    out["channels"] = discordbot_wl.channels(g) if g and out["bot_on"] else []
+    guild = next((x for x in bot["status"]["guilds"] if x["id"] == g), None)
+    names = {r["id"]: r["name"] for r in (guild or {}).get("roles") or []}
+    for s in out["servers"]:
+        s["role_names"] = [names.get(r, r) for r in s["roles"]]
+    return out
+
+@app.put("/api/settings/discord-chat")
+def discord_chat_save_api(request: Request, req: DiscordChatUpdate):
+    from core import discordchat
+    try:
+        discordchat.save_settings(_given(req), actor=request.state.user["username"])
+    except discordchat.ChatBridgeError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return discord_chat_settings_api()
 
 class DiscordRoleMake(BaseModel):
     name: str

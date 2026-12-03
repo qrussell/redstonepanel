@@ -769,6 +769,51 @@ class Shooter:
                     page.unroute(route)
         step("discord list", discord_list)
 
+        # 1.34: Minecraft chat in Discord, from canned data like the cards above: Every server
+        # one way, one Java server both ways in the server list's own channel, one Bedrock server
+        # with chat in a channel of its own.
+        def discord_chat():
+            bot = {"enabled": True, "has_token": True, "token_hint": "x7Qa", "servers": ["*"],
+                   "guilds": ["111111111111111111"], "roles": [], "updated": None, "updated_by": "steve",
+                   "invite": "https://discord.com/oauth2/authorize?client_id=999999999999999999",
+                   "status": {"state": "online", "error": None, "user": "Redstone Bot", "app_id": "999999999999999999",
+                              "since": None, "guilds": [{"id": "111111111111111111", "name": "Basement Crew", "roles": []}]}}
+            row = lambda mode, **k: dict({"mode": mode, "channel": "", "joins": True, "power": True, "linked": False,
+                                          "separate": False}, **k)
+            servers = [
+                {"key": "survival", "name": "survival", "where": "Survival Box", "edition": "Java", "own": True,
+                 "row": row("both", linked=True), "channel": "1", "made_name": "survival-box-minecraft-survival",
+                 "in_list": True, "roles": ["3"], "role_names": ["Players"]},
+                {"key": "bedrock-family", "name": "bedrock-family", "where": "Survival Box", "edition": "Bedrock",
+                 "own": True, "row": row("both", separate=True), "channel": "2",
+                 "made_name": "survival-box-minecraft-bedrock-family-chat", "in_list": False, "roles": ["3"],
+                 "role_names": ["Players"]},
+                {"key": "creative-lab", "name": "creative-lab", "where": "Creative Lab", "edition": "Java", "own": False,
+                 "row": row("out"), "channel": "", "made_name": "", "in_list": False, "roles": [], "role_names": []}]
+            canned = {"enabled": True, "every": row("out"), "servers": servers, "warning": None,
+                      "content_intent": "on", "bot_on": True, "bot": {"state": "online"},
+                      "bot_invite": bot["invite"], "channels": [{"id": "555555555555555551", "name": "general"}],
+                      "updated": None, "updated_by": "steve"}
+            routes = {"**/api/settings/discord": bot, "**/api/settings/discord-chat": canned}
+            def answer(body):
+                return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+            for route, body in routes.items():
+                page.route(route, answer(body))
+            try:
+                page.evaluate("ServerApp.openPanelSettings('discord-chat')")
+                page.wait_for_selector("#set-section-discord-chat", timeout=20000)
+                page.wait_for_timeout(1500)
+                page.evaluate("document.querySelectorAll('body *').forEach(e => { if (getComputedStyle(e)"
+                              ".position === 'sticky') e.style.position = 'static' })")
+                page.evaluate("document.getElementById('set-section-discord-chat').scrollIntoView({block: 'start'})")
+                page.wait_for_timeout(500)
+                shot("discord-chat", element="#set-discord-chat")
+                self.close_modals()
+            finally:
+                for route in routes:
+                    page.unroute(route)
+        step("discord chat", discord_chat)
+
         # 1.29: the Cloudflare Tunnel card and Server names, on Players & internet. The demo has
         # no Cloudflare account (or tunnel), so both come from the panel's own answer with a
         # tunnel the panel set up laid over it: example.org names, and Creative Lab's dashboard
@@ -973,7 +1018,7 @@ class Shooter:
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(**({"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}))
     browser_shooters = []
     for theme in THEMES:
         s = Shooter(browser, theme)

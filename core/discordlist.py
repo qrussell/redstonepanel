@@ -242,7 +242,8 @@ def plan(servers=None, cfg=None):
             ch["name"] = "servers"
         elif ak.startswith("server:") or len(ch["items"]) == 1:
             n = first["name"]
-            ch["name"] = _channel_name(n if n.lower().startswith("minecraft") else "minecraft-" + n)
+            n = n if n.lower().startswith("minecraft") else "minecraft-" + n
+            ch["name"] = _channel_name((first.get("where") + "-" if first.get("where") else "") + n)
         else:
             ch["name"] = _channel_name("servers-" + "-".join(role_names.get(r, r) for r in ch["roles"]))
         if ak.startswith("server:"):
@@ -346,17 +347,34 @@ def _hash(body):
 # ---------------------------------------------------------------------------
 # Keeping Discord in step
 # ---------------------------------------------------------------------------
-def _overwrites(g, roles, app_id):
-    """Permission overwrites: readers may view and read but not post; the bot may post."""
-    deny = str(NO_POSTING)
+def _overwrites(g, roles, app_id, chat="off"):
+    """Permission overwrites: readers may view and read but not post; the bot may post. A channel
+    that also carries its server's Minecraft chat (1.34) lets readers post when the chat goes both
+    ways, and lets the bot react."""
+    talk = chat == "both"
+    see = VIEW | HISTORY | (SEND if talk else 0)
+    deny = str(THREADS if talk else NO_POSTING)
     if roles is None:
-        out = [{"id": g, "type": 0, "allow": str(VIEW | HISTORY), "deny": deny}]
+        out = [{"id": g, "type": 0, "allow": str(see), "deny": deny}]
     else:
         out = [{"id": g, "type": 0, "allow": "0", "deny": str(VIEW | NO_POSTING)}]
-        out += [{"id": r, "type": 0, "allow": str(VIEW | HISTORY), "deny": deny} for r in roles]
+        out += [{"id": r, "type": 0, "allow": str(see), "deny": deny} for r in roles]
     if app_id:
-        out.append({"id": app_id, "type": 1, "allow": str(VIEW | SEND | EMBED | HISTORY), "deny": "0"})
+        bot = VIEW | SEND | EMBED | HISTORY | (REACT if chat != "off" else 0)
+        out.append({"id": app_id, "type": 1, "allow": str(bot), "deny": "0"})
     return out
+
+
+def own_channel(key, cfg=None):
+    """The channel the list made for this server alone, or "". Minecraft chat in Discord (1.34) uses
+    it instead of making a second channel for the same server."""
+    cfg = cfg or load()
+    if not cfg.get("enabled") or cfg.get("where") != "make":
+        return ""
+    for ak, c in (cfg.get("channels") or {}).items():
+        if c.get("made") and not (cfg.get("picked") or {}).get(ak) and (ak == "server:" + key or c.get("servers") == [key]):
+            return c["id"]
+    return ""
 
 
 def _category(state, g, name, token, api):
@@ -378,20 +396,24 @@ def _ensure_channel(state, cfg, ak, ch, g, token, api, app_id):
     if picked:
         return picked
     have = state["channels"].get(ak)
-    perms = _overwrites(g, ch["roles"], app_id)
-    perm_hash = _hash({"o": perms, "c": ch["category"]})
+    keys = [i["server"]["key"] for i in ch["items"]]
+    from core import discordchat
+    perms = _overwrites(g, ch["roles"], app_id, discordchat.mode_in(keys[0]) if len(keys) == 1 else "off")
+    perm_hash = _hash({"o": perms, "c": ch["category"], "n": ch["name"]})
     if have and have.get("made"):
         if have.get("perm") != perm_hash:
             parent = _category(state, g, ch["category"], token, api)
             try:
-                api("PATCH", f"/channels/{have['id']}", {"permission_overwrites": perms, "parent_id": parent or None},
-                    token=token)
+                api("PATCH", f"/channels/{have['id']}",
+                    {"permission_overwrites": perms, "parent_id": parent or None, "name": ch["name"]}, token=token)
                 have["perm"] = perm_hash
+                have["name"] = ch["name"]
             except _api_error() as e:
                 if e.status != 404:
                     raise
                 have = None
         if have:
+            have["servers"] = keys
             return have["id"]
     parent = _category(state, g, ch["category"], token, api)
     body = {"name": ch["name"], "type": CHANNEL_TEXT, "permission_overwrites": perms,
@@ -402,7 +424,7 @@ def _ensure_channel(state, cfg, ak, ch, g, token, api, app_id):
     cid = str(got.get("id") or "")
     if not cid:
         raise ListError("Discord didn't say which channel it made.")
-    state["channels"][ak] = {"id": cid, "made": True, "perm": perm_hash, "name": ch["name"]}
+    state["channels"][ak] = {"id": cid, "made": True, "perm": perm_hash, "name": ch["name"], "servers": keys}
     state["slots"].pop(cid, None)
     _log(f"[DISCORD] Made the channel #{ch['name']} for the server list.")
     return cid
@@ -504,6 +526,8 @@ def sync(token=None, api=None, servers=None):
         for cid in list(state["slots"]):
             if cid not in wanted_ids:
                 calls += _drop(state, cid, False, token, api)
+        before = {ak: (c["id"], c.get("servers")) for ak, c in cfg["channels"].items()}
+        after = {ak: (c["id"], c.get("servers")) for ak, c in state["channels"].items()}
         with _lock:
             fresh = load()
             fresh.update(state)
@@ -512,6 +536,9 @@ def sync(token=None, api=None, servers=None):
             _save(fresh)
         if warning:
             _log(f"[DISCORD] {warning}")
+        if before != after:
+            from core import discordchat          # 1.34: a server's chat follows its list channel
+            discordchat.changed()
         return calls
     finally:
         _sync_lock.release()
@@ -567,6 +594,8 @@ def remove_all(remove_channels=True, token=None, api=None):
                          categories={} if remove_channels else state["categories"], slots={})
             _save(fresh)
     _log("[DISCORD] Removed the Discord server list" + (" and its channels." if remove_channels else "."))
+    from core import discordchat                  # 1.34: chat that used a list channel makes its own
+    discordchat.changed()
 
 
 def changed():

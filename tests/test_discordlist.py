@@ -279,7 +279,7 @@ class Placement(Fresh):
                     servers={"minecraft-bedrock": {"role": BEDROCK_ROLE}})
         p = L.plan()["channels"]
         names = sorted(c["name"] for c in p.values())
-        self.assertEqual(names, ["minecraft-anarchy", "minecraft-bedrock", "minecraft-creative", "minecraft-java"])
+        self.assertEqual(names, ["minecraft-bedrock", "minecraft-creative", "minecraft-java", "vps-minecraft-anarchy"])
         self.assertEqual(p["server:minecraft-java"]["category"], "Ages 10-16")
         self.assertEqual(p["server:n-1a2b/minecraft-anarchy"]["roles"], [ADULTS])
 

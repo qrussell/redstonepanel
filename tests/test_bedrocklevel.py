@@ -209,6 +209,16 @@ class InstallPack(unittest.TestCase):
         with mock.patch.object(manager, "is_bedrock_folder", lambda d: False):
             self.assertIsNone(state())
 
+    def test_the_pack_needs_content_logging_to_the_console(self):
+        key = manager.CONTENT_LOG_KEY
+        manager.install_bedrock_chat_pack("minecraft-bedrock")
+        self.assertEqual(manager.read_properties(self.d).get(key), "true")
+        manager.write_properties(self.d, {key: "false"})         # a server that had the pack before 1.34
+        self.assertEqual(manager.chat_pack_state("minecraft-bedrock"), "restart")
+        manager.refresh_bedrock_chat_pack("minecraft-bedrock")   # runs before the server starts
+        self.assertEqual(manager.read_properties(self.d).get(key), "true")
+        self.assertEqual(manager.chat_pack_state("minecraft-bedrock"), "ready")
+
     def test_no_pack_means_nothing_is_touched(self):
         manager.refresh_bedrock_chat_pack("minecraft-bedrock")
         self.assertFalse(os.path.exists(os.path.join(self.d, "behavior_packs")))

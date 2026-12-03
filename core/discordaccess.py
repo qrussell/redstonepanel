@@ -291,6 +291,11 @@ def _changed():
         discordwl._after_change()
     except Exception:
         pass
+    try:                                           # 1.34: chat channels follow the same roles
+        from core import discordchat
+        discordchat.changed()
+    except Exception:
+        pass
 
 
 def forget_server(key):
