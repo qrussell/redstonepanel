@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.34.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -60,6 +60,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.34.0 | **Minecraft chat in Discord**: the panel's bot carries a server's chat to Discord and, with Both ways, Discord's chat into the game, in one channel per server (the server list's); what you send from Live Chat goes there too; channels name the machine on a cluster. | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
 | 1.33.4 | **Open on router and a proxy switch**: Port forwarding can make the router's forwards itself with UPnP, giving a server another outside port when another machine has its own; Server names gets **A proxy routes Java players by name** and lists names under each machine. | [Port forwarding](#port-forwarding), [Server names](#server-names-on-cloudflare-129-host-names-1291) |
 | 1.33.3 | **Bedrock chat reaches the panel**: Live Chat on a Bedrock server shows **Set up chat**, which adds the chat relay pack and turns on the world's Beta APIs experiment, so players' chat shows in the panel. | [Live Chat](#6-live-chat) |
 | 1.33.2 | **Join page addresses, clearly named**: a page's form shows its whole web link and calls the game address **Server address in Minecraft**. | [Join pages](#join-pages) |
@@ -3036,6 +3037,8 @@ roles it gives (the card warns when it isn't).
 The panel's bot can carry a server's chat into Discord, and Discord messages back into the game,
 without a plugin or mod. Under Panel Settings → **Discord** → **Minecraft chat in Discord**, choose
 for **Every server**, or for one server with **Its own**:
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-chat.png"><img src="images/discord-chat.png" alt="Minecraft chat in Discord: Every server one way, a Java server both ways in its own channel, a Bedrock server with a separate chat channel"></picture>
 
 | Setting | What it does |
 |---|---|
