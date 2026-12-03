@@ -33,6 +33,12 @@ def version():
         return re.search(r"\(([^)]+)\)", f.readline()).group(1)
 
 
+def msi_product_version(v):
+    """Windows Installer wants numbers only: 1.34.2~rc1 (a test build) and 1.34.2-1 become 1.34.2."""
+    nums = re.match(r"\d+(?:\.\d+)*", v).group(0).split(".")
+    return ".".join((nums + ["0", "0"])[:3])
+
+
 def sh(cmd, **kw):
     print("+", " ".join(cmd), flush=True)
     subprocess.run(cmd, check=True, **kw)
@@ -102,7 +108,7 @@ def msi(out, dist):
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
     v = version()
-    msi_version = ".".join((v.split("-")[0].split(".") + ["0", "0"])[:3])
+    msi_version = msi_product_version(v)
     sh([os.path.join(bin_, "heat.exe"), "dir", out, "-nologo", "-cg", "PanelFiles", "-dr", "INSTALLDIR", "-gg", "-g1",
         "-sfrag", "-srd", "-sreg", "-var", "var.Stage", "-out", os.path.join(work, "files.wxs")])
     common = ["-nologo", f"-dStage={out}", f"-dVersion={msi_version}", f"-dUpgradeCode={UPGRADE_CODE}",
