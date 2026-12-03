@@ -10,6 +10,8 @@ other pages and doesn't repeat them:
 - The [User Manual](../guide/README.md#17-panel-settings-name-https-sign-in) describes each panel
   setting in detail.
 
+If you only want one thing from Discord (alerts, `/start`, sign-in), the [Discord guides](Discord-Guides.md) are shorter and organised by use case.
+
 Everything here works the same on Linux and Windows, and on a cluster you do it **once, on the
 master**. Nothing needs a forwarded port: the panel's bot connects out to Discord.
 

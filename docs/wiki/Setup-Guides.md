@@ -11,12 +11,13 @@ User Manual when something doesn't work. Each guide says which manual sections h
 | Run a Java or Bedrock server on one Linux machine, for friends | [A. One Linux machine](#a-one-linux-machine-java-or-bedrock) |
 | Do the same on a Windows PC | [B. One Windows PC](#b-one-windows-pc) |
 | Use a Raspberry Pi | [C. A Raspberry Pi](#c-a-raspberry-pi) |
-| Let players from the internet in | [D. Players from the internet](#d-players-from-the-internet) (home router, pfSense or OPNsense, CGNAT) |
+| Choose a network setup | [Network setup: which one is mine?](Network-Setup.md) |
+| Let players from the internet in | [D. Players from the internet](#d-players-from-the-internet) (home router, pfSense or OPNsense, CGNAT), or the [home router guide](Network-Home-Router.md) |
 | Run Bedrock for outside players behind pfSense or OPNsense | [E. Bedrock behind pfSense or OPNsense](#e-bedrock-behind-pfsense-or-opnsense) |
 | Manage several machines from one panel | [F. A cluster](#f-a-cluster-master-and-nodes) |
 | Put the panel and join pages on my own domain, with no forwarded port | [G. Cloudflare Tunnel and server names](#g-cloudflare-tunnel-and-server-names) |
-| Add Discord (bot, sign-in, whitelist, chat) | [H. Discord](#h-discord) |
-| Back up and keep it healthy | [I. Backups and upkeep](#i-backups-and-upkeep) |
+| Add Discord (bot, sign-in, whitelist, chat) | [H. Discord](#h-discord), or the [Discord guides](Discord-Guides.md) by use case |
+| Back up and keep it healthy | [I. Backups and upkeep](#i-backups-and-upkeep), or [Backups and restore](Backups-and-Restore.md) |
 
 Terms: the **master** is the panel you manage a cluster from; a **node** is another machine it
 manages. **LAN** is your home network; the **WAN address** is your internet address.
@@ -88,6 +89,8 @@ node next to Linux machines (guide **F**).
    squaremap; drawing a vanilla map the first time can take hours.
 
 ## D. Players from the internet
+
+*A longer version of this guide, with a comparison of forwarding by hand and UPnP and what to do behind CGNAT: [A basic home router](Network-Home-Router.md).*
 
 Players outside your home reach your **WAN address**, and the router must pass each game port to the
 right machine. Choose the path that fits your router.
@@ -194,6 +197,8 @@ places** for their public address, and its forwards go on its own router.
 
 ## G. Cloudflare Tunnel and server names
 
+*A fuller guide, with the API token step by step: [Cloudflare Tunnel](Network-Cloudflare-Tunnel.md). Using HAProxy instead: [HAProxy](Network-HAProxy.md).*
+
 *For*: the panel and join pages on your own domain with a real certificate and no forwarded port,
 and a name players type for the game. You need a domain on Cloudflare.
 
@@ -213,7 +218,7 @@ and a name players type for the game. You need a domain on Cloudflare.
 
 ## H. Discord
 
-Follow the [Discord setup guide](Discord-Setup-Guide.md): it covers the Developer Portal, the
+Pick what you want Discord to do in the [Discord guides](Discord-Guides.md). To set up a whole community, follow the [Discord setup guide](Discord-Setup-Guide.md): it covers the Developer Portal, the
 bot, roles, Onboarding, and who may play on which server. In short:
 
 1. Create the application and bot; set the intents.
@@ -222,6 +227,8 @@ bot, roles, Onboarding, and who may play on which server. In short:
 4. Optional **Sign in with Discord**: add each redirect shown in the panel.
 
 ## I. Backups and upkeep
+
+*The full version, including restoring after the machine is lost: [Backups and restore](Backups-and-Restore.md).*
 
 1. **Schedule backups** on each server's **Backups** tab, and keep a copy off the machine: **Also keep
    a copy on** another cluster member, or **Backup storage** (SSH or S3).

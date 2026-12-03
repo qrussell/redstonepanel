@@ -18,6 +18,9 @@ installs with one command or an installer and updates with `apt` (or **Update no
 | 🔧 **[Server maintenance](Server-Maintenance.md)** | A routine, and why each server setting might be needed. |
 | 🧱 **[Modded servers](Modded-Servers.md)** | Loaders, modpacks, mods, memory and ports. |
 | 🖧 **[Adding nodes](Adding-Nodes.md)** | Add Linux, Windows and Pi machines to a cluster. |
+| 🌐 **[Network setup](Network-Setup.md)** | Which network setup is yours: [internal only](Network-Internal-Only.md), [a basic home router](Network-Home-Router.md), [Cloudflare Tunnel](Network-Cloudflare-Tunnel.md) or [HAProxy](Network-HAProxy.md). |
+| 💾 **[Backups and restore](Backups-and-Restore.md)** | Schedule, copy off the machine, and practice a restore. |
+| 🤖 **[Discord guides](Discord-Guides.md)** | What do you want Discord to do? Alerts, `/start`, sign-in, whitelist, server list, chat and commands. |
 | 🗺️ **[Architecture](Architecture.md)** | Diagrams of what talks to what, and which ports to open. |
 | 🧭 **[Setup guides](Setup-Guides.md)** | Start to finish: one machine, Windows, Pi, router and pfSense, Bedrock, clusters, Cloudflare, Discord. |
 | 🤖 **[Discord setup guide](Discord-Setup-Guide.md)** | The Developer Portal, the bot, roles, Onboarding and who plays on which server. |
