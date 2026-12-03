@@ -394,7 +394,7 @@ def local_report(list_servers=None):
             "web": {"port": web, "scheme": scheme},
             "servers": out, "machine": machine,
             "reserved": [{"proto": q, "start": a, "end": b} for q, a, b in reserved],
-            "port_check": _port_check(list_servers), "router": router}
+            "port_check": _port_check(list_servers), "router": router, "router_device": router_device(gw)}
 
 
 def _router():
@@ -550,7 +550,7 @@ def _upnp_control(gateway, timeout=2.0):
     description on the gateway's own address is fetched."""
     msg = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\n"
            "ST: urn:schemas-upnp-org:device:InternetGatewayDevice:1\r\n\r\n").encode()
-    location = None
+    location, ssdp_server = None, ""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.settimeout(timeout)
@@ -563,6 +563,8 @@ def _upnp_control(gateway, timeout=2.0):
                 m = re.search(rb"(?im)^location:\s*(\S+)", data)
                 if m:
                     location = m.group(1).decode("ascii", "replace")
+                    sm = re.search(rb"(?im)^server:\s*(.+?)\s*$", data)
+                    ssdp_server = sm.group(1).decode("ascii", "replace")[:200] if sm else ""
     except OSError:
         pass
     if not location:
@@ -574,6 +576,7 @@ def _upnp_control(gateway, timeout=2.0):
         desc = _no_proxy.open(location, timeout=timeout).read(200000).decode("utf-8", "replace")
     except Exception:
         return None
+    _remember_device(gateway, ssdp_server, desc)
     m = WAN_SERVICE_RE.search(desc)
     if not m:
         return None
@@ -581,6 +584,52 @@ def _upnp_control(gateway, timeout=2.0):
     if urlsplit(control).hostname != gateway:
         return None
     return service, control
+
+
+# What the router says it is (1.34.3). miniupnpd, the UPnP server of pfSense, OPNsense and OpenWrt, names
+# its operating system in the SERVER header and the device description. pfSense and OPNsense are FreeBSD,
+# so a FreeBSD miniupnpd is very likely one of them: it rewrites the outgoing port unless a static-port
+# outbound NAT rule says not to, which Bedrock's NetherNet can't live with.
+_device = {"gateway": None, "at": 0.0, "info": None, "looking": False}
+
+
+def _remember_device(gateway, ssdp_server, desc):
+    info = {"server": ssdp_server,
+            "name": _tag(desc, "friendlyName"), "maker": _tag(desc, "manufacturer"), "model": _tag(desc, "modelName")}
+    _device.update(gateway=gateway, at=time.time(), info=info)
+
+
+def router_kind(info):
+    """"pfsense", "opnsense" or "freebsd" (a FreeBSD miniupnpd: pfSense, OPNsense or alike), else "other"."""
+    text = " ".join(str(v) for v in (info or {}).values()).lower()
+    if "opnsense" in text:
+        return "opnsense"
+    if "pfsense" in text:
+        return "pfsense"
+    if "freebsd" in text:
+        return "freebsd"
+    return "other"
+
+
+def router_device(gateway, lookup=True):
+    """{"kind", "server", "name"} for the router at `gateway` from the last UPnP answer (cached 30 minutes);
+    asks again in the background when it is old, so the Port forwarding page never waits for it."""
+    fresh = _device["gateway"] == gateway and time.time() - _device["at"] < 1800
+    if lookup and gateway and not fresh and not _device["looking"]:
+        _device["looking"] = True
+
+        def go():
+            try:
+                _upnp_control(gateway, timeout=1.5)
+            finally:
+                _device["looking"] = False
+                if _device["gateway"] != gateway:          # no answer: don't ask again for a while
+                    _device.update(gateway=gateway, at=time.time(), info=None)
+        threading.Thread(target=go, daemon=True).start()
+    if _device["gateway"] != gateway or not _device["info"]:
+        return None
+    info = _device["info"]
+    return {"kind": router_kind(info), "server": info.get("server", ""), "name": info.get("name") or info.get("model", "")}
 
 
 def _soap(control, service, action, args="", timeout=2.0):

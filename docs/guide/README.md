@@ -614,6 +614,9 @@ looks after the firewall (`ufw`) on each machine.
   needs the forwards by hand.
 
   <picture><source media="(prefers-color-scheme: light)" srcset="images/light/port-forwarding-router.png"><img src="images/port-forwarding-router.png" alt="Open on router: a forward for each machine, one of them on another outside port because another machine has the usual one"></picture>
+- **A router that looks like pfSense or OPNsense** *(1.34.3)*: when the router's UPnP answer shows a
+  FreeBSD miniupnpd and a machine has a Bedrock server, a note under your internet address shows the
+  static-port outbound NAT rule that machine needs. Nothing else changes.
 - **Check from here** connects to your internet address from this machine and, for Java and
   RakNet servers, asks the server for its name so it can tell when the wrong server answered.
   It only works when the router loops connections back inside (pfSense: **NAT Reflection**);
@@ -1356,6 +1359,10 @@ wrong people could get in or take over, and says how serious each one is for *th
   [Port forwarding](#port-forwarding) reached its game port (for 30 days after), or when
   Cloudflare has a name for it. A server with a [join page](#join-pages) gives its address out.
   Otherwise it looks home-network only.
+- **The whitelist (Bedrock: allowlist) is on but empty** *(1.34.3)*: nobody can join, and the failure
+  looks like a closed port (on Bedrock, the spyglass icon). It's a warning, also under **Needs
+  attention**, with **Add the ops and recent players** and a link to **Whitelist & Access** to type a
+  name. With Whitelist by Discord on, it's only a note: the list fills as people link their names.
 - **The whitelist (Bedrock: allowlist) is off**: anyone who can reach the server can join. An
   error on a server reachable from the internet, a warning when a join page gives its address
   out, and only a note at home. **Turn the whitelist on** first adds the ops and everyone who
@@ -3057,6 +3064,10 @@ for **Every server**, or for one server with **Its own**:
 | **Chat in a separate channel** | Off by default. Puts chat in a channel of its own (**#minecraft-java-chat**) and leaves the server's channel read only. |
 | **Joins and leaves**, **Starts and stops** | Also post *Steve joined*, *Server started* and so on. |
 | **Only people who linked a Minecraft name may talk** | Both ways: only people who linked a name with Whitelist by Discord (`/minecraft` or **Register**). Others get a 🔗 reaction. |
+
+A message that doesn't reach the game gets a reaction and, since 1.34.3, a short reply saying why
+(an unlinked name, or a server that isn't running), at most once every 10 minutes for each person.
+On a cluster node, the chat card says the setting lives on the master's card.
 
 On a cluster, channel names start with the machine the server runs on (**#vader-minecraft-bedrock**,
 **#captain-minecraft-java**), so servers with the same name on different machines can be told apart.

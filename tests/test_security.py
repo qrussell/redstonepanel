@@ -100,6 +100,41 @@ class Whitelist(Base):
     def test_on_is_ok(self):
         self.assertEqual(self.run_checks(SAFE_JAVA, public=True)["whitelist"]["level"], "ok")
 
+    def test_on_but_empty_warns_and_offers_to_fill_it(self):
+        self.write("whitelist.json", [])
+        it = self.run_checks(SAFE_JAVA, public=True)["whitelist"]
+        self.assertEqual((it["level"], it["fix"], it["open"]), ("warn", "whitelist_fill", "players"))
+        self.assertIn("nobody can join", it["title"])
+        self.write("whitelist.json", [{"uuid": "x", "name": "Steve"}])
+        self.assertEqual(self.run_checks(SAFE_JAVA, public=True)["whitelist"]["level"], "ok")
+
+    def test_bedrock_on_but_empty_allowlist_mentions_the_spyglass(self):
+        self.write("allowlist.json", [])
+        props = {"server-port": "19132", "allow-list": "true", "online-mode": "true"}
+        it = self.run_checks(props, public=False, edition="Bedrock")["whitelist"]
+        self.assertEqual(it["level"], "warn")
+        self.assertIn("spyglass", it["text"])
+
+    def test_empty_with_whitelist_by_discord_is_only_a_note(self):
+        S._discord_mode.return_value = "roles"
+        self.write("whitelist.json", [])
+        self.assertEqual(self.run_checks(SAFE_JAVA, public=True)["whitelist"]["level"], "info")
+
+    def test_fill_adds_the_ops_and_recent_players(self):
+        from core import whitelist
+        with mock.patch.object(whitelist, "_add_known", return_value=(["Alex"], [])), \
+                mock.patch.object(whitelist.manager, "_is_java", return_value=True), \
+                mock.patch.object(whitelist.backups, "_is_active", return_value=False), \
+                mock.patch.object(whitelist.manager, "write_log"):
+            r = whitelist.fill("minecraft-survival", why="quentin")
+        self.assertEqual(r["added"], ["Alex"])
+        self.assertIn("Added Alex", r["message"])
+        with mock.patch.object(whitelist, "_add_known", return_value=([], [])), \
+                mock.patch.object(whitelist.manager, "_is_java", return_value=False), \
+                mock.patch.object(whitelist.backups, "_is_active", return_value=False), \
+                mock.patch.object(whitelist.manager, "write_log"):
+            self.assertIn("Whitelist & Access", whitelist.fill("minecraft-b")["message"])
+
     def test_bedrock_allow_list(self):
         props = {"server-port": "19132", "allow-list": "false", "online-mode": "true"}
         it = self.run_checks(props, public=True, edition="Bedrock")["whitelist"]
@@ -395,3 +430,23 @@ class Routes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RouterKind(unittest.TestCase):
+    """1.34.3: a FreeBSD miniupnpd (pfSense, OPNsense) is told from the UPnP answer."""
+
+    def test_kinds(self):
+        from core import portforward as P
+        self.assertEqual(P.router_kind({"server": "FreeBSD/14.0-RELEASE UPnP/1.1 MiniUPnPd/2.3.3"}), "freebsd")
+        self.assertEqual(P.router_kind({"name": "OPNsense router"}), "opnsense")
+        self.assertEqual(P.router_kind({"maker": "pfSense"}), "pfsense")
+        self.assertEqual(P.router_kind({"server": "Linux/5.15 UPnP/1.1 MiniUPnPd/2.1", "name": "OpenWrt"}), "other")
+        self.assertEqual(P.router_kind(None), "other")
+
+    def test_the_answer_is_remembered_per_gateway(self):
+        from core import portforward as P
+        P._remember_device("10.0.0.1", "FreeBSD/14 UPnP/1.1 MiniUPnPd/2.3",
+                           "<friendlyName>FreeBSD router</friendlyName><modelName>FreeBSD router</modelName>")
+        d = P.router_device("10.0.0.1", lookup=False)
+        self.assertEqual((d["kind"], d["name"]), ("freebsd", "FreeBSD router"))
+        self.assertIsNone(P.router_device("10.0.0.2", lookup=False))

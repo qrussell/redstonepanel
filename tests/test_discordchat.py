@@ -69,6 +69,7 @@ class Base(unittest.TestCase):
         d = os.path.join(self.dir, "data")
         os.makedirs(d)
         self.discord = FakeDiscord()
+        C._explained_at.clear()
         self.log, self.sent = [], []
         self.servers = [JAVA, BEDROCK, NODE]
         self.status = {s["key"]: "online" for s in self.servers}
@@ -611,6 +612,22 @@ class IncomingTest(Base):
             self.assertEqual(self.receive(message(author=ALICE)), [])
             self.assertEqual(self.discord.reactions[-1][2], "%F0%9F%94%97")
             self.assertEqual(self.receive(message(author=BOB, id="2")), [JAVA["key"]])
+
+    def test_the_reason_is_said_in_a_reply_once_in_a_while(self):
+        C.save_settings({"servers": {JAVA["key"]: {"linked": True}}})
+        with mock.patch.object(C, "_linked", lambda did, key, ed: False):
+            self.receive(message(author=ALICE, id="10"), now=1000)
+            self.receive(message(author=ALICE, id="11"), now=1100)
+            self.receive(message(author=ALICE, id="12"), now=1000 + C.EXPLAIN_EVERY + 1)
+        replies = [b for _, b in self.discord.posts if b.get("message_reference")]
+        self.assertEqual([r["message_reference"]["message_id"] for r in replies], ["10", "12"])
+        self.assertIn("linked their Minecraft name", replies[0]["content"])
+        self.assertEqual(replies[0]["allowed_mentions"], {"parse": [], "replied_user": True})
+
+    def test_a_stopped_server_is_explained_too(self):
+        self.status[JAVA["key"]] = "offline"
+        self.receive(message(id="20"), now=3000)
+        self.assertIn("isn't running", [b for _, b in self.discord.posts][-1]["content"])
 
     def test_a_failed_send_is_said(self):
         with mock.patch.object(C, "_relay", mock.Mock(side_effect=C.ChatBridgeError("RCON isn't set up yet"))):
