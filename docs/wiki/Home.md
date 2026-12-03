@@ -15,7 +15,7 @@ each release and always match the version you install.
 
 | I want to… | Go to |
 | --- | --- |
-| Understand what it is and how it works | [How RedstonePanel works](How-It-Works.md) · [Architecture](Architecture.md) (what connects to what) |
+| Understand what it is and how it works | [How RedstonePanel works](How-It-Works.md) · [Architecture](Architecture.md) (what connects to what) · [Deployment layouts](../guide/guides/deployment-layouts.md) (every way to deploy) |
 | Decide if it fits me | [FAQ](FAQ.md) |
 | Set it up from nothing | [The guide: set up the panel](../guide/README.md) |
 | Choose the right guide | [Which guide do I need?](Setup-Guides.md) |
