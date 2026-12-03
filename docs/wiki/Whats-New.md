@@ -9,6 +9,20 @@ the dashboard.
 
 ---
 
+## 1.34.3: setup help *(December 2026)*
+
+- **An allow list that is on but empty is flagged.** Nobody can join, and on Bedrock it fails like a
+  closed port. The Security card and Needs attention say so and can add the ops and recent players.
+- **Discord says why a message was refused**, in a short reply, as well as with the reaction.
+- **A node's chat card points to the master's.**
+- **pfSense and OPNsense get the Bedrock static-port tip** on the Port forwarding page.
+- **New guides:** troubleshooting, setup guides, quick start, Discord setup, maintenance, modded
+  servers, adding nodes and architecture diagrams.
+
+[Release notes](../../release-notes/v1.34.3.md)
+
+---
+
 ## 1.34.2: nodes stay in the server list, Open on router with several adapters *(December 2026)*
 
 - **A node no longer shows as disconnected now and then.** Listing a node's servers is several times

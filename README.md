@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.34
 
+**1.34.3** flags an allow list that is on but empty, tells Discord users why a message was refused, and shows the pfSense and OPNsense Bedrock tip. See the [1.34.3 release notes](release-notes/v1.34.3.md).
+
 **1.34.2** stops nodes dropping out of the server list now and then, and makes Open on router work on PCs with several network adapters. See the [1.34.2 release notes](release-notes/v1.34.2.md).
 
 **1.34.1** fixes Minecraft chat in Discord for servers on a cluster node: it now works in both directions. Upgrade the nodes too. See the [1.34.1 release notes](release-notes/v1.34.1.md).
