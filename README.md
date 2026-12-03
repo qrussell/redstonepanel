@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.34
 
+**1.34.1** fixes Minecraft chat in Discord for servers on a cluster node: it now works in both directions. Upgrade the nodes too. See the [1.34.1 release notes](release-notes/v1.34.1.md).
+
 **1.34** carries your servers' chat into Discord, and Discord's back into the game, with nothing installed on the server: one channel per server, off by default, set under Panel Settings → Discord. See the [1.34.0 release notes](release-notes/v1.34.0.md).
 
 ## What's new in 1.33

@@ -9,6 +9,15 @@ the dashboard.
 
 ---
 
+## 1.34.1: chat in Discord on cluster nodes *(December 2026)*
+
+- **Chat in Discord for servers on a node** now works in both directions. A node refused its master's
+  chat requests, so only the master's own servers could chat. Upgrade the nodes as well as the master.
+
+[Release notes](../../release-notes/v1.34.1.md)
+
+---
+
 ## 1.34.0: Minecraft chat in Discord *(December 2026)*
 
 - **Minecraft chat in Discord** under Panel Settings → Discord, off by default: the panel's bot
