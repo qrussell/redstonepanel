@@ -3223,6 +3223,19 @@ until it's agreed.
   rules, game modes, kick, whitelist, op) checked against linked panel accounts and Discord role
   rows, with op off by default and every command logged. Suggested 1.34 (chat) and 1.35
   (commands). Plan: [discord-chat-bridge.md](discord-chat-bridge.md).
+- **Invite links, and Send invite** (Quentin, 2 Dec 2026): Discord access (1.32) becomes the one
+  place for invites. Each link has a type: **Auto member** (friends and referrals get Member at
+  once), **Approve by hand** (an Applicant lobby until a moderator approves, in the panel or with a
+  Discord button), **Onboarding + approve** (Discord's Onboarding, then approval with the answers
+  shown) or **Join only**. The bot tells which invite each person used. **Apply to join** asks up
+  to 5 written questions on the join page or in Discord, one try per Discord account. A join page
+  gets up to two Discord buttons (the Discord server, and this server's channel), each picking a
+  member, server channel or applicant link, or a custom link. A server's **Send invite** opens the
+  admin's own email app with the message written (or copies it, or sends a Discord message), with
+  a personal one-use copy for Auto member links. Replaces the whitelist's invite table and Discord
+  access's invites, moving them across. Planned for 1.36 (decided 2 Dec 2026). Plan:
+  [discord-invite-links.md](discord-invite-links.md). *Size: about three and a half weeks. No new
+  dependencies; Linux and Windows.*
 
 **Docs and reach**
 
