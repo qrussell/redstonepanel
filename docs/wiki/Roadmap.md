@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.34.1**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.34.2**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -25,6 +25,7 @@ One row per release, newest first. The full notes are in
 | Version | Date | What it added |
 | --- | --- | --- |
 | 1.34.1 | 3 Dec | **Chat in Discord on cluster nodes** works in both directions. |
+| 1.34.2 | 3 Dec | **Nodes stay in the server list**: the listing is faster and a missed answer no longer drops a node. |
 | **1.34.0** | 3 Dec | **Minecraft chat in Discord.** Each server's chat in its Discord channel, and with Both ways Discord's back into the game, on Java and Bedrock, with nothing installed on the server. Live Chat in the panel shares the conversation. On a cluster, channel names say which machine a server is on. |
 | 1.33.4 | 2 Dec | **Open on router (UPnP)** forwards each machine's ports for you, with another outside port when one is taken; a proxy switch for Java names. |
 | 1.33.3 | 2 Dec | **Bedrock chat reaches Live Chat** again, with a Set up chat button. |
