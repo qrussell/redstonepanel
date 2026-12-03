@@ -92,6 +92,7 @@ class Base(unittest.TestCase):
             mock.patch.object(A, "roles_for", lambda key, cfg=None: list(self.roles.get(key, []))),
             mock.patch.object(A, "category_of", lambda key, cfg=None: "Minecraft servers"),
             mock.patch.object(C, "_local", lambda name: (self.folders[name], name != "minecraft-bedrock")),
+            mock.patch.object(manager, "CHAT_DIR", d),
             mock.patch.object(C, "_relay", lambda s, cmd: self.sent.append((s["key"], cmd))),
             mock.patch.object(C, "_status", lambda key: self.status[key]),
             mock.patch.dict(D._status, {"app_id": APP, "state": "online"}),
@@ -448,6 +449,27 @@ class PollTest(Base):
         C.flush("t", self.discord, now=100)
         self.assertEqual(self.discord.posts, [(cid, {"content": "**Steve**: \\@everyone come\n🟢 Server started",
                                                      "allowed_mentions": {"parse": []}, "flags": 4})])
+
+    def test_what_live_chat_sends_goes_to_discord_too(self):
+        self.turn_on(BEDROCK["key"])
+        C.sync(token="t", api=self.discord)
+        cid = C.load()["made"][BEDROCK["key"]]["id"]
+        with mock.patch.object(manager, "write_log", lambda m: None):
+            manager._record_sent("minecraft-bedrock", "before")
+            C.poll_once("t", self.discord)
+            manager._record_sent("minecraft-bedrock", "hello *all*")
+        self.assertEqual(C.poll_once("t", self.discord), 1)
+        C.flush("t", self.discord, now=100)
+        self.assertEqual(self.discord.posts[0], (cid, {"content": "**Server**: hello \\*all\\*",
+                                                       "allowed_mentions": {"parse": []}, "flags": 4}))
+
+    def test_an_old_cursor_still_works(self):
+        self.turn_on(JAVA["key"])
+        C.sync(token="t", api=self.discord)
+        C._tails[JAVA["key"]] = C.read_since(self.write("minecraft-java", "[09:00:00] [Server thread/INFO]: x"), "")[1]
+        self.write("minecraft-java", "[10:00:00] [Server thread/INFO]: <Steve> hi")
+        self.assertEqual(C.poll_once("t", self.discord), 1)
+        self.assertIn(";", C._tails[JAVA["key"]])
 
     def test_a_shared_channel_names_the_server(self):
         self.turn_on(channel="555555555555555555")

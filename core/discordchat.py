@@ -263,13 +263,15 @@ def log_path(d, java):
     return os.path.join(d, "logs", "latest.log") if java else os.path.join(d, "server.log")
 
 
-def read_since(path, cursor):
+def read_since(path, cursor, as_game=True):
     """(lines, new cursor) of what was written to `path` after `cursor` ("ino:offset"). An empty
     cursor starts at the end (nothing old is sent). A new file (Java renames latest.log at each
-    start) or a shorter one starts from its beginning. Read as the game account."""
+    start) or a shorter one starts from its beginning. Read as the game account (as_game), else as
+    the panel (its own files)."""
+    import contextlib
     from core.platform import system
     try:
-        with system.game_files():
+        with system.game_files() if as_game else contextlib.nullcontext():
             with open(path, "rb") as f:
                 st = os.fstat(f.fileno())
                 ino, size = int(st.st_ino or 0), st.st_size
@@ -358,9 +360,31 @@ def _local(server):
 
 def feed(server, cursor):
     """A node's answer to its master: {"cursor", "events"} of this panel's server since `cursor`."""
+    events, cursor = _local_events(server, cursor)
+    return {"cursor": cursor, "events": events[:500]}
+
+
+def parse_sent(line):
+    """A line of what the panel's Live Chat sent (manager._record_sent) -> a chat event or None."""
+    try:
+        text = str(json.loads(line).get("text") or "")
+    except (ValueError, AttributeError):
+        return None
+    text = re.sub(r"^\[Server\]\s*", "", text)
+    return {"ev": "chat", "name": "Server", "text": text} if text.strip() else None
+
+
+def _local_events(server, cursor):
+    """(events, cursor) of a server on this panel: its log, then what Live Chat in the panel sent
+    (that never reaches the log). The cursor is "log;sent"."""
+    from core import manager
     d, java = _local(server)
-    lines, cursor = read_since(log_path(d, java), cursor)
-    return {"cursor": cursor, "events": [e for e in (parse(ln, java) for ln in lines) if e][:500]}
+    log_cur, _, sent_cur = str(cursor or "").partition(";")
+    lines, log_cur = read_since(log_path(d, java), log_cur)
+    events = [e for e in (parse(ln, java) for ln in lines) if e]
+    sent, sent_cur = read_since(manager._sent_file(server), sent_cur, as_game=False)
+    events += [e for e in (parse_sent(ln) for ln in sent) if e]
+    return events, f"{log_cur};{sent_cur}"
 
 
 def _read_server(s, cursor):
@@ -378,9 +402,7 @@ def _read_server(s, cursor):
 
 
 def _local_feed(s, cursor):
-    d, java = _local(s["name"])
-    lines, cursor = read_since(log_path(d, java), cursor)
-    return [e for e in (parse(ln, java) for ln in lines) if e], cursor
+    return _local_events(s["name"], cursor)
 
 
 _EVENTS = ("chat", "join", "leave", "started", "stopped")
@@ -463,6 +485,8 @@ def flush(token, api, now=None):
                         if gone:
                             _save(cfg)
                     changed()
+            else:
+                _problem(cid, f"A message couldn't be posted in Discord: {e}")
     return len(due)
 
 

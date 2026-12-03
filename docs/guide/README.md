@@ -3040,7 +3040,7 @@ for **Every server**, or for one server with **Its own**:
 | Setting | What it does |
 |---|---|
 | **Off** | Nothing (the default). |
-| **Minecraft to Discord** | Chat goes to the server's channel. People there read it but can't write. |
+| **Minecraft to Discord** | Chat goes to the server's channel, including what you send from Live Chat in the panel (as **Server**). People there read it but can't write. |
 | **Both ways** | People who can read the channel can also write there; it shows in game as **[Discord] Name: text**. |
 | **Channel** | **The panel makes one**: the server's own channel, the one the [server list](#discord-access-and-the-server-list-132) already made for it (**#minecraft-java**), or one the panel makes with that name when the list has none. Or pick an existing channel. A channel picked under Every server is shared, and each line starts with the server's name. |
 | **Chat in a separate channel** | Off by default. Puts chat in a channel of its own (**#minecraft-java-chat**) and leaves the server's channel read only. |
