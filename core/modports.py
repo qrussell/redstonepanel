@@ -130,6 +130,11 @@ def _read(server, path):
 def server_ports(server):
     """[{mod, name, path, port, proto, kind, note}] for the known mods with a config file in this
     server's folder. A config without the key means the mod's default."""
+    with manager.pinned_dirs():          # 1.34.2: one folder lookup, not one per config file
+        return _server_ports(server)
+
+
+def _server_ports(server):
     out = []
     for mod, (name, paths_, fmt, key, proto, default, kind, note) in KNOWN.items():
         for p in paths_:

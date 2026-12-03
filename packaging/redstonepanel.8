@@ -1,4 +1,4 @@
-.TH REDSTONEPANEL 8 "December 2026" "redstonepanel 1.33.2" "System Administration"
+.TH REDSTONEPANEL 8 "December 2026" "redstonepanel 1.34.4" "System Administration"
 .SH NAME
 redstonepanel \- manage the RedstonePanel Minecraft server panel
 .SH SYNOPSIS
@@ -84,8 +84,8 @@ redstonepanel \- manage the RedstonePanel Minecraft server panel
 .B redstonepanel cluster-https
 .SH DESCRIPTION
 RedstonePanel is a web panel that deploys and manages Minecraft Java Edition and
-Bedrock Dedicated Server instances as systemd services. Java servers can be vanilla, Paper
-or Fabric, on a chosen Minecraft version, and each unit runs the Java from
+Bedrock Dedicated Server instances as systemd services. Java servers can be vanilla, Paper,
+Purpur, Fabric, Quilt, NeoForge or Forge (or come from a modpack), on a chosen Minecraft version, and each unit runs the Java from
 .I /usr/lib/jvm
 that the version needs. The package doesn't install Java: when a server needs one that
 isn't installed, an admin can install its openjdk-N-jre-headless package from the panel,
@@ -388,7 +388,7 @@ them in the panel's Files tab, which never follows symlinks and gives new files 
 folder's owner.
 .TP
 .I /opt/minecraft-*/.redstonepanel-server.json
-A Java server's type (vanilla, paper or fabric), Minecraft version, build and the Java it
+A Java server's type (vanilla, paper, purpur, fabric, quilt, forge or neoforge), Minecraft version, build and the Java it
 needs, written at every download.
 .TP
 .I /var/backups/redstonepanel/
@@ -425,6 +425,24 @@ tab installs. Each server's proxy runs as
 .BI phantom\- NAME .service
 under the minecraft user. Removing or purging the package leaves them; Uninstall in the tab
 or removing the server deletes a proxy.
+.TP
+.I /var/lib/redstonepanel/api\-tokens.json
+API tokens for scripts and bots (Panel Settings > API tokens).
+.TP
+.IR boot.json ", " sleep.json
+Which servers start at boot, and sleep mode's settings.
+.TP
+.IR discord.json ", " discord\-signin.json ", " discord\-access.json ", " discord\-serverlist.json ", " discord\-whitelist.json ", " discord\-chat.json
+The Discord features, some holding a bot token or secret (so keep the folder root\-only): notifications and /start, Sign in with Discord, Discord access, the server list, Whitelist by Discord and Minecraft chat in Discord.
+.TP
+.IR cloudflare\-tunnel.json ", " cloudflare\-names.json ", " router\-forwards.json ", " port\-forwarding.json
+The Cloudflare Tunnel and server names, forwards made on the router (UPnP) and the Port forwarding guide's state.
+.TP
+.IR security.json ", " join\-pages.json ", " world\-maps.json ", " passkeys.json ", " backup\-copies.json
+The per\-server security checks (accepted risks), join pages, world maps, passkeys and backup copies on other cluster members.
+.TP
+.I /var/backups/redstonepanel/library/
+The World library: worlds saved apart from any server (World library page).
 .SH SEE ALSO
 .BR systemctl (1),
 .BR journalctl (1)

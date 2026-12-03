@@ -180,18 +180,9 @@ def ops(server):
                    and names.get(str(e.get("xuid")))}, key=str.lower)
 
 
-def turn_on(server, days=7, now=None, why="the panel"):
-    """1.32.1: turns the whitelist (Bedrock: allowlist) on without locking out people you know: the
-    ops and everyone who played in the last `days` days go on it first. A running server is told
-    at once when its console can be reached. Returns {on, already, added, failed, restart, message}."""
+def _add_known(server, days, now=None):
+    """Puts the ops and everyone who joined in the last `days` days on the list. (added, failed)."""
     import time
-    d, java, _ = _paths(server)
-    props = manager.read_properties(d)
-    key = _prop_key(props, java)
-    noun = "whitelist" if java else "allowlist"
-    if str(props.get(key, "false")).strip().lower() == "true":
-        return {"on": True, "already": True, "added": [], "failed": [], "restart": False,
-                "message": f"The {noun} is already on."}
     now = now or time.time()
     names = {n.lower(): n for n in ops(server)}
     for p in playerlog.summary(server).values():
@@ -204,6 +195,42 @@ def turn_on(server, days=7, now=None, why="the panel"):
                 added.append(n)
         except WhitelistError as e:
             failed.append(f"{n} ({e})")
+    return added, failed
+
+
+def fill(server, days=7, now=None, why="the panel"):
+    """1.34.3: for a list that is on but empty (nobody can join): adds the ops and everyone who played
+    in the last `days` days. Returns {added, failed, restart, message}."""
+    added, failed = _add_known(server, days, now)
+    noun = "whitelist" if manager._is_java(server) else "allowlist"
+    restart = bool(added) and backups._is_active(server) and _console(server, *_paths(server)[:2]) is None
+    manager.write_log(f"[PLAYERS] {why} filled the {noun} of {server}"
+                      + (f" with {', '.join(added)}" if added else ", but found nobody to add") + ".")
+    if added:
+        msg = f"Added {', '.join(added)} to the {noun}."
+    else:
+        msg = (f"Nobody has joined in the last {days} days and no one is an operator, so there was no one to add. "
+               f"Type your player name under Whitelist & Access.")
+    if failed:
+        msg += f" Not added: {'; '.join(failed)}."
+    if restart:
+        msg += " Restart the server for it to apply."
+    return {"added": added, "failed": failed, "restart": restart, "message": msg}
+
+
+def turn_on(server, days=7, now=None, why="the panel"):
+    """1.32.1: turns the whitelist (Bedrock: allowlist) on without locking out people you know: the
+    ops and everyone who played in the last `days` days go on it first. A running server is told
+    at once when its console can be reached. Returns {on, already, added, failed, restart, message}."""
+    import time
+    d, java, _ = _paths(server)
+    props = manager.read_properties(d)
+    key = _prop_key(props, java)
+    noun = "whitelist" if java else "allowlist"
+    if str(props.get(key, "false")).strip().lower() == "true":
+        return {"on": True, "already": True, "added": [], "failed": [], "restart": False,
+                "message": f"The {noun} is already on."}
+    added, failed = _add_known(server, days, now)
     applied = False
     live = _console(server, d, java)
     if live:

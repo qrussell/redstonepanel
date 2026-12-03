@@ -9,6 +9,7 @@ import urllib.parse
 import uuid
 import secrets
 import time
+import contextlib
 import threading
 
 import stat
@@ -409,6 +410,11 @@ def firewall_watcher(every=120, first=20):
                 worldmap.tick()
             except Exception as e:
                 write_log(f"[MAP] Checking the world maps failed: {e}")
+            try:                               # 1.33.4: Open on router (UPnP forwards), renewed here
+                from core import routerfwd
+                routerfwd.tick()
+            except Exception as e:
+                write_log(f"[ROUTER] Updating the router's forwards failed: {e}")
             try:
                 sync_firewall()
             except Exception as e:             # never let this take the panel down
@@ -567,9 +573,71 @@ def server_run_as(svc_name):
     return user
 
 
+_pinned = threading.local()
+
+@contextlib.contextmanager
+def pinned_dirs():
+    """1.34.2: inside this block get_server_dir (and the unit answers prefetch_units gathers) ask
+    systemd once per server and are remembered, for code that reads many files of the same
+    servers in one go (a server listing used to make dozens of systemctl calls). Per thread; the
+    answers are dropped when the block ends."""
+    outer = getattr(_pinned, "dirs", None)
+    if outer is None:
+        _pinned.dirs, _pinned.units = {}, {}
+    try:
+        yield
+    finally:
+        if outer is None:
+            _pinned.dirs = _pinned.units = None
+
+def prefetch_units(names):
+    """Inside pinned_dirs: the state, folder and ExecStart of every server from ONE systemctl
+    call, so a listing costs the same however many servers there are. Quietly does nothing if
+    the answer isn't what's expected (each lookup then asks on its own, as before)."""
+    memo = getattr(_pinned, "units", None)
+    if memo is None or not names:
+        return
+    try:
+        props = ["Id", "ActiveState", "WorkingDirectory", "ExecStart"]
+        text = services.show_many([services.unit(n) for n in names], props, timeout=20)
+        found = {}
+        for block in text.strip().split("\n\n"):
+            kv = dict(line.split("=", 1) for line in block.splitlines() if "=" in line)
+            if all(k in kv for k in props):
+                found[kv["Id"]] = kv
+        for n in names:
+            kv = found.get(services.unit(n))
+            if kv:
+                memo[n] = {"state": kv["ActiveState"].strip(), "exec": kv["ExecStart"].strip(),
+                           "dir": kv["WorkingDirectory"].strip()}
+    except Exception:
+        pass
+
+def _unit_state(svc):
+    memo = getattr(_pinned, "units", None)
+    if memo is not None and svc in memo:
+        return memo[svc]["state"]
+    return services.unit_state(svc)
+
+def _exec_start(svc):
+    memo = getattr(_pinned, "units", None)
+    if memo is not None and svc in memo:
+        return memo[svc]["exec"]
+    return services.exec_start(svc)
+
 def get_server_dir(svc_name):
-    d = services.working_dir(svc_name)
-    return d if d else paths.server_dir(svc_name)
+    memo = getattr(_pinned, "dirs", None)
+    if memo is not None and svc_name in memo:
+        return memo[svc_name]
+    units = getattr(_pinned, "units", None)
+    if units is not None and svc_name in units:
+        d = units[svc_name]["dir"]
+    else:
+        d = services.working_dir(svc_name)
+    d = d if d else paths.server_dir(svc_name)
+    if memo is not None:
+        memo[svc_name] = d
+    return d
 
 def _java_properties(dir_path):
     """Java Edition escapes server.properties like java.util.Properties; Bedrock doesn't."""
@@ -851,15 +919,25 @@ def _sleep_fields(svc):
         return {"sleep": False, "sleeping": False}
 
 def list_servers():
+    with pinned_dirs():           # 1.34.2: the same few systemctl calls for 4 servers or 40
+        return _list_servers()
+
+def _list_servers():
     servers = []
     names = [u.replace(services.SUFFIX, "") for u in services.unit_files("minecraft")]
+    prefetch_units(names)
     phantoms = None              # looked up once, only if there's a Bedrock server
+    try:                         # 1.33.4: Bedrock servers whose server-udp-ports Open on router keeps
+        from core import routerfwd
+        udp_router = routerfwd.udp_managed()
+    except Exception:
+        udp_router = set()
 
     for svc in names:
-        st = services.unit_state(svc)
+        st = _unit_state(svc)
         d = get_server_dir(svc)
         props = read_properties(d)
-        exec_start = services.exec_start(svc)
+        exec_start = _exec_start(svc)
         ver = server_version(d, "java" in exec_start, svc)
         is_bedrock = "java" not in exec_start and "bedrock" in exec_start
         proxy_list = []
@@ -899,7 +977,8 @@ def list_servers():
             # Bedrock network transport. NetherNet: TCP server-port for signaling + UDP server-udp-ports for gameplay
             "transport": transport,
             "udp_ports": udp_ports if is_bedrock else None,
-            # public-address form (IP:public:local) stopped the signaling listener on 1.26.63.1
+            "udp_ports_router": bool(is_bedrock and svc in udp_router),
+            # public-address form (IP:public:local), written by Open on router (1.33.4)
             "udp_ports_address": bedrock_net.udp_ports_have_address(udp_ports) if is_bedrock else False,
             "udp_ports_plain": bedrock_net.plain_udp_ports(udp_ports) if is_bedrock else None,
             "transport_rejected": bool(start and start["transport_rejected"]),
@@ -1296,6 +1375,11 @@ def control_server(server_name, action):
             services.control(services.unit(server_name), "stop", elevate=True)
             action = "start"
         refresh_bedrock_chat_pack(server_name)
+        try:                                   # 1.33.4: a new server-udp-ports from Open on router is used now
+            from core import routerfwd
+            routerfwd.started(server_name)
+        except Exception:
+            pass
     services.control(services.unit(server_name), action, elevate=True)
 
 def _unit_path(server_name):
@@ -2243,11 +2327,16 @@ def _is_java(server_name):
 def _sent_file(server_name):
     return os.path.join(CHAT_DIR, f"chat_sent_{server_name}.jsonl")
 
-def _record_sent(server_name, text):
-    """Panel-originated broadcasts never appear in the server log, so remember them ourselves."""
+def _record_sent(server_name, text, prefix="[Server] ", src=None):
+    """Panel-originated broadcasts never appear in the server log, so remember them ourselves.
+    src="discord": a message the Discord bridge carried in; Live Chat shows it, and the bridge doesn't
+    send it back to Discord."""
     try:
+        rec = {"ts": time.time(), "text": f"{prefix}{text}"}
+        if src:
+            rec["src"] = src
         with open(_sent_file(server_name), "a") as f:
-            f.write(json.dumps({"ts": time.time(), "text": f"[Server] {text}"}) + "\n")
+            f.write(json.dumps(rec) + "\n")
     except Exception as e:
         write_log(f"[ERROR] Could not record sent chat: {e}")
 
@@ -2601,6 +2690,22 @@ def _beta_apis(server_name, world_dir):
         return False
 
 
+CONTENT_LOG_KEY = "content-log-console-output-enabled"
+
+
+def _content_log_on(d):
+    return str(read_properties(d).get(CONTENT_LOG_KEY, "false")).strip().lower() == "true"
+
+
+def _turn_on_content_log(d):
+    """The chat relay pack prints with console.warn, which Bedrock only writes to the console (and so
+    to server.log) when content-log-console-output-enabled is true. Returns True when it changed."""
+    if _content_log_on(d):
+        return False
+    write_properties(d, {CONTENT_LOG_KEY: "true"})
+    return True
+
+
 def install_bedrock_chat_pack(server_name):
     """Installs the chat relay behavior pack and enables it for the active world. Restart afterwards
     (a restart from the panel turns on the world's Beta APIs while the server is stopped)."""
@@ -2623,6 +2728,7 @@ def install_bedrock_chat_pack(server_name):
         with open(wbp, "w") as f:
             json.dump(packs, f, indent=2)
     _beta_apis(server_name, world_dir)
+    _turn_on_content_log(d)
     system.give_to_game_account(d)
     write_log(f"[SYSTEM] Chat relay pack installed for {server_name}. Restart the server to activate it.")
 
@@ -2662,7 +2768,7 @@ def chat_pack_state(server_name):
                     dep = json.load(f)["dependencies"][0]["version"]
             except (OSError, ValueError, KeyError, IndexError, TypeError):
                 dep = None
-            if dep != chat_pack_module_version(updates.bedrock_installed(d)):
+            if dep != chat_pack_module_version(updates.bedrock_installed(d)) or not _content_log_on(d):
                 return "restart"
             try:
                 with open(os.path.join(world_dir, "level.dat"), "rb") as f:
@@ -2687,6 +2793,7 @@ def refresh_bedrock_chat_pack(server_name, d=None):
                 return
             _write_chat_pack(d)
         _beta_apis(server_name, world_dir)
+        _turn_on_content_log(d)          # 1.34: without it the pack's chat lines never reach server.log
     except Exception as e:
         write_log(f"[WARNING] {server_name}: checking the chat relay pack failed: {e}")
 

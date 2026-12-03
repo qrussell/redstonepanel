@@ -688,6 +688,7 @@ const ServerApp = {
         const srv = this.activeServer;
         const ask = {
             whitelist_on: `${label} for ${srv.name}? The ops and everyone who played in the last 7 days are added first.`,
+            whitelist_fill: `Add the ops and everyone who played in the last 7 days to ${srv.name}'s list?`,
             rcon_password: `Give ${srv.name} a new random RCON password? A running server restarts to use it.`,
             rcon_close: `Remove the firewall rule that lets other machines reach ${srv.name}'s RCON port?`,
         }[fix] || `${label}?`;
@@ -738,16 +739,9 @@ const ServerApp = {
             notes.push(`<div class="${warn}"><b>Players can't connect:</b> at its last start this server said it doesn't support ` +
                 `transport=${esc(srv.transport || '(not set)')}. This release only accepts NetherNet: set transport=nethernet in Properties and restart.</div>`);
         } else if (srv.edition === 'Bedrock' && srv.signaling_closed) {
-            const cause = srv.udp_ports_address
-                ? ` The likely cause is server-udp-ports=${esc(srv.udp_ports)}: with a public address in front, this release ` +
-                  `doesn't open the port. Use server-udp-ports=${esc(srv.udp_ports_plain)} instead and restart.`
-                : '';
             notes.push(`<div class="${warn}"><b>Players can't connect:</b> the server started but isn't accepting clients ` +
-                `on TCP port ${esc(srv.port)} (no "Accepting clients" line in its log since the last start).${cause}</div>`);
-        } else if (srv.edition === 'Bedrock' && srv.transport === 'nethernet' && srv.udp_ports_address) {
-            notes.push(`<div class="${warn}"><b>server-udp-ports=${esc(srv.udp_ports)}:</b> on Bedrock 1.26.63.1 the form with a public address ` +
-                `stops the server from accepting clients on TCP port ${esc(srv.port)}. ` +
-                `Use server-udp-ports=${esc(srv.udp_ports_plain)} instead and restart.</div>`);
+                `on TCP port ${esc(srv.port)} (no "Accepting clients" line in its log since the last start). Restart it; ` +
+                `if a player was connecting just before, wait a minute first so the port is free again.</div>`);
         } else if (srv.edition === 'Bedrock' && srv.transport === 'nethernet') {
             const udp = srv.udp_ports
                 ? `gameplay uses UDP ${esc(srv.udp_ports)}`
@@ -1328,9 +1322,12 @@ const ServerApp = {
         } else {
             input = `<input type="${w.type === 'number' ? 'number' : 'text'}" ${w.type === 'number' ? 'step="any"' : ''} ${attrs} value="${esc(value)}" class="${cls}">`;
         }
+        // 1.33.4: Open on router keeps this one's address part current
+        const routerNote = key === 'server-udp-ports' && this.activeServer && this.activeServer.udp_ports_router
+            ? `<p class="text-xs font-normal mt-1 text-gray-500 dark:text-gray-400">Open on router keeps the address current. Ports you type here are kept.</p>` : '';
         return `
                 <div class="prop-row bg-white dark:bg-gray-800 p-4 rounded border border-gray-200 dark:border-gray-700 flex justify-between items-center gap-4 shadow-sm" data-key="${esc(key)}">
-                    <div class="flex-1 min-w-0"><label class="text-sm font-bold text-gray-700 dark:text-gray-300 break-words">${esc(key)}</label></div>
+                    <div class="flex-1 min-w-0"><label class="text-sm font-bold text-gray-700 dark:text-gray-300 break-words">${esc(key)}</label>${routerNote}</div>
                     <div class="w-1/2">${input}</div>
                 </div>`;
     },
@@ -1377,6 +1374,7 @@ const ServerApp = {
             body: JSON.stringify({ properties: updatedProps })
         });
         alert("Properties saved. Restart server to apply.");
+        this.loadProperties(this.activeServer.name);     // shows what Open on router filled in
     },
 
     async loadRawProperties() {
@@ -1393,6 +1391,7 @@ const ServerApp = {
             body: JSON.stringify({ content })
         });
         alert("Raw file saved.");
+        this.loadRawProperties();
     },
 
     // Consolidated list: players seen in the logs + everyone in ops.json / permissions.json
@@ -6476,15 +6475,29 @@ const ServerApp = {
 			if (s.host && !s.live) return `<span class="text-yellow-700 dark:text-yellow-300">${esc(s.host)} isn't in Cloudflare yet</span>`;
 			return parts.length ? 'Players type ' + parts.join(' · ') + (s.host && s.edition === 'Java' && s.srv ? ` <span class="${note}">(an SRV record sends Java players to port ${esc(s.port)})</span>` : '') : '';
 		};
-		const rows = d.servers.map(s => `
+		// Grouped under each machine (this panel first), so a long machine name is never cut off
+		const row = s => `
 			<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white truncate" title="${esc(s.name)}">${esc(s.name)}${s.member_name ? `<span class="${note} font-normal"> on ${esc(s.member_name)}</span>` : ''}</span>
-					<span class="${note} w-28 shrink-0">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
-					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name)}
+					<span class="w-40 shrink-0 text-sm font-bold text-gray-900 dark:text-white break-all">${esc(s.name)}</span>
+					<span class="${note} w-40 shrink-0 whitespace-nowrap">${esc(s.edition || '?')} · port ${esc(s.port || '?')}</span>
+					${nameBox(`data-names-key="${esc(s.key)}"`, s.label, 'none', 'Name for ' + s.name + (s.member_name ? ' on ' + s.member_name : ''))}
 				</div>
 				${players(s) ? `<p class="${note} mt-1">${players(s)}</p>` : ''}
 				${s.error ? `<p class="text-xs text-red-500 mt-1">${esc(s.error)}</p>` : ''}
+			</div>`;
+		const groups = [];
+		d.servers.forEach(s => {
+			const machine = s.member_name || '';
+			let g = groups.find(x => x.machine === machine);
+			if (!g) groups.push(g = { machine, servers: [] });
+			g.servers.push(s);
+		});
+		groups.sort((x, y) => (x.machine ? 1 : 0) - (y.machine ? 1 : 0) || x.machine.localeCompare(y.machine));
+		const rows = groups.map(g => `
+			<div class="mt-3 first:mt-0">
+				<p class="text-xs uppercase tracking-wider text-theme bg-gray-100 dark:bg-gray-900 rounded px-2 py-1">🖥️ ${g.machine ? esc(g.machine) : 'This panel'} <span class="${note} normal-case tracking-normal">· ${g.servers.length} server${g.servers.length === 1 ? '' : 's'}</span></p>
+				${g.servers.map(row).join('')}
 			</div>`).join('');
 		const last = d.last || {};
 		box.innerHTML = `
@@ -6511,6 +6524,8 @@ const ServerApp = {
 			<details class="mb-3 rounded border border-gray-200 dark:border-gray-700 p-2" ${named.length ? 'open' : ''}>
 				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">Names for single servers <span class="${note} font-normal">(optional${named.length ? `, ${named.length} set` : ''})</span></summary>
 				<p class="${note} my-2">Only if you want one, like <span class="font-mono">survival.${esc(d.zone)}</span>. It points at the host name (a CNAME), and a Java server on another port also gets an SRV record, so Java players can leave the port off. Bedrock players still type the port. Leave empty for none.</p>
+				<label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer mb-2"><input type="checkbox" id="names-java-proxy" ${d.java_proxy ? 'checked' : ''} class="mt-1">
+					<span><b>A proxy routes Java players by name</b> <span class="${note}">(HAProxy, mc-router, Velocity, …, listening on port 25565). Java names then get no SRV record and players type just the name, with no port; a Java server may use its machine's host name. Each Java server needs its own name. Bedrock players still type the port.</span></span></label>
 				<div>${rows || `<p class="${note}">No servers yet.</p>`}</div>
 			</details>
 			<div class="flex flex-wrap gap-2">
@@ -6530,7 +6545,8 @@ const ServerApp = {
 			hosts[m] = h;
 		});
 		const mode = (document.querySelector('#set-server-names input[name="names-ip-mode"]:checked') || {}).value || 'auto';
-		const body = { names, hosts, ip_mode: mode };
+		const proxy = document.getElementById('names-java-proxy');
+		const body = { names, hosts, ip_mode: mode, ...(proxy ? { java_proxy: proxy.checked } : {}) };
 		if (mode === 'typed') body.ip = document.getElementById('names-ip').value.trim();
 		button.disabled = true; button.textContent = 'Saving…';
 		const res = await fetch('/api/settings/server-names', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -6586,7 +6602,7 @@ const ServerApp = {
 		const pv = d.preview || {};
 		const last = d.last || {};
 		const signInNote = !(this.settingsData || {}).require_2fa_admins && d.panel_public && d.panel_host
-			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under <button onclick="ServerApp.openPanelSettings('signin')" class="underline">Sign-in &amp; security → Sign-in</button>.</p>` : '';
+			? `<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-1">Recommended while the panel is public: tick <b>Require two-factor for admins</b> under <button onclick="ServerApp.openPanelSettings('signin')" class="underline">Basics → Sign-in</button>.</p>` : '';
 		box.innerHTML = `
 			${found}${made}
 			<div class="flex flex-wrap gap-4 mb-2 text-sm">
@@ -6920,7 +6936,9 @@ const ServerApp = {
 			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
 			remove: 'uninstall delete remove', 
 		};
-		const card = (id, icon, title, lead, hints, body, extra = '') => `
+		// Cards shown open: the Basics tab, plus the Cluster and Remove tabs (one card each); every other card starts closed (Open on its header)
+		const basic = ['name', 'servers-folder', 'connection', 'signin', 'ports', 'backups', 'setup', 'cluster', 'remove'];
+		const card = (id, icon, title, lead, hints, body, extra = '', adv = id && !basic.includes(id) && !extra.includes('link')) => `
 			<section ${id ? `id="set-section-${id}" data-keys="${keys[id] || ''}"` : ''} class="rp-set-card ${extra.includes('link') ? 'rp-set-link ' : ''}rounded-lg border ${extra.includes('danger') ? 'border-red-300 dark:border-red-900' : 'border-gray-200 dark:border-gray-700'} bg-white dark:bg-gray-800 shadow-sm scroll-mt-28">
 				<header class="flex items-start gap-3 px-4 py-3 rounded-t-lg border-b ${extra.includes('danger') ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900' : 'rp-set-head'}">
 					<span class="text-lg leading-6 shrink-0" aria-hidden="true">${icon}</span>
@@ -6929,18 +6947,19 @@ const ServerApp = {
 						<p class="${note}">${lead}</p>
 						${hints ? hint(hints) : ''}
 					</div>
+					${adv ? `<button type="button" onclick="ServerApp.settingsCardToggle('${id}')" aria-expanded="false" aria-controls="set-body-${id}" class="rp-set-toggle shrink-0 px-2.5 py-1 rounded text-xs font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white"><span class="rp-set-toggle-text">Open</span> <span aria-hidden="true">▾</span></button>` : ''}
 				</header>
-				<div class="p-4">${body}</div>
+				<div ${adv ? `id="set-body-${id}"` : ''} class="rp-set-body p-4 ${adv ? 'hidden' : ''}">${body}</div>
 			</section>`;
 		const loading = id => `<div id="${id}"><p class="${note}">Loading...</p></div>`;
 		// A card that points to the page where something is set, so it's found from Settings too
 		const go = (label, action) => `<button onclick="ServerApp.closePanelSettings(); ${action}" class="px-3 py-1.5 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">${label} →</button>`;
 		const tabs = [
-			['general', '⚙️', 'General'],
-			['security', '🔒', 'Sign-in & security'],
-			['internet', '🌍', 'Players & internet'],
-			['files', '💾', 'Files & backups'],
-			['discord', '💬', 'Discord'],
+			['general', '🚀', 'Basics'],
+			['security', '👥', 'Accounts & access'],
+			['internet', '🌍', 'Internet & players'],
+			['files', '💾', 'Backups & files'],
+			['discord', '💬', 'Alerts & Discord'],
 			['cluster', '🖧', 'Cluster'],
 			['remove', '🗑️', 'Remove'],
 		];
@@ -6971,23 +6990,18 @@ const ServerApp = {
 			${d.runtime.https_error ? `<p class="text-sm p-2 mt-4 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">⚠️ ${esc(d.runtime.https_error)}</p>` : ''}
 
 			<div class="mt-4 -mx-2 sm:mx-0 p-2 sm:p-4 rounded-lg bg-gray-100 dark:bg-gray-900">
-			${panel('general', 'What this panel is called, the setup guide, and the alerts it sends.', `
+			${panel('general', 'Everything the panel needs to host Minecraft servers. The advanced features are in the other tabs, closed until you open them. Panel name, Connection and Sign-in are saved with <b>Save</b> at the bottom.', `
 				${card('name', '🏷️', 'Panel name', 'The name shown in the sidebar, the browser tab and on the sign-in page.',
 					`<p>It tells this server's panel apart from others, and anyone can see it on the sign-in page before signing in.</p>
 					 <p>Leave it empty to use the server's host name, <b>${esc(d.defaults.panel_name)}</b>. Saved with <b>Save</b> at the bottom.</p>`,
 					`<input id="set-panel-name" maxlength="40" value="${esc(s.panel_name)}" placeholder="${esc(d.defaults.panel_name)}" class="${field}" aria-label="Panel name">`)}
-				${card('setup', '🧭', 'Setup guide', 'The checklist on the dashboard that walks through the first steps.',
-					`<p>It shows on the dashboard until every step is done or you hide it. Hiding it never changes a setting.</p>`,
-					this.setupSettingsRow())}
-				${card('notifications', '🔔', 'Notifications', 'Messages to a Discord channel or a web address when something happens to a server.',
-					`<p>Send a message to a Discord channel, or any web address that takes a JSON POST, when something happens to a server. Crashes are reported even while the panel itself is stopped.</p>`,
-					loading('set-notifications'))}`)}
-
-			${panel('security', 'How browsers reach the panel and who may use it. Connection and Sign-in are saved with <b>Save</b> at the bottom; the other cards save on their own. People and their permissions are on the <b>Users</b> page.', `
+				${card('servers-folder', '📁', 'Servers folder', 'Where new game servers are made.',
+					`<p>Changing it only affects new servers. Servers you already have stay where they are and keep working.</p>`,
+					loading('set-servers-folder'))}
 				${card('connection', '🔐', 'Connection', 'HTTP or HTTPS, and the ports the panel listens on.',
 					`<p><b>HTTP</b> is fine on a home network you trust. <b>HTTPS</b> encrypts everything, including passwords; it's needed for the terminal, passkeys and installing the panel as an app.</p>
 					 <p>A self-signed certificate makes browsers warn until each device imports the panel's CA certificate. Your own certificate (for a real domain name) is trusted as it is.</p>
-					 <p>Publishing the panel on the internet? Use <button onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (Players &amp; internet tab) or a reverse proxy such as Caddy or nginx with a real domain, instead of forwarding the panel's port on your router.</p>
+					 <p>Publishing the panel on the internet? Use <button onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (Internet &amp; players tab) or a reverse proxy such as Caddy or nginx with a real domain, instead of forwarding the panel's port on your router.</p>
 					 <p>Saving a change here restarts the panel on its new address, and this page follows it there.</p>`,
 					`<div class="space-y-2 mb-3">
 						${clusterRole === 'master'
@@ -7035,6 +7049,17 @@ const ServerApp = {
 						${hint(`<p>Without signing in, the panel only answers to its own IP addresses and host name. Add any other local name you use to reach it.</p>`, 'About extra host names')}
 						<p class="text-xs text-yellow-700 dark:text-yellow-300 mt-2">⚠️ Don't use this if the panel sits behind a reverse proxy on the same network: everyone coming through the proxy would look local. (Requests carrying proxy headers are never trusted.)</p>
 					</div>`)}
+				${card('ports', '🔀', 'Port forwarding', 'What to forward on your router so players outside your home can join. On the Port forwarding page.',
+					`<p>It lists each server's game port, the protocol (TCP or UDP) and this machine's address on your network, in the words your router uses, and checks from outside whether each port is open.</p>`,
+					go('🔀 Open Port forwarding', 'ServerApp.openPorts()'), 'link')}
+				${card('backups', '🗓️', 'Backup schedules', 'When each server backs up and how many copies it keeps. On each server\'s Backups tab.',
+					`<p>Pick a server in the sidebar, then its <b>Backups</b> tab. Backup storage, above, only adds a second copy somewhere else.</p>`,
+					`<p class="${note}">Daily at 04:00, keeping 7, is a good start.</p>`, 'link')}
+				${card('setup', '🧭', 'Setup guide', 'The checklist on the dashboard that walks through the first steps.',
+					`<p>It shows on the dashboard until every step is done or you hide it. Hiding it never changes a setting.</p>`,
+					this.setupSettingsRow())}`)}
+
+			${panel('security', 'Advanced: people, tokens and the terminal. Click <b>Open</b> on a card to see it. People and their permissions are on the <b>Users</b> page.', `
 				${card('users', '👥', 'Users and permissions', 'Add people and choose what they may do on each server. On the Users page.',
 					`<p>Admins can do everything. Everyone else gets permissions per server, like starting it, using the console or editing files. ${this.onWindows() ? 'Windows' : 'Linux'} accounts can sign in too, and Discord roles can give permissions (Discord tab).</p>`,
 					go('👥 Open Users', 'ServerApp.openUsersModal()'), 'link')}
@@ -7052,7 +7077,7 @@ const ServerApp = {
 					loading('set-terminal'))}
 				</div>`)}
 
-			${panel('internet', 'How players and you reach things from outside your home.', `
+			${panel('internet', 'Advanced: how players and you reach things from outside your home. Click <b>Open</b> on a card to see it.', `
 				<div class="grid sm:grid-cols-2 gap-3 text-sm">
 					<div class="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
 						<p class="font-bold text-gray-900 dark:text-white">🎮 Playing: the game itself</p>
@@ -7063,9 +7088,6 @@ const ServerApp = {
 						<p class="${note} mt-1">Opened in a browser. <b>Join pages</b> tell players the address and how to join. <b>Cloudflare Tunnel</b> puts the panel and the join pages at your own names with nothing to forward.</p>
 					</div>
 				</div>
-				${card('ports', '🔀', 'Port forwarding', 'What to forward on your router so players outside your home can join. On the Port forwarding page.',
-					`<p>It lists each server's game port, the protocol (TCP or UDP) and this machine's address on your network, in the words your router uses, and checks from outside whether each port is open.</p>`,
-					go('🔀 Open Port forwarding', 'ServerApp.openPorts()'), 'link')}
 				${card('join', '🔗', 'Join pages', 'A public page per server with its address and how to join, and the mods players need. On the Join pages page.',
 					`<p>Turn them on, choose which servers have one and who can see it, and share the link. Players reach them through the Cloudflare Tunnel below, or through the join pages' own port forwarded on your router.</p>`,
 					go('🔗 Open Join pages', 'ServerApp.openJoin()'), 'link')}
@@ -7078,22 +7100,19 @@ const ServerApp = {
 					 <p>The panel checks the public address every 5 minutes and moves the names when it changes. The game ports are still forwarded on your router (Port forwarding): a tunnel can't carry the game. It uses the token and domain above (Zone · DNS · Edit); no tunnel is needed.</p>`,
 					loading('set-server-names'))}`)}
 
-			${panel('files', 'Where servers live, where backup copies go, and moving files with SFTP.', `
+			${panel('files', 'Advanced: a second place for backup copies, and moving files with SFTP.', `
 				${card('storage', '🗄️', 'Backup storage', 'Another place to copy backups to: an SSH server or S3-compatible storage.',
 					`<p>Copies of the game servers' backups off this machine, so they survive losing its disk. Each server's <b>Backups</b> tab says which storage gets its copies and lets you restore from them.</p>
 					 <p>A server can also be brought back on a new machine from here (Import → From backup storage). In a cluster, each machine copies its own servers' backups.</p>`,
 					loading('set-storage'))}
-				${card('backups', '🗓️', 'Backup schedules', 'When each server backs up and how many copies it keeps. On each server\'s Backups tab.',
-					`<p>Pick a server in the sidebar, then its <b>Backups</b> tab. Backup storage, above, only adds a second copy somewhere else.</p>`,
-					`<p class="${note}">Daily at 04:00, keeping 7, is a good start.</p>`, 'link')}
-				${card('servers-folder', '📁', 'Servers folder', 'Where new game servers are made.',
-					`<p>Changing it only affects new servers. Servers you already have stay where they are and keep working.</p>`,
-					loading('set-servers-folder'))}
 				${card('sftp', '🔄', 'SFTP', 'Move files with FileZilla or WinSCP.',
 					`<p>SFTP has its own switch: turning it on or off never restarts the panel. People outside your home also need its port forwarded on your router.</p>`,
 					loading('set-sftp'))}`)}
 
-			${panel('discord', 'Connect the panel to your Discord server: a bot for /start, signing in with Discord, and a whitelist from Discord roles.', `
+			${panel('discord', 'Advanced: alerts when something happens to a server, and connecting the panel to your Discord server (a bot for /start, signing in with Discord, a whitelist from Discord roles). Click <b>Open</b> on a card to see it.', `
+				${card('notifications', '🔔', 'Notifications', 'Messages to a Discord channel or a web address when something happens to a server.',
+					`<p>Send a message to a Discord channel, or any web address that takes a JSON POST, when something happens to a server. Crashes are reported even while the panel itself is stopped.</p>`,
+					loading('set-notifications'))}
 				${card('discord', '🤖', 'Discord bot', 'Lets people in your Discord start a server with /start, or wake it from Sleep Mode.',
 					`<p>The panel itself is the bot: it connects out to Discord, so nothing has to be forwarded. It can only start the servers you choose, and everything it does is logged as <span class="font-mono">discord:NAME</span>.</p>
 					 <p>Sign in with Discord and Whitelist by Discord below use the same bot.</p>`,
@@ -7115,7 +7134,7 @@ const ServerApp = {
 					 <p>Servers come from <b>Discord access</b> and from join pages with <b>Show in Discord's server list</b> ticked.</p>`,
 					loading('set-discord-list'))}
 				${card('discord-chat', '💬', 'Minecraft chat in Discord', 'Server chat in a Discord channel, one way or both ways.',
-					`<p>The bot posts each server's chat (and, if you like, joins, leaves, starts and stops) in a channel of its own, which the roles that open the server under <b>Discord access</b> can read. With <b>Both ways</b> they can also write there, and it shows in game as <code>[Discord] Name: text</code>.</p>
+					`<p>The bot posts each server's chat (and, if you like, joins, leaves, starts and stops) in the server's own channel: the one the server list made for it, else one it makes. Tick <b>Chat in a separate channel</b> to keep chat apart. The roles that open the server under <b>Discord access</b> can read it. With <b>Both ways</b> they can also write there, and it shows in game as <code>[Discord] Name: text</code>.</p>
 					 <p>Nothing is installed on the server: Java chat is read from its log and sent with RCON; Bedrock needs the chat relay pack (Live Chat, <b>Set up chat</b>). Mentions never ping anyone, and nothing typed in Discord can become a command.</p>`,
 					loading('set-discord-chat'))}
 				${card('discord-commands', '⌨️', 'Commands from Discord', 'Let chosen people change game rules, game modes and players with /mc.',
@@ -7141,7 +7160,7 @@ const ServerApp = {
 
 			<div id="set-savebar" class="sticky -bottom-4 sm:-bottom-6 z-10 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 mt-4 px-4 sm:px-6 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
 				<p id="set-error" class="hidden text-sm text-red-500 mb-2"></p>
-				<p class="${note} mb-2">Save applies the panel name (General) and Connection and Sign-in (Sign-in &amp; security).</p>
+				<p class="${note} mb-2">Save applies the panel name, Connection and Sign-in (all on Basics).</p>
 				<div class="flex gap-2">
 					<button onclick="ServerApp.closePanelSettings()" class="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Cancel</button>
 					<button id="set-save" onclick="ServerApp.savePanelSettings()" class="flex-1 px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold">Save</button>
@@ -7203,12 +7222,13 @@ const ServerApp = {
 				const text = `${c.textContent} ${c.dataset.keys || ''}`.toLowerCase();
 				const ok = !words.length || words.every(w => text.includes(w));
 				c.classList.toggle('rp-set-miss', !ok);
+				if (ok && words.length) this.settingsCardToggle(c.id.replace('set-section-', ''), true);
 				if (ok && !c.closest('.hidden:not(.rp-set-panel)')) hit = true;
 			});
 			if (words.length) p.classList.toggle('hidden', !hit);
 			any = any || hit;
 		});
-		// The two "how players reach things" boxes on Players & internet only show on that tab
+		// The two "how players reach things" boxes on Internet & players only show on that tab
 		root.querySelectorAll('#set-panel-internet > .grid').forEach(g => g.classList.toggle('hidden', words.length > 0));
 		document.getElementById('set-find-none').classList.toggle('hidden', !words.length || any);
 		if (!words.length) this.settingsTab(this.settingsTabLast || 'general');
@@ -7217,6 +7237,16 @@ const ServerApp = {
 			const bar = document.getElementById('set-savebar');
 			if (bar) bar.classList.add('hidden');
 		}
+	},
+
+	// Advanced cards start closed: Open shows the card's settings
+	settingsCardToggle(id, open) {
+		const body = document.getElementById(`set-body-${id}`), sec = document.getElementById(`set-section-${id}`);
+		if (!body || !sec) return;
+		const show = open === undefined ? body.classList.contains('hidden') : !!open;
+		body.classList.toggle('hidden', !show);
+		const b = sec.querySelector('.rp-set-toggle');
+		if (b) { b.setAttribute('aria-expanded', show ? 'true' : 'false'); b.querySelector('.rp-set-toggle-text').textContent = show ? 'Close' : 'Open'; }
 	},
 
 	// Which tab a card is on (openPanelSettings('tunnel') and the links into Settings)
@@ -7246,11 +7276,11 @@ const ServerApp = {
 		});
 		// Save only covers the panel name and Connection / Sign-in, so it shows on their tabs
 		const bar = document.getElementById('set-savebar');
-		if (bar) bar.classList.toggle('hidden', !['general', 'security'].includes(id));
+		if (bar) bar.classList.toggle('hidden', id !== 'general');
 		this.settingsTabLast = id;
 		const box = document.getElementById('settings-content');
 		const target = section && document.getElementById(`set-section-${section}`);
-		if (target) target.scrollIntoView({ block: 'start' });
+		if (target) { this.settingsCardToggle(section, true); target.scrollIntoView({ block: 'start' }); }
 		else if (box) box.scrollTop = 0;
 	},
 
@@ -7831,6 +7861,12 @@ const ServerApp = {
 	async loadDiscordChat() {
 		const box = document.getElementById('set-discord-chat');
 		if (!box) return;
+		if (this.currentUser && this.currentUser.cluster && this.currentUser.cluster.role === 'node') {
+			// 1.34.3: the master's bot carries a node's chat, so there is nothing to set here
+			this.setBadge('discord-chat', 'On the master', 'off');
+			box.innerHTML = `<p class="text-sm text-gray-700 dark:text-gray-300">This panel is a node of a cluster. <b>Minecraft chat in Discord is set up on the master's card</b>: its bot carries the chat of every server on every node, here included. Open <b>Settings → Discord</b> on the master and choose this machine's servers there. Keep the master and this node on the same version.</p>`;
+			return;
+		}
 		const res = await fetch('/api/settings/discord-chat');
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
@@ -7848,11 +7884,13 @@ const ServerApp = {
 			: `<input class="dc-channel ${field} font-mono w-48" inputmode="numeric" value="${esc(value)}" placeholder="Channel ID (empty: the panel makes one)">`;
 		const ticks = r => `<label class="${check}"><input type="checkbox" class="dc-joins" ${r.joins ? 'checked' : ''}> Joins and leaves</label>
 			<label class="${check}"><input type="checkbox" class="dc-power" ${r.power ? 'checked' : ''}> Starts and stops</label>
-			<label class="${check}"><input type="checkbox" class="dc-linked" ${r.linked ? 'checked' : ''}> Both ways: only people who linked a Minecraft name may talk</label>`;
+			<label class="${check}"><input type="checkbox" class="dc-linked" ${r.linked ? 'checked' : ''}> Both ways: only people who linked a Minecraft name may talk</label>
+			<label class="${check}"><input type="checkbox" class="dc-separate" ${r.separate ? 'checked' : ''}> Chat in a separate channel</label>`;
 		const botNote = !d.bot_on ? 'Set up the bot under <b>Discord bot</b> above first.'
 			: d.bot.state !== 'online' ? `The bot isn't connected (${esc(d.bot.error || d.bot.state)}).` : '';
 		const where = s => s.row.mode === 'off' ? '' : s.row.channel && !s.made_name
 			? `Posts in ${esc((chans.find(c => c.id === s.row.channel) || {}).name ? '#' + chans.find(c => c.id === s.row.channel).name : s.row.channel)} (its permissions are left as they are).`
+			: s.in_list ? `Posts in the server's own channel <b>#${esc(s.made_name)}</b> (from the server list), readable by ${s.roles.length ? esc(s.role_names.join(', ')) : 'everyone in your Discord'}${s.row.mode === 'both' ? ', who can also write there' : ''}.`
 			: s.made_name ? `Posts in <b>#${esc(s.made_name)}</b>, readable by ${s.roles.length ? esc(s.role_names.join(', ')) : 'everyone in your Discord'}${s.row.mode === 'both' ? ', who can also write there' : ''}.`
 			: 'The panel makes its channel once you save.';
 		const every = d.every || {};
@@ -7872,10 +7910,24 @@ const ServerApp = {
 					<select class="dc-same ${field}" onchange="this.closest('.dc-row').querySelector('.dc-own').classList.toggle('hidden', this.value === 'same')"><option value="same" ${s.own ? '' : 'selected'}>Same as every server</option><option value="own" ${s.own ? 'selected' : ''}>Its own</option></select></div>
 				<div class="dc-own ${s.own ? '' : 'hidden'} mt-1"><div class="flex flex-wrap items-center gap-2">${modeSelect(s.row.mode)} ${chanSelect(s.row.channel && !s.made_name ? s.row.channel : '')}</div>
 					<div class="flex flex-wrap gap-x-4 mt-1">${ticks(s.row)}</div></div>
-				<p class="${note}">${s.row.mode === 'off' ? 'Off.' : (s.row.mode === 'both' ? 'Both ways. ' : 'Minecraft to Discord. ') + where(s)}${s.edition === 'Bedrock' && s.row.mode !== 'off' ? ' Bedrock needs the chat relay pack: Live Chat, <b>Set up chat</b>.' : ''}</p>
+				<p class="${note}">${s.row.mode === 'off' ? 'Off.' : (s.row.mode === 'both' ? 'Both ways. ' : 'Minecraft to Discord. ') + where(s)}${s.edition === 'Bedrock' && s.row.mode !== 'off' && !s.pack ? ' Bedrock needs the chat relay pack: Live Chat, <b>Set up chat</b>.' : ''}</p>
+				${s.pack === 'missing' ? `<p class="text-sm text-amber-600 dark:text-amber-400">This Bedrock server has no chat relay pack, so its players' chat can't reach Discord. <button onclick="ServerApp.setupDiscordChatPack('${esc(s.name)}', this)" class="ml-1 bg-theme hover-bg-theme text-white font-bold px-3 py-1 rounded">Set up chat</button> then restart the server.</p>`
+					: s.pack === 'restart' ? `<p class="text-sm text-amber-600 dark:text-amber-400">The chat relay pack is installed. Restart this server from the panel to turn it on.</p>` : ''}
 			</div>`).join('') || `<p class="${note}">No servers yet.</p>`}</div>
 			<p id="dc-error" class="hidden text-sm text-red-500 mt-2"></p>
 			<button onclick="ServerApp.saveDiscordChat(this)" class="mt-3 px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save chat in Discord</button>`;
+	},
+
+	async setupDiscordChatPack(name, button) {
+		button.disabled = true;
+		const res = await api(`/api/servers/${encodeURIComponent(name)}/chat/setup`, { method: 'POST' });
+		if (!res.ok) {
+			const err = document.getElementById('dc-error');
+			err.textContent = await this.apiError(res); err.classList.remove('hidden');
+			button.disabled = false;
+			return;
+		}
+		this.loadDiscordChat();
 	},
 
 	async saveDiscordChat(button) {
@@ -7887,7 +7939,8 @@ const ServerApp = {
 			const key = row.dataset.key, same = row.querySelector('.dc-same');
 			if (same && same.value === 'same') { servers[key] = null; return; }
 			servers[key] = { mode: row.querySelector('.dc-mode').value, channel: (row.querySelector('.dc-channel').value || '').trim(),
-				joins: row.querySelector('.dc-joins').checked, power: row.querySelector('.dc-power').checked, linked: row.querySelector('.dc-linked').checked };
+				joins: row.querySelector('.dc-joins').checked, power: row.querySelector('.dc-power').checked, linked: row.querySelector('.dc-linked').checked,
+				separate: row.querySelector('.dc-separate').checked };
 		});
 		button.disabled = true;
 		const res = await fetch('/api/settings/discord-chat', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ servers }) });
@@ -9907,6 +9960,55 @@ const ServerApp = {
 		this.renderPorts();
 	},
 
+	// Open on router (1.33.4): each machine asks the router (UPnP) for its own servers' forwards;
+	// a node is switched through the master's proxy
+	portsRouterCard() {
+		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
+		const multi = d.members.length > 1;
+		const rows = d.members.filter(m => m.state === 'ok').map(m => {
+			const r = m.router, node = m.local ? '' : m.id;
+			const name = multi ? `<b>${esc(m.name)}</b> ` : '';
+			if (!r) return `<li>${name}<span class="text-gray-500">runs an older RedstonePanel: update it to use this.</span></li>`;
+			const open = Object.values(r.rows || {}).filter(x => x.state === 'open').length;
+			const bad = Object.entries(r.rows || {}).filter(([, x]) => x.state !== 'open');
+			const moved = Object.entries(r.outside || {}).flatMap(([srv, ports]) => Object.entries(ports)
+				.filter(([k, o]) => String(o) !== k.split('/')[1]).map(([k, o]) => `${esc(srv)} ${esc(k.split('/')[0].toUpperCase())} ${esc(o)} → ${esc(k.split('/')[1])}`));
+			const status = !r.enabled ? '<span class="text-gray-500">Off</span>'
+				: r.error ? `<span class="text-red-600 dark:text-red-400">${esc(r.error)}</span>`
+				: `<span class="text-green-700 dark:text-green-300">${open} forward${open === 1 ? '' : 's'} on the router${r.router ? ' at ' + esc(r.router) : ''}</span>`;
+			return `<li class="py-2 border-b border-gray-100 dark:border-gray-700/60">
+				<div class="flex flex-wrap items-center gap-3">
+					${name}<label class="inline-flex items-center gap-2"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="ServerApp.setRouter('${esc(node)}', this.checked, this.checked && !${r.enabled} && ${!!d.java_proxy} ? false : null, this)"> Open on router</label>
+					<label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" ${r.java ? 'checked' : ''} ${r.enabled ? '' : 'disabled'} onchange="ServerApp.setRouter('${esc(node)}', true, this.checked, this)"> Java game ports too</label>
+					<span class="text-xs">${status}</span>
+				</div>
+				${moved.length ? `<p class="text-xs mt-1">Another machine has the usual port, so the router uses another outside port: ${moved.join(', ')}. Join pages, Discord and Server names show it.</p>` : ''}
+				${bad.length ? `<p class="text-xs mt-1 text-red-700 dark:text-red-300">Not forwarded: ${bad.map(([k, x]) => `${esc(k.toUpperCase())} (${esc(x.detail || x.state)})`).join('; ')}</p>` : ''}
+				${(r.restart || []).length ? `<p class="text-xs mt-1 text-yellow-700 dark:text-yellow-300">Restart ${r.restart.map(esc).join(', ')} from the panel so Bedrock players are sent to the router's gameplay port.</p>` : ''}
+			</li>`;
+		}).join('');
+		return `<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+			<h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Open on router (UPnP)</h3>
+			<p class="text-sm text-gray-600 dark:text-gray-300 mb-2">The panel asks your router to forward each server's ports to the machine it runs on, renews them and removes only the ones it made. Every server keeps its own port; when another machine already has that port on the router, this one gets the next free outside port. Off by default: turn on UPnP on the router first, and allow only these machines (see <b>How to set it up</b>). ${d.java_proxy ? 'A proxy routes Java players by name, so leave <b>Java game ports too</b> off where the proxy takes 25565.' : ''}</p>
+			<ul class="text-sm text-gray-700 dark:text-gray-300">${rows}</ul>
+		</div>`;
+	},
+
+	async setRouter(node, enabled, java, el) {
+		if (el) el.disabled = true;
+		try {
+			const body = { enabled };
+			if (java !== null) body.java = java;
+			const r = await api('/api/port-forwarding/router', { node: node || null, method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+			if (!r.ok) { alert(await this.apiError(r)); return; }
+			await this.loadPorts();
+		} catch (e) {
+			alert(`Open on router: ${e.message}`);
+		} finally {
+			if (el) el.disabled = false;
+		}
+	},
+
 	portsNodesCard() {
 		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
 		const nodes = d.role === 'master' ? d.members.filter(m => !m.local && m.public_ip) : [];
@@ -10039,6 +10141,16 @@ const ServerApp = {
 	},
 
 	// Every row of every server on every member, with where it goes
+	portsRouterNote(x) {
+		const r = x.m && x.m.router;
+		if (!r || !r.enabled || x.r.kind !== 'forward') return '';
+		const st = (r.rows || {})[`${x.r.proto}/${x.r.inside}`];
+		if (!st) return '';
+		return st.state === 'open'
+			? '<div class="text-xs text-green-700 dark:text-green-300">✓ Forwarded on the router by the panel (UPnP)</div>'
+			: `<div class="text-xs text-red-700 dark:text-red-300">Not forwarded on the router: ${this.escapeHtml(st.detail || st.state)}</div>`;
+	},
+
 	portsRows() {
 		const out = [];
 		for (const m of this.portsData.members) {
@@ -10094,6 +10206,23 @@ const ServerApp = {
 		return '<span class="text-gray-400" title="UDP ports without a ping can\'t be tried this way">— Not tried</span>';
 	},
 
+	// 1.34.3: the router answered UPnP as pfSense, OPNsense or another FreeBSD miniupnpd, and a machine here has
+	// a Bedrock server: the outgoing port must stay the same (static port), or players outside fail at the trust prompt
+	routerTip(d) {
+		const esc = t => this.escapeHtml(String(t ?? ''));
+		const hits = (d.members || []).filter(m => m.router_device && ['pfsense', 'opnsense', 'freebsd'].includes(m.router_device.kind)
+			&& (m.servers || []).some(s => s.edition === 'Bedrock'));
+		if (!hits.length) return '';
+		const kind = hits[0].router_device.kind, name = { pfsense: 'pfSense', opnsense: 'OPNsense', freebsd: 'pfSense or OPNsense (a FreeBSD router)' }[kind];
+		const machines = hits.map(m => `${esc(m.name)} (${esc(m.lan_ip || '?')})`).join(', ');
+		const menu = kind === 'opnsense' ? 'Firewall &gt; NAT &gt; Outbound, <b>Hybrid outbound NAT rule generation</b>, then add a rule with <b>Static-port</b> on'
+			: 'Firewall &gt; NAT &gt; Outbound, <b>Hybrid Outbound NAT</b>, then add a rule with <b>Static Port</b> ticked';
+		return `<div class="mt-3 p-3 rounded border border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/30 text-sm text-gray-800 dark:text-gray-200">
+			<p class="font-bold">Your router looks like ${esc(name)}: Bedrock needs one more rule</p>
+			<p class="mt-1">${esc(name)} changes the outgoing port of traffic from your network. Bedrock (1.26.50 and later) needs that port kept the same, or players outside get as far as the trust prompt and then an error. For each machine with a Bedrock server (${machines}): ${menu}, with Interface WAN and the machine's address <code>/32</code> as the source. The server's <code>server-udp-ports</code> also needs your public address (<b>Open on router</b> writes it). Java servers don't need this. <a href="https://github.com/qrussell/redstonepanel/wiki/Setup-Guides#e-bedrock-behind-pfsense-or-opnsense" target="_blank" rel="noopener" class="underline text-theme">Step by step ↗</a></p>
+		</div>`;
+	},
+
 	renderPorts() {
 		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
 		const rows = this.portsRows();
@@ -10130,6 +10259,7 @@ const ServerApp = {
 			</div>
 			<p id="ports-lookup-note" class="text-xs text-gray-500 mt-2">“Ask the router” uses NAT-PMP or UPnP on your router (${esc(d.members[0].gateway || 'no gateway found')}). On pfSense they're under Services &gt; UPnP &amp; NAT-PMP and are off by default; the WAN address is also on the pfSense Dashboard.</p>
 			${kindNote ? `<div class="mt-3">${kindNote}</div>` : ''}
+			${this.routerTip(d)}
 		</div>`;
 
 		// 2. Ports two servers both need on the one public address
@@ -10159,7 +10289,7 @@ const ServerApp = {
 				<td data-label="${closed ? 'Port' : 'Outside port'}" class="py-2 pr-3 font-mono">${port(x.r.port)}</td>
 				<td data-label="Protocol" class="py-2 pr-3 font-mono">${proto(x.r.proto)}</td>
 				<td data-label="${closed ? 'Machine' : 'Forward to'}" class="py-2 pr-3 font-mono">${closed ? esc(x.ip) : `${esc(x.ip)}:${port(x.r.inside)}`}</td>
-				<td data-label="For" class="py-2 pr-3">${esc(x.r.what)}${x.r.note ? `<div class="text-xs text-gray-500">${esc(x.r.note)}</div>` : ''}${x.r.ufw === false ? `<div class="text-xs text-yellow-700 dark:text-yellow-300">${this.onWindows() ? 'Windows Defender Firewall' : 'ufw'} on this machine doesn't allow it yet.</div>` : ''}</td>
+				<td data-label="For" class="py-2 pr-3">${esc(x.r.what)}${x.r.note ? `<div class="text-xs text-gray-500">${esc(x.r.note)}</div>` : ''}${this.portsRouterNote(x)}${x.r.ufw === false ? `<div class="text-xs text-yellow-700 dark:text-yellow-300">${this.onWindows() ? 'Windows Defender Firewall' : 'ufw'} on this machine doesn't allow it yet.</div>` : ''}</td>
 				${checks ? `<td data-label="From here" class="py-2 pr-3">${this.portsCheckCell(x)}</td>` : ''}
 			</tr>`).join('')}</tbody></table></div>`; };
 		const joins = d.members.flatMap(m => (m.servers || []).map(s => ({ s, a: this.portsJoinAddress(s, rows, m) })))
@@ -10199,6 +10329,14 @@ const ServerApp = {
 		const tabBtn = (k, label) => `<button onclick="ServerApp.setPortsRouter('${k}')" class="py-2 px-4 text-sm font-bold ${this.portsRouter === k ? 'tab-active' : 'text-gray-500 dark:text-gray-400'}">${label}</button>`;
 		const ips = [...new Set(d.members.filter(m => m.forward_to).map(m => `${m.local && !multi ? 'this machine' : m.name} (${m.forward_to})`))].join(', ');
 		const rules = this.portsRules();
+		// UPnP access list: each machine may map any outside port to its own game ports only
+		const acl = d.members.filter(m => m.forward_to).map(m => {
+			const ins = (m.servers || []).flatMap(s => (s.rows || []).filter(r => r.kind === 'forward')
+				.flatMap(r => String(r.inside).split(':').map(Number))).filter(n => n > 0);
+			return ins.length ? `allow 1024-65535 ${esc(m.forward_to)}/32 ${Math.min(...ins)}-${Math.max(...ins)}` : '';
+		}).filter(Boolean).join('\n');
+		const bedrockIps = d.members.filter(m => m.forward_to && (m.servers || []).some(s => s.edition === 'Bedrock'))
+			.map(m => m.forward_to).join(', ');
 		const pfRules = rules.map(r => `<tr class="border-b border-gray-100 dark:border-gray-700/60">
 			<td class="rp-card-head py-1.5 pr-3">${esc(r.server)}${r.member ? ` <span class="text-xs text-gray-500 font-normal">on ${esc(r.member)}</span>` : ''}</td>
 			<td data-label="Protocol" class="py-1.5 pr-3 font-mono">${r.protos.length > 1 ? 'TCP/UDP' : proto(r.protos[0])}</td>
@@ -10216,7 +10354,16 @@ const ServerApp = {
 			<li><b>Optional, for players at home who use the internet address:</b> System &gt; Advanced &gt; Firewall &amp; NAT, set <b>NAT Reflection mode for port forwards</b> to “Pure NAT”, or set it on each forward. It's also what lets “Check from here” work. Players at home can always use the LAN address instead.</li>
 			<li><b>IPv6:</b> IPv6 isn't forwarded. If your provider gives you IPv6 and you want players to use it, add a pass rule on Firewall &gt; Rules &gt; WAN to each machine's IPv6 address for the same ports.</li>
 			<li><b>If the WAN address changes</b> (most home connections), set up Services &gt; Dynamic DNS and give players the name instead.</li>
-		</ol>`;
+		</ol>
+		<p class="font-bold mt-4">Or let the panel make them (Open on router)</p>
+		<ol class="list-decimal ml-5 space-y-2 mt-1">
+			<li>Go to <b>Services &gt; UPnP IGD &amp; PCP</b> (<b>UPnP &amp; NAT-PMP</b> on older pfSense). Tick <b>Enable</b> and <b>Allow UPnP Port Mapping</b>, set <b>External Interface</b> to WAN and <b>Interfaces</b> to LAN.</li>
+			<li>Tick <b>Default deny</b> and add these lines under <b>ACL entries</b>, so only these machines can ask for forwards, and only to their game ports:
+				${acl ? `<pre class="mt-2 p-2 rounded bg-gray-100 dark:bg-gray-900 font-mono text-xs overflow-x-auto">${acl}</pre>` : ''}</li>
+			<li>Save, then tick <b>Open on router</b> above for each machine. Its forwards show under <b>Status &gt; UPnP IGD &amp; PCP</b> as “RedstonePanel <i>server</i>”.</li>
+		</ol>
+		<p class="font-bold mt-4">Bedrock servers</p>
+		<p class="mt-1">pfSense changes the port on traffic going out, which Bedrock's gameplay connection doesn't survive. Go to <b>Firewall &gt; NAT &gt; Outbound</b>, pick <b>Hybrid Outbound NAT rule generation</b> and save, then add a rule for each machine with Bedrock servers${bedrockIps ? ` (${esc(bedrockIps)})` : ''}: <b>Interface</b> WAN, <b>Source</b> Network, the machine's address with <b>/32</b>, <b>Translation</b> Interface Address, and tick <b>Static Port</b>. Save and <b>Apply Changes</b>.</p>`;
 		const generic = `<ol class="list-decimal ml-5 space-y-2">
 			<li>Sign in to your router (usually <code>http://${esc(d.members[0].gateway || '192.168.1.1')}</code>). The setting is called <b>Port Forwarding</b>, <b>Virtual Servers</b>, <b>NAT</b> or <b>Applications &amp; Gaming</b>, depending on the make.</li>
 			<li><b>Give each machine a fixed address</b> first, so the forwards keep working after a restart: look for <b>DHCP reservation</b>, <b>Static lease</b> or <b>Address reservation</b>, for ${esc(ips || 'each machine')}.</li>
@@ -10233,7 +10380,7 @@ const ServerApp = {
 			<div class="text-sm text-gray-700 dark:text-gray-300">${this.portsRouter === 'generic' ? generic : pfsense}</div>
 		</div>`;
 
-		document.getElementById('ports-body').innerHTML = this.portCheckCard() + addressCard + this.portsNodesCard() + clashCard + forwardCard + howCard + optionalCard + closedCard;
+		document.getElementById('ports-body').innerHTML = this.portCheckCard() + addressCard + this.portsNodesCard() + this.portsRouterCard() + clashCard + forwardCard + howCard + optionalCard + closedCard;
 	},
 
 	openCluster() {

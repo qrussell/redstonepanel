@@ -690,6 +690,11 @@ def move(server, actor="?", restart=None):
     manager.write_properties(d, changes)
     manager.properties_changed(server, before)
     manager.write_log(f"[PORTS] {actor} moved {server} from port {old} to {new}.")
+    try:                                   # 1.33.4: Open on router follows at the next tick
+        from core import routerfwd
+        routerfwd.kick()
+    except Exception:
+        pass
     if restart:
         manager.control_server(server, "start")
     proto = "TCP" if java or not raknet else "UDP"

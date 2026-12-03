@@ -4,6 +4,59 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.34.4 (2026-12-03)
+
+Release notes: release-notes/v1.34.4.md
+
+- Panel Settings starts with a Basics tab: the panel name, servers folder, connection, sign-in, and links to Port forwarding and Backup schedules, all open. The advanced settings are on the other tabs (Accounts & access, Internet & players, Backups & files, Alerts & Discord), each card closed until you press Open. Nothing about how the settings work has changed.
+
+## 1.34.3 (2026-12-03)
+
+Release notes: release-notes/v1.34.3.md
+
+- A whitelist or allowlist that is on but empty is flagged. Nobody can join, and on Bedrock it fails like a closed port. The server's Security card and Needs attention now say so, with a button that adds the ops and the last week's players and a link to Whitelist & Access.
+- A Discord message the panel can't pass to the game (an unlinked name, or a server that isn't running) gets a short reply with the reason as well as the reaction, at most once every 10 minutes for each person.
+- On a cluster node, the Minecraft chat in Discord card says the setting lives on the master's card.
+- Port forwarding shows the static-port outbound NAT rule Bedrock needs when the router answers UPnP as pfSense, OPNsense or another FreeBSD router, for each machine with a Bedrock server.
+- New guides: troubleshooting by symptom, setup guides, a quick start, a Discord setup guide, server maintenance, modded servers, adding nodes and architecture diagrams.
+
+## 1.34.2 (2026-12-03)
+
+Release notes: release-notes/v1.34.2.md
+
+- Nodes no longer drop out of the server list. A node with several servers took 3-4 seconds to list them and the master gave up after 4, so the node showed as unreachable now and then. The node now asks systemd about all its servers in one call and looks up each folder once, so the listing is several times faster however many servers there are. The master waits at least 15 seconds (longer for a slow node), one missed answer keeps the node's last list, and panel.log says when a node is marked unreachable and why.
+- Open on router finds the router on machines with several network adapters (Windows with VMware or VPN adapters): the search now leaves by the adapter facing the router and is also sent to the router's own address.
+- Windows: chat from Discord no longer shows strange characters in a Bedrock server (colour codes, accents and emoji).
+
+## 1.34.1 (2026-12-03)
+
+Release notes: release-notes/v1.34.1.md
+
+- Minecraft chat in Discord on a cluster: chat to and from Discord now works for servers on a node. A node refused its master's chat requests ("Not allowed for the cluster master"), so only the master's own servers could chat. Upgrade the nodes as well as the master.
+
+## 1.34.0 (2026-12-03)
+
+Release notes: release-notes/v1.34.0.md
+
+- Minecraft chat in Discord: the panel's bot carries a server's chat to Discord, and with "Both ways" messages from Discord back into the game, with nothing installed on the server (Java reads its log and sends with RCON; Bedrock uses the chat relay pack from Live Chat). Off by default, set for every server or per server under Panel Settings > Discord. Each server has one Discord channel: the one the server list made for it (else the panel makes one), readable by the roles that open the server; "Chat in a separate channel" gives chat a channel of its own. Optional: only people who linked a Minecraft name may talk, joins and leaves, starts and stops. Messages from Discord are limited per person and per channel, never ping anyone and can't become commands. What you send from Live Chat in the panel goes to Discord too, and messages from Discord show in Live Chat. On Bedrock, Set up chat also turns on content-log-console-output-enabled.
+- Discord channels and the server list say which machine a server is on when there are several ("vader-minecraft-bedrock"), the master's own servers included.
+- Clusters: the master's bot reads a node's chat and sends to it through two new node-only routes; upgrade the nodes too.
+
+## 1.33.4 (2026-12-02)
+
+Release notes: release-notes/v1.33.4.md
+
+- Open on router (UPnP), off by default: each machine asks the router to forward its servers' ports to it and renews them. Servers keep their own ports; when another machine has that port on the router, this one gets the next free outside port. Join pages, the Discord server list and Server names show the outside port; Bedrock (NetherNet) is told it in server-udp-ports with the router's internet address (address:outside:inside), kept up to date. Turning it off removes only the panel's forwards. pfSense steps add the outbound Static Port rule Bedrock needs.
+- Bedrock: the public-address form of server-udp-ports is no longer reported as a problem (it works on 1.26.66), and the Visual Editor shows server-udp-ports as a text box.
+- Server names: "A proxy routes Java players by name" for HAProxy, mc-router or Velocity on 25565. Java names then get no SRV record, addresses show no port, and Port forwarding no longer reports Java servers sharing 25565 as a clash. Names for single servers are grouped under a heading for each machine.
+- Join pages: visitors on the server's own home network also see an "At home" address (the machine's LAN address and the server's port), since a router may not loop the public address back inside.
+
+## 1.33.3 (2026-12-02)
+
+Release notes: release-notes/v1.33.3.md
+
+- Bedrock chat reaches the panel: player chat on a Bedrock server shows in Live Chat again. The chat relay pack now uses the beta Script API matching the installed Bedrock version (the chat event is beta only), and the panel turns on the world's Beta APIs experiment while the server is stopped. Live Chat on Bedrock shows Set up chat, then Restart now. Updates keep the pack matched to the Bedrock version.
+
 ## 1.33.2 (2026-12-02)
 
 Release notes: release-notes/v1.33.2.md

@@ -3,7 +3,7 @@
 **RedstonePanel** is a free, self-hosted web panel for Minecraft **Java** and **Bedrock**
 servers on your own Ubuntu or Debian machine, Raspberry Pi or Windows PC.
 Every game server is a plain systemd service (a Windows service on Windows); the panel
-installs and updates with `apt`. Latest version: see [Releases](https://github.com/qrussell/redstonepanel/releases/latest).
+installs with one command or an installer and updates with `apt` (or **Update now** on Windows). Latest version: see [Releases](https://github.com/qrussell/redstonepanel/releases/latest).
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/hero.png"><img src="../guide/images/hero.png" alt="The RedstonePanel dashboard"></picture>
 
@@ -11,14 +11,23 @@ installs and updates with `apt`. Latest version: see [Releases](https://github.c
 
 | | |
 | --- | --- |
-| ⬇️ **[Installation](Installation.md)** | One command, or apt by hand, or a `.deb`; on Windows, an installer. First steps after installing. |
+| ⬇️ **[Installation](Installation.md)** | Windows installer, or on Linux one command, apt by hand or a `.deb`. First steps after installing. |
 | 📖 **[User Manual](../guide/README.md)** | Every feature, step by step, with screenshots. |
 | ✨ **[What's New](Whats-New.md)** | The highlights of every release, newest first. |
+| 🚀 **[Quick start](Quick-Start.md)** | One Java and one Bedrock server running in about 15 minutes. |
+| 🔧 **[Server maintenance](Server-Maintenance.md)** | A routine, and why each server setting might be needed. |
+| 🧱 **[Modded servers](Modded-Servers.md)** | Loaders, modpacks, mods, memory and ports. |
+| 🖧 **[Adding nodes](Adding-Nodes.md)** | Add Linux, Windows and Pi machines to a cluster. |
+| 🗺️ **[Architecture](Architecture.md)** | Diagrams of what talks to what, and which ports to open. |
+| 🧭 **[Setup guides](Setup-Guides.md)** | Start to finish: one machine, Windows, Pi, router and pfSense, Bedrock, clusters, Cloudflare, Discord. |
+| 🤖 **[Discord setup guide](Discord-Setup-Guide.md)** | The Developer Portal, the bot, roles, Onboarding and who plays on which server. |
 | 💬 **[Discord](Discord.md)** | Set up a Discord for your community: a private space per Minecraft server, the panel's alerts, chat bridges and voice. |
 | ❓ **[FAQ](FAQ.md)** | Is RedstonePanel right for you? Common questions and answers. |
 | 🛣️ **[Roadmap](Roadmap.md)** | What's coming next, and ideas being considered. |
 
 ## Install in one line
+
+**Linux** (Ubuntu, Debian, Raspberry Pi OS):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/qrussell/redstonepanel/main/install.sh | sudo sh
@@ -26,9 +35,9 @@ curl -fsSL https://raw.githubusercontent.com/qrussell/redstonepanel/main/install
 
 Then open `http://<your-server>:8080/` and sign in with a Linux account in the `sudo` group.
 
-On Windows, download `RedstonePanel-<version>-x64.msi` from the
-[latest release](https://github.com/qrussell/redstonepanel/releases/latest) and see
-[On Windows](Installation.md#on-windows).
+**Windows** 11 or Server 2022/2025: download `RedstonePanel-<version>-x64.msi` from the
+[latest release](https://github.com/qrussell/redstonepanel/releases/latest), open it and click
+through; the panel opens in your browser. Details in [On Windows](Installation.md#on-windows).
 
 ## What it does
 
@@ -42,7 +51,8 @@ On Windows, download `RedstonePanel-<version>-x64.msi` from the
 - **Awareness:** a host dashboard, Needs attention, Discord and webhook notifications, an
   activity log, scheduled restarts that warn players.
 - **Clusters:** one master panel manages the servers on all your machines, with every tab.
-- **Security:** Linux or panel accounts with roles, HTTPS, optional trusted-LAN access.
+- **Security:** Linux, Windows or panel accounts with roles, passkeys, optional two-factor
+  sign-in, HTTPS, optional trusted-LAN access.
 
 ## Help and feedback
 

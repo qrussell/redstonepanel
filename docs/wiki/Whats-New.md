@@ -9,6 +9,104 @@ the dashboard.
 
 ---
 
+## 1.34.4: Basics first in Panel Settings *(December 2026)*
+
+- **Panel Settings starts with a Basics tab:** panel name, servers folder, connection, sign-in, and
+  links to Port forwarding and Backup schedules, all open.
+- **The advanced features are on other tabs,** closed until you press **Open**: Accounts & access,
+  Internet & players, Backups & files, and Alerts & Discord.
+- **Links and Find a setting open the card they land on.**
+
+[Release notes](../../release-notes/v1.34.4.md)
+
+---
+
+## 1.34.3: setup help *(December 2026)*
+
+- **An allow list that is on but empty is flagged.** Nobody can join, and on Bedrock it fails like a
+  closed port. The Security card and Needs attention say so and can add the ops and recent players.
+- **Discord says why a message was refused**, in a short reply, as well as with the reaction.
+- **A node's chat card points to the master's.**
+- **pfSense and OPNsense get the Bedrock static-port tip** on the Port forwarding page.
+- **New guides:** troubleshooting, setup guides, quick start, Discord setup, maintenance, modded
+  servers, adding nodes and architecture diagrams.
+
+[Release notes](../../release-notes/v1.34.3.md)
+
+---
+
+## 1.34.2: nodes stay in the server list, Open on router with several adapters *(December 2026)*
+
+- **A node no longer shows as disconnected now and then.** Listing a node's servers is several times
+  faster, the master waits up to 15 seconds for it, and one missed answer keeps the last list instead
+  of dropping the node. `panel.log` says when a node is marked unreachable, and why.
+- **Open on router finds the router on machines with several network adapters**, such as a Windows PC
+  with VMware or VPN adapters.
+- **Chat from Discord reads properly in Bedrock on Windows**: colour codes, accents and emoji no longer
+  show as strange characters.
+
+[Release notes](../../release-notes/v1.34.2.md)
+
+---
+
+## 1.34.1: chat in Discord on cluster nodes *(December 2026)*
+
+- **Chat in Discord for servers on a node** now works in both directions. A node refused its master's
+  chat requests, so only the master's own servers could chat. Upgrade the nodes as well as the master.
+
+[Release notes](../../release-notes/v1.34.1.md)
+
+---
+
+## 1.34.0: Minecraft chat in Discord *(December 2026)*
+
+- **Minecraft chat in Discord** under Panel Settings → Discord, off by default: the panel's bot
+  posts each server's chat in Discord, and with **Both ways** messages from Discord reach the game
+  as `[Discord] Name: text`. Nothing is installed on the server (Bedrock uses the chat relay pack
+  from Live Chat), and what's typed in Discord can never become a command.
+- **One Discord channel per server**: chat goes in the channel the server list made for it, readable
+  by the roles that open the server. **Chat in a separate channel** gives it one of its own.
+- What you send from **Live Chat** in the panel goes to Discord too.
+- On a cluster, Discord channel names start with the machine's name (`#vader-minecraft-bedrock`).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-chat.png"><img src="../guide/images/discord-chat.png" alt="Minecraft chat in Discord settings" width="640"></picture>
+
+[Release notes](../../release-notes/v1.34.0.md)
+
+---
+
+## 1.33.4: open on router, and a proxy switch *(December 2026)*
+
+- **Open on router (UPnP)** on Port forwarding, off by default: each machine asks your router to
+  forward its servers' ports to it, and renews them. Servers keep their own ports; when another
+  machine already has that port on the router, this one gets the next free outside port. Join
+  pages, the Discord server list and Server names show the outside port, so Java players with a
+  name still type just the name. Bedrock servers are told your internet address and outside
+  gameplay port, which players outside need. pfSense steps and access-list lines are on the page.
+- **A proxy routes Java players by name** under Server names, for HAProxy, mc-router or Velocity
+  on 25565: no SRV records, no port in Java addresses, and no clash reported for Java servers
+  sharing 25565.
+- **Names for single servers are grouped by machine**, so long machine names aren't cut off.
+- **At home** on join pages: visitors on the server's home network also get its home address,
+  since a router may not loop the public address back inside.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding-router.png"><img src="../guide/images/port-forwarding-router.png" alt="Open on router on Port forwarding" width="640"></picture>
+
+[Release notes](../../release-notes/v1.33.4.md)
+
+## 1.33.3: Bedrock chat reaches the panel *(December 2026)*
+
+- Players' chat on a **Bedrock** server shows in **Live Chat** again. Its chat event is only in
+  Bedrock's beta scripting, so the chat relay pack now uses the beta module for your Bedrock
+  version, and the panel turns on the world's **Beta APIs** experiment while the server is
+  stopped (scripting only; gameplay stays the same).
+- Live Chat on Bedrock shows **Set up chat**, then **Restart now**. Bedrock updates keep the
+  pack matched to the new version.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/live-chat-bedrock.png"><img src="../guide/images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat" width="640"></picture>
+
+[Release notes](../../release-notes/v1.33.3.md)
+
 ## 1.33.2: join page addresses, clearly named *(December 2026)*
 
 - A join page's form now shows the page's whole web link under **Link name**, with "set by

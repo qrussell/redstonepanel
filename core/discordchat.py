@@ -4,7 +4,8 @@ and when the admin allows it, messages from that channel back into the game.
 Per server (with an "Every server" row the others follow), off until the admin turns it on:
 
     mode      off | out (Minecraft to Discord) | both (both ways)
-    channel   "" = the panel makes one (#minecraft-java-chat), or an existing channel's id
+    channel   "" = the server's own channel (the server list's, else one the panel makes), or an existing id
+    separate  chat in a channel of its own (#minecraft-java-chat), the server's channel stays read only
     joins     joins and leaves go to Discord too
     power     "Server started" / "Server stopped" go to Discord too
     linked    both ways only: only people who linked a Minecraft name (Whitelist by Discord) may talk
@@ -84,7 +85,7 @@ class ChatBridgeError(ValueError):
 # Settings
 # ---------------------------------------------------------------------------
 def _row_defaults():
-    return {"mode": "off", "channel": "", "joins": True, "power": True, "linked": False}
+    return {"mode": "off", "channel": "", "joins": True, "power": True, "linked": False, "separate": False}
 
 
 def _defaults():
@@ -103,7 +104,7 @@ def _clean_row(row, partial=False):
     ch = str(row.get("channel") or "").strip()
     if "channel" in row:
         out["channel"] = ch if ID_RE.match(ch) else ""
-    for k in ("joins", "power", "linked"):
+    for k in ("joins", "power", "linked", "separate"):
         if k in row:
             out[k] = bool(row[k])
     return out
@@ -158,6 +159,13 @@ def bridged(cfg=None, servers=None):
         if r["mode"] != "off":
             out[s["key"]] = (s, r)
     return out
+
+
+def mode_in(key, cfg=None):
+    """How this server's chat uses the server list's channel for it: off, out or both. "off" when
+    the admin picked a channel of their own for it or asked for a separate chat channel."""
+    r = row(key, cfg)
+    return "off" if r["channel"] or r["separate"] else r["mode"]
 
 
 def any_both(cfg=None):
@@ -241,8 +249,11 @@ def rename_server(old_key, new_key):
 
 
 def changed():
-    """Settings or Discord access changed: check the channels soon."""
+    """Settings or Discord access changed: check the channels soon. The server list's channels
+    carry chat too, so their permissions are checked as well."""
     _wake.set()
+    from core import discordlist
+    discordlist.changed()
 
 
 # ---------------------------------------------------------------------------
@@ -252,13 +263,15 @@ def log_path(d, java):
     return os.path.join(d, "logs", "latest.log") if java else os.path.join(d, "server.log")
 
 
-def read_since(path, cursor):
+def read_since(path, cursor, as_game=True):
     """(lines, new cursor) of what was written to `path` after `cursor` ("ino:offset"). An empty
     cursor starts at the end (nothing old is sent). A new file (Java renames latest.log at each
-    start) or a shorter one starts from its beginning. Read as the game account."""
+    start) or a shorter one starts from its beginning. Read as the game account (as_game), else as
+    the panel (its own files)."""
+    import contextlib
     from core.platform import system
     try:
-        with system.game_files():
+        with system.game_files() if as_game else contextlib.nullcontext():
             with open(path, "rb") as f:
                 st = os.fstat(f.fileno())
                 ino, size = int(st.st_ino or 0), st.st_size
@@ -272,7 +285,7 @@ def read_since(path, cursor):
                 raw = f.read(size - off)
     except OSError:
         return [], cursor or "0:0"                         # no log yet: read it from its start once it's there
-    end = raw.rfind(b"\n")
+    end = max(raw.rfind(b"\n"), raw.rfind(b"\r"))      # screen's log may end its lines with a lone CR
     if end < 0:
         return [], f"{ino}:{off}"                          # half a line: wait for the rest
     text = raw[:end].decode("utf-8", "replace")
@@ -347,9 +360,34 @@ def _local(server):
 
 def feed(server, cursor):
     """A node's answer to its master: {"cursor", "events"} of this panel's server since `cursor`."""
+    events, cursor = _local_events(server, cursor)
+    return {"cursor": cursor, "events": events[:500]}
+
+
+def parse_sent(line):
+    """A line of what the panel's Live Chat sent (manager._record_sent) -> a chat event or None."""
+    try:
+        rec = json.loads(line)
+        if rec.get("src"):
+            return None                          # a Discord message carried in: never sent back
+        text = str(rec.get("text") or "")
+    except (ValueError, AttributeError):
+        return None
+    text = re.sub(r"^\[Server\]\s*", "", text)
+    return {"ev": "chat", "name": "Server", "panel": True, "text": text} if text.strip() else None
+
+
+def _local_events(server, cursor):
+    """(events, cursor) of a server on this panel: its log, then what Live Chat in the panel sent
+    (that never reaches the log). The cursor is "log;sent"."""
+    from core import manager
     d, java = _local(server)
-    lines, cursor = read_since(log_path(d, java), cursor)
-    return {"cursor": cursor, "events": [e for e in (parse(ln, java) for ln in lines) if e][:500]}
+    log_cur, _, sent_cur = str(cursor or "").partition(";")
+    lines, log_cur = read_since(log_path(d, java), log_cur)
+    events = [e for e in (parse(ln, java) for ln in lines) if e]
+    sent, sent_cur = read_since(manager._sent_file(server), sent_cur, as_game=False)
+    events += [e for e in (parse_sent(ln) for ln in sent) if e]
+    return events, f"{log_cur};{sent_cur}"
 
 
 def _read_server(s, cursor):
@@ -367,9 +405,7 @@ def _read_server(s, cursor):
 
 
 def _local_feed(s, cursor):
-    d, java = _local(s["name"])
-    lines, cursor = read_since(log_path(d, java), cursor)
-    return [e for e in (parse(ln, java) for ln in lines) if e], cursor
+    return _local_events(s["name"], cursor)
 
 
 _EVENTS = ("chat", "join", "leave", "started", "stopped")
@@ -452,6 +488,8 @@ def flush(token, api, now=None):
                         if gone:
                             _save(cfg)
                     changed()
+            else:
+                _problem(cid, f"A message couldn't be posted in Discord: {e}")
     return len(due)
 
 
@@ -469,10 +507,13 @@ def _problem(where, text):
 
 def channels_of(cfg=None, servers=None):
     """{server key: channel id} for every bridged server that has a channel now."""
+    from core import discordlist
     cfg = cfg or load()
+    listed = discordlist.load()
     out = {}
     for key, (s, r) in bridged(cfg, servers).items():
-        cid = r["channel"] or (cfg["made"].get(key) or {}).get("id")
+        cid = r["channel"] or (not r["separate"] and discordlist.own_channel(key, listed)) \
+            or (cfg["made"].get(key) or {}).get("id")
         if cid:
             out[key] = cid
     return out
@@ -507,6 +548,8 @@ def poll_once(token, api, servers=None, cfg=None):
         _tails[key] = cursor
         prefix = f"`{s['name']}` " if len(shared.get(cid, ())) > 1 else ""
         for e in events:
+            if e.get("panel"):
+                e = dict(e, name=s["name"])          # sent from Live Chat: the server's own name
             text = line_for(e, r, prefix)
             if text:
                 enqueue(cid, text)
@@ -522,11 +565,14 @@ def _servers():
     return discordbot._all_servers()
 
 
-def _channel_name(name):
+def _channel_name(name, separate=False, where=""):
     base = re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")[:80] or "minecraft"
     if not base.startswith("minecraft"):
         base = "minecraft-" + base
-    return base + "-chat"
+    host = re.sub(r"[^a-z0-9]+", "-", str(where).lower()).strip("-")[:30]
+    if host:
+        base = host + "-" + base
+    return base + ("-chat" if separate else "")
 
 
 def overwrites(g, roles, both, app_id):
@@ -562,8 +608,10 @@ def _category(g, name, token, api):
 
 def sync(token=None, api=None, servers=None):
     """Makes (or fixes the permissions of) the channels the panel makes for bridged servers, and
-    stops posting in those of servers turned off. Returns calls made."""
-    from core import discordaccess, discordbot
+    stops posting in those of servers turned off. A server the server list already gave a channel
+    of its own chats there instead (the list sets who may post), so it never has two; a chat
+    channel made before that is deleted. Returns calls made."""
+    from core import discordaccess, discordbot, discordlist
     token = token or discordbot.load()["token"]
     api = api or discordbot.api
     g = discordaccess.guild()
@@ -575,32 +623,63 @@ def sync(token=None, api=None, servers=None):
     b = bridged(cfg, servers)
     calls = 0
     names = {s["key"]: s["name"] for s in servers}
+    wheres = {s["key"]: s.get("where") or "" for s in servers}
+    listed = discordlist.load()
     for key in sorted(set(b) | set(cfg["made"])):
         r = b[key][1] if key in b else None
         made = cfg["made"].get(key)
         if r and r["channel"]:
             continue                                         # the admin's own channel: left as it is
+        own = discordlist.own_channel(key, listed) if r and not r["separate"] else ""
+        if own:                                              # the server list's channel carries it
+            if made and made.get("id") != own:
+                try:
+                    api("DELETE", f"/channels/{made['id']}", token=token)
+                    calls += 1
+                    _log(f"[DISCORD] {names.get(key, key)}'s chat now goes in its server list channel; "
+                         f"removed #{made.get('name') or 'its old chat channel'}.")
+                except discordbot.ApiError as e:
+                    if e.status != 404:
+                        _problem("sync", f"The old chat channel for {names.get(key, key)} couldn't be removed: {e}.")
+                        continue
+            cfg["made"].pop(key, None)
+            continue
         if not r and not made:
             continue
         roles = discordaccess.roles_for(key)
         both = bool(r and r["mode"] == "both")
         perms = overwrites(g, roles, both, app_id)
-        perm_hash = json.dumps(perms, sort_keys=True)
+        perm_hash = json.dumps([perms, _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]),
+                                                     wheres.get(key, ""))], sort_keys=True)
+        if made and r and bool(r["separate"]) != made.get("separate", made.get("name", "").endswith("-chat")):
+            try:                                             # separate switched: the old one goes, a new one comes
+                api("DELETE", f"/channels/{made['id']}", token=token)
+                calls += 1
+            except discordbot.ApiError as e:
+                if e.status != 404:
+                    _problem("sync", f"The old chat channel for {names.get(key, key)} couldn't be removed: {e}.")
+                    continue
+            cfg["made"].pop(key, None)
+            made = None
         if made and made.get("perm") == perm_hash:
             continue
         try:
             if made:
                 try:
-                    api("PATCH", f"/channels/{made['id']}", {"permission_overwrites": perms}, token=token)
+                    new_name = _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]),
+                                             wheres.get(key, ""))
+                    api("PATCH", f"/channels/{made['id']}", {"permission_overwrites": perms, "name": new_name},
+                        token=token)
                     calls += 1
                     made["perm"] = perm_hash
+                    made["name"] = new_name
                     continue
                 except discordbot.ApiError as e:
                     if e.status != 404 or not r:
                         raise
                     made = None                               # deleted in Discord: make it again
             parent = _category(g, discordaccess.category_of(key) if roles else "Minecraft servers", token, api)
-            name = _channel_name(names.get(key, key.split("/")[-1]))
+            name = _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]), wheres.get(key, ""))
             body = {"name": name, "type": CHANNEL_TEXT, "permission_overwrites": perms,
                     "topic": f"Chat from the Minecraft server {names.get(key, key)}. Carried by RedstonePanel."}
             if parent:
@@ -610,7 +689,7 @@ def sync(token=None, api=None, servers=None):
             cid = str(got.get("id") or "")
             if not ID_RE.match(cid):
                 raise ChatBridgeError("Discord didn't say which channel it made.")
-            cfg["made"][key] = {"id": cid, "perm": perm_hash, "name": name}
+            cfg["made"][key] = {"id": cid, "perm": perm_hash, "name": name, "separate": bool(r and r["separate"])}
             _log(f"[DISCORD] Made the channel #{name} for {names.get(key, key)}'s chat.")
         except discordbot.ApiError as e:
             _problem("sync", f"The chat channel for {names.get(key, key)} couldn't be made or changed: {e}. "
@@ -705,9 +784,33 @@ def is_relay_command(command):
     return True
 
 
+def shown_text(command):
+    """The plain text a relay command shows in game ("[Discord] Name: text"), for Live Chat."""
+    try:
+        got = json.loads(command[len("tellraw @a "):])
+    except ValueError:
+        return ""
+    parts = got if isinstance(got, list) else (got.get("rawtext") or [])
+    text = "".join(str(p.get("text") or "") if isinstance(p, dict) else str(p) for p in parts)
+    return CONTROL_RE.sub(" ", re.sub("§.", "", text)).strip()[:1200]
+
+
+def _record(server, command):
+    """Live Chat in the panel shows what came in from Discord (the game doesn't log it)."""
+    from core import manager
+    text = shown_text(command)
+    if text:
+        manager._record_sent(server, text, prefix="", src="discord")
+
+
 def relay_local(server, command):
     """Sends a command this module built to a server on this panel. Java: RCON only when it's
-    already set up (never a restart from here). Bedrock: its console."""
+    already set up (never a restart from here). Bedrock: its console. Then Live Chat shows it."""
+    _send_local(server, command)
+    _record(server, command)
+
+
+def _send_local(server, command):
     from core import manager, rcon
     from core.platform import console
     d, java = _local(server)
@@ -767,6 +870,47 @@ def _limited(did, cid, now):
         return False
 
 
+_explained_at = {}
+EXPLAIN_EVERY = 600             # seconds between two explanations to the same person in one channel
+
+
+def _explain(token, api, d, why, text, now):
+    """1.34.3: answers a message that didn't reach the game with the reason, as a reply, so the person
+    isn't left with an emoji alone. At most once every 10 minutes for each person, channel and reason, and
+    it never pings anyone but the person who wrote."""
+    did = str((d.get("author") or {}).get("id") or "")
+    key = (did, str(d.get("channel_id") or ""), why)
+    with _lock:
+        if now - _explained_at.get(key, 0) < EXPLAIN_EVERY:
+            return
+        if len(_explained_at) > 2000:
+            _explained_at.clear()
+        _explained_at[key] = now
+    try:
+        api("POST", f"/channels/{d.get('channel_id')}/messages",
+            {"content": text, "allowed_mentions": {"parse": [], "replied_user": True},
+             "message_reference": {"message_id": str(d.get("id") or ""), "fail_if_not_exists": False},
+             "flags": SUPPRESS_EMBEDS}, token=token)
+    except Exception:                             # noqa: BLE001  (the reaction already said something)
+        pass
+
+
+_ignored_at = {}
+
+
+def _ignored(cid, name, why):
+    """One line in the panel log, at most one a minute for each reason, saying why a message in a
+    chat channel didn't reach a server (nothing in it is logged)."""
+    key = (cid, why)
+    now = time.time()
+    if now - _ignored_at.get(key, 0) < 60:
+        return
+    _ignored_at[key] = now
+    if len(_ignored_at) > 200:
+        _ignored_at.clear()
+    _log(f"[DISCORD] Minecraft chat in Discord: a message in the channel for {name} wasn't sent to the game: {why}.")
+
+
 def on_message(d, token=None, api=None, now=None, servers=None, status=None):
     """A MESSAGE_CREATE from the gateway. Carries it into each server whose chat goes both ways
     in that channel. Returns the server keys it went to."""
@@ -786,14 +930,23 @@ def on_message(d, token=None, api=None, now=None, servers=None, status=None):
     b = bridged(cfg, servers)
     targets = [b[k] for k, c in chans.items() if c == cid and b[k][1]["mode"] == "both"]
     if not targets:
+        for k, c in chans.items():
+            if c == cid:
+                _ignored(cid, b[k][0]["name"], "its chat only goes from Minecraft to Discord (set Both ways)")
         return []
     text = game_text(d)
     if not text:
         return []
     did = str(author.get("id") or "")
+    every = targets
     targets = [(s, r) for s, r in targets if not r["linked"] or _linked(did, s["key"], s.get("edition"))]
     if not targets:
+        _ignored(cid, ", ".join(s["name"] for s, _ in every),
+                 "only people who linked a Minecraft name may talk, and this person hasn't")
         _react(token, api, d, "🔗")              # link your Minecraft name first
+        _explain(token, api, d, "linked",
+                 "🔗 That didn't reach the game: only people who linked their Minecraft name may talk in this "
+                 "channel. Link yours with `/minecraft` (Java name or Bedrock gamertag), or ask a moderator.", now)
         return []
     if _limited(did, cid, now):
         _react(token, api, d, "⏳")
@@ -803,7 +956,11 @@ def on_message(d, token=None, api=None, now=None, servers=None, status=None):
     for s, r in targets:
         state = (status or _status)(s["key"])
         if state != "online":
+            _ignored(cid, s["name"], f"the server isn't running as far as the panel can tell (status: {state})")
             _react(token, api, d, "💤")
+            _explain(token, api, d, "asleep:" + s["key"],
+                     f"💤 {s['name']} isn't running right now, so that didn't reach the game. Start it with "
+                     f"`/start` (if it's turned on), or ask an admin.", now)
             continue
         try:
             _relay(s, tellraw(s.get("edition") != "Bedrock", name, text))
@@ -825,14 +982,33 @@ def _status(key):
 # ---------------------------------------------------------------------------
 # What the settings card shows
 # ---------------------------------------------------------------------------
+def _pack_state(s):
+    """For a Bedrock server on this panel: "missing" (no chat relay pack, so its players' chat can't
+    reach Discord), "restart" (installed, waiting for a restart) or "ready"; None otherwise."""
+    if s.get("edition") != "Bedrock" or s.get("member") != "local":
+        return None
+    from core import manager
+    return manager.chat_pack_state(s["name"])
+
+
 def attention():
     cfg = load()
-    return [f"Minecraft chat in Discord: {cfg['warning']}"] if cfg["warning"] and bridged(cfg) else []
+    out = [f"Minecraft chat in Discord: {cfg['warning']}"] if cfg["warning"] and bridged(cfg) else []
+    for key, (s, r) in bridged(cfg).items():
+        state = _pack_state(s)
+        if state == "missing":
+            out.append(f"Minecraft chat in Discord: {s['name']} has no chat relay pack, so its players' chat can't "
+                       "reach Discord. Open its Live Chat and press Set up chat.")
+        elif state == "restart":
+            out.append(f"Minecraft chat in Discord: {s['name']}'s chat relay pack is waiting for a restart.")
+    return out
 
 
 def public(cfg=None):
-    from core import discordaccess, discordbot
+    from core import discordaccess, discordbot, discordlist
     cfg = cfg or load()
+    listed = discordlist.load()
+    list_names = {c["id"]: c.get("name") or "" for c in (listed.get("channels") or {}).values()}
     try:
         servers = _servers()
     except Exception:                             # noqa: BLE001
@@ -841,9 +1017,14 @@ def public(cfg=None):
     for s in servers:
         r = row(s["key"], cfg)
         made = cfg["made"].get(s["key"]) or {}
+        in_list = "" if r["channel"] or r["separate"] else discordlist.own_channel(s["key"], listed)
+        pack = _pack_state(s) if r["mode"] != "off" else None
+        if in_list:
+            made = {"id": in_list, "name": list_names.get(in_list, "")}
         rows.append({"key": s["key"], "name": s["name"], "where": s["where"], "edition": s["edition"],
                      "own": s["key"] in cfg["servers"], "row": r,
                      "channel": r["channel"] or made.get("id") or "", "made_name": made.get("name") or "",
+                     "in_list": bool(in_list), "pack": pack,
                      "roles": discordaccess.roles_for(s["key"]) if r["mode"] != "off" else []})
     return {"every": cfg["servers"][ALL], "servers": rows, "warning": cfg["warning"],
             "content_intent": discordbot.content_intent_state(),

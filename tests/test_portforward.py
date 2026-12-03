@@ -128,9 +128,12 @@ class ServerRows(unittest.TestCase):
         self.assertEqual(kinds(rows), {("19132", "tcp", "forward"), ("7551", "udp", "lan")})
         self.assertTrue(any("random UDP ports" in i for i in issues))
 
-    def test_bedrock_address_form_warned(self):
-        _, issues = P.server_rows(bedrock(), {"server-port": "19132", "server-udp-ports": "203.0.113.7:19141:19141"})
-        self.assertTrue(any("public address" in i for i in issues))
+    def test_bedrock_address_form_is_fine(self):
+        # 1.33.4: works on BDS 1.26.66 and is what Open on router writes; the ports are read through it
+        rows, issues = P.server_rows(bedrock(), {"server-port": "19132", "server-udp-ports": "203.0.113.7:19142:19141"})
+        self.assertEqual(issues, [])
+        play = [r for r in rows if r["proto"] == "udp" and r["kind"] == "forward"][0]
+        self.assertEqual((play["port"], play["inside"]), ("19142", "19141"))
 
     def test_bedrock_raknet(self):
         rows, _ = P.server_rows(bedrock(), {"server-port": "19132", "server-portv6": "19133", "transport": "raknet"})
@@ -205,6 +208,7 @@ class Members(unittest.TestCase):
 
 
 class Network(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "reads Linux's /proc/net/route")
     def test_gateway_from_proc(self):
         route = ("Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\n"
                  "eth0\t0001A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\n"

@@ -284,9 +284,6 @@ def server_rows(s, props=None, extras=True):
             if not pairs:
                 issues.append("server-udp-ports isn't set, so Bedrock plays over random UDP ports that no "
                               "router rule can match. Set it to the server port in Configuration and restart.")
-            if bedrock_net.udp_ports_have_address(props.get("server-udp-ports", "")):
-                issues.append("server-udp-ports has a public address in front of the ports. Bedrock 1.26.63 "
-                              "stops accepting players with that form; use just the port.")
             rows.append(_row(NETHERNET_LAN_PORT, "udp", "lan", "LAN discovery",
                              "Shows the server in Friends > LAN on the home network. Shared by every Bedrock "
                              "server on this machine. Not needed from the internet."))
@@ -369,9 +366,11 @@ def local_report(list_servers=None):
     active = fw.get("active")
     reserved = system.reserved_ports()
     out = []
+    router = _router()
     for s in servers:
         try:
             rows, issues = server_rows(s)
+            rows = _outside(rows, s["name"], router)
         except Exception as e:                     # one odd server mustn't break the page
             rows, issues = _from_firewall_rules(s), [f"Couldn't read its settings: {e}"]
         for r in rows:
@@ -395,7 +394,27 @@ def local_report(list_servers=None):
             "web": {"port": web, "scheme": scheme},
             "servers": out, "machine": machine,
             "reserved": [{"proto": q, "start": a, "end": b} for q, a, b in reserved],
-            "port_check": _port_check(list_servers)}
+            "port_check": _port_check(list_servers), "router": router, "router_device": router_device(gw)}
+
+
+def _router():
+    """Open on router's state on this machine (1.33.4), or None when it can't be read."""
+    try:
+        from core import routerfwd
+        return routerfwd.public()
+    except Exception:
+        return None
+
+
+def _outside(rows, server, router):
+    """Rows the router forwards from another outside port (Open on router) show that port."""
+    ports = ((router or {}).get("outside") or {}).get(server) or {}
+    for r in rows:
+        if r["kind"] == "forward" and str(r["inside"]).isdigit():
+            o = ports.get(f"{r['proto']}/{r['inside']}")
+            if o and str(o) != str(r["port"]):
+                r["port"], r["router"] = str(o), True
+    return rows
 
 
 def _port_check(list_servers=None):
@@ -421,7 +440,7 @@ def _node_report(node, actor=None):
             raise cluster_client.NodeError("error", "The answer was incomplete.")
         return dict(base, state="ok", **{k: rep.get(k) for k in
                                          ("lan_ip", "lan_ips", "gateway", "ufw", "web", "servers", "machine",
-                                          "reserved", "port_check")})
+                                          "reserved", "port_check", "router")})
     except cluster_client.NodeError as e:
         if e.state not in ("too_old",) and e.status != 404:
             return dict(base, state=e.state, error=str(e), servers=[], machine=[])
@@ -446,17 +465,18 @@ def conflicts(members):
         for s in m.get("servers") or []:
             for r in s.get("rows") or []:
                 if r["kind"] == "forward":
-                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where))
+                    wanted.append((m.get("name"), s["name"], r["port"], r["proto"], where, s.get("edition")))
     found = []
-    for i, (m1, s1, p1, q1, w1) in enumerate(wanted):
-        for m2, s2, p2, q2, w2 in wanted[i + 1:]:
+    for i, (m1, s1, p1, q1, w1, e1) in enumerate(wanted):
+        for m2, s2, p2, q2, w2, e2 in wanted[i + 1:]:
             if q1 == q2 and w1 == w2 and (m1, s1) != (m2, s2) and overlaps(p1, p2):
                 key = (q1, min(spec_range(p1)[0], spec_range(p2)[0]))
                 hit = next((c for c in found if (c["proto"], c["key"]) == key), None)
                 if not hit:
                     hit = {"proto": q1, "key": key, "port": p1, "users": []}
                     found.append(hit)
-                for u in ({"member": m1, "server": s1, "port": p1}, {"member": m2, "server": s2, "port": p2}):
+                for u in ({"member": m1, "server": s1, "port": p1, "edition": e1},
+                          {"member": m2, "server": s2, "port": p2, "edition": e2}):
                     if u not in hit["users"]:
                         hit["users"].append(u)
     for c in found:
@@ -483,8 +503,21 @@ def overview(list_servers=None, actor=None):
     for m in members:
         m["forward_to"] = m.get("lan_ip") or m.get("url_host")
     addr = load()["public_address"]
+    proxy = _java_proxy()
+    found = conflicts(members)
+    if proxy:                       # a proxy on 25565 (HAProxy, ...) sends each Java player on by the name typed
+        found = [c for c in found if not (c["proto"] == "tcp" and all(u.get("edition") == "Java" for u in c["users"]))]
     return {"role": role, "public_address": addr, "public_kind": classify(addr) if addr else None,
-            "members": members, "conflicts": conflicts(members)}
+            "members": members, "conflicts": found, "java_proxy": proxy}
+
+
+def _java_proxy():
+    """Server names' "A proxy routes Java players by name" switch (1.33.4)."""
+    try:
+        from core import cfnames
+        return bool(cfnames.load().get("java_proxy"))
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -512,16 +545,37 @@ WAN_SERVICE_RE = re.compile(r"<serviceType>\s*(urn:schemas-upnp-org:service:WAN(
                             r".*?<controlURL>\s*([^<\s]+)\s*</controlURL>", re.S)
 
 
+def _send_search(s, msg, gateway):
+    """The SSDP search, out of the adapter that faces the router. Left to itself, multicast leaves
+    by whichever adapter Windows ranks first (a VMware, VPN or unplugged one), and the router never
+    hears it. It's sent to the router's own address too, in case multicast doesn't get there."""
+    ip = primary_ip(gateway)
+    if ip:
+        try:
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
+        except OSError:
+            pass
+    error, sent = None, False
+    for target in ("239.255.255.250", gateway):
+        try:
+            s.sendto(msg, (target, 1900))
+            sent = True
+        except OSError as e:
+            error = e
+    if not sent:
+        raise error
+
+
 def _upnp_control(gateway, timeout=2.0):
     """(service type, control URL) of the gateway's UPnP WAN connection, or None. Only a
     description on the gateway's own address is fetched."""
     msg = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\n"
            "ST: urn:schemas-upnp-org:device:InternetGatewayDevice:1\r\n\r\n").encode()
-    location = None
+    location, ssdp_server = None, ""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.settimeout(timeout)
-            s.sendto(msg, ("239.255.255.250", 1900))
+            _send_search(s, msg, gateway)
             end = time.time() + timeout
             while time.time() < end and not location:
                 data, src = s.recvfrom(4096)
@@ -530,6 +584,8 @@ def _upnp_control(gateway, timeout=2.0):
                 m = re.search(rb"(?im)^location:\s*(\S+)", data)
                 if m:
                     location = m.group(1).decode("ascii", "replace")
+                    sm = re.search(rb"(?im)^server:\s*(.+?)\s*$", data)
+                    ssdp_server = sm.group(1).decode("ascii", "replace")[:200] if sm else ""
     except OSError:
         pass
     if not location:
@@ -541,6 +597,7 @@ def _upnp_control(gateway, timeout=2.0):
         desc = _no_proxy.open(location, timeout=timeout).read(200000).decode("utf-8", "replace")
     except Exception:
         return None
+    _remember_device(gateway, ssdp_server, desc)
     m = WAN_SERVICE_RE.search(desc)
     if not m:
         return None
@@ -548,6 +605,52 @@ def _upnp_control(gateway, timeout=2.0):
     if urlsplit(control).hostname != gateway:
         return None
     return service, control
+
+
+# What the router says it is (1.34.3). miniupnpd, the UPnP server of pfSense, OPNsense and OpenWrt, names
+# its operating system in the SERVER header and the device description. pfSense and OPNsense are FreeBSD,
+# so a FreeBSD miniupnpd is very likely one of them: it rewrites the outgoing port unless a static-port
+# outbound NAT rule says not to, which Bedrock's NetherNet can't live with.
+_device = {"gateway": None, "at": 0.0, "info": None, "looking": False}
+
+
+def _remember_device(gateway, ssdp_server, desc):
+    info = {"server": ssdp_server,
+            "name": _tag(desc, "friendlyName"), "maker": _tag(desc, "manufacturer"), "model": _tag(desc, "modelName")}
+    _device.update(gateway=gateway, at=time.time(), info=info)
+
+
+def router_kind(info):
+    """"pfsense", "opnsense" or "freebsd" (a FreeBSD miniupnpd: pfSense, OPNsense or alike), else "other"."""
+    text = " ".join(str(v) for v in (info or {}).values()).lower()
+    if "opnsense" in text:
+        return "opnsense"
+    if "pfsense" in text:
+        return "pfsense"
+    if "freebsd" in text:
+        return "freebsd"
+    return "other"
+
+
+def router_device(gateway, lookup=True):
+    """{"kind", "server", "name"} for the router at `gateway` from the last UPnP answer (cached 30 minutes);
+    asks again in the background when it is old, so the Port forwarding page never waits for it."""
+    fresh = _device["gateway"] == gateway and time.time() - _device["at"] < 1800
+    if lookup and gateway and not fresh and not _device["looking"]:
+        _device["looking"] = True
+
+        def go():
+            try:
+                _upnp_control(gateway, timeout=1.5)
+            finally:
+                _device["looking"] = False
+                if _device["gateway"] != gateway:          # no answer: don't ask again for a while
+                    _device.update(gateway=gateway, at=time.time(), info=None)
+        threading.Thread(target=go, daemon=True).start()
+    if _device["gateway"] != gateway or not _device["info"]:
+        return None
+    info = _device["info"]
+    return {"kind": router_kind(info), "server": info.get("server", ""), "name": info.get("name") or info.get("model", "")}
 
 
 def _soap(control, service, action, args="", timeout=2.0):
@@ -588,6 +691,11 @@ def upnp_mappings(gateway, timeout=2.0, limit=256):
     found = _upnp_control(gateway, timeout)
     if not found:
         return None
+    return upnp_mappings_from(found, timeout, limit)
+
+
+def upnp_mappings_from(found, timeout=2.0, limit=256):
+    """upnp_mappings() for a (service type, control URL) already found."""
     out = []
     for i in range(limit):
         try:

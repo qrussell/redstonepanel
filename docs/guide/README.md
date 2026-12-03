@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.33.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.34.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -55,11 +55,25 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 | Turn on HTTPS | [Panel Settings](#17-panel-settings-name-https-sign-in) |
 | Manage servers on several machines | [Clusters](#18-clusters) |
 | Fix "players can't connect" or a lock-out | [Troubleshooting](#20-troubleshooting) |
+| Get one Java and one Bedrock server running fast | [Quick start](../wiki/Quick-Start.md) |
+| Look after a server: routine, and why each setting matters | [Server maintenance](../wiki/Server-Maintenance.md) |
+| Add a modded server or modpack | [Modded servers](../wiki/Modded-Servers.md) |
+| Add another machine to my cluster | [Adding nodes](../wiki/Adding-Nodes.md) |
+| See what talks to what and which ports to open | [Architecture](../wiki/Architecture.md) |
+| Follow a start-to-finish setup (home router, pfSense, cluster, Cloudflare) | [Setup guides](../wiki/Setup-Guides.md) |
+| Set up Discord from the Developer Portal to roles and Onboarding | [Discord setup guide](../wiki/Discord-Setup-Guide.md) |
 
 **New since 1.16**
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.34.4 | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until you press **Open**. |
+| 1.34.3 | **Setup help**: an allow list that is on but empty is flagged, Discord says why a message was refused, a node's chat card points to the master, and a pfSense or OPNsense router gets the Bedrock static-port tip. | [Security](#security-133), [Minecraft chat in Discord](#minecraft-chat-in-discord-134), [Port forwarding](#port-forwarding) |
+| 1.34.2 | **Nodes stay in the server list**: listing a node's servers is faster and one missed answer no longer drops it. **Open on router** finds the router on PCs with several network adapters. | [Clusters](#18-clusters) |
+| 1.34.1 | **Chat in Discord for servers on a node** works in both directions (a node refused its master's chat requests before). | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
+| 1.34.0 | **Minecraft chat in Discord**: the panel's bot carries a server's chat to Discord and, with Both ways, Discord's chat into the game, in one channel per server (the server list's); what you send from Live Chat goes there too; channels name the machine on a cluster. | [Minecraft chat in Discord](#minecraft-chat-in-discord-134) |
+| 1.33.4 | **Open on router and a proxy switch**: Port forwarding can make the router's forwards itself with UPnP, giving a server another outside port when another machine has its own; Server names gets **A proxy routes Java players by name** and lists names under each machine. | [Port forwarding](#port-forwarding), [Server names](#server-names-on-cloudflare-129-host-names-1291) |
+| 1.33.3 | **Bedrock chat reaches the panel**: Live Chat on a Bedrock server shows **Set up chat**, which adds the chat relay pack and turns on the world's Beta APIs experiment, so players' chat shows in the panel. | [Live Chat](#6-live-chat) |
 | 1.33.2 | **Join page addresses, clearly named**: a page's form shows its whole web link and calls the game address **Server address in Minecraft**. | [Join pages](#join-pages) |
 | 1.33.1 | **One join pages address**: the Cloudflare Tunnel's join name is the address every join link uses, and Join pages and Sign in with Discord say where an address is set, with a link. | [Through a proxy](#join-pages-through-a-proxy-haproxy-or-cloudflare-1219), [Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) |
 | 1.33.0 | **Security checks for each server**: a Security card on each server's Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by who can reach the server, with **Fix** buttons and **Accept risk**. Errors go to Needs attention and a webhook. | [Security](#security-133) |
@@ -129,7 +143,7 @@ Every release's highlights are on the [What's New](../wiki/Whats-New.md) page.
    - [Off-site copies (SSH or S3 storage)](#off-site-copies-ssh-or-s3-storage)
    - [Scheduled restarts](#scheduled-restarts)
 10. [World & Maps](#10-world--maps)
-   - [World map](#world-map)
+   - [World map](#world-map-130)
 11. [Files](#11-files)
 12. [Mods, plugins and add-ons](#12-mods-plugins-and-add-ons)
 13. [Console](#13-console)
@@ -139,6 +153,13 @@ Every release's highlights are on the [What's New](../wiki/Whats-New.md) page.
 17. [Panel Settings: name, HTTPS, sign-in](#17-panel-settings-name-https-sign-in)
     - [Notifications](#notifications)
     - [Backup storage](#backup-storage)
+    - [Servers folder](#servers-folder)
+    - [API tokens](#api-tokens)
+    - [Discord /start](#discord-start)
+    - [Sign in with Discord](#sign-in-with-discord-128)
+    - [Whitelist by Discord](#whitelist-by-discord-128)
+    - [Discord access and the server list](#discord-access-and-the-server-list-132)
+    - [Minecraft chat in Discord](#minecraft-chat-in-discord-134)
 18. [Clusters](#18-clusters)
 19. [Command line](#19-command-line)
 20. [Troubleshooting](#20-troubleshooting)
@@ -233,7 +254,7 @@ offers Java 21, which some old versions and modpacks don't start on.
 
 **World maps.** For a plugin server use squaremap, which is light enough for a Pi; the panel
 suggests it there. Drawing a vanilla server's map works on a Pi 4 or 5 with 4 GB or more, but
-the first drawing can take hours (see [World map](#world-map)).
+the first drawing can take hours (see [World map](#world-map-130)).
 
 **Cooling.** A Pi 5 needs its active cooler (or a case with a fan) to run a server all day
 without slowing itself down.
@@ -573,7 +594,39 @@ looks after the firewall (`ufw`) on each machine.
     the same. Bedrock with `transport=raknet`: UDP on the server port.
 - **Two servers want the same outside port**: with one internet address, each outside port can
   go to only one server. Two servers on different machines that both use 25565 can't both be
-  forwarded; give one another port in its **Configuration** tab.
+  forwarded; give one another port in its **Configuration** tab, or turn on **Open on router**
+  below, which gives the second one another outside port on the router. With **A proxy routes
+  Java players by name** on (Server names), Java servers sharing 25565 aren't a clash.
+- **Open on router (UPnP)** *(1.33.4, off by default)*: the panel makes the forwards on your
+  router itself, with UPnP, and renews them. Tick it for each machine (on a cluster master, the
+  nodes are listed too; each machine asks the router for its own, since a router only lets a
+  device forward ports to itself). Every server keeps its own port: when another machine already
+  has that port on the router, this one gets the next free outside port, for example outside
+  25566 to Batman's 25565. Join pages, the Discord server list and Server names (its SRV record,
+  so Java players still type just the name) show the outside port. A Bedrock server (1.26.50 and
+  later) is told your internet address and the outside gameplay port in its `server-udp-ports`
+  (`address:outside:inside`, the address from the router, kept up to date when it changes), and
+  needs one restart from the panel each time that changes. An outside port or a port range you
+  type into `server-udp-ports` is kept; the panel only keeps the address current. Saving
+  server.properties in the panel updates the router at once; an edit made outside the panel is
+  picked up within about 2 minutes. Without the address, players outside
+  get as far as the trust prompt and then the connection error. Untick **Java game ports too** where a proxy such as HAProxy
+  takes 25565. Turning it off removes only the forwards the panel made and puts
+  `server-udp-ports` back.
+
+  On **pfSense**: Services > UPnP IGD & PCP (UPnP & NAT-PMP on older versions): tick **Enable**
+  and **Allow UPnP Port Mapping**, External Interface WAN, Interfaces LAN, tick **Default deny**
+  and add one ACL line per machine, which **How to set it up** writes for you, for example
+  `allow 1024-65535 192.168.1.20/32 19132-25565`. The forwards show under Status > UPnP IGD &
+  PCP. For Bedrock, also go to Firewall > NAT > Outbound, switch to **Hybrid Outbound NAT**, and
+  add a rule per machine with Bedrock servers: Interface WAN, Source that machine's address `/32`,
+  **Static Port** ticked. It keeps the gameplay port the same on the way out. A router with UPnP off, or a second router in front (double NAT, carrier-grade NAT), still
+  needs the forwards by hand.
+
+  <picture><source media="(prefers-color-scheme: light)" srcset="images/light/port-forwarding-router.png"><img src="images/port-forwarding-router.png" alt="Open on router: a forward for each machine, one of them on another outside port because another machine has the usual one"></picture>
+- **A router that looks like pfSense or OPNsense** *(1.34.3)*: when the router's UPnP answer shows a
+  FreeBSD miniupnpd and a machine has a Bedrock server, a note under your internet address shows the
+  static-port outbound NAT rule that machine needs. Nothing else changes.
 - **Check from here** connects to your internet address from this machine and, for Java and
   RakNet servers, asks the server for its name so it can tell when the wrong server answered.
   It only works when the router loops connections back inside (pfSense: **NAT Reflection**);
@@ -684,7 +737,9 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
     forwarding** with the server's own port. Type one here for a server with its own name, and
     add `:port` when your router shows a different port outside. The panel never publishes an
     address it worked out by itself: with no address anywhere, the page asks players to get it
-    from you.
+    from you. *(1.33.4)* A visitor on the server's own home network also sees **At home** with
+    the machine's LAN address and the server's own port, since many routers don't loop the public
+    address back inside (pfSense never does for forwards made over UPnP). Nobody else sees it.
 
     <picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-page-addresses.png"><img src="images/join-page-addresses.png" alt="A join page's form: the Link name with the page's whole web link, set by Cloudflare Tunnel, and the Server address in Minecraft"></picture>
   - **Unlisted** gives the page a long random link instead of the link name, for a
@@ -960,7 +1015,7 @@ tunnel's health.
 With the API token saved, the panel can give this machine a **host name**, like
 `minecraft.example.org`, that players type instead of your public address. Every server on the
 machine is reached at that one name with its own port, like `minecraft.example.org:25566`. Under
-**🛡️ Settings → Players & internet → Server names**, type the name under **Host name** and press
+**🛡️ Settings → Internet & players → Server names**, type the name under **Host name** and press
 **Save names**. If **Port forwarding**'s public address is already a name in your Cloudflare
 domain, the field is filled in from it.
 
@@ -983,6 +1038,18 @@ own name too, like `survival.example.org`:
   type just the name without a port. Each Java server needs its own name; a Java and a Bedrock
   server may share one;
 - **Bedrock** doesn't read SRV records, so Bedrock players still type the name and the port.
+
+The servers are listed under a heading for each machine (this panel first, then each node). *(1.33.4)*
+
+**A proxy that routes Java players by name.** If a proxy such as HAProxy, mc-router or Velocity
+listens on port 25565 and sends each Java player to the right server by the name they typed, tick
+**A proxy routes Java players by name**. Then Java names get no SRV record (it would send players
+past the proxy, straight to the server's own port), Java join addresses show just the name, and a
+Java server may use its machine's host name as its own name. Each Java server still needs its own
+name, since that's all the proxy can tell them apart by. Bedrock players still type the name and
+the port. *(1.33.4)*
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/server-names-by-machine.png"><img src="images/server-names-by-machine.png" alt="Names for single servers, under a heading for each machine, with A proxy routes Java players by name ticked"></picture>
 
 Without a host name, a server's own name is an A record to your address, as in 1.29.0. Names made
 in 1.29.0 turn into CNAMEs once you set a host name; clear the ones you don't need and the panel
@@ -1302,6 +1369,10 @@ wrong people could get in or take over, and says how serious each one is for *th
   [Port forwarding](#port-forwarding) reached its game port (for 30 days after), or when
   Cloudflare has a name for it. A server with a [join page](#join-pages) gives its address out.
   Otherwise it looks home-network only.
+- **The whitelist (Bedrock: allowlist) is on but empty** *(1.34.3)*: nobody can join, and the failure
+  looks like a closed port (on Bedrock, the spyglass icon). It's a warning, also under **Needs
+  attention**, with **Add the ops and recent players** and a link to **Whitelist & Access** to type a
+  name. With Whitelist by Discord on, it's only a note: the list fills as people link their names.
 - **The whitelist (Bedrock: allowlist) is off**: anyone who can reach the server can join. An
   error on a server reachable from the internet, a warning when a join page gives its address
   out, and only a note at home. **Turn the whitelist on** first adds the ops and everyone who
@@ -1392,7 +1463,9 @@ The chat players see in game. Type in the box and click **Send**:
 world: on a Bedrock server Live Chat shows a note with **Set up chat**, then **Restart now**. The pack uses Bedrock's beta scripting
 API, so the panel also turns on the world's **Beta APIs** experiment (while the server is stopped,
 during that restart) and keeps the pack matched to the Bedrock version after each update. Beta
-APIs only add scripting features; they don't change gameplay.
+APIs only add scripting features; they don't change gameplay. *(1.33.3)*
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/live-chat-bedrock.png"><img src="images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat"></picture>
 
 ### Quick commands
 
@@ -2552,26 +2625,28 @@ An admin account controls a service that runs as root, so treat it like `sudo` a
 
 ## 17. Panel Settings: name, HTTPS, sign-in
 
-**🛡️ Settings** (admins). Since 1.29 the settings are in tabs, by what they're for:
+**🛡️ Settings** (admins). The settings are in tabs. The first tab, **🚀 Basics**, has everything the
+panel needs to host Minecraft servers, all open. The advanced features are on the other tabs,
+and their cards stay closed until you press **Open** on them:
 
 | Tab | What's on it |
 | --- | --- |
-| ⚙️ **General** | Panel name, Setup guide, Notifications |
-| 🔒 **Sign-in & security** | Connection (HTTP or HTTPS), Sign-in, Users and permissions, your password, API tokens, Terminal |
-| 🌍 **Players & internet** | Port forwarding, Join pages, Cloudflare Tunnel, Server names |
-| 💾 **Files & backups** | Backup storage, Backup schedules, Servers folder, SFTP |
-| 💬 **Discord** | Discord bot, Sign in with Discord, Whitelist by Discord |
+| 🚀 **Basics** | Panel name, Servers folder, Connection (HTTP or HTTPS), Sign-in, Port forwarding, Backup schedules, Setup guide |
+| 👥 **Accounts & access** | Users and permissions, your password, API tokens, Terminal |
+| 🌍 **Internet & players** | Join pages, Cloudflare Tunnel, Server names |
+| 💾 **Backups & files** | Backup storage, SFTP |
+| 💬 **Alerts & Discord** | Notifications, Discord bot, Sign in with Discord, Whitelist by Discord, Discord access, Server list, Minecraft chat |
 | 🖧 **Cluster** | Cluster, Cluster page |
 | 🗑️ **Remove** | Remove RedstonePanel |
 
 Each card shows its state beside its title (for example **HTTPS**, **On** or **Not set up**), and
-the longer explanations are hints you open with **What's this?**. Not sure where something is?
+the longer explanations are hints you open with **How this works**. Not sure where something is?
 Type in **Find a setting** at the top, in everyday words like `router`, `backup` or `discord`:
-it searches every tab at once. Cards such as Port forwarding and Users and permissions point to
-the page where those are set. **Save** at the bottom covers the General and Sign-in & security
-tabs; the other cards have their own buttons.
+it searches every tab at once and opens the cards it finds. Cards such as Port forwarding and
+Users and permissions point to the page where those are set. **Save** at the bottom of
+**Basics** covers the panel name, Connection and Sign-in; the other cards have their own buttons.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings.png"><img src="images/panel-settings.png" alt="Panel Settings in tabs: the General tab with Find a setting"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings.png"><img src="images/panel-settings.png" alt="Panel Settings in tabs: the Basics tab with Find a setting"></picture>
 
 **Panel name**: shown in the sidebar, the browser tab and on the sign-in page. It defaults to
 the machine's host name and helps when you run several panels.
@@ -2579,7 +2654,7 @@ the machine's host name and helps when you run several panels.
 **Setup guide**: how many of the dashboard's setup steps are done, with **Show it on the
 dashboard** or **Hide it** (see [The dashboard](#3-the-dashboard)).
 
-**Connection** (on **Sign-in & security**):
+**Connection** (on **Basics**):
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/panel-settings-1.png"><img src="images/panel-settings-1.png" alt="Panel Settings on a cluster master: connection and sign-in"></picture>
 
@@ -2990,24 +3065,36 @@ The panel's bot can carry a server's chat into Discord, and Discord messages bac
 without a plugin or mod. Under Panel Settings → **Discord** → **Minecraft chat in Discord**, choose
 for **Every server**, or for one server with **Its own**:
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-chat.png"><img src="images/discord-chat.png" alt="Minecraft chat in Discord: Every server one way, a Java server both ways in its own channel, a Bedrock server with a separate chat channel"></picture>
+
 | Setting | What it does |
 |---|---|
 | **Off** | Nothing (the default). |
-| **Minecraft to Discord** | Chat goes to the server's chat channel. People there read it but can't write. |
+| **Minecraft to Discord** | Chat goes to the server's channel, including what you send from Live Chat in the panel (under the server's name). People there read it but can't write. |
 | **Both ways** | People who can read the channel can also write there; it shows in game as **[Discord] Name: text**. |
-| **Channel** | **The panel makes one** (**#minecraft-java-chat**, next to the server list's channels), or pick an existing channel. A channel picked under Every server is shared, and each line starts with the server's name. |
+| **Channel** | **The panel makes one**: the server's own channel, the one the [server list](#discord-access-and-the-server-list-132) already made for it (**#minecraft-java**), or one the panel makes with that name when the list has none. Or pick an existing channel. A channel picked under Every server is shared, and each line starts with the server's name. |
+| **Chat in a separate channel** | Off by default. Puts chat in a channel of its own (**#minecraft-java-chat**) and leaves the server's channel read only. |
 | **Joins and leaves**, **Starts and stops** | Also post *Steve joined*, *Server started* and so on. |
 | **Only people who linked a Minecraft name may talk** | Both ways: only people who linked a name with Whitelist by Discord (`/minecraft` or **Register**). Others get a 🔗 reaction. |
 
-A channel the panel makes can be read by the roles that open the server under **Discord access**
-(else everyone in your Discord). Turning a server off keeps its channel and its history, but nobody
-can write there any more.
+A message that doesn't reach the game gets a reaction and, since 1.34.3, a short reply saying why
+(an unlinked name, or a server that isn't running), at most once every 10 minutes for each person.
+On a cluster node, the chat card says the setting lives on the master's card.
+
+On a cluster, channel names start with the machine the server runs on (**#vader-minecraft-bedrock**,
+**#captain-minecraft-java**), so servers with the same name on different machines can be told apart.
+So each server has one channel in Discord: its status message from the server list at the top,
+and its chat below. The channel can be read by the roles that open the server under **Discord
+access** (else everyone in your Discord). Turning a server's chat off keeps the channel and its
+history, but nobody can write there any more.
 
 - **Java** chat is read from the server's log and Discord messages are sent with RCON. If RCON isn't
   set up yet, send one message from **Live Chat** first: the panel sets it up there (that restarts
   the server once); the chat bridge never restarts a server.
 - **Bedrock** needs the chat relay pack, because Bedrock doesn't write chat to its log: Live Chat →
-  **Set up chat**, then restart.
+  **Set up chat**, then restart. It also turns on `content-log-console-output-enabled` in
+  `server.properties`, which Bedrock needs before the pack's chat lines reach its log, and the chat
+  card warns when a bridged Bedrock server has no pack yet.
 - **Both ways** needs **Message Content Intent**: in the Discord Developer Portal, your application
   → **Bot** → turn it on, then save the card again. Without it chat still goes from Minecraft to
   Discord, and the card says so.
@@ -3255,6 +3342,10 @@ Everything below runs as root (`sudo`). `man redstonepanel` has the details.
 | `redstonepanel status` | Address, HTTPS and sign-in mode, panel users. |
 | `redstonepanel add-user NAME [--role admin\|user]` | Create a panel account (asks for the password). |
 | `redstonepanel set-name "NAME"` | Set the panel name (`""` = host name). |
+| `redstonepanel reset-password NAME` | Set a panel account's new password (asks for it) and sign it out everywhere. |
+| `redstonepanel token list` / `token create NAME --perms view,power [--servers a,b] [--days 90]` / `token revoke NAME` | Manage [API tokens](#api-tokens) for scripts and bots; `create` prints the token once. |
+| `redstonepanel boot NAME on\|off` | Start a server when the machine starts, or not ([Start at boot](#start-at-boot)). |
+| `redstonepanel sleep NAME on [MINUTES]\|off` | [Sleep mode](#sleep-mode): stop a server after MINUTES (15) with nobody on, and start it when a player joins. |
 | `redstonepanel reset-security` | Back to plain HTTP on 8080 with sign-in required. |
 | `redstonepanel reset-2fa NAME` | Turn off two-factor sign-in for an account that lost its phone and recovery codes. |
 | `redstonepanel terminal on\|off` | Turn the [terminal](#terminal) on or off; off closes open terminals within a minute. |
@@ -3262,16 +3353,22 @@ Everything below runs as root (`sudo`). `man redstonepanel` has the details.
 | `redstonepanel restore NAME` | Restore a removed server. |
 | `redstonepanel backup NAME` | Back up a server now. |
 | `redstonepanel restart-server NAME` | Warn players, then restart a server (what its restart timer runs). |
-| `redstonepanel map-draw NAME [--now]` | Draw a vanilla or Bedrock server's [world map](#world-map) (what its map timer runs; `--now` draws even when the world hasn't changed). |
+| `redstonepanel map-draw NAME [--now]` | Draw a vanilla or Bedrock server's [world map](#world-map-130) (what its map timer runs; `--now` draws even when the world hasn't changed). |
+| `redstonepanel offsite-copy NAME` | Copy a server's backups to its [backup storage](#backup-storage) now. |
+| `redstonepanel offsite-key` | Show this panel's SSH public key for backup storage. |
 | `redstonepanel check-updates` | Look for newer server versions and update the Bedrock servers set to update automatically (what the update timer runs every 6 hours). |
 | `redstonepanel notify-test` | Send a test notification. |
+| `redstonepanel ports` | The [Port check](#port-check) from the command line: which program holds each port, and the conflicts found (works while the panel is stopped). |
+| `redstonepanel upgrade` | Update the redstonepanel package, as the **Update** button does. |
 | `redstonepanel uninstall` | [Remove the panel safely](#removing-redstonepanel): choose what happens to each server first. |
 | `redstonepanel cluster create "NAME"` | Make this panel a cluster master. |
+| `redstonepanel cluster status` | Role, nodes and certificates. |
 | `redstonepanel cluster join-code` | Make a join code (master). |
 | `redstonepanel join 'CODE'` | Join a cluster. |
 | `redstonepanel leave` | Leave the cluster. |
 | `redstonepanel cluster backup FILE` / `cluster promote FILE` | Back up the cluster / make this panel the master from a backup. |
 | `redstonepanel cluster nightly on\|off` | Nightly encrypted cluster backups on the master (keeps 7). |
+| `redstonepanel cluster-https` | Turn cluster HTTPS back on after `reset-security`. |
 
 Game servers are ordinary systemd services, so the usual tools work too:
 
@@ -3283,6 +3380,46 @@ systemctl list-timers 'redstonepanel-backup@*'
 
 ## 20. Troubleshooting
 
+Find your symptom below. Each answer says what to look at first and what fixes it. For
+step-by-step setups from start to finish (home router, pfSense or OPNsense, a cluster, Cloudflare,
+Discord and so on), see the [Setup guides](../wiki/Setup-Guides.md).
+
+**Contents**
+
+- [Three checks that answer most questions](#three-checks-that-answer-most-questions)
+- [Getting into the panel](#getting-into-the-panel)
+- [Installing and updating](#installing-and-updating)
+- [Players can't connect](#players-cant-connect)
+- [The router: forwards, UPnP, pfSense and OPNsense](#the-router-forwards-upnp-pfsense-and-opnsense)
+- [Bedrock servers](#bedrock-servers)
+- [Servers that crash or won't start](#servers-that-crash-or-wont-start)
+- [Live Chat and chat in Discord](#live-chat-and-chat-in-discord)
+- [Discord: bot, sign-in and whitelist](#discord-bot-sign-in-and-whitelist)
+- [Clusters](#clusters-troubleshooting)
+- [Cloudflare Tunnel and server names](#cloudflare-tunnel-and-server-names-troubleshooting)
+- [Windows](#windows-troubleshooting)
+- [Backups](#backups-troubleshooting)
+- [Asking for help](#asking-for-help)
+- [Where is everything?](#where-is-everything)
+
+### Three checks that answer most questions
+
+1. **Needs attention** on the dashboard. The panel lists what it found wrong (a port that is
+   closed in the firewall, a held port, a failed backup, a crash, a server that needs a restart)
+   with a button or the command that fixes it.
+2. **Port forwarding → Port check** (admins). It compares every port a server needs with what is
+   really using it on each machine, and names the other program. `sudo redstonepanel ports`
+   prints the same list on the command line.
+3. **The log.** The panel's activity log is `/var/log/redstonepanel/panel.log` (Windows:
+   `logs\panel.log` in the panel's folder), and a Linux server's own log is
+   `journalctl -u minecraft-NAME -n 100`. Lines starting `[DISCORD]`, `[CLUSTER]`, `[ROUTER]`,
+   `[PORTS]` and `[JOIN]` say what each part did and why it refused.
+
+Also keep **every panel in a cluster on the same version** (see [Clusters](#clusters-troubleshooting)).
+The version is at the bottom of the sidebar.
+
+### Getting into the panel
+
 **I can't reach the panel after changing a setting.** Run this on the machine:
 
 ```bash
@@ -3293,6 +3430,11 @@ It switches the panel back to plain HTTP on port 8080 with sign-in required. If 
 turned on but its certificate can't be used, the panel starts on HTTP by itself and warns
 admins in the sidebar.
 
+**The browser says the connection isn't private.** HTTPS with the panel's own certificate is
+self-signed, so the browser warns until you either accept it once, install the cluster CA
+(**Settings → Cluster**), or give the panel a real certificate (**Settings → Connection**, or a
+[Cloudflare Tunnel](#cloudflare-tunnel-set-up-by-the-panel-129) name).
+
 **I lost the phone with my authenticator app.** Sign in with one of your recovery codes
 instead of the app's code, then set two-factor up again under **👤 Account**. No codes left?
 Another admin can **Reset two-factor** under **👥 Users**, or run this on the machine:
@@ -3301,28 +3443,354 @@ Another admin can **Reset two-factor** under **👥 Users**, or run this on the 
 sudo redstonepanel reset-2fa NAME
 ```
 
-**Players can't connect.** Check:
+**"Too many attempts."** Sign-in allows 5 wrong passwords or codes in 10 minutes. Wait, or
+restart the panel (`sudo systemctl restart redstonepanel`).
 
-- the server is green in the sidebar;
-- players use the port shown on **Overview**;
-- the port is open in the firewall (`sudo ufw status`): TCP for Java, UDP for Bedrock, and for a
-  NetherNet Bedrock server TCP on its port plus UDP on `server-udp-ports` and 7551. The
-  dashboard's **Needs attention** lists any that are missing, with the command to open them;
-- if players connect from the internet, your router forwards that port;
-- on Windows with WSL, mirrored networking is on and the ports are allowed in the Hyper-V and
-  Windows firewalls (see [On Windows with WSL](#on-windows-with-wsl)).
+**I forgot the only admin's password.** On the machine: `sudo redstonepanel add-user NAME --role admin`
+makes a new admin (on Windows, in a command prompt opened as administrator). A Linux account in
+the `sudo` group, or a Windows account in **Administrators**, can also sign in with its own
+password.
+
+**My Windows account won't sign in.** It must be in **Administrators** or a local group named
+**RedstonePanel**, and the panel must be on that same PC (a Windows account can't sign in to a
+Linux master, nor the other way round). A passwordless Microsoft account can't: sign in as
+**admin** once and add [Windows Hello](#windows-hello-passkeys).
+
+**A passkey stopped working.** Passkeys belong to the address they were made at. After you move
+the panel to a new name (for example with the Cloudflare Tunnel), add the passkey again there.
+
+**Sign in with Discord says the redirect is wrong.** The address under **Panel Settings → Sign in
+with Discord → How to set it up** must be added exactly, under **OAuth2 → Redirects** in the Discord
+Developer Portal, for the panel and for join pages, with the same `https://` and port you open the
+panel at. See [Discord](#discord-bot-sign-in-and-whitelist) below.
+
+### Installing and updating
+
+**The installer refuses my system.** Ubuntu 24.04, 26.04, 26.10 and Debian 13 (also 64-bit
+Raspberry Pi OS) are supported. Debian 12 and 32-bit systems are refused because their Python
+is too old; the message says what to install instead. Ubuntu 25.04 and 25.10 still install, with
+an end-of-life note.
+
+**Bedrock is greyed out.** On a Raspberry Pi or any ARM64 machine Bedrock isn't available (its
+server program only exists for x86-64). Add the **Bedrock players** bundle (Geyser) to a Java
+server, or run the Bedrock server on an x86-64 node of the same cluster.
+
+**An old Minecraft version won't start on my Pi or Debian machine.** Versions that need Java 8
+or 11 need a Java the system doesn't package. The panel says so and offers Java 21, which some old
+versions and modpacks can't use. Use a newer Minecraft version, or an x86-64 Ubuntu machine.
+
+**Windows says "Windows protected your PC".** The installer isn't signed yet: choose **More info**,
+then **Run anyway**. The release page lists the file's SHA-256 to check.
+
+**After an update some servers say they need a restart.** The panel never restarts a game server
+by itself when it updates. Restart each server when nobody is playing.
+
+**An update (`apt` or Update now) failed.** Run `sudo apt update && sudo apt install redstonepanel`
+on the machine to see the error. On Windows, run the newer installer by hand.
+
+### Players can't connect
+
+Work down this list; the first item that is wrong is usually the whole answer.
+
+1. **Is the server really up?** Green in the sidebar, and **Overview** shows the port. A server
+   that crashed on start shows its reason in **Last crash**.
+2. **Which kind of player is it?**
+   - *On your home network*: the machine's LAN address and the server's port, for example
+     `192.168.1.20:25565`. If that fails, the problem is the machine's firewall or the server;
+     skip the router.
+   - *Outside your home*: your **public** address and the port the router forwards. This needs
+     [router forwarding](#the-router-forwards-upnp-pfsense-and-opnsense).
+   - *You, at home, using the public name*: many routers (pfSense never does it for forwards made
+     with UPnP) don't loop the public address back inside. Use the LAN address at home, as the
+     join page's **At home** line says. Test the outside from a phone on mobile data.
+3. **The machine's firewall.** `sudo ufw status`: TCP for Java; UDP for classic Bedrock; for a
+   NetherNet Bedrock server (1.26.50 and later) TCP on its port and UDP on its
+   `server-udp-ports` and 7551. **Needs attention** lists any that are missing, with the command to
+   open them.
+4. **Another program holds the port** (a Docker container, a server started by hand, another
+   panel, or WSL on Windows). **Port check** names it. **Move to a free port** moves the server,
+   or stop the other program.
+5. **Version.** Java players need the server's Minecraft version, or one the server accepts
+   (Paper with ViaVersion, Geyser for Bedrock players on Java). Bedrock players must be on the
+   server's Bedrock version (**Overview** shows it; a client newer than the server says
+   "Outdated server", an older one "Outdated client").
+6. **The whitelist (Bedrock: allowlist).** See below.
+7. **Your provider** puts several homes behind one address (carrier-grade NAT). See below.
+
+**"You are not white-listed on this server!"** (Java) The whitelist is on and the player isn't on
+it. Add them under **Whitelist & Access**, or let [Whitelist by Discord](#whitelist-by-discord-128)
+do it.
+
+**Bedrock: the connection fails with a spyglass, or "unable to connect to world", and nothing is in
+the log.** Check `allow-list` in **Configuration**. When it is **true** and `allowlist.json` is empty
+(or the player isn't on it), the server turns everyone away. This is easy to miss, because
+joining your own server then fails the same way as a closed port. Add the player under **Whitelist
+& Access** (use their Xbox gamertag), or turn the allowlist off while testing. The dashboard's
+**Security** card flags the opposite problem: a whitelist that is off.
+
+**The join page or Discord shows an address that doesn't work.** The page only shows an address
+you typed or one worked out from **Port forwarding**'s internet address. Open **Port forwarding**
+and check **Your internet address**, and **Server address in Minecraft** on the page's settings
+(add `:port` when your router shows another port outside).
+
+**My provider's address starts with 100.64 to 100.127, or my router's WAN address is private
+(192.168.x.x, 10.x.x.x).** Carrier-grade NAT (your provider shares one address between homes) or
+double NAT (another router in front of yours). Port forwarding can't work behind either, however
+the router is set. What does work:
+
+- ask your provider for a public IPv4 address (often free or a small fee), or for **bridge mode**
+  on their box if it is the one doing NAT (for double NAT: put the first router in bridge mode,
+  or forward on both);
+- run the game server on a **cluster node on a VPS** with a public address (see
+  [Setting up a cluster](#18-clusters), *A node on another network*) and keep the master at home;
+- a VPN into your home, such as Tailscale or WireGuard, for players you trust. Cloudflare Tunnel
+  carries the panel and join pages only, never the game itself.
+
+**Two servers want the same outside port.** One internet address can send each outside port to
+only one machine. Turn on **Open on router** (it gives the second server another outside port),
+give one server a different port in **Configuration**, or use a name-routing proxy and tick **A
+proxy routes Java players by name** under **Server names**.
+
+**A forward stopped working by itself.** The machine's LAN address probably changed. Give each
+machine a fixed address (a DHCP reservation in the router), then fix the forward.
+
+### The router: forwards, UPnP, pfSense and OPNsense
+
+**Home routers** (the box from your provider, a TP-Link, Asus, Ubiquiti or similar) usually keep
+a game's port the same on its way out, so a normal port forward, or **Open on router** with
+UPnP turned on, is all Bedrock needs. **pfSense and OPNsense** are different: by default they
+rewrite the *outgoing* port of traffic from your network, which breaks Bedrock's NetherNet
+connection from the internet (players get as far as the trust prompt and then an error, or
+"door"). Other firewalls and mesh systems can behave the same; if players outside fail only on
+Bedrock while Java works, treat your router like pfSense. Carrier-grade NAT is a separate problem
+no router setting fixes (see above).
+
+**Open on router says the router didn't answer.**
+
+1. UPnP must be on in the router. pfSense: Services → UPnP IGD & PCP (UPnP & NAT-PMP on older
+   versions); OPNsense: install the `os-upnp` plugin and turn it on (Services → Universal Plug
+   and Play). Many routers call it UPnP or NAT-PMP and have it off for security.
+2. With pfSense or OPNsense, tick **Default deny** and add one ACL line per machine, which
+   **How to set it up** writes for you, for example `allow 1024-65535 192.168.1.20/32 19132-25565`.
+   A machine not in the list is refused, and the panel says so.
+3. The machine must be on the router's LAN. A PC with several network adapters (VMware, Hyper-V,
+   WSL, Docker or a VPN) used to search for the router through the wrong one; this is fixed in
+   1.34.2, so update. On older versions turn the other adapter off while you press **Ask the
+   router** once.
+4. A second router or provider's box in front of yours (double NAT) doesn't pass UPnP: set up the
+   forwards by hand on both, or bridge the first.
+
+**Bedrock players from outside get as far as the trust prompt, then fail (pfSense, OPNsense).**
+Two things are needed, once per machine that runs Bedrock servers:
+
+1. **Outbound NAT with a static port.** pfSense: Firewall → NAT → **Outbound**, mode **Hybrid
+   Outbound NAT**, add a rule: Interface **WAN**, Source the machine's address `/32` (or its
+   network), Translation address **Interface address**, and tick **Static Port**. OPNsense:
+   Firewall → NAT → **Outbound**, mode **Hybrid outbound NAT rule generation**, add the same rule
+   with **Static-port** on. This keeps the gameplay port the same on the way out.
+2. **`server-udp-ports` with your public address**: `PUBLIC_IP:outside:inside`, for example
+   `203.0.113.7:19141:19141`. **Open on router** writes it and keeps the address current (the
+   server then needs one restart, from the panel, each time the address changes). If you forward
+   by hand, set it yourself in **Configuration**. A plain port, or only `outside:inside`, got
+   players as far as the trust prompt and no further.
+
+**I'm at home and can't join with the public name, but friends can.** NAT reflection: pfSense and
+OPNsense don't loop UPnP-made forwards back inside. Join with the LAN address (the join page's **At
+home** line shows it), or turn on NAT reflection for forwards you make by hand under Firewall →
+Settings → Advanced.
+
+**Check from here says "No answer".** It only works when the router loops connections back inside,
+so it doesn't prove a forward is wrong. The real test is a phone on mobile data.
+
+**The Port forwarding page lists my forwards as "its own router".** That machine is a node at
+another place (a VPS, a friend's house); its forwards go on *its* router. **Nodes at other places**
+shows the address the master uses for it.
+
+### Bedrock servers
+
+- **Which ports.** Bedrock 1.26.50 and later (NetherNet) needs TCP on the server port and UDP on
+  `server-udp-ports`, with the outside and inside port the same. Older Bedrock, or `transport=raknet`,
+  needs UDP on the server port. 7551 (LAN discovery) stays on the home network.
+- **Each server needs its own UDP gameplay port** (`server-udp-ports`), so several run on one
+  machine. The panel picks them; don't give two servers the same one.
+- **Joining a new server from the friends/LAN list fails with a boat or an error.** A Bedrock client
+  often refuses to join a new NetherNet server from its LAN list until it has joined once through
+  **Servers → Add Server** with the address and port. After that, the LAN list works.
+- **A Bedrock server won't start and the log never says "Accepting clients".** Something else holds
+  its port. **Port check** names it. On a Windows PC a Linux copy of the server in WSL with
+  mirrored networking can hold the port without showing in `netstat`; stop it there (see
+  [Windows](#windows-troubleshooting)).
+- **Allow list on but empty.** Everyone is refused, with the spyglass error. See [Players can't
+  connect](#players-cant-connect).
+- **Console shows no chat.** Bedrock doesn't write chat to its log; see
+  [Live Chat and chat in Discord](#live-chat-and-chat-in-discord).
+- **Bedrock on ARM64.** Not available; see [Installing and updating](#installing-and-updating).
+
+### Servers that crash or won't start
 
 **A server crashed or won't start.** Open it: the **Last crash** card on its **Overview** says
 why, when the panel recognises the cause, and offers the fix (see [Last crash](#last-crash)).
 If it found no known cause, the highlighted lines in its log are the place to look.
 
+- **"Address already in use" or a bind error.** Another program or another server holds the port.
+  **Port check** names it; **Move to a free port** fixes it. The panel refuses to start a server
+  whose game port is held, with the reason, so it doesn't crash and restart in a loop.
+- **A mod's port clashes** (Simple Voice Chat on UDP 24454 on two servers is the classic). The
+  panel moves the second mod's port to the next free one in that mod's config (see
+  [Mods and plugins that open their own port](#mods-and-plugins-that-open-their-own-port)); open
+  the new port in your router.
+- **Out of memory.** Raise the heap under **Maintenance → Memory and limits**, or lower it on a
+  small machine (a Pi with 2 GB keeps 1 GB).
+- **Wrong Java.** Each server uses the Java it needs; **Maintenance → Java** shows and changes it.
+- **The disk is full.** The dashboard warns; delete old backups or worlds, or move a server to a
+  node with space.
+
 **Live Chat says RCON isn't answering.** The server is probably still starting; wait a moment.
 Otherwise **Restart** it so it picks up its RCON settings.
+
+### Live Chat and chat in Discord
+
+**Live Chat on a Bedrock server shows nothing, or the chat card says "no pack yet".** Bedrock
+doesn't write chat to its log. Two things are needed, and the panel does both: **Live Chat → Set up
+chat** (installs the chat relay pack and turns on the world's Beta APIs experiment) and
+`content-log-console-output-enabled=true` in `server.properties` (set automatically since 1.34).
+Then **restart** the server and have someone say something. On Windows before 1.34.2, accented
+characters in Bedrock chat showed garbled; update.
+
+**Java chat to Discord works but Discord to the game doesn't.** The server needs RCON; send one
+message from **Live Chat** first (the panel sets RCON up then and restarts the server once). In
+Discord's Developer Portal turn on **Message Content Intent** (your application → **Bot**), then
+save the card again.
+
+**Someone typed in the channel and only got a 🔗.** **Only people who linked a Minecraft name may
+talk** is ticked, and that person hasn't linked one. They link with `/minecraft java:NAME` or the
+**Register** button. Untick the setting to let everyone talk. The panel log has a `[DISCORD]` line with the reason for every
+message it dropped.
+
+**Other reactions.** ⏳ sent too fast (one message every 2 seconds per person), 💤 the server is
+stopped or asleep.
+
+**I can't find the chat settings on a node.** They live only on the master's card: the master's
+bot handles every node's servers. Open **Panel Settings → Discord** on the master.
+
+**Chat to Discord stops working for servers on a node.** The master and the node must be on the
+same version: before 1.34.1 a node refused its master's chat requests. Update the node.
+
+**The bot can't make channels.** It needs **Manage Channels** and **Add Reactions**: use **add the
+bot again** in the card.
+
+### Discord: bot, sign-in and whitelist
+
+- **"Discord refused the bot token."** The token was reset or pasted wrongly. Reset it in the
+  Developer Portal (**Bot → Reset Token**) and paste the new one. The panel must reach
+  `discord.com` and `gateway.discord.gg` on port 443.
+- **/start isn't answering.** Tick your Discord server under **Answer in these Discord servers**
+  (nothing answers until you do), and check that the person has an allowed role.
+- **Sign in with Discord fails.** The Client ID and secret must be from the same application, and
+  every redirect shown under **How to set it up** must be added in **OAuth2 → Redirects** exactly.
+- **Roles don't update.** Turn on **Server Members Intent** in the Developer Portal and tick the
+  box in the panel; without it the panel reads linked people's roles every 5 minutes.
+- **The bot can't give a role or make an invite.** Add the bot again with the link under **How to
+  set it up**, and in Discord drag the bot's role **above** the roles it gives.
+- **A name couldn't be linked.** Java names are checked with Mojang (a Mojang rate limit shows as a
+  temporary failure: try again in a minute). A name belongs to one Discord account only.
+
+### Clusters (troubleshooting)
+
+
+- **Keep every member on the same version.** A newer master can ask a node for something an older
+  node doesn't have (chat for a node's servers and listing a node's servers are examples that
+  were fixed in 1.34.1 and 1.34.2). Update the master and then each node. The **🌐 Cluster** page
+  shows each member's version.
+- **A node shows offline or "can't be reached".** The master reaches nodes on their HTTPS port
+  (8443). Check the node is up, its firewall allows 8443 from the master (the panel opens it on
+  Linux with ufw and on Windows Defender Firewall), and the node's address hasn't changed (give it
+  a fixed address). Game servers on a node keep running when the master is down.
+- **The server list is slow or a node times out.** Fixed in 1.34.2: update the master.
+- **The join code is refused.** A code works once and expires after an hour. Make a new one on the
+  master, and paste it whole.
+- **"Certificate" errors when a node joins or renews.** Check the clocks on both machines (a wrong
+  date makes a certificate look not yet valid or expired), and that the master's address in the
+  code is reachable from the node.
+- **A node on another network.** The node must reach the master only while joining; the master must
+  reach the node by name on 8443 with the node's own certificate. See *A node on another network*
+  in [Clusters](#18-clusters).
+- **My account can't sign in to a node.** Accounts are per panel. Manage everything from the master,
+  or use **Open dashboard ↗** (the node's setting **Let the master's admins sign in here** must be
+  on).
+- **A server can't move because of file names.** Moving to Windows refuses names Windows can't hold;
+  the window lists them. Rename them in **Files**.
+- **The master is lost.** `sudo redstonepanel cluster promote FILE` on another panel with the last
+  cluster backup (turn on **Nightly backups**).
+
+### Cloudflare Tunnel and server names (troubleshooting)
+
+
+- **The tunnel can't be made or changed.** The token needs two policies, one for the **account**
+  (Cloudflare One Connector: cloudflared: Edit) and one for the **domain** (Zone: Read, DNS: Edit).
+  A token with only a zone policy can't make tunnels. See *Making the API token*.
+- **cloudflared's service doesn't start.** The machine can't reach Cloudflare on outgoing port
+  **7844**. Open it in your firewall; the panel removes the half-made tunnel for you.
+- **A name is refused and shows in red.** It already points somewhere the panel didn't make. Remove
+  or rename that record in Cloudflare; the panel never takes over other records.
+- **Game servers aren't reachable through the tunnel.** A tunnel carries web pages only: forward
+  the game ports on your router as usual. The game name must be **DNS only** (grey cloud).
+- **Bedrock players can't use the name.** Bedrock doesn't read SRV records: they type the name and
+  the port.
+- **Behind carrier-grade or double NAT.** Names can't help; see above.
+- **Join links show the wrong address.** The tunnel's names win over addresses typed elsewhere; see
+  **Set by Cloudflare Tunnel** on **Join pages** and **Sign in with Discord**.
+- **Passkeys stopped working** after the panel got a new name: add them again there.
+
+### Windows (troubleshooting)
+
+
+- **A server won't start and Port check says nothing holds its port.** On Windows with WSL in
+  mirrored networking, a Linux server in WSL can hold a port invisibly (`netstat` shows nothing).
+  The panel's bind test finds it; stop that server in WSL
+  (`sudo systemctl disable --now minecraft-NAME`).
+- **A port is in a range Hyper-V, WSL or Docker Desktop reserved.** **Needs attention** says so.
+  Move the server to another port (**Move to a free port**).
+- **The PC sleeps and the server stops.** Set the PC to never sleep while plugged in; the panel
+  warns about this and about Windows Update waiting to restart it. On some PCs the screen turning
+  off pauses everything (Modern Standby): turn the screen-off timer off too and turn off the
+  network adapter's power saving.
+- **Game ports are closed.** Rules are in the **RedstonePanel** group in Windows Defender
+  Firewall; **Needs attention** lists missing ones.
+- **A virtual adapter breaks UPnP or finding the router.** Update to 1.34.2.
+- **The terminal doesn't exist.** It is Linux-only by design: open a command prompt on the PC.
+- **No first-sign-in page opened.** Open `first-sign-in.txt` in the panel's folder (as an
+  administrator) for the first password.
+
+### Backups (troubleshooting)
+
 
 **A backup says it was copied live.** That Java server has no RCON yet. Open its **Live Chat**
 tab once; the panel sets RCON up and later backups are consistent.
 
-**Where is everything?**
+- **A backup copy on another member failed.** It is in **Needs attention**; check that member is up
+  and has free disk.
+- **Off-site backups fail.** Check the storage's address and keys under **Backup storage**, and that
+  the machine can reach it.
+
+### Asking for help
+
+When something doesn't fit anything above, collect:
+
+```bash
+dpkg -s redstonepanel | grep Version
+sudo redstonepanel status
+sudo redstonepanel ports
+sudo tail -n 200 /var/log/redstonepanel/panel.log
+journalctl -u minecraft-NAME -n 100 --no-pager
+```
+
+(Windows: the version is in the sidebar; the log is `logs\panel.log` in the panel's folder.) Remove
+tokens, passwords and public addresses you don't want to share, then ask in the
+[RedstonePanel Discord](https://discord.gg/B5YkQm3zaX) or open an issue on GitHub. Security problems
+go to [SECURITY.md](../../SECURITY.md), never to a public issue.
+
+### Where is everything?
 
 | What | Where |
 | --- | --- |

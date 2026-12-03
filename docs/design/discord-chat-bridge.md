@@ -41,11 +41,16 @@ per server, like Whitelist by Discord:
 
 ### Which channel
 
-The 1.32 server-list channels stay read-only: they hold one message per server, and chat would
-push those slots out of sight. So the bridge uses a **separate chat channel per server**, made in
-the same **Minecraft servers** category, named after the server (**#minecraft-java-chat**), and
-visible to the same roles that see the server in Discord access (its own role, its groups,
-Member). With Both ways those roles may post; otherwise they read only. An admin can pick an
+One channel per server (Quentin, 2026-12-02): when the 1.32 server list made a channel for this
+server alone (Discord access, or a role page with just this server), chat goes there, below the
+status message, and the list's permissions let readers post when chat goes Both ways
+(`discordlist.own_channel`, `discordchat.mode_in`). A chat channel made before that is deleted.
+Without such a channel the bridge makes one, named after the server (**#minecraft-java**) in the
+same **Minecraft servers** category, visible to the same roles that see the server in Discord
+access (its own role, its groups, Member). With Both ways those roles may post; otherwise they
+read only. The per-server option **Chat in a separate channel** (off by default) gives chat its
+own **#minecraft-java-chat** and leaves the list's channel read only. 1.35 `/mc` commands use the
+server's channel too. An admin can pick an
 existing channel instead (the panel then leaves its permissions alone and warns when `@everyone`
 can read a server that isn't open to everyone). Two servers may share one chosen channel; lines
 then start with the server's name.

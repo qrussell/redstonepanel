@@ -88,6 +88,7 @@ test('each value gets the control Configuration uses', () => {
     assert.deepStrictEqual(PF.widget('x', 'False'), { type: 'bool', options: ['True', 'False'] });
     assert.deepStrictEqual(PF.widget('difficulty', 'easy').options, ['peaceful', 'easy', 'normal', 'hard']);
     assert.strictEqual(PF.widget('difficulty', '2').type, 'number');        // an old numeric value stays editable
+    assert.strictEqual(PF.widget('server-udp-ports', '19141').type, 'text');   // also takes 203.0.113.7:19142:19141
     assert.strictEqual(PF.widget('gamemode', 'Survival').type, 'text');
     assert.strictEqual(PF.widget('server-port', '25565').type, 'number');
     assert.strictEqual(PF.widget('scale', '-0.5').type, 'number');
