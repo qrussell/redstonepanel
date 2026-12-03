@@ -217,5 +217,5 @@ Defender Firewall) and the master must reach each node's 8443.
 
 ---
 
-**Related pages:** [Setup guides](Setup-Guides.md) · [Quick start](Quick-Start.md) ·
+**Related pages:** [Deployment layouts](Deployment-Layouts.md) · [Setup guides](Setup-Guides.md) · [Quick start](Quick-Start.md) ·
 [Adding nodes](Adding-Nodes.md) · [User Manual → Port forwarding](../guide/README.md#port-forwarding)
