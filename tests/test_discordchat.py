@@ -478,6 +478,16 @@ class PollTest(Base):
         with mock.patch.object(manager, "chat_pack_state", lambda name: "ready"):
             self.assertEqual(C.attention(), [])
 
+    def test_a_message_that_goes_nowhere_says_why_in_the_log(self):
+        self.turn_on(BEDROCK["key"])                 # one way
+        C.sync(token="t", api=self.discord)
+        cid = C.channels_of()[BEDROCK["key"]]
+        d = {"guild_id": GUILD, "channel_id": cid, "type": 0, "content": "hello", "id": "1",
+             "author": {"id": "123456789012345678", "username": "kai"}}
+        C._ignored_at.clear()
+        self.assertEqual(C.on_message(d, token="t", api=self.discord, now=1000), [])
+        self.assertTrue(any("only goes from Minecraft to Discord" in m for m in self.log), self.log)
+
     def test_discord_messages_show_in_live_chat_and_never_loop_back(self):
         self.turn_on(BEDROCK["key"], mode="both")
         C.sync(token="t", api=self.discord)

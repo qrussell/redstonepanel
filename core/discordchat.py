@@ -870,6 +870,22 @@ def _limited(did, cid, now):
         return False
 
 
+_ignored_at = {}
+
+
+def _ignored(cid, name, why):
+    """One line in the panel log, at most one a minute for each reason, saying why a message in a
+    chat channel didn't reach a server (nothing in it is logged)."""
+    key = (cid, why)
+    now = time.time()
+    if now - _ignored_at.get(key, 0) < 60:
+        return
+    _ignored_at[key] = now
+    if len(_ignored_at) > 200:
+        _ignored_at.clear()
+    _log(f"[DISCORD] Minecraft chat in Discord: a message in the channel for {name} wasn't sent to the game: {why}.")
+
+
 def on_message(d, token=None, api=None, now=None, servers=None, status=None):
     """A MESSAGE_CREATE from the gateway. Carries it into each server whose chat goes both ways
     in that channel. Returns the server keys it went to."""
@@ -889,13 +905,19 @@ def on_message(d, token=None, api=None, now=None, servers=None, status=None):
     b = bridged(cfg, servers)
     targets = [b[k] for k, c in chans.items() if c == cid and b[k][1]["mode"] == "both"]
     if not targets:
+        for k, c in chans.items():
+            if c == cid:
+                _ignored(cid, b[k][0]["name"], "its chat only goes from Minecraft to Discord (set Both ways)")
         return []
     text = game_text(d)
     if not text:
         return []
     did = str(author.get("id") or "")
+    every = targets
     targets = [(s, r) for s, r in targets if not r["linked"] or _linked(did, s["key"], s.get("edition"))]
     if not targets:
+        _ignored(cid, ", ".join(s["name"] for s, _ in every),
+                 "only people who linked a Minecraft name may talk, and this person hasn't")
         _react(token, api, d, "🔗")              # link your Minecraft name first
         return []
     if _limited(did, cid, now):
@@ -906,6 +928,7 @@ def on_message(d, token=None, api=None, now=None, servers=None, status=None):
     for s, r in targets:
         state = (status or _status)(s["key"])
         if state != "online":
+            _ignored(cid, s["name"], f"the server isn't running as far as the panel can tell (status: {state})")
             _react(token, api, d, "💤")
             continue
         try:
