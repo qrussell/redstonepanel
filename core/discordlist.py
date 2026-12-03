@@ -242,7 +242,8 @@ def plan(servers=None, cfg=None):
             ch["name"] = "servers"
         elif ak.startswith("server:") or len(ch["items"]) == 1:
             n = first["name"]
-            ch["name"] = _channel_name(n if n.lower().startswith("minecraft") else "minecraft-" + n)
+            n = n if n.lower().startswith("minecraft") else "minecraft-" + n
+            ch["name"] = _channel_name((first.get("where") + "-" if first.get("where") else "") + n)
         else:
             ch["name"] = _channel_name("servers-" + "-".join(role_names.get(r, r) for r in ch["roles"]))
         if ak.startswith("server:"):
@@ -398,14 +399,15 @@ def _ensure_channel(state, cfg, ak, ch, g, token, api, app_id):
     keys = [i["server"]["key"] for i in ch["items"]]
     from core import discordchat
     perms = _overwrites(g, ch["roles"], app_id, discordchat.mode_in(keys[0]) if len(keys) == 1 else "off")
-    perm_hash = _hash({"o": perms, "c": ch["category"]})
+    perm_hash = _hash({"o": perms, "c": ch["category"], "n": ch["name"]})
     if have and have.get("made"):
         if have.get("perm") != perm_hash:
             parent = _category(state, g, ch["category"], token, api)
             try:
-                api("PATCH", f"/channels/{have['id']}", {"permission_overwrites": perms, "parent_id": parent or None},
-                    token=token)
+                api("PATCH", f"/channels/{have['id']}",
+                    {"permission_overwrites": perms, "parent_id": parent or None, "name": ch["name"]}, token=token)
                 have["perm"] = perm_hash
+                have["name"] = ch["name"]
             except _api_error() as e:
                 if e.status != 404:
                     raise

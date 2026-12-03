@@ -487,16 +487,20 @@ def _all_servers(fresh=False):
     if not fresh and now - _servers_cache["at"] < SERVERS_TTL:
         return _servers_cache["list"]
     from core import cluster, manager
+    from core import settings as panel_settings
     out = []
     if cluster.role() == "master":
         from core import cluster_client
-        for n in cluster_client.overview(manager.list_servers)["nodes"]:
+        nodes = cluster_client.overview(manager.list_servers)["nodes"]
+        for n in nodes:
             for s in n.get("servers") or []:
                 if isinstance(s, dict) and s.get("name"):
                     member = "local" if n.get("local") else n["id"]
                     out.append({"key": grants_mod.server_key(s["name"], None if member == "local" else member),
                                 "member": member, "name": s["name"], "edition": s.get("edition") or "",
-                                "where": "" if member == "local" else n.get("name") or member})
+                                # in a cluster every server says which machine it is on (1.34), the master's too
+                                "where": (panel_settings.display_name() if len(nodes) > 1 else "")
+                                if member == "local" else n.get("name") or member})
     else:
         for s in manager.list_servers():
             if s.get("name"):

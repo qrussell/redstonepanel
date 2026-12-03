@@ -408,6 +408,11 @@ class ChannelTest(Base):
         self.assertEqual(second["name"], "minecraft-java-chat")
         self.assertNotIn(first["id"], self.discord.channels)
 
+    def test_a_cluster_member_s_name_is_in_the_channel_name(self):
+        self.assertEqual(C._channel_name("minecraft-bedrock", where="vader"), "vader-minecraft-bedrock")
+        self.assertEqual(C._channel_name("Survival", True, "Captain 2"), "captain-2-minecraft-survival-chat")
+        self.assertEqual(C._channel_name("minecraft-java"), "minecraft-java")
+
     def test_a_shared_list_channel_isnt_used_for_chat(self):
         cfg = L.load()
         cfg.update(enabled=True, where="make")

@@ -3047,6 +3047,8 @@ for **Every server**, or for one server with **Its own**:
 | **Joins and leaves**, **Starts and stops** | Also post *Steve joined*, *Server started* and so on. |
 | **Only people who linked a Minecraft name may talk** | Both ways: only people who linked a name with Whitelist by Discord (`/minecraft` or **Register**). Others get a 🔗 reaction. |
 
+On a cluster, channel names start with the machine the server runs on (**#vader-minecraft-bedrock**,
+**#captain-minecraft-java**), so servers with the same name on different machines can be told apart.
 So each server has one channel in Discord: its status message from the server list at the top,
 and its chat below. The channel can be read by the roles that open the server under **Discord
 access** (else everyone in your Discord). Turning a server's chat off keeps the channel and its

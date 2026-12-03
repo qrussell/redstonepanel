@@ -562,10 +562,13 @@ def _servers():
     return discordbot._all_servers()
 
 
-def _channel_name(name, separate=False):
+def _channel_name(name, separate=False, where=""):
     base = re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")[:80] or "minecraft"
     if not base.startswith("minecraft"):
         base = "minecraft-" + base
+    host = re.sub(r"[^a-z0-9]+", "-", str(where).lower()).strip("-")[:30]
+    if host:
+        base = host + "-" + base
     return base + ("-chat" if separate else "")
 
 
@@ -617,6 +620,7 @@ def sync(token=None, api=None, servers=None):
     b = bridged(cfg, servers)
     calls = 0
     names = {s["key"]: s["name"] for s in servers}
+    wheres = {s["key"]: s.get("where") or "" for s in servers}
     listed = discordlist.load()
     for key in sorted(set(b) | set(cfg["made"])):
         r = b[key][1] if key in b else None
@@ -642,7 +646,8 @@ def sync(token=None, api=None, servers=None):
         roles = discordaccess.roles_for(key)
         both = bool(r and r["mode"] == "both")
         perms = overwrites(g, roles, both, app_id)
-        perm_hash = json.dumps(perms, sort_keys=True)
+        perm_hash = json.dumps([perms, _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]),
+                                                     wheres.get(key, ""))], sort_keys=True)
         if made and r and bool(r["separate"]) != made.get("separate", made.get("name", "").endswith("-chat")):
             try:                                             # separate switched: the old one goes, a new one comes
                 api("DELETE", f"/channels/{made['id']}", token=token)
@@ -658,16 +663,20 @@ def sync(token=None, api=None, servers=None):
         try:
             if made:
                 try:
-                    api("PATCH", f"/channels/{made['id']}", {"permission_overwrites": perms}, token=token)
+                    new_name = _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]),
+                                             wheres.get(key, ""))
+                    api("PATCH", f"/channels/{made['id']}", {"permission_overwrites": perms, "name": new_name},
+                        token=token)
                     calls += 1
                     made["perm"] = perm_hash
+                    made["name"] = new_name
                     continue
                 except discordbot.ApiError as e:
                     if e.status != 404 or not r:
                         raise
                     made = None                               # deleted in Discord: make it again
             parent = _category(g, discordaccess.category_of(key) if roles else "Minecraft servers", token, api)
-            name = _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]))
+            name = _channel_name(names.get(key, key.split("/")[-1]), bool(r and r["separate"]), wheres.get(key, ""))
             body = {"name": name, "type": CHANNEL_TEXT, "permission_overwrites": perms,
                     "topic": f"Chat from the Minecraft server {names.get(key, key)}. Carried by RedstonePanel."}
             if parent:
