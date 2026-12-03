@@ -317,12 +317,30 @@ def console_server(unit, send):
 # ---------------------------------------------------------------------------
 # One program under supervision
 # ---------------------------------------------------------------------------
+def bedrock_line(text):
+    """A console line as Bedrock on Windows reads it correctly. It doesn't take the JSON of a
+    tellraw as UTF-8, so colour codes, accents and emoji showed as strange characters (chat from
+    Discord, Superman, 2 Dec 2026). Inside the JSON they're written as JSON's own escapes, which
+    say the same in plain ASCII. Other commands are left as they are: they have no escapes."""
+    start = text.find("{")
+    if not text.startswith(("tellraw ", "titleraw ")) or start < 0:
+        return text
+    message = text[start:]
+    try:
+        json.loads(message)
+    except ValueError:
+        return text
+    # In valid JSON anything beyond ASCII is inside a string; json.dumps gives its escape
+    return text[:start] + "".join(c if c.isascii() else json.dumps(c)[1:-1] for c in message)
+
+
 class Program:
     """ExecStart of a unit, running: its process, Job Object, output and console."""
 
     def __init__(self, unit, spec, journal):
         self.unit, self.spec, self.journal = unit, spec, journal
         self.process = self.job = None
+        self.bedrock = False
         self.stdin_lock = threading.Lock()
         self.memory_limit_hit = False
 
@@ -337,6 +355,7 @@ class Program:
         if units.get(self.spec, "Service", "Nice"):
             flags |= BELOW_NORMAL_PRIORITY_CLASS
         memory, cores = jobs.limits_from_spec(self.spec, units.get)
+        self.bedrock = os.path.basename(argv[0]).lower() == "bedrock_server.exe"
         self.job = Job(memory, cores, self.unit)
         self.process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, bufsize=0, creationflags=flags)
@@ -394,6 +413,8 @@ class Program:
 
     def send(self, text):
         """Types a line into the program's console."""
+        if self.bedrock:
+            text = bedrock_line(text)
         with self.stdin_lock:
             try:
                 self.process.stdin.write((text.rstrip("\r\n") + "\n").encode("utf-8", "replace"))

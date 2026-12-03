@@ -9,6 +9,7 @@ import urllib.parse
 import uuid
 import secrets
 import time
+import contextlib
 import threading
 
 import stat
@@ -572,9 +573,71 @@ def server_run_as(svc_name):
     return user
 
 
+_pinned = threading.local()
+
+@contextlib.contextmanager
+def pinned_dirs():
+    """1.34.2: inside this block get_server_dir (and the unit answers prefetch_units gathers) ask
+    systemd once per server and are remembered, for code that reads many files of the same
+    servers in one go (a server listing used to make dozens of systemctl calls). Per thread; the
+    answers are dropped when the block ends."""
+    outer = getattr(_pinned, "dirs", None)
+    if outer is None:
+        _pinned.dirs, _pinned.units = {}, {}
+    try:
+        yield
+    finally:
+        if outer is None:
+            _pinned.dirs = _pinned.units = None
+
+def prefetch_units(names):
+    """Inside pinned_dirs: the state, folder and ExecStart of every server from ONE systemctl
+    call, so a listing costs the same however many servers there are. Quietly does nothing if
+    the answer isn't what's expected (each lookup then asks on its own, as before)."""
+    memo = getattr(_pinned, "units", None)
+    if memo is None or not names:
+        return
+    try:
+        props = ["Id", "ActiveState", "WorkingDirectory", "ExecStart"]
+        text = services.show_many([services.unit(n) for n in names], props, timeout=20)
+        found = {}
+        for block in text.strip().split("\n\n"):
+            kv = dict(line.split("=", 1) for line in block.splitlines() if "=" in line)
+            if all(k in kv for k in props):
+                found[kv["Id"]] = kv
+        for n in names:
+            kv = found.get(services.unit(n))
+            if kv:
+                memo[n] = {"state": kv["ActiveState"].strip(), "exec": kv["ExecStart"].strip(),
+                           "dir": kv["WorkingDirectory"].strip()}
+    except Exception:
+        pass
+
+def _unit_state(svc):
+    memo = getattr(_pinned, "units", None)
+    if memo is not None and svc in memo:
+        return memo[svc]["state"]
+    return services.unit_state(svc)
+
+def _exec_start(svc):
+    memo = getattr(_pinned, "units", None)
+    if memo is not None and svc in memo:
+        return memo[svc]["exec"]
+    return services.exec_start(svc)
+
 def get_server_dir(svc_name):
-    d = services.working_dir(svc_name)
-    return d if d else paths.server_dir(svc_name)
+    memo = getattr(_pinned, "dirs", None)
+    if memo is not None and svc_name in memo:
+        return memo[svc_name]
+    units = getattr(_pinned, "units", None)
+    if units is not None and svc_name in units:
+        d = units[svc_name]["dir"]
+    else:
+        d = services.working_dir(svc_name)
+    d = d if d else paths.server_dir(svc_name)
+    if memo is not None:
+        memo[svc_name] = d
+    return d
 
 def _java_properties(dir_path):
     """Java Edition escapes server.properties like java.util.Properties; Bedrock doesn't."""
@@ -856,8 +919,13 @@ def _sleep_fields(svc):
         return {"sleep": False, "sleeping": False}
 
 def list_servers():
+    with pinned_dirs():           # 1.34.2: the same few systemctl calls for 4 servers or 40
+        return _list_servers()
+
+def _list_servers():
     servers = []
     names = [u.replace(services.SUFFIX, "") for u in services.unit_files("minecraft")]
+    prefetch_units(names)
     phantoms = None              # looked up once, only if there's a Bedrock server
     try:                         # 1.33.4: Bedrock servers whose server-udp-ports Open on router keeps
         from core import routerfwd
@@ -866,10 +934,10 @@ def list_servers():
         udp_router = set()
 
     for svc in names:
-        st = services.unit_state(svc)
+        st = _unit_state(svc)
         d = get_server_dir(svc)
         props = read_properties(d)
-        exec_start = services.exec_start(svc)
+        exec_start = _exec_start(svc)
         ver = server_version(d, "java" in exec_start, svc)
         is_bedrock = "java" not in exec_start and "bedrock" in exec_start
         proxy_list = []
