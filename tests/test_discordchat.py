@@ -476,6 +476,15 @@ class PollTest(Base):
         self.assertEqual(C.poll_once("t", self.discord), 1)
         self.assertIn(";", C._tails[JAVA["key"]])
 
+    def test_a_log_with_carriage_returns_only_is_read(self):
+        self.turn_on(BEDROCK["key"])
+        C.sync(token="t", api=self.discord)
+        path = self.write("minecraft-bedrock", "[2026-12-03 00:00:00:1 INFO] Server started.")
+        C.poll_once("t", self.discord)
+        with open(path, "ab") as fh:
+            fh.write(b"[2026-12-03 00:05:00:123 WARN] [Scripting] RSCHAT|Kai|yo\r")
+        self.assertEqual(C.poll_once("t", self.discord), 1)
+
     def test_a_shared_channel_names_the_server(self):
         self.turn_on(channel="555555555555555555")
         C.save_settings({"servers": {NODE["key"]: {"mode": "off"}}})

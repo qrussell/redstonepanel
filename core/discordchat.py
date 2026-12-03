@@ -285,7 +285,7 @@ def read_since(path, cursor, as_game=True):
                 raw = f.read(size - off)
     except OSError:
         return [], cursor or "0:0"                         # no log yet: read it from its start once it's there
-    end = raw.rfind(b"\n")
+    end = max(raw.rfind(b"\n"), raw.rfind(b"\r"))      # screen's log may end its lines with a lone CR
     if end < 0:
         return [], f"{ino}:{off}"                          # half a line: wait for the rest
     text = raw[:end].decode("utf-8", "replace")
