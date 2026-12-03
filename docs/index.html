@@ -303,7 +303,7 @@
                             REDSTONE<span class="redstone-glow-text">PANEL</span>
                         </span>
                         <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-pixel bg-redstone/20 text-redstone-bright border border-redstone/50 rounded w-fit">
-                            v1.33.4
+                            v1.34.0
                         </span>
                     </div>
                 </a>
@@ -393,7 +393,7 @@
             <!-- Status Pill -->
             <div class="inline-flex items-center gap-2.5 mc-slot rounded-full px-4 py-1.5 mb-7">
                 <span class="w-2.5 h-2.5 rounded-sm redstone-lamp"></span>
-                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.33.4</span>
+                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.34.0</span>
             </div>
 
             <!-- Main Headline -->
@@ -835,193 +835,350 @@
                     <!-- Vertical Redstone Wire Rail -->
                     <div class="absolute left-3 sm:left-5 top-2 bottom-2 w-1.5 rounded-full redstone-rail transition-all duration-300"></div>
 
-                    <!-- v1.33: current release -->
+                    <!-- Coming next -->
                     <div class="relative">
-                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] redstone-lamp"></div>
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
 
                         <div class="mc-panel redstone-wire-border rounded-xl p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.33.4 — Current Release</h3>
-                                <span class="px-2.5 py-1 text-[10px] font-pixel bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded">
-                                    SHIPPING NOW
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">Coming next &mdash; 1.35 and 1.36</h3>
+                                <span class="px-2.5 py-1 text-[10px] font-pixel bg-amber-500/20 text-amber-400 border-amber-500/40 border rounded">
+                                    NEXT
                                 </span>
                             </div>
                             <ul class="space-y-2 text-sm text-gray-300">
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Open on router (1.33.4):</strong> each machine asks your router over UPnP to forward its servers&rsquo; ports, with the next free outside port when another machine has one, and Bedrock servers are told your internet address so players outside can join.</span>
+                                    <span><strong>1.35 &mdash; Commands from Discord:</strong> <code class="font-mono text-xs text-white">/mc</code> lets the people you choose change a server from Discord: a game rule, difficulty, time, weather, game mode, kick, whitelist and, only if you allow it, op. You pick the commands each server allows, and every one is logged. Built, in testing.</span>
                                 </li>
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.33.4):</strong> a proxy switch for HAProxy or mc-router on 25565, an At home address on join pages, and server names grouped by machine.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.33.3):</strong> Bedrock chat reaches the panel&rsquo;s Live Chat, with a Set up chat button.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Security checks (1.33):</strong> each server&rsquo;s Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by whether the server can be reached from the internet.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fix it or accept it (1.33):</strong> one-click fixes turn the whitelist on (ops and recent players first), set a strong RCON password or close RCON&rsquo;s port; admins can accept a risk with a note, and it comes back when anything changes.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.33.2):</strong> a join page&rsquo;s form names its two addresses clearly: the page&rsquo;s web link and the server address players type in Minecraft.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.33.1):</strong> the Cloudflare Tunnel&rsquo;s join pages name is the one address every join link uses, and Settings shows where each address is set, with a link.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.32.1):</strong> Whitelist by Discord turns the whitelist on (ops and recent players first); the master&rsquo;s own servers sit under its name in the server list; Purge can delete backups too.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Server list in Discord (1.32):</strong> the panel&rsquo;s bot keeps one message per server, with status, players, address and Start, edited in place, in channels only the right roles can open.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Discord access (1.32):</strong> a Member role for every server, groups such as Ages 10-16 and Adults, a role per server, or a mix, each with its own invite.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Register in Discord (1.32):</strong> members type their Java name or Bedrock gamertag on a server&rsquo;s message to be whitelisted there; <code class="font-mono text-xs text-white">/servers</code> lists what they can play.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>World library (1.31):</strong> save worlds apart from any server, safely while it runs, and never pruned like backups. Upload one, keep a removed server&rsquo;s world, download it as <code class="font-mono text-xs text-white">.zip</code> or <code class="font-mono text-xs text-white">.mcworld</code>.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Switch worlds (1.31):</strong> put a saved world into any server for seasons, events or a fresh start, or start a new server with it. A backup first, and the old world goes into the library too.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.31):</strong> a renamed cluster node shows its new name on the master.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.30.1):</strong> no more false &ldquo;has failed&rdquo; alert about the map&rsquo;s drawing schedule.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>World map (1.30):</strong> drag and zoom every server&rsquo;s world on World &amp; Maps. BlueMap or squaremap in one click for plugin and mod servers; the panel draws vanilla and Bedrock maps itself.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>New land as you look (1.30):</strong> a running server makes the land you look at, so a new world&rsquo;s map fills in as you pan.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Maps on join pages (1.30):</strong> show the map below how to join, player positions hidden unless you choose, through your Cloudflare Tunnel and across a cluster.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Cloudflare Tunnel, set up for you (1.29):</strong> paste a Cloudflare API token, pick your domain and names (like <code class="font-mono text-xs text-white">panel.example.org</code> and <code class="font-mono text-xs text-white">play.example.org</code>) and press <strong>Set up a tunnel</strong>. The panel installs cloudflared, makes the tunnel and the DNS names: a real certificate and no router forwards for its web pages. <strong>Remove the tunnel</strong> takes it all away.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Node dashboards (1.29):</strong> in a cluster only the master is on the internet; give a node a name and its own panel opens from anywhere through the master&rsquo;s tunnel, while the node stays private.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Server names on Cloudflare (1.29.1):</strong> one name per machine, like <code class="font-mono text-xs text-white">minecraft.example.org</code>, kept pointing at your public address and shared by its servers with their ports; optional names per server, and cluster nodes on other networks (a VPS) get their own.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Whole Bedrock backups (1.29.3):</strong> backing up a running Bedrock server no longer misses files of a large world, and join pages keep their Start button.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Nodes at other places (1.29.2):</strong> Port forwarding knows when a cluster node is on another internet connection, like a VPS: its ports go on its own router, it never clashes with your home servers, and its join pages show its own address.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Panel Settings in tabs (1.29):</strong> settings grouped by what they&rsquo;re for, each card&rsquo;s state at a glance, and <strong>Find a setting</strong> to search them all.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Sign in with Discord (1.28):</strong> admins and helpers sign in with their Discord account, and roles in your Discord server give people permissions on chosen servers. Free, in the core panel.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Join pages by permission (1.28):</strong> each join page can stay open, ask visitors to sign in, or go by permission: who may see how to join, who may <strong>Start</strong> the server and who may <strong>Stop</strong> it.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Whitelist by Discord (1.28):</strong> players link their Minecraft name in your Discord and the panel keeps each server&rsquo;s whitelist, by role or after a moderator&rsquo;s approval. Names you add by hand are never touched.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Discord /start (1.27):</strong> people in your Discord type <code class="font-mono text-xs text-white">/start</code>, pick a server, and the panel starts it (or wakes it from sleep mode), then says when it&rsquo;s online and where to join.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>The panel is the bot (1.27):</strong> paste a bot token in Panel Settings and choose the Discord servers, roles and game servers it may use. Nothing to forward, on Linux and Windows; it only ever starts servers.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Sleep mode (1.26):</strong> a server nobody plays on stops by itself to free memory and CPU, and starts again when a player joins, on Java and Bedrock; Java shows &ldquo;Sleeping: join to start it&rdquo; in the server list.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Start from the join page (1.26):</strong> let visitors start a stopped server from its public join page, with a cooldown.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Fixed (1.26):</strong> no more false port alert (&ldquo;another program the system can't name&rdquo;) right after a server starts or wakes.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>API tokens (1.25):</strong> give a script or a Discord bot its own key, limited to the servers and permissions you choose, never an admin, shown once and revocable.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Start at boot (1.25):</strong> a switch per server; turn it off and a server you only play now and then stays stopped after a reboot.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Open dashboard, signed in (1.25):</strong> an admin on the master opens a node's own panel without an account there. <strong>Update now</strong> works on Windows again (install 1.25.0 by hand once on 1.24.x).</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Mixed Linux and Windows clusters (1.24):</strong> either can be the master, and servers and backup copies move between them.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Sign in with Windows Hello</strong> (passkeys on the PC, a phone or a security key), <strong>Remember this device</strong> for 30 days, an easier first password on Windows, and SFTP on Windows. Windows leaves preview.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Removing the panel safely (1.23.2):</strong> Panel Settings and <code class="font-mono text-xs text-white">sudo redstonepanel uninstall</code> back up every server and ask what happens to each one before the panel goes.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>A port check (1.23.1):</strong> finds port conflicts the panel can't prevent, names the other program and fixes what it safely can.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Windows: the whole single machine.</strong> Bedrock servers with auto-update and Phantom, Forge, NeoForge, Quilt and modpacks, memory and CPU limits, off-site backups, updating the panel from the panel, and signing in with a Windows account.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>RedstonePanel on Windows (1.22):</strong> one installer for Windows 11 and Windows Server 2022/2025. Every game server runs as an ordinary Windows service, with backups, schedules, the console, Live Chat, files, add-ons, the firewall and join pages.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>On Linux since 1.17:</strong> performance charts and per-server limits, crash explanations, per-server permissions and SFTP, changing a server's type in place, Forge, NeoForge, Quilt, Purpur and modpacks.</span>
-                                </li>
-                                <li class="flex items-start gap-2.5">
-                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
-                                    <span><strong>Also new in 1.21:</strong> join pages for players, player packs, a Visual Editor for settings files, quick commands in Live Chat, finding servers set up outside the panel, a light/dark switch and an in-panel terminal.</span>
+                                    <span><strong>1.36 &mdash; Invite links:</strong> invite links by kind, an Applicant role for people waiting for a moderator, an Apply to join link, Discord buttons on join pages and a Send invite that opens your own email app. Planned.</span>
                                 </li>
                             </ul>
                         </div>
                     </div>
+
+                    <!-- v1.34.0 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] redstone-lamp"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.34.0 &mdash; Minecraft chat in Discord</h3>
+                                <span class="px-2.5 py-1 text-[10px] font-pixel bg-emerald-500/20 text-emerald-400 border-emerald-500/40 border rounded">
+                                    SHIPPING NOW
+                                </span>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Minecraft chat in Discord (1.34):</strong> the panel&rsquo;s bot carries each server&rsquo;s chat into its Discord channel, and with Both ways what people type there into the game, with nothing installed on the server. Java and Bedrock, off by default.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>One channel per server (1.34):</strong> chat goes in the channel the server list made, readable by the roles that open the server, or in a separate chat channel if you tick it. On a cluster, channel names say which machine a server is on, and Live Chat in the panel shares the conversation.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.33 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.33 &mdash; Security checks, UPnP and join page fixes</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Open on router (1.33.4):</strong> each machine asks your router over UPnP to forward its servers&rsquo; ports, with the next free outside port when another machine has one, and Bedrock servers are told your internet address so players outside can join.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.33.4):</strong> a proxy switch for HAProxy or mc-router on 25565, an At home address on join pages, and server names grouped by machine.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.33.3):</strong> Bedrock chat reaches the panel&rsquo;s Live Chat, with a Set up chat button.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Security checks (1.33):</strong> each server&rsquo;s Overview flags the whitelist off, online-mode off, a weak or open RCON, the management server and Log4Shell, rated by whether the server can be reached from the internet.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fix it or accept it (1.33):</strong> one-click fixes turn the whitelist on (ops and recent players first), set a strong RCON password or close RCON&rsquo;s port; admins can accept a risk with a note, and it comes back when anything changes.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.33.2):</strong> a join page&rsquo;s form names its two addresses clearly: the page&rsquo;s web link and the server address players type in Minecraft.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.33.1):</strong> the Cloudflare Tunnel&rsquo;s join pages name is the one address every join link uses, and Settings shows where each address is set, with a link.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.32 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.32 &mdash; Your servers in Discord</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.32.1):</strong> Whitelist by Discord turns the whitelist on (ops and recent players first); the master&rsquo;s own servers sit under its name in the server list; Purge can delete backups too.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Server list in Discord (1.32):</strong> the panel&rsquo;s bot keeps one message per server, with status, players, address and Start, edited in place, in channels only the right roles can open.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Discord access (1.32):</strong> a Member role for every server, groups such as Ages 10-16 and Adults, a role per server, or a mix, each with its own invite.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Register in Discord (1.32):</strong> members type their Java name or Bedrock gamertag on a server&rsquo;s message to be whitelisted there; <code class="font-mono text-xs text-white">/servers</code> lists what they can play.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <details class="relative group">
+                        <summary class="cursor-pointer list-none mc-panel redstone-wire-border rounded-xl p-4 text-center font-pixel text-sm text-redstone-bright hover:text-white">
+                            Show earlier releases (1.21 to 1.32)
+                        </summary>
+                        <div class="space-y-10 mt-10">
+                    <!-- v1.31 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.31 &mdash; World library</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>World library (1.31):</strong> save worlds apart from any server, safely while it runs, and never pruned like backups. Upload one, keep a removed server&rsquo;s world, download it as <code class="font-mono text-xs text-white">.zip</code> or <code class="font-mono text-xs text-white">.mcworld</code>.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Switch worlds (1.31):</strong> put a saved world into any server for seasons, events or a fresh start, or start a new server with it. A backup first, and the old world goes into the library too.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.31):</strong> a renamed cluster node shows its new name on the master.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.30 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.30 &mdash; World map</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.30.1):</strong> no more false &ldquo;has failed&rdquo; alert about the map&rsquo;s drawing schedule.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>World map (1.30):</strong> drag and zoom every server&rsquo;s world on World &amp; Maps. BlueMap or squaremap in one click for plugin and mod servers; the panel draws vanilla and Bedrock maps itself.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>New land as you look (1.30):</strong> a running server makes the land you look at, so a new world&rsquo;s map fills in as you pan.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Maps on join pages (1.30):</strong> show the map below how to join, player positions hidden unless you choose, through your Cloudflare Tunnel and across a cluster.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.29 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.29 &mdash; Cloudflare Tunnel and server names</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Cloudflare Tunnel, set up for you (1.29):</strong> paste a Cloudflare API token, pick your domain and names (like <code class="font-mono text-xs text-white">panel.example.org</code> and <code class="font-mono text-xs text-white">play.example.org</code>) and press <strong>Set up a tunnel</strong>. The panel installs cloudflared, makes the tunnel and the DNS names: a real certificate and no router forwards for its web pages. <strong>Remove the tunnel</strong> takes it all away.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Node dashboards (1.29):</strong> in a cluster only the master is on the internet; give a node a name and its own panel opens from anywhere through the master&rsquo;s tunnel, while the node stays private.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Server names on Cloudflare (1.29.1):</strong> one name per machine, like <code class="font-mono text-xs text-white">minecraft.example.org</code>, kept pointing at your public address and shared by its servers with their ports; optional names per server, and cluster nodes on other networks (a VPS) get their own.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Whole Bedrock backups (1.29.3):</strong> backing up a running Bedrock server no longer misses files of a large world, and join pages keep their Start button.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Nodes at other places (1.29.2):</strong> Port forwarding knows when a cluster node is on another internet connection, like a VPS: its ports go on its own router, it never clashes with your home servers, and its join pages show its own address.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Panel Settings in tabs (1.29):</strong> settings grouped by what they&rsquo;re for, each card&rsquo;s state at a glance, and <strong>Find a setting</strong> to search them all.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.28 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.28 &mdash; Sign in with Discord</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Sign in with Discord (1.28):</strong> admins and helpers sign in with their Discord account, and roles in your Discord server give people permissions on chosen servers. Free, in the core panel.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Join pages by permission (1.28):</strong> each join page can stay open, ask visitors to sign in, or go by permission: who may see how to join, who may <strong>Start</strong> the server and who may <strong>Stop</strong> it.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Whitelist by Discord (1.28):</strong> players link their Minecraft name in your Discord and the panel keeps each server&rsquo;s whitelist, by role or after a moderator&rsquo;s approval. Names you add by hand are never touched.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.27 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.27 &mdash; Discord /start</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Discord /start (1.27):</strong> people in your Discord type <code class="font-mono text-xs text-white">/start</code>, pick a server, and the panel starts it (or wakes it from sleep mode), then says when it&rsquo;s online and where to join.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>The panel is the bot (1.27):</strong> paste a bot token in Panel Settings and choose the Discord servers, roles and game servers it may use. Nothing to forward, on Linux and Windows; it only ever starts servers.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.26 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.26 &mdash; Sleep mode</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Sleep mode (1.26):</strong> a server nobody plays on stops by itself to free memory and CPU, and starts again when a player joins, on Java and Bedrock; Java shows &ldquo;Sleeping: join to start it&rdquo; in the server list.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Start from the join page (1.26):</strong> let visitors start a stopped server from its public join page, with a cooldown.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Fixed (1.26):</strong> no more false port alert (&ldquo;another program the system can't name&rdquo;) right after a server starts or wakes.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.21 to v1.24 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] redstone-lamp"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.21 to v1.24 &mdash; Windows, clusters and earlier</h3>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>API tokens (1.25):</strong> give a script or a Discord bot its own key, limited to the servers and permissions you choose, never an admin, shown once and revocable.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Start at boot (1.25):</strong> a switch per server; turn it off and a server you only play now and then stays stopped after a reboot.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Open dashboard, signed in (1.25):</strong> an admin on the master opens a node's own panel without an account there. <strong>Update now</strong> works on Windows again (install 1.25.0 by hand once on 1.24.x).</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Mixed Linux and Windows clusters (1.24):</strong> either can be the master, and servers and backup copies move between them.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Sign in with Windows Hello</strong> (passkeys on the PC, a phone or a security key), <strong>Remember this device</strong> for 30 days, an easier first password on Windows, and SFTP on Windows. Windows leaves preview.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Removing the panel safely (1.23.2):</strong> Panel Settings and <code class="font-mono text-xs text-white">sudo redstonepanel uninstall</code> back up every server and ask what happens to each one before the panel goes.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>A port check (1.23.1):</strong> finds port conflicts the panel can't prevent, names the other program and fixes what it safely can.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Windows: the whole single machine.</strong> Bedrock servers with auto-update and Phantom, Forge, NeoForge, Quilt and modpacks, memory and CPU limits, off-site backups, updating the panel from the panel, and signing in with a Windows account.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>RedstonePanel on Windows (1.22):</strong> one installer for Windows 11 and Windows Server 2022/2025. Every game server runs as an ordinary Windows service, with backups, schedules, the console, Live Chat, files, add-ons, the firewall and join pages.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Also new in 1.21:</strong> join pages for players, player packs, a Visual Editor for settings files, quick commands in Live Chat, finding servers set up outside the panel, a light/dark switch and an in-panel terminal.</span>
+                                </li>
+<li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>On Linux since 1.17:</strong> performance charts and per-server limits, crash explanations, per-server permissions and SFTP, changing a server's type in place, Forge, NeoForge, Quilt, Purpur and modpacks.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                        </div>
+                    </details>
 
                 </div>
             </div>
@@ -1591,7 +1748,7 @@
             syncSlidersToSelectedServer();
             renderServers();
             updateNodeGauges();
-            appendConsoleLog('RedstonePanel v1.33.4 Web Console initialized.', 'success');
+            appendConsoleLog('RedstonePanel v1.34.0 Web Console initialized.', 'success');
             appendConsoleLog('Connected to <strong>ubuntu-prod-01</strong> &bull; Type <strong>help</strong> or click a quick command.', 'info');
 
             setInterval(updateNodeGauges, 2800);

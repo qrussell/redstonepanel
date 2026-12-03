@@ -11,6 +11,74 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
+| Version | What | Status |
+| --- | --- | --- |
+| **1.35** | **Commands from Discord.** `/mc` lets people you choose change a server from Discord without opening the panel: a game rule, difficulty, time, weather, game mode, kick, whitelist, and (only if you allow it) op. You choose which commands each server allows, who may use them follows the panel's own permissions, and every command is logged. | Built, in testing |
+| **1.36** | **Invite links.** Discord access gets invite links by kind (including join-only), an Applicant role for people waiting for a moderator, an **Apply to join** one-try link, Discord buttons on join pages, and **Send invite** that opens your own email app. | Planned |
+
+
+## Recently shipped
+
+One row per release, newest first. The full notes are in
+[What's New](Whats-New.md) and the [release notes](https://github.com/qrussell/redstonepanel/releases).
+
+| Version | Date | What it added |
+| --- | --- | --- |
+| **1.34.0** | 3 Dec | **Minecraft chat in Discord.** Each server's chat in its Discord channel, and with Both ways Discord's back into the game, on Java and Bedrock, with nothing installed on the server. Live Chat in the panel shares the conversation. On a cluster, channel names say which machine a server is on. |
+| 1.33.4 | 2 Dec | **Open on router (UPnP)** forwards each machine's ports for you, with another outside port when one is taken; a proxy switch for Java names. |
+| 1.33.3 | 2 Dec | **Bedrock chat reaches Live Chat** again, with a Set up chat button. |
+| 1.33.2 | 2 Dec | **Join page addresses named clearly**: the page's web link and the address players type in Minecraft. |
+| 1.33.1 | 1 Dec | **One join pages address**: the Cloudflare Tunnel's join name is the one every join link uses. |
+| 1.33.0 | 1 Dec | **Security checks for each server**: whitelist, online-mode, RCON and Log4Shell, with Fix buttons and Accept risk. |
+| 1.32.1 | 30 Nov | The master's name in the server list; Whitelist by Discord turns the whitelist on; Purge can delete backups. |
+| 1.32.0 | 30 Nov | **Server list in Discord** and **Discord access**: one message per server, roles that decide who opens which server, `/servers`. |
+| 1.31.0 | 30 Nov | **World library**: save, switch, upload and reuse worlds apart from any server. |
+| 1.30.x | 30 Nov | **World map** for every server, in the panel and on join pages (1.30.1 fixes a false map alert). |
+| 1.29.x | 28 to 30 Nov | **Cloudflare Tunnel** set up by the panel, server names, node dashboards; nodes at other places on Port forwarding; whole Bedrock backups. |
+| 1.28.x | 28 Nov | **Sign in with Discord**, join pages by permission and **Whitelist by Discord**. |
+| 1.27.0 | 27 Nov | **Discord `/start`**: start a server, or wake it from sleep mode, from Discord. |
+| 1.26.0 | 26 Nov | **Sleep mode** (stop an empty server, start it when a player joins) and a Start button on join pages. |
+| 1.25.0 | 26 Nov | **API tokens** for scripts and bots, **Start at boot**, and Open dashboard signed in on cluster nodes. |
+
+Earlier releases, from 1.16 to 1.24, including the whole Windows version, are in [What's New](Whats-New.md).
+
+## Ideas under consideration
+
+Suggested after 1.15 and not scheduled yet. Each one fits the panel's rules; the ones marked ⭐
+close the gaps people most often notice when choosing a panel.
+
+| Idea | Why |
+| --- | --- |
+| **Whitelist kept in step across servers** from the cluster master. | Today each server's whitelist is changed on its own. |
+| **Scheduled commands and announcements** (for example a daily message or `/save-all`). | Common on other panels, and a natural use of the same systemd timers as restarts. |
+| ~~**World library**~~ *(released in 1.31)*: save a server's world to a library with a name and note, upload a world (`.zip` or `.mcworld`), load a saved world into a server or start a new server from it, switch a server between worlds, and keep a removed server's world. Library worlds are never pruned and can go to off-site backup storage. | Today a world belongs to one server: backups follow its schedule, and only the active world can be downloaded. |
+| **World tools:** start a fresh world with a seed, pre-generate with Chunky from a button. | Uploading a world is part of the world library. |
+| ~~**Server list in Discord**~~ *(released in 1.32)*: the panel's bot keeps a #servers channel with one message per server that has a join page (status, players, address, Join page link, Start and Register buttons), updated by itself. Members register their Java or Bedrock name right on a server's message to be whitelisted there, one name per server. Access by Discord role, with or without join pages: a **Member** role for every server, groups of servers (for example Ages 10-16 and Adults), a role per server, or a mix. Servers whose join page is for some Discord roles go in a channel only those roles can see. | Communities keep a #servers channel by hand, and it goes stale. |
+| ~~**Security checks**~~ *(released in 1.33)*: each server's Overview gets a Security card that flags the whitelist (allowlist) off, online-mode off, a weak RCON password or RCON open in the firewall, the management server open beyond the machine and Log4Shell on old Java versions. How serious each one is depends on whether the server can be reached from the internet. **Fix** buttons turn the whitelist on (adding ops and recent players first), set a strong RCON password or close RCON's port; admins can **Accept risk** with a note, and it shows again if anything changes. Errors go to Needs attention and a webhook. | A server on the internet with its whitelist off, or RCON open with a tutorial's password, is the most common way small servers get griefed. |
+| ~~**Discord two-way bridge**~~ *(released in 1.34)*: game chat to a Discord channel and back, Java and Bedrock, with nothing installed on the server. | Builds on the panel's own bot. |
+
+## Later, when someone asks for it
+
+- A **CurseForge** browser in the panel, using your own CurseForge API key.
+- Adopting a node over SSH, and finding panels on the LAN.
+- **Velocity** proxy support for networks across nodes.
+- Translations, once a contributor offers one.
+
+## Not planned, and why
+
+| Idea | Why not |
+| --- | --- |
+| Docker mode | Running servers as plain systemd services is the reason the panel exists. |
+| Load balancing or auto-migration | A Minecraft server is one stateful process; moving a server by choice (1.16) covers the real need. |
+| Converting worlds between Java and Bedrock | Converters lose blocks and redstone behaviour. Geyser and Floodgate let Bedrock players join Java servers instead. |
+| Downgrading a world to an older Minecraft version | Minecraft doesn't support it; 1.19 rolls back to the backup from before an update instead. |
+| Multi-tenant hosting, billing or paid tiers | It's an MIT project with one developer, not a hosting business. |
+
+## Earlier releases, in detail
+
+<details>
+<summary>Windows (1.21 to 1.24) and 1.25 to 1.29, as designed and built</summary>
+
 ### 1.21 to 1.24: RedstonePanel on Windows
 
 A native Windows version with every feature of the Linux one: the same panel in your browser,
@@ -117,38 +185,4 @@ can), and Windows 10 installs with an end-of-support note. Windows on ARM comes 
 - **Panel Settings in tabs**, grouped by what they're for, with each card's state beside its
   title and **Find a setting** to search every tab.
 
-## Ideas under consideration
-
-Suggested after 1.15 and not scheduled yet. Each one fits the panel's rules; the ones marked ⭐
-close the gaps people most often notice when choosing a panel.
-
-| Idea | Why |
-| --- | --- |
-| **Whitelist kept in step across servers** from the cluster master. | Today each server's whitelist is changed on its own. |
-| **Scheduled commands and announcements** (for example a daily message or `/save-all`). | Common on other panels, and a natural use of the same systemd timers as restarts. |
-| ~~**World library**~~ *(released in 1.31)*: save a server's world to a library with a name and note, upload a world (`.zip` or `.mcworld`), load a saved world into a server or start a new server from it, switch a server between worlds, and keep a removed server's world. Library worlds are never pruned and can go to off-site backup storage. | Today a world belongs to one server: backups follow its schedule, and only the active world can be downloaded. |
-| **World tools:** start a fresh world with a seed, pre-generate with Chunky from a button. | Uploading a world is part of the world library. |
-| ~~**Server list in Discord**~~ *(released in 1.32)*: the panel's bot keeps a #servers channel with one message per server that has a join page (status, players, address, Join page link, Start and Register buttons), updated by itself. Members register their Java or Bedrock name right on a server's message to be whitelisted there, one name per server. Access by Discord role, with or without join pages: a **Member** role for every server, groups of servers (for example Ages 10-16 and Adults), a role per server, or a mix. Servers whose join page is for some Discord roles go in a channel only those roles can see. | Communities keep a #servers channel by hand, and it goes stale. |
-| ~~**Security checks**~~ *(released in 1.33)*: each server's Overview gets a Security card that flags the whitelist (allowlist) off, online-mode off, a weak RCON password or RCON open in the firewall, the management server open beyond the machine and Log4Shell on old Java versions. How serious each one is depends on whether the server can be reached from the internet. **Fix** buttons turn the whitelist on (adding ops and recent players first), set a strong RCON password or close RCON's port; admins can **Accept risk** with a note, and it shows again if anything changes. Errors go to Needs attention and a webhook. | A server on the internet with its whitelist off, or RCON open with a tutorial's password, is the most common way small servers get griefed. |
-| **Discord two-way bridge:** game chat to a channel and back. | Builds on the existing webhooks. |
-
-## Later, when someone asks for it
-
-- A **CurseForge** browser in the panel, using your own CurseForge API key.
-- Adopting a node over SSH, and finding panels on the LAN.
-- **Velocity** proxy support for networks across nodes.
-- Translations, once a contributor offers one.
-
-## Not planned, and why
-
-| Idea | Why not |
-| --- | --- |
-| Docker mode | Running servers as plain systemd services is the reason the panel exists. |
-| Load balancing or auto-migration | A Minecraft server is one stateful process; moving a server by choice (1.16) covers the real need. |
-| Converting worlds between Java and Bedrock | Converters lose blocks and redstone behaviour. Geyser and Floodgate let Bedrock players join Java servers instead. |
-| Downgrading a world to an older Minecraft version | Minecraft doesn't support it; 1.19 rolls back to the backup from before an update instead. |
-| Multi-tenant hosting, billing or paid tiers | It's an MIT project with one developer, not a hosting business. |
-
-## Recently shipped
-
-See [What's New](Whats-New.md). The latest: **1.34** carries Minecraft chat into Discord and Discord's back into the game, in one channel per server; **1.33.4** makes the router forwards itself with UPnP (Open on router), with another outside port when a machine's usual one is taken, and adds a switch for a proxy that routes Java players by name; **1.33.3** shows Bedrock player chat in Live Chat again, with a Set up chat button; **1.33.2** names a join page's web link and its Minecraft address clearly; **1.33.1** makes the Cloudflare Tunnel's join name the one join pages address, with links to where each address is set; **1.33** adds a Security card to each server that flags the whitelist off, online-mode off, weak or open RCON and Log4Shell, with Fix buttons and Accept risk; **1.32.1** names the cluster master in the server list and makes Whitelist by Discord turn the whitelist on; **1.32** keeps a list of your servers in Discord, with roles that decide who opens which server and a Register button for the whitelist; **1.31** adds a world library: save, switch, upload and reuse worlds, kept apart from any server; **1.30.1** stops a false map schedule alert; **1.30** adds a world map for every server, in the panel and on join pages; **1.29.3** makes backups of a running Bedrock server whole again; **1.29.2** shows on Port forwarding which nodes are at other places and where their ports go; **1.29.1** gives each machine one name on Cloudflare that its servers share, and lets nodes on other networks join with their own; **1.29** puts the panel and join pages on your own domain through Cloudflare Tunnel, set up by the panel with no commands to run, with node dashboards through the master's tunnel, a name per game server and Panel Settings in tabs; **1.28.1** makes Open dashboard on a cluster master sign you in to a node again; **1.28** adds Sign in with Discord, join pages by permission (who may see, Start and Stop) and Whitelist by Discord, which keeps whitelists in step with Discord roles; **1.27** adds a Discord `/start` command that starts a server (or wakes it from sleep mode), with the panel itself as the bot; **1.26** adds sleep mode, which stops a server nobody plays on and starts it when someone joins, and a Start button on join pages; **1.25** adds API tokens for scripts and bots, a Start at boot switch per server and Open dashboard signed in on cluster nodes, and makes Update now work on Windows again; **1.24.1** opens the HTTPS port when a Windows PC joins a cluster shows a server created on a node straight away and loads a master's Dashboard much faster; **1.24** mixes Linux and Windows machines in one cluster and adds SFTP, Windows Hello sign-in and an easier first password on Windows; **1.23.2** lets you remove the panel safely, choosing what happens to each server first; **1.23.1** adds a port check that finds port conflicts, names the other program and fixes what it safely can; **1.23** brings Bedrock, more loaders and modpacks, limits, off-site backups, Update now and Windows sign-in to Windows; **1.22** is the Windows preview: an installer for Windows 11 and Server 2022 or 2025 that runs Java servers on one computer; **1.21.10** opens a shell on the machine in your browser, for admins, as a Linux account; **1.21.9** lets HAProxy or Cloudflare serve the join pages on your own domain, and keeps upgrades from restarting game servers; **1.21.8** fixes security problems found by code scanning: the panel works in server folders with the game account's rights, so links there can't reach other files; **1.21.7** opens settings files such as `server.properties` and `eula.txt` on the Files tab in a Visual Editor like Configuration's; **1.21.6** adds player packs: the mods players need, built from the server's own mods folder and offered on its join page; **1.21.5** adds join pages: a public page per server that tells players how to join, on a port of its own; **1.21.4** adds quick commands to Live Chat: suggestions as you type, a form that builds the command and one-click buttons; **1.21.3** finds Minecraft servers set up outside the panel and can take them over in place, with undo; **1.21.2** makes light/dark mode a one-click switch in the top right corner; **1.21.1** lets you choose the disk and folder servers are kept in; **1.21** is groundwork for the Windows version, with nothing changed on screen; **1.20** adds Purpur, Quilt, NeoForge and Forge servers and modpacks from Modrinth or a CurseForge server pack; **1.19** changes a Java server's type in place (Vanilla, Paper, Fabric) with a backup and undo, and rolls back updates; **1.18** adds per-server permissions for helpers and SFTP for FileZilla or WinSCP; **1.17.2** adds Advanced options to New server (builds, Java, memory, limits, startup flags, world and settings); **1.17.1** explains why a server crashed and offers the fix; **1.17** adds performance charts, suggestions and memory and CPU limits; **1.16.14** adds the Port forwarding page, and **1.16.13** moves big worlds with seconds of downtime.
+</details>
