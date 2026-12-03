@@ -131,8 +131,10 @@ build-deb:
 # this project's package registry as "redstonepanel-rc". The private apt repo (GitLab project
 # lab/internal-repo, a timer on the GitLab server) picks it up within two minutes, so developers
 # can `apt install` it. Release branches (release/...) publish on every pipeline as
-# <version>~rc<pipeline number>, which sorts below the final <version>; other merge requests get a
-# "rc-deb" button that publishes <version>+<branch>.<pipeline number> for a quick test.
+# <version>~rc<UTC time YYYYmmddHHMM>, which sorts below the final <version>. The number is the
+# build time, so the newest build always ranks highest, also against hand-built rcs (use the same
+# scheme for those). Other merge requests get a "rc-deb" button that publishes
+# <version>~dev<UTC time>.<branch> for a quick test; ~dev sorts below every rc.
 rc-deb:
   stage: release
   image: ubuntu:24.04
@@ -149,9 +151,9 @@ rc-deb:
     - VERSION=$(head -1 debian/changelog | sed -E 's/.*\(([^)]+)\).*/\1/')
     - |
       case "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" in
-        release/*) RC="${VERSION}~rc${CI_PIPELINE_IID}" ;;
+        release/*) RC="${VERSION}~rc$(date -u +%Y%m%d%H%M)" ;;
         *) SLUG=$(printf '%s' "${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME##*/}" | tr -cd 'a-zA-Z0-9' | tr 'A-Z' 'a-z' | cut -c1-20)
-           RC="${VERSION}+${SLUG:-mr}.${CI_PIPELINE_IID}" ;;
+           RC="${VERSION}~dev$(date -u +%Y%m%d%H%M).${SLUG:-mr}" ;;
       esac
     - echo "rc version $RC"
     - sed -i "1s/(${VERSION})/(${RC})/" debian/changelog
