@@ -12,7 +12,8 @@ redstonepanel (1.34.0) noble; urgency=medium
     may talk, joins and leaves, starts and stops. Messages from Discord
     are limited per person and per channel, never ping anyone and can't
     become commands. What you send from Live Chat in the panel goes to
-    Discord too.
+    Discord too, and messages from Discord show in Live Chat. On
+    Bedrock, Set up chat also turns on content-log-console-output-enabled.
   * Discord channels and the server list say which machine a server is
     on when there are several ("vader-minecraft-bedrock"), the master's
     own servers included.
