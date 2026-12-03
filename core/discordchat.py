@@ -870,6 +870,31 @@ def _limited(did, cid, now):
         return False
 
 
+_explained_at = {}
+EXPLAIN_EVERY = 600             # seconds between two explanations to the same person in one channel
+
+
+def _explain(token, api, d, why, text, now):
+    """1.34.3: answers a message that didn't reach the game with the reason, as a reply, so the person
+    isn't left with an emoji alone. At most once every 10 minutes for each person, channel and reason, and
+    it never pings anyone but the person who wrote."""
+    did = str((d.get("author") or {}).get("id") or "")
+    key = (did, str(d.get("channel_id") or ""), why)
+    with _lock:
+        if now - _explained_at.get(key, 0) < EXPLAIN_EVERY:
+            return
+        if len(_explained_at) > 2000:
+            _explained_at.clear()
+        _explained_at[key] = now
+    try:
+        api("POST", f"/channels/{d.get('channel_id')}/messages",
+            {"content": text, "allowed_mentions": {"parse": [], "replied_user": True},
+             "message_reference": {"message_id": str(d.get("id") or ""), "fail_if_not_exists": False},
+             "flags": SUPPRESS_EMBEDS}, token=token)
+    except Exception:                             # noqa: BLE001  (the reaction already said something)
+        pass
+
+
 _ignored_at = {}
 
 
@@ -919,6 +944,9 @@ def on_message(d, token=None, api=None, now=None, servers=None, status=None):
         _ignored(cid, ", ".join(s["name"] for s, _ in every),
                  "only people who linked a Minecraft name may talk, and this person hasn't")
         _react(token, api, d, "🔗")              # link your Minecraft name first
+        _explain(token, api, d, "linked",
+                 "🔗 That didn't reach the game: only people who linked their Minecraft name may talk in this "
+                 "channel. Link yours with `/minecraft` (Java name or Bedrock gamertag), or ask a moderator.", now)
         return []
     if _limited(did, cid, now):
         _react(token, api, d, "⏳")
@@ -930,6 +958,9 @@ def on_message(d, token=None, api=None, now=None, servers=None, status=None):
         if state != "online":
             _ignored(cid, s["name"], f"the server isn't running as far as the panel can tell (status: {state})")
             _react(token, api, d, "💤")
+            _explain(token, api, d, "asleep:" + s["key"],
+                     f"💤 {s['name']} isn't running right now, so that didn't reach the game. Start it with "
+                     f"`/start` (if it's turned on), or ask an admin.", now)
             continue
         try:
             _relay(s, tellraw(s.get("edition") != "Bedrock", name, text))

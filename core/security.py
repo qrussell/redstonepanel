@@ -45,7 +45,7 @@ LOG4J_FIX = {   # what Mojang told server owners to do, by version
     "1.7": "add -Dlog4j.configurationFile=log4j2_17-111.xml with Mojang's file, or move to 1.18.1 or newer",
 }
 CHECK_IDS = ("whitelist", "online_mode", "rcon_password", "rcon_open", "management", "log4shell", "ops", "update")
-FIXES = ("whitelist_on", "rcon_password", "rcon_close")
+FIXES = ("whitelist_on", "whitelist_fill", "rcon_password", "rcon_close")
 
 _lock = threading.RLock()
 _cache = {"at": 0.0, "items": None, "key": None}
@@ -280,8 +280,26 @@ def checks(s, props=None, st=None, fw=None, public=None, now=None):
     if on:
         text = (f"Only players on the {noun} can join." +
                 (" Whitelist by Discord keeps the list." if mode != "off" else ""))
-        out.append(_item("whitelist", "ok", "Gated by Discord" if mode != "off" else f"{noun.capitalize()} is on",
-                         text, f"{key}=true"))
+        try:
+            path = os.path.join(d, "whitelist.json" if java else "allowlist.json")
+            rows = manager._load_json_list(path)
+            listed = len([e for e in rows if isinstance(e, dict) and e.get("name")]) if os.path.exists(path) else None
+        except Exception:                          # noqa: BLE001  (unreadable: say nothing rather than guess)
+            listed = None
+        if listed == 0:
+            # on, but nobody is on it: nobody can join. Not a hole, so it's a warning (Whitelist by Discord
+            # fills the list as people link, so there it's only a note)
+            out.append(_item("whitelist", "info" if mode != "off" else "warn",
+                             f"The {noun} is on but empty: nobody can join",
+                             f"Every player is turned away, and the connection fails the way a closed port does "
+                             f"(on Bedrock, with the spyglass icon). Add the players who may join under Whitelist & "
+                             f"Access, or press the button to add the ops and the last week's players."
+                             + (" Whitelist by Discord adds people as they link their names." if mode != "off" else ""),
+                             f"{key}=true|empty", fix="whitelist_fill", fix_label="Add the ops and recent players",
+                             open_tab="players"))
+        else:
+            out.append(_item("whitelist", "ok", "Gated by Discord" if mode != "off" else f"{noun.capitalize()} is on",
+                             text, f"{key}=true"))
     elif mode != "off":
         out.append(_item("whitelist", "error", f"Whitelist by Discord is set, but the {noun} is off",
                          f"Whitelist by Discord fills the {noun} for this server, but {key} is false, so the list "
@@ -474,6 +492,9 @@ def fix(server, what, actor="?"):
     manager._check_server(server)
     if what == "whitelist_on":
         msg = whitelist_on(server, actor)
+    elif what == "whitelist_fill":
+        from core import whitelist
+        msg = whitelist.fill(server, why=actor)["message"]
     elif what == "rcon_password":
         msg = new_rcon_password(server, actor)
     else:

@@ -688,6 +688,7 @@ const ServerApp = {
         const srv = this.activeServer;
         const ask = {
             whitelist_on: `${label} for ${srv.name}? The ops and everyone who played in the last 7 days are added first.`,
+            whitelist_fill: `Add the ops and everyone who played in the last 7 days to ${srv.name}'s list?`,
             rcon_password: `Give ${srv.name} a new random RCON password? A running server restarts to use it.`,
             rcon_close: `Remove the firewall rule that lets other machines reach ${srv.name}'s RCON port?`,
         }[fix] || `${label}?`;
@@ -7841,6 +7842,12 @@ const ServerApp = {
 	async loadDiscordChat() {
 		const box = document.getElementById('set-discord-chat');
 		if (!box) return;
+		if (this.currentUser && this.currentUser.cluster && this.currentUser.cluster.role === 'node') {
+			// 1.34.3: the master's bot carries a node's chat, so there is nothing to set here
+			this.setBadge('discord-chat', 'On the master', 'off');
+			box.innerHTML = `<p class="text-sm text-gray-700 dark:text-gray-300">This panel is a node of a cluster. <b>Minecraft chat in Discord is set up on the master's card</b>: its bot carries the chat of every server on every node, here included. Open <b>Settings → Discord</b> on the master and choose this machine's servers there. Keep the master and this node on the same version.</p>`;
+			return;
+		}
 		const res = await fetch('/api/settings/discord-chat');
 		if (!res.ok) { box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
 		const d = await res.json(), esc = t => this.escapeHtml(String(t ?? ''));
@@ -10079,6 +10086,23 @@ const ServerApp = {
 		return '<span class="text-gray-400" title="UDP ports without a ping can\'t be tried this way">— Not tried</span>';
 	},
 
+	// 1.34.3: the router answered UPnP as pfSense, OPNsense or another FreeBSD miniupnpd, and a machine here has
+	// a Bedrock server: the outgoing port must stay the same (static port), or players outside fail at the trust prompt
+	routerTip(d) {
+		const esc = t => this.escapeHtml(String(t ?? ''));
+		const hits = (d.members || []).filter(m => m.router_device && ['pfsense', 'opnsense', 'freebsd'].includes(m.router_device.kind)
+			&& (m.servers || []).some(s => s.edition === 'Bedrock'));
+		if (!hits.length) return '';
+		const kind = hits[0].router_device.kind, name = { pfsense: 'pfSense', opnsense: 'OPNsense', freebsd: 'pfSense or OPNsense (a FreeBSD router)' }[kind];
+		const machines = hits.map(m => `${esc(m.name)} (${esc(m.lan_ip || '?')})`).join(', ');
+		const menu = kind === 'opnsense' ? 'Firewall &gt; NAT &gt; Outbound, <b>Hybrid outbound NAT rule generation</b>, then add a rule with <b>Static-port</b> on'
+			: 'Firewall &gt; NAT &gt; Outbound, <b>Hybrid Outbound NAT</b>, then add a rule with <b>Static Port</b> ticked';
+		return `<div class="mt-3 p-3 rounded border border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/30 text-sm text-gray-800 dark:text-gray-200">
+			<p class="font-bold">Your router looks like ${esc(name)}: Bedrock needs one more rule</p>
+			<p class="mt-1">${esc(name)} changes the outgoing port of traffic from your network. Bedrock (1.26.50 and later) needs that port kept the same, or players outside get as far as the trust prompt and then an error. For each machine with a Bedrock server (${machines}): ${menu}, with Interface WAN and the machine's address <code>/32</code> as the source. The server's <code>server-udp-ports</code> also needs your public address (<b>Open on router</b> writes it). Java servers don't need this. <a href="https://github.com/qrussell/redstonepanel/wiki/Setup-Guides#e-bedrock-behind-pfsense-or-opnsense" target="_blank" rel="noopener" class="underline text-theme">Step by step ↗</a></p>
+		</div>`;
+	},
+
 	renderPorts() {
 		const d = this.portsData, esc = t => this.escapeHtml(String(t ?? ''));
 		const rows = this.portsRows();
@@ -10115,6 +10139,7 @@ const ServerApp = {
 			</div>
 			<p id="ports-lookup-note" class="text-xs text-gray-500 mt-2">“Ask the router” uses NAT-PMP or UPnP on your router (${esc(d.members[0].gateway || 'no gateway found')}). On pfSense they're under Services &gt; UPnP &amp; NAT-PMP and are off by default; the WAN address is also on the pfSense Dashboard.</p>
 			${kindNote ? `<div class="mt-3">${kindNote}</div>` : ''}
+			${this.routerTip(d)}
 		</div>`;
 
 		// 2. Ports two servers both need on the one public address
