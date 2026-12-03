@@ -18,6 +18,7 @@ from core import settings as panel_settings
 
 TIMEOUT = 4
 LIST_TIMEOUT = 15      # 1.34.2: a node with many servers takes 3-4 s to list them; 4 s dropped it
+LIST_TIMEOUT_MAX = 60  # the wait grows with how slowly the node has been answering, up to this
 STALE_FOR = 120        # a node's last good listing is kept this long through a single miss
 MAX_BODY = 1 << 20
 OVERVIEW_TTL = 10
@@ -26,6 +27,7 @@ LAST_OK_EVERY = 60
 _cache_lock = threading.Lock()
 _cache = {}          # node id -> (time, result)
 _last_good = {}      # node id -> (time, result) of the last listing that worked
+_durations = {}      # node id -> seconds the last few listings took
 _misses = {}         # node id -> consecutive failed listings
 _forgotten = {}      # node id -> how many times forget_cached() dropped it (a fetch that started
                      # before a change mustn't put its older answer back afterwards)
@@ -216,6 +218,14 @@ def upload(node, path, chunks, length, actor=None, role=None):
     return _answer(res.status, raw)
 
 
+def list_timeout(node_id):
+    """How long to wait for a node's server list: 15 s, or three times the slowest of its last
+    few answers if that is more (a host with many servers), never over LIST_TIMEOUT_MAX."""
+    with _cache_lock:
+        slowest = max(_durations.get(node_id) or [0])
+    return min(LIST_TIMEOUT_MAX, max(LIST_TIMEOUT, 3 * slowest))
+
+
 def _log(msg):
     try:
         from core import manager
@@ -255,7 +265,10 @@ def _node_servers(node, fresh=False):
             "cluster_api": node.get("cluster_api"), "verify": cluster.node_verify(node),
             "terminal": node.get("terminal"), "master_sign_in": node.get("master_sign_in") is True}
     try:
-        servers = call_node(node, "GET", "/api/servers", timeout=LIST_TIMEOUT)
+        started = time.monotonic()
+        servers = call_node(node, "GET", "/api/servers", timeout=list_timeout(node["id"]))
+        with _cache_lock:
+            _durations[node["id"]] = (_durations.get(node["id"], []) + [time.monotonic() - started])[-5:]
         result = dict(base, state="ok", servers=servers if isinstance(servers, list) else [])
         with _cache_lock:
             if _misses.pop(node["id"], 0):
@@ -350,6 +363,7 @@ def forget_cached(node_id=None):
             _cache.clear()
             _last_good.clear()
             _misses.clear()
+            _durations.clear()
         else:
             _last_good.pop(node_id, None)
             _misses.pop(node_id, None)
