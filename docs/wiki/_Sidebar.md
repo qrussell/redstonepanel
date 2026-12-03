@@ -3,7 +3,9 @@
 - [⬇️ Installation](Installation.md)
 - [📖 User Manual](../guide/README.md)
 - [✨ What's New](Whats-New.md)
-- [💬 Discord setup](Discord.md)
+- [🧭 Setup guides](Setup-Guides.md)
+- [💬 Discord community layout](Discord.md)
+- [🤖 Discord setup guide](Discord-Setup-Guide.md)
 - [❓ FAQ](FAQ.md)
 - [🛣️ Roadmap](Roadmap.md)
 

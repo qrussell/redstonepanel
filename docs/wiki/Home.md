@@ -14,6 +14,8 @@ installs and updates with `apt`. Latest version: see [Releases](https://github.c
 | ⬇️ **[Installation](Installation.md)** | One command, or apt by hand, or a `.deb`; on Windows, an installer. First steps after installing. |
 | 📖 **[User Manual](../guide/README.md)** | Every feature, step by step, with screenshots. |
 | ✨ **[What's New](Whats-New.md)** | The highlights of every release, newest first. |
+| 🧭 **[Setup guides](Setup-Guides.md)** | Start to finish: one machine, Windows, Pi, router and pfSense, Bedrock, clusters, Cloudflare, Discord. |
+| 🤖 **[Discord setup guide](Discord-Setup-Guide.md)** | The Developer Portal, the bot, roles, Onboarding and who plays on which server. |
 | 💬 **[Discord](Discord.md)** | Set up a Discord for your community: a private space per Minecraft server, the panel's alerts, chat bridges and voice. |
 | ❓ **[FAQ](FAQ.md)** | Is RedstonePanel right for you? Common questions and answers. |
 | 🛣️ **[Roadmap](Roadmap.md)** | What's coming next, and ideas being considered. |
