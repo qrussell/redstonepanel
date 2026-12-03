@@ -8871,28 +8871,39 @@ const ServerApp = {
 
 	// --- Updating RedstonePanel itself (admins). The upgrade runs in its own systemd unit
 	// because the package restarts the panel; this page waits for it to come back, then reloads.
-	async checkPanelUpdate(button) {
+	// nodeId: a cluster node's card on the master's dashboard (1.35.2); none = this panel. The node
+	// does the same as it does for its own dashboard, through the master's proxy.
+	panelUpdateUrl(nodeId, tail) {
+		return `${nodeId ? `/api/cluster/nodes/${encodeURIComponent(nodeId)}/proxy` : ''}/api/panel/update${tail || ''}`;
+	},
+
+	async checkPanelUpdate(button, nodeId) {
 		if (button) { button.disabled = true; button.innerText = 'Checking…'; }
-		const res = await fetch('/api/panel/update/check', { method: 'POST' });
+		const node = nodeId && this.dashHosts ? this.dashHosts.nodes.find(n => n.id === nodeId) : null;
+		const res = await fetch(this.panelUpdateUrl(nodeId, '/check'), { method: 'POST' });
 		if (!res.ok) {
-			alert(`Couldn't check for updates: ${await this.apiError(res)}`);
+			alert(`Couldn't check for updates${node ? ` on ${node.name}` : ''}: ${await this.apiError(res)}`);
 		} else {
 			const st = await res.json();
-			alert(st.available ? `RedstonePanel ${st.available} is available.` : `RedstonePanel ${st.version} is the newest version.`);
+			const who = node ? `${node.name} runs RedstonePanel ${st.version}` : `RedstonePanel ${st.version}`;
+			alert(st.available ? `RedstonePanel ${st.available} is available${node ? ` for ${node.name}` : ''}.` : `${who}, the newest version.`);
 		}
 		await this.loadDashboard();
 	},
 
-	async startPanelUpdate() {
-		const h = (this.dashData && this.dashData.host) || {};
-		if (!confirm(`Update RedstonePanel ${h.version || ''} to ${h.update || 'the newest version'}?\n\n`
-			+ `The panel restarts during the update; this page reconnects and reloads by itself, usually within a minute. `
-			+ (this.onWindows() ? `Game servers stop for about a minute while the Windows installer runs, and the ones that were running start again.`
+	async startPanelUpdate(nodeId) {
+		const node = nodeId && this.dashHosts ? this.dashHosts.nodes.find(n => n.id === nodeId) : null;
+		const s = node ? (node.summary || {}) : null;
+		const h = node ? { version: s.version, update: s.update } : ((this.dashData && this.dashData.host) || {});
+		const windows = node ? node.platform === 'windows' : this.onWindows();
+		if (!confirm(`Update ${node ? node.name + "'s " : ''}RedstonePanel ${h.version || ''} to ${h.update || 'the newest version'}?\n\n`
+			+ `The panel${node ? ' on ' + node.name : ''} restarts during the update${node ? '' : '; this page reconnects and reloads by itself, usually within a minute'}. `
+			+ (windows ? `Minecraft servers${node ? ' on ' + node.name : ''} restart: they stop for about a minute while the Windows installer runs, and the ones that were running start again. Players on them are disconnected.`
 				: `Game servers keep running.`))) return;
-		const res = await fetch('/api/panel/update', { method: 'POST' });
+		const res = await fetch(this.panelUpdateUrl(nodeId), { method: 'POST' });
 		if (!res.ok) return alert(`The update didn't start: ${await this.apiError(res)}`);
 		const st = await res.json();
-		await this.watchPanelUpdate((st.upgrade && st.upgrade.to) || h.update);
+		await this.watchPanelUpdate((st.upgrade && st.upgrade.to) || h.update, nodeId);
 	},
 
 	// A box over the page with the update's progress and apt's last lines
@@ -8914,37 +8925,44 @@ const ServerApp = {
 			</div>`;
 	},
 
-	async watchPanelUpdate(target) {
+	async watchPanelUpdate(target, nodeId) {
+		const node = nodeId && this.dashHosts ? this.dashHosts.nodes.find(n => n.id === nodeId) : null;
+		const of = node ? ` on ${node.name}` : '';
 		const started = Date.now();
 		let lines = [];
 		let wentAway = false;
-		this.panelUpdateBox(`Updating to ${target || 'the newest version'}…`, lines);
+		this.panelUpdateBox(`Updating${of} to ${target || 'the newest version'}…`, lines);
 		while (Date.now() - started < 15 * 60 * 1000) {
 			await new Promise(r => setTimeout(r, 2000));
 			let st = null;
 			try {
-				const r = await fetch('/api/panel/update', { cache: 'no-store' });
+				const r = await fetch(this.panelUpdateUrl(nodeId), { cache: 'no-store' });
 				if (r.ok) st = await r.json();
 			} catch (e) { /* restarting */ }
 			if (!st) {
 				wentAway = true;
-				this.panelUpdateBox('The panel is restarting with the new version…', lines);
+				this.panelUpdateBox(`The panel${of} is restarting with the new version…`, lines);
 				continue;
 			}
 			const u = st.upgrade || {};
 			lines = u.lines || lines;
 			if (u.state === 'failed') {
-				this.panelUpdateBox(`The update failed: ${u.error || 'see the log below'}. RedstonePanel ${st.version} is still running.`, lines, true);
+				this.panelUpdateBox(`The update${of} failed: ${u.error || 'see the log below'}. RedstonePanel ${st.version} is still running.`, lines, true);
 				return;
 			}
 			if (u.state === 'done' && st.version === (u.to || target)) {
+				if (node) {          // the master stays as it is: just look again at the node's card
+					this.panelUpdateBox(`${node.name} updated to ${st.version}.`, lines, true);
+					this.loadDashboard();
+					return;
+				}
 				this.panelUpdateBox(`Updated to ${st.version}. Reloading…`, lines);
 				setTimeout(() => location.reload(), 1500);
 				return;
 			}
-			this.panelUpdateBox(wentAway ? 'Finishing the update…' : `Updating ${u.from || ''} → ${u.to || target}…`, lines);
+			this.panelUpdateBox(wentAway ? `Finishing the update${of}…` : `Updating${of} ${u.from || ''} → ${u.to || target}…`, lines);
 		}
-		this.panelUpdateBox('The update is taking longer than expected. Reload this page later, or check with: sudo redstonepanel status', lines, true);
+		this.panelUpdateBox(node ? `The update${of} is taking longer than expected. Look at its card later, or open its own dashboard.` : 'The update is taking longer than expected. Reload this page later, or check with: sudo redstonepanel status', lines, true);
 	},
 
 	// First-run setup guide (admins): four steps, each ticked from the panel's real state
@@ -9046,6 +9064,36 @@ const ServerApp = {
 	},
 
 	// One panel of the cluster: the few numbers core.host.summary() gives
+	// 1.35.2: whether a panel's version is older than another's (1.35.1 < 1.35.2)
+	versionOlder(a, b) {
+		const num = v => String(v || '').split(/[.~+-]/).slice(0, 3).map(x => parseInt(x, 10) || 0);
+		const x = num(a), y = num(b);
+		for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+		return false;
+	},
+
+	// The update line of a node's card (or the master's own): "Up to date", or the newer version it
+	// found, with Update now; Check for updates asks it to look again. Admins only.
+	nodeUpdateLine(n) {
+		const esc = t => this.escapeHtml(t === null || t === undefined ? '' : String(t));
+		const s = n.summary || {};
+		const id = n.local ? '' : n.id;
+		const arg = n.local ? '' : this.jsArg(n.id);
+		const btn = 'px-2 py-0.5 rounded text-xs font-bold text-white';
+		const master = this.dashData && this.dashData.host ? this.dashData.host.version : null;
+		const behind = !n.local && master && this.versionOlder(s.version, master);
+		const old = !n.local && this.versionOlder(s.version, '1.35.2');       // it can't be told from here
+		const admin = this.isAdmin() && !(this.dashData && this.dashData.redacted);
+		let text;
+		if (s.update) text = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200">⬆ ${esc(s.update)} available</span>`;
+		else if (behind) text = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200" title="This panel runs ${esc(master)}. Check for updates to see what the node's package source offers.">⬆ older than ${esc(master)} (the master)</span>`;
+		else text = `<span class="text-xs text-green-600 dark:text-green-400">✓ Up to date</span>`;
+		if (old) return `<p class="mt-1">${text}</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Update this node yourself once (open it with the link above). From 1.35.2 on, it can be updated here.</p>`;
+		const buttons = admin ? ` ${s.update ? `<button onclick="ServerApp.startPanelUpdate(${arg})" class="${btn} bg-theme hover-bg-theme">Update now</button>` : ''}`
+			+ ` <button onclick="ServerApp.checkPanelUpdate(this${arg ? ', ' + arg : ''})" class="${btn} bg-gray-500 hover:bg-gray-600">Check for updates</button>` : '';
+		return `<p class="mt-1 flex flex-wrap items-center gap-1">${text}${buttons}</p>`;
+	},
+
 	nodeCard(n) {
 		const esc = t => this.escapeHtml(t === null || t === undefined ? '' : t);
 		const note = 'text-xs text-gray-500 dark:text-gray-400';
@@ -9055,6 +9103,7 @@ const ServerApp = {
 				<div class="min-w-0">
 					<p class="font-bold text-gray-900 dark:text-white truncate"><span class="${n.state === 'ok' ? 'text-green-500' : 'text-yellow-500'}">●</span> ${esc(n.name)}${n.local ? ` <span class="${note} font-normal">(this panel)</span>` : ''}</p>
 					<p class="${note}">${s ? `RedstonePanel ${esc(s.version || '?')} · up ${this.fmtDuration(s.uptime)}` : esc(n.url || '')}</p>
+					${s ? this.nodeUpdateLine(n) : ''}
 				</div>
 				${n.local ? '' : this.canSignInToNode(n)
 					? `<button onclick="ServerApp.openNodeSignedIn(${this.jsArg(n.id)}, this)" title="Opens ${esc(n.name)}'s own panel, signed in as you" class="text-xs underline text-theme whitespace-nowrap">Open ↗</button>`
