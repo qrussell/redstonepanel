@@ -35,14 +35,17 @@ says what to turn on and what to look at yourself.
 
 ## 2. The settings, and why you might change them
 
-Open a server → **Configuration → Visual Editor**. Filter by name, **Save Changes**, then
-**Restart**. Defaults are fine to start; change one when you have the reason below.
+Open a server → **Configuration → Visual Editor**. It shows every line of the server's
+`server.properties`, so the list is whatever your Minecraft version writes there. Filter by name,
+**Save Changes**, then **Restart**. Defaults are fine to start; change one when you have the reason
+below. Names marked *(Java)* or *(Bedrock)* exist only on that edition; a setting you can't find isn't
+in that server's file (Raw Text can add a line).
 
 ### Game rules
 
 | Setting | Why you might change it |
 | --- | --- |
-| `motd` / `server-name` | What players see in their server list. Make it say who the server is for. |
+| `motd` (Java) / `server-name` (Bedrock) | What players see in their server list. Make it say who the server is for. |
 | `gamemode` | A creative-build server wants `creative`; survival is the default. |
 | `force-gamemode` | Resets players to the default mode each time they join, so a visiting op's creative mode doesn't stick. |
 | `difficulty` | `peaceful` for young players, `hard` for a challenge. |
@@ -50,8 +53,8 @@ Open a server → **Configuration → Visual Editor**. Filter by name, **Save Ch
 | `hardcore` (Java) | One life; use only on purpose and with a backup. |
 | `spawn-protection` (Java) | Radius around spawn only ops may change. Raise on public servers, `0` on private ones. |
 | `allow-flight` (Java) | Needed by some mods and plugins that let people fly; otherwise players get kicked for "flying". |
-| `allow-cheats` (Bedrock) | Lets ops use commands and cheats in this world. |
-| `level-seed`, `level-name` | Pick a world before first start; changing `level-name` later loads a different (new) world. |
+| `allow-cheats` (Bedrock) | Lets operators use commands and cheats in this world. |
+| `level-seed`, `level-name` | The world's seed and folder name. Set the seed before the first world is made; changing `level-name` later loads a different (new) world. |
 
 ### Players and access
 
@@ -59,7 +62,7 @@ Open a server → **Configuration → Visual Editor**. Filter by name, **Save Ch
 | --- | --- |
 | `white-list` (Java) / `allow-list` (Bedrock) | **Keep on** for anything players can reach from the internet, so strangers can't join. If it's on and the list is empty, nobody can join (on Bedrock the error looks like a closed port). |
 | `max-players` | A cap that matches your machine and network. Too high lets a crowd lag everyone. |
-| `online-mode` (Java) | Checks accounts with Mojang. Turning it off lets anyone join as an operator's name; only use it behind a proxy that checks for you. |
+| `online-mode` | Checks players' accounts. Keep it on. Turning it off lets anyone join as an operator's name; only use it behind a proxy that checks for you. |
 | `enforce-secure-profile` (Java) | Chat signing; some setups (proxies, Geyser) turn it off. |
 | `default-player-permission-level` (Bedrock) | What new players may do: `visitor`, `member` or `operator`. Keep `member`. |
 | `op-permission-level` (Java) | What operators can do. Leave unless you know. |
@@ -68,24 +71,24 @@ Open a server → **Configuration → Visual Editor**. Filter by name, **Save Ch
 
 | Setting | Why you might change it |
 | --- | --- |
-| `view-distance` | How many chunks players see. The largest cost on a busy server: lower it first when lagging. |
-| `simulation-distance` | How far entities and crops tick. Lowering it saves CPU without changing what players see. |
-| `max-tick-time` | How long a tick may take before the server's watchdog stops it. Raise on a slow disk, or leave. |
-| `network-compression-threshold` (Java) | Smaller packets cost CPU; lower for slow connections, raise on a fast LAN. |
+| `view-distance` | How many chunks players see (Bedrock calls the loaded area `tick-distance` too). The largest cost on a busy server: lower it first when lagging. |
+| `simulation-distance` (Java) / `tick-distance` (Bedrock) | How far entities and crops tick. Lowering it saves CPU without changing what players see. |
+| `max-tick-time` (Java) | How long a tick may take before the server's watchdog stops it. Raise on a slow disk, or leave. |
+| `network-compression-threshold` (Java) / `compression-threshold` (Bedrock) | Smaller packets cost CPU; lower for slow connections, raise on a fast LAN. |
 | `entity-broadcast-range-percentage` (Java) | Lower to send less entity data to far-away players. |
-| `max-world-size` | A hard world border, to stop exploring growing the world without end. |
+| `max-world-size` (Java) | A hard world border, to stop exploring growing the world without end. |
 | `sync-chunk-writes` (Java) | Off speeds up saving but risks more loss in a crash. Leave on. |
 
 ### Network
 
 | Setting | Why you might change it |
 | --- | --- |
-| `server-port` | Change only for a clash (two servers, another program). The panel's **Port check** can move it for you. |
+| `server-port` (and `server-portv6` on Bedrock) | Change only for a clash (two servers, another program). The panel's **Port check** can move it for you. |
 | `server-udp-ports` (Bedrock) | Each Bedrock server needs its own UDP gameplay port. Forward the outside port the same as inside. Behind pfSense or OPNsense it carries your public address too. |
 | `enable-rcon`, `rcon.port`, `rcon.password` (Java) | The panel uses RCON for Live Chat, backups and warnings. Leave on, keep the port closed to the internet. |
-| `enable-query`, `query.port` | Only for server-list sites. Off otherwise. |
-| `server-ip` | Leave empty. Setting it binds to one network card and breaks others. |
-| `enable-status` | Off hides the server from list pings; players then can't see it online. |
+| `enable-query`, `query.port` (Java) | Only for server-list sites. Off otherwise. |
+| `server-ip` (Java) | Leave empty. Setting it binds to one network card and breaks others. |
+| `enable-status` (Java) | Off hides the server from list pings; players then can't see it online. |
 
 ## 3. Backups
 

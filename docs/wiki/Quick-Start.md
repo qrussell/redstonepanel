@@ -49,17 +49,18 @@ Open a server → **Configuration**. The **Visual Editor** lists every setting o
 `server.properties` as a form; the filter box finds a setting fast (try `difficulty`). Change what you
 want, **Save Changes**, then **Restart** the server.
 
-The settings most people change first, for both editions:
+The settings most people change first. Names marked *(Java)* or *(Bedrock)* exist on that edition
+only; the form shows whatever your server's file has:
 
 | Setting | What it does | Typical choice |
 | --- | --- | --- |
-| `motd` / `server-name` | The name players see in the server list | Your community's name |
+| `motd` (Java) / `server-name` (Bedrock) | The name players see in the server list | Your community's name |
 | `gamemode` | Survival, creative, adventure | `survival` |
 | `difficulty` | peaceful, easy, normal, hard | `normal` |
 | `max-players` | How many can be on at once | What your machine and network handle |
 | `white-list` (Java) / `allow-list` (Bedrock) | Only listed players may join | **On**, for anything players can reach |
-| `online-mode` (Java) | Checks accounts with Mojang | Keep it **on** |
-| `view-distance`, `simulation-distance` | How far the server loads and ticks; the biggest lag lever | Lower both on a small machine |
+| `online-mode` | Checks players' accounts | Keep it **on** |
+| `view-distance`, and `simulation-distance` (Java) or `tick-distance` (Bedrock) | How far the server loads and ticks; the biggest lag lever | Lower them on a small machine |
 | `level-seed`, `level-name` | The world's seed and folder (set before the first world is made) | Blank for random |
 | `server-port` (and `server-udp-ports` on Bedrock) | The ports. Change only for a clash | Leave as the panel set them |
 
