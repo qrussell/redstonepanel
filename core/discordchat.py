@@ -371,7 +371,7 @@ def parse_sent(line):
     except (ValueError, AttributeError):
         return None
     text = re.sub(r"^\[Server\]\s*", "", text)
-    return {"ev": "chat", "name": "Server", "text": text} if text.strip() else None
+    return {"ev": "chat", "name": "Server", "panel": True, "text": text} if text.strip() else None
 
 
 def _local_events(server, cursor):
@@ -545,6 +545,8 @@ def poll_once(token, api, servers=None, cfg=None):
         _tails[key] = cursor
         prefix = f"`{s['name']}` " if len(shared.get(cid, ())) > 1 else ""
         for e in events:
+            if e.get("panel"):
+                e = dict(e, name=s["name"])          # sent from Live Chat: the server's own name
             text = line_for(e, r, prefix)
             if text:
                 enqueue(cid, text)

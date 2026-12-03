@@ -460,7 +460,7 @@ class PollTest(Base):
             manager._record_sent("minecraft-bedrock", "hello *all*")
         self.assertEqual(C.poll_once("t", self.discord), 1)
         C.flush("t", self.discord, now=100)
-        self.assertEqual(self.discord.posts[0], (cid, {"content": "**Server**: hello \\*all\\*",
+        self.assertEqual(self.discord.posts[0], (cid, {"content": "**minecraft\\-bedrock**: hello \\*all\\*",
                                                        "allowed_mentions": {"parse": []}, "flags": 4}))
 
     def test_an_old_cursor_still_works(self):
