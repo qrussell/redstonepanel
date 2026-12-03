@@ -73,9 +73,11 @@ Developers with a login can install release candidates with apt before a release
 
 - The GitLab job `rc-deb` builds the .deb with an rc version and uploads it to this project's
   package registry as `redstonepanel-rc`. On a `release/...` branch's merge request it runs on
-  every pipeline and makes `<version>~rc<pipeline number>`, which sorts below the final
-  `<version>`, so the release replaces it. On other merge requests it's a manual button that
-  makes `<version>+<branch>.<pipeline number>` for a quick test.
+  every pipeline and makes `<version>~rc<UTC build time, YYYYmmddHHMM>`, which sorts below the
+  final `<version>`, so the release replaces it. The number is the build time, so the newest build
+  always ranks highest. Hand-built rcs must use the same scheme (`date -u +%Y%m%d%H%M`), or a CI
+  build made earlier would outrank them. On other merge requests it's a manual button that makes
+  `<version>~dev<UTC build time>.<branch>` for a quick test; `~dev` sorts below every rc.
 - A timer on the GitLab server (private project `lab/internal-repo`) turns the newest 20 of those
   into a signed apt repo within two minutes. It's served through the Cloudflare Tunnel with a
   username and password per developer; `lab/internal-repo`'s README has the server setup and
