@@ -8624,7 +8624,7 @@ const ServerApp = {
 			<div class="flex flex-col gap-2 mb-3">
 				<button id="old-node-dash" class="${big}"><b>Open its dashboard${signedIn ? ', signed in' : ''} ↗</b><br><span class="text-xs text-gray-500 dark:text-gray-400">Then press Update now there. Needs ${esc(n.url)} to be reachable from where you are.</span></button>
 				${terminal ? `<button id="old-node-term" class="${big}"><b>⌨️ Update in its terminal</b><br><span class="text-xs text-gray-500 dark:text-gray-400">Through this panel, so it works from anywhere this dashboard does. Sign in, then run <code>${esc(command)}</code> (the Type it button types it).</span></button>`
-					: `<p class="text-xs text-gray-500 dark:text-gray-400">Its terminal isn't available from here${n.platform === 'windows' ? '' : ' (turn it on in its Panel Settings, or open it on the node)'}.</p>`}
+					: `<p class="text-xs text-gray-500 dark:text-gray-400">${n.platform === 'windows' ? 'Windows panels have no terminal. If its dashboard isn\'t reachable from where you are, update it at the computer itself or over Remote Desktop: Update now on its dashboard, or <code>redstonepanel upgrade</code> in a command prompt run as administrator.' : 'Its terminal isn\'t available from here: allow the terminal from the master in its Panel Settings, or update it on the machine itself.'}</p>`}
 			</div>
 			<button onclick="ServerApp.closeModal()" class="w-full px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Cancel</button>`;
 		document.getElementById('modal-overlay').classList.remove('hidden');
