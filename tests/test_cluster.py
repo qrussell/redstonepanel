@@ -114,7 +114,10 @@ class CodesAndRules(unittest.TestCase):
                 ("GET", "/api/modpacks/versions"),
                    ("GET", "/api/servers/removed"), ("POST", "/api/servers/removed/minecraft-old/restore"),
                    ("POST", "/api/cluster/templates"), ("GET", "/api/java/runtimes"),
-                   ("POST", "/api/java/runtimes/install"), ("GET", "/api/java/requirement")]
+                   ("POST", "/api/java/runtimes/install"), ("GET", "/api/java/requirement"),
+                   # 1.34: Minecraft chat in Discord reads and writes a node's chat through these
+                   ("GET", "/api/cluster/chat-feed/minecraft-bedrock"),
+                   ("POST", "/api/cluster/chat-relay/minecraft-bedrock")]
         refused = [("GET", "/api/users"), ("POST", "/api/users"), ("PUT", "/api/settings"),
                    ("GET", "/api/settings/cluster"), ("POST", "/api/settings/cluster/backup"),
                    ("PUT", "/api/settings/notifications"), ("POST", "/api/panel/update"),
@@ -124,11 +127,21 @@ class CodesAndRules(unittest.TestCase):
                    ("DELETE", "/api/servers/removed/minecraft-old"), ("PATCH", "/api/servers/minecraft-java-1"),
                    ("GET", "/api/servers/"), ("GET", "/api/serversX"), ("PUT", "/api/templates/abc"),
                    ("GET", "/api/servers/minecraft-a/../../users"), ("GET", "/api/servers/minecraft-a//x"),
-                   ("GET", "/api/servers/minecraft-a/files/..")]
+                   ("GET", "/api/servers/minecraft-a/files/.."),
+                   ("POST", "/api/cluster/chat-feed/minecraft-bedrock"), ("GET", "/api/cluster/chat-relay/minecraft-bedrock"),
+                   ("POST", "/api/cluster/chat-relay/other")]
         for m, p in allowed:
             self.assertTrue(C.path_allowed(m, p), f"{m} {p}")
         for m, p in refused:
             self.assertFalse(C.path_allowed(m, p), f"{m} {p}")
+
+    def test_every_node_only_route_is_in_the_allowlist(self):
+        """A /api/cluster/... route that only the master calls has to be in NODE_ROUTES too, or the node
+        answers 403 (chat in Discord worked on the master's own servers and on no node's, in 1.34 rc)."""
+        import main
+        for prefix in main.NODE_ONLY_API:
+            self.assertTrue(any(p.startswith(prefix) or p.startswith(prefix.rstrip("/")) for _, p in C.NODE_ROUTES),
+                            f"{prefix} is node-only but not in cluster.NODE_ROUTES")
 
     def test_proxy_passes_on_only_what_users_may_reach(self):
         self.assertTrue(C.proxy_allowed("GET", "/api/servers/minecraft-a/chat"))
@@ -543,6 +556,8 @@ class RouteCoverage(unittest.TestCase):
     so each server tab works from the master. Anything else must be listed here on purpose."""
     EXPECTED = {("GET", "/api/cluster/hello"), ("DELETE", "/api/cluster/membership"),
                 ("POST", "/api/cluster/sign-in"),                 # 1.25: Open dashboard, signed in
+                ("GET", "/api/cluster/chat-feed/{server_name}"),  # 1.34: Minecraft chat in Discord
+                ("POST", "/api/cluster/chat-relay/{server_name}"),
                 ("GET", "/api/cluster/maps/{server_name}/{path:path}"),   # 1.30: a node's world map
                 ("POST", "/api/cluster/maps/{server_name}/_rp/land"),
                 ("POST", "/api/cluster/maps/{server_name}/_rp/ticket"),
