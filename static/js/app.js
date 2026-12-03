@@ -7657,7 +7657,7 @@ const ServerApp = {
 	accRoleSelect(cls, value, attrs = '') {
 		const esc = t => this.escapeHtml(String(t ?? ''));
 		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white';
-		const roles = (this.acc.roles || []).filter(r => r.name !== '@everyone');
+		const roles = ((this.acc || {}).roles || []).filter(r => r.name !== '@everyone');
 		if (!roles.length) return `<input class="${cls} ${field} font-mono w-48" ${attrs} inputmode="numeric" value="${esc(value)}" placeholder="Role ID">`;
 		return `<select class="${cls} ${field}" ${attrs}><option value="">No role</option>${roles.map(r => `<option value="${esc(r.id)}" ${r.id === value ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`;
 	},
@@ -7672,11 +7672,11 @@ const ServerApp = {
 		const check = 'flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300';
 		const servers = d.servers_known || [];
 		const roleName = id => ((d.roles || []).find(r => r.id === id) || {}).name || id;
-		const invite = role => d.invites[role] ? `<span class="${note}">invite <code>discord.gg/${esc(d.invites[role])}</code> <button type="button" class="underline text-theme" onclick="ServerApp.copyJoinLink('https://discord.gg/${esc(d.invites[role])}', this)">Copy</button></span>`
-			: (role ? `<button type="button" class="${grey}" onclick="ServerApp.accInvite('${esc(role)}', this)">Make invite</button>` : '');
+		const invite = role => this.invRoleLinks(role);   // 1.36: the role's invite links (static/js/invites.js)
 		const botNote = !d.bot_on ? '<b class="text-amber-600 dark:text-amber-400">The Discord bot isn\'t connected:</b> set it up under <b>Discord bot</b> above. Roles can still be typed as IDs.' : '';
 		box.innerHTML = `
 			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On.</span>' : 'Off.'} ${botNote}</p>
+			${this.invWaitingHtml()}
 			${(d.role_problems || []).length ? `<p class="text-sm text-amber-600 dark:text-amber-400 mb-3">The bot can't give ${d.role_problems.map(r => '<b>' + esc(r.name) + '</b>').join(', ')}: in Discord's <b>Server Settings, Roles</b>, drag the bot's role above them.</p>` : ''}
 			<p class="text-sm font-bold text-gray-900 dark:text-white mb-1">Member role</p>
 			<div class="flex flex-wrap items-center gap-2">${this.accRoleSelect('acc-member', d.member_role, 'id="acc-member"')}
@@ -7708,7 +7708,8 @@ const ServerApp = {
 			</div>`; }).join('') || `<p class="${note}">No servers yet.</p>`}</div>
 			<label class="${check} mt-3"><input type="checkbox" id="acc-enabled" ${d.enabled ? 'checked' : ''} class="mt-1"> <b>Turn on Discord access</b></label>
 			<p id="acc-error" class="hidden text-sm text-red-500 mt-2"></p>
-			<button onclick="ServerApp.saveDiscordAccess(this)" class="mt-3 px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save Discord access</button>`;
+			<button onclick="ServerApp.saveDiscordAccess(this)" class="mt-3 px-4 py-2 rounded text-sm bg-theme hover-bg-theme text-white font-bold">Save Discord access</button>
+			${this.invSectionsHtml()}`;
 	},
 
 	accCollect() {
@@ -7762,7 +7763,6 @@ const ServerApp = {
 		button.disabled = false;
 		if (!res.ok) { alert(await this.apiError(res)); return; }
 		this.loadDiscordAccess();
-		this.loadDiscordWhitelist();
 	},
 
 	async saveDiscordAccess(button) {
@@ -8107,23 +8107,8 @@ const ServerApp = {
 			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Is a role enough?</p>
 			<label class="${check}"><input type="radio" name="dwl-trust" value="roles" ${d.trust !== 'approve' ? 'checked' : ''} class="mt-1"> <span>Yes: the right role lets someone play<br><span class="${note}">For a private community where only friends get in.</span></span></label>
 			<label class="${check} mt-2"><input type="radio" name="dwl-trust" value="approve" ${d.trust === 'approve' ? 'checked' : ''} class="mt-1"> <span>No: a moderator approves each new person once (or they came through a trusted invite)<br><span class="${note}">For a public invite, for example on Reddit. After that, roles decide as above.</span></span></label>
-			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Moderators</p>
-			<p class="${note} mb-1">Who may press Approve (people with Administrator in Discord always may; panel admins approve here)</p>
-			${roleChecks('dwl-approvers', d.approvers)}
-			<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
-				<label class="${note} block">Channel where requests appear, with Approve and Deny${channelSelect('dwl-mod-channel', d.mod_channel)}</label>
-				<label class="${note} block">Approving someone also gives them${roleSelect('dwl-approve-role', d.approve_role, 'No role')}</label>
-			</div>
-			<p class="${note} mt-2 mb-1">and takes away (for example an Applicant role)</p>
-			${roleChecks('dwl-remove-roles', d.remove_roles)}
-			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Invites</p>
-			${this.setHint('The panel tells which invite each new member used. Members who came through a <b>trusted</b> invite (one you gave friends) don\'t need approving, and an invite can give a role. Anyone else, or anyone whose invite can\'t be told, needs approving when approval is on.', 'How invites work', 'mb-2')}
-			<div id="dwl-invites" class="divide-y divide-gray-100 dark:divide-gray-700/60">${Object.keys(invites).length ? Object.values(invites).map(i => `<div class="dwl-invite flex flex-wrap items-center gap-2 py-2" data-code="${esc(i.code)}">
-				<code class="text-sm font-mono">${esc(i.code)}</code><span class="${note} flex-1 min-w-[8rem]">${i.gone ? 'no longer in Discord' : `${esc(i.inviter || '')} · used ${i.uses}${i.max_uses ? ' of ' + i.max_uses : ''} times${i.expires ? ' · expires ' + new Date(i.expires).toLocaleDateString() : ''}`}</span>
-				<select class="dwl-inv-trust ${field} md:w-auto"><option value="approval" ${i.trust !== 'trusted' ? 'selected' : ''}>Needs approval</option><option value="trusted" ${i.trust === 'trusted' ? 'selected' : ''}>Trusted</option></select>
-				${roles.length ? `<select class="dwl-inv-role ${field} md:w-auto"><option value="">Gives no role</option>${roles.map(r => `<option value="${esc(r.id)}" ${r.id === i.role ? 'selected' : ''}>Gives ${esc(r.name)}</option>`).join('')}</select>` : `<input class="dwl-inv-role ${field} md:w-48 font-mono" value="${esc(i.role || '')}" placeholder="Role ID it gives">`}
-			</div>`).join('') : `<p class="${note}">${d.bot_on ? 'No invites to show (the bot needs Manage Server to read them).' : 'Invites appear once the bot is set up.'}</p>`}</div>
-			<label class="${note} block mt-3 md:w-64">Trusted invites only count for Discord accounts at least this many days old<input id="dwl-min-age" type="number" min="0" max="365" value="${esc(d.min_age_days)}" class="${field} mt-1"></label>
+			<p class="text-sm font-bold text-gray-900 dark:text-white mt-4 mb-1">Moderators and invites</p>
+			<p class="${note} mb-1">Since 1.36 they're set in one place for the whole community: <b>Discord access</b> below, under <b>Applicants</b> (who may Approve, the moderators' channel, what Approve gives) and the <b>invite links</b> (which invite lets people in straight away, and which waits for a moderator). One approval there counts here too.</p>
 			<label class="${check} mt-3"><input type="checkbox" id="dwl-intent" ${d.members_intent ? 'checked' : ''} class="mt-1"> <span>Server Members Intent is on in the Developer Portal<br><span class="${note}">Leave this off unless you turned it on there: Discord refuses the bot otherwise.</span></span></label>
 			<label class="${check} mt-2"><input type="checkbox" id="dwl-enabled" ${d.enabled ? 'checked' : ''} class="mt-1"> <b>Turn on Whitelist by Discord</b></label>
 			<p id="dwl-error" class="hidden text-sm text-red-500 mt-2"></p>
@@ -8202,18 +8187,11 @@ const ServerApp = {
 		err.classList.add('hidden');
 		this.whitelistSyncServers();
 		const servers = this.wlServers;
-		const invites = {};
-		document.querySelectorAll('#dwl-invites .dwl-invite').forEach(div => {
-			const trust = div.querySelector('.dwl-inv-trust').value, role = div.querySelector('.dwl-inv-role').value.trim();
-			if (trust === 'trusted' || role) invites[div.dataset.code] = { trust, role };
-		});
 		const v = id => (document.getElementById(id) || { value: '' }).value.trim();
 		const box = document.getElementById('set-discord-whitelist');
 		const body = { enabled: document.getElementById('dwl-enabled').checked, guild: v('dwl-guild'),
 			trust: (document.querySelector('input[name="dwl-trust"]:checked') || {}).value || 'roles',
-			members_intent: document.getElementById('dwl-intent').checked, servers, invites,
-			approvers: this.wlPicked(box, 'dwl-approvers'), remove_roles: this.wlPicked(box, 'dwl-remove-roles'),
-			mod_channel: v('dwl-mod-channel'), approve_role: v('dwl-approve-role'), min_age_days: parseInt(v('dwl-min-age') || '0', 10) || 0 };
+			members_intent: document.getElementById('dwl-intent').checked, servers };
 		button.disabled = true;
 		const res = await fetch('/api/settings/discord-whitelist', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 		button.disabled = false;
@@ -9647,7 +9625,7 @@ const ServerApp = {
 				pack_url: id('pack-url') ? id('pack-url').value.trim() : '', show_players: id('players').checked,
 				allow_start: id('start').checked, show_map: id('map').checked, map_players: id('map-players').checked, map_land: id('map-land').checked,
 				show_in_discord: id('in-discord') ? id('in-discord').checked : null,
-				...this.joinAccessValues(key) }) });
+				...this.joinAccessValues(key), ...this.joinDiscordValues(key) }) });
 		if (!res.ok) {
 			button.disabled = false;
 			const note = id('msg');
@@ -9700,7 +9678,7 @@ const ServerApp = {
 				<label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="join-signin-panel-${id}" ${p.signin_panel ? 'checked' : ''} class="mt-1"><span>With a panel account<br><span class="${note}">Accounts from the Users page (a plain account with no server permissions is fine for a player). This computer's own accounts can't sign in on a public page.</span></span></label>
 				<label class="flex items-start gap-2 text-sm ${dOk || p.signin_discord ? 'cursor-pointer' : 'opacity-60'}"><input type="checkbox" id="join-signin-discord-${id}" ${p.signin_discord ? 'checked' : ''} ${dOk || p.signin_discord ? '' : 'disabled'} class="mt-1"><span>With Discord<br><span class="${note}">${dOk ? 'Uses Sign in with Discord from Panel Settings.' : dSetup ? 'Enter the join pages address under Panel Settings, Discord, first.' : 'Set up Sign in with Discord under Panel Settings, Discord, first.'}</span></span></label>
 				<label class="flex items-start gap-2 text-sm cursor-pointer ml-6"><input type="checkbox" id="join-discord-member-${id}" ${p.discord_member ? 'checked' : ''} ${signin.guild ? '' : 'disabled'} class="mt-1"><span>Must be in our Discord server<br><span class="${note}">${signin.guild ? 'Discord visitors who aren\'t in it see the invite below and Join our Discord first.' : 'Choose your Discord server under Panel Settings, Discord, first.'}</span></span></label>
-				<label class="${note} block ml-6">Discord invite link<input id="join-discord-invite-${id}" maxlength="80" value="${esc(p.discord_invite || '')}" placeholder="https://discord.gg/abc123" class="${field} w-full mt-1"><span class="block mt-1">Shown as <b>Join our Discord</b>. Make it one that never expires.</span></label>
+				<p class="${note} ml-6">The invite they see is this page's <b>Discord buttons</b> below.</p>
 				<div id="join-rules-box-${id}" class="${p.access === 'permission' ? '' : 'hidden'}">
 					<p class="${note} mb-1">Who may do what (rows add up; panel admins can always do everything):</p>
 					<div id="join-rules-${id}"></div>
@@ -9769,7 +9747,7 @@ const ServerApp = {
 		this.joinRulesSync(key);
 		return { access: (document.querySelector(`input[name="join-access-${id}"]:checked`) || {}).value || 'anyone',
 			signin_panel: el('signin-panel').checked, signin_discord: el('signin-discord').checked,
-			discord_member: el('discord-member').checked, discord_invite: el('discord-invite').value.trim(),
+			discord_member: el('discord-member').checked,
 			rules: this.joinRules[key] || [] };
 	},
 
@@ -9901,6 +9879,7 @@ const ServerApp = {
 					<span>Let visitors make new land as they look around<br><span class="${note}">While the server runs, the land a visitor looks at that nobody has explored yet is made, up to 500 blocks around their view (BlueMap maps). Off: only people in the panel make land.</span></span>
 				</label>
 				${this.joinAccessHtml(key, id, p, d.signin || {})}
+				${this.joinDiscordHtml(key, id, s)}
 				<label class="flex items-start gap-2 text-sm cursor-pointer">
 					<input type="checkbox" id="join-in-discord-${id}" ${(p.show_in_discord === null || p.show_in_discord === undefined ? !p.unlisted : p.show_in_discord) ? 'checked' : ''} class="mt-1">
 					<span><b class="text-gray-900 dark:text-white">Show in Discord's server list</b><br><span class="${note}">When the server list is on (Panel Settings, Discord), this server gets a message there, in a channel only the people who may see this page can open.</span></span>
@@ -9924,7 +9903,8 @@ const ServerApp = {
 						<p class="font-bold text-gray-900 dark:text-white break-words">${esc(s.name)} ${badge}</p>
 						<p class="${note}">${esc(kind)}${multi ? ` · ${m.local ? esc(m.name) : '🌐 ' + esc(m.name)}` : ''}</p>
 					</div>
-					<button onclick="ServerApp.toggleJoinForm('${esc(key)}')" class="${grey}">${open ? 'Close' : p.enabled ? 'Change' : 'Set up'}</button>
+					<span class="flex flex-wrap gap-2"><button onclick="ServerApp.sendInviteOpen('${esc(m.id)}', '${esc(s.name)}')" class="${grey}">Send invite</button>
+					<button onclick="ServerApp.toggleJoinForm('${esc(key)}')" class="${grey}">${open ? 'Close' : p.enabled ? 'Change' : 'Set up'}</button></span>
 				</div>
 				${link}${msg(key)}${form}
 			</div>`;

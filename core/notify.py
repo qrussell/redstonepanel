@@ -42,6 +42,7 @@ EVENTS = {
     "disk_full": "Disk over 95 % full",
     "port_conflict": "Port conflict found",
     "security_risk": "Security risk found",
+    "member_waiting": "New Discord member waiting for a moderator",
 }
 DEFAULT_EVENTS = ["crashed", "backup_failed", "backup_copy_failed", "restarted", "update_available", "update_failed",
                   "port_conflict", "security_risk"]

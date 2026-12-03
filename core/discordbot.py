@@ -206,7 +206,9 @@ def public(cfg=None):
     from core import discordwl
     from core import discordlist, discordaccess
     from core import discordchat
+    from core import discordinvites
     perms = (WL_PERMISSIONS if discordwl.load()["enabled"] else 0) \
+        | (discordinvites.permissions() if discordinvites.active() else 0) \
         | (discordlist.LIST_PERMISSIONS if discordlist.load()["enabled"] or discordaccess.load()["enabled"] else 0) \
         | (discordchat.CHAT_PERMISSIONS if discordchat.bridged() else 0)
     invite = (f"https://discord.com/oauth2/authorize?client_id={st['app_id']}&scope=bot%20applications.commands"
@@ -590,6 +592,9 @@ def answer(d, cfg=None, now=None):
     if (d.get("type") in (3, 5) and cid.startswith("rpl:")) or (d.get("type") == 2 and data.get("name") == "servers"):
         from core import discordlist          # 1.32: the server list's buttons, Register form and /servers
         return discordlist.answer(d, now)
+    if d.get("type") in (3, 5) and cid.startswith("rpinv:"):
+        from core import discordbot_inv        # 1.36: Apply to join, the moderators' Approve, Deny, Talk
+        return discordbot_inv.answer(d, now)
     if d.get("type") in (3, 5) or (d.get("type") == 2 and data.get("name") == "minecraft"):
         from core import discordbot_wl
         return discordbot_wl.answer(d, now)
@@ -909,6 +914,12 @@ def intents():
     except Exception:                            # noqa: BLE001
         pass
     wl = discordwl.load()
+    try:                                         # 1.36: invite links need both (members: required)
+        from core import discordinvites
+        if discordinvites.active():
+            return out | INTENT_INVITES | (0 if _members_refused.is_set() else INTENT_MEMBERS)
+    except Exception:                            # noqa: BLE001
+        pass
     if not wl["enabled"]:
         return out
     return out | INTENT_INVITES | (INTENT_MEMBERS if wl["members_intent"] and not _members_refused.is_set() else 0)
@@ -982,6 +993,8 @@ def _run(token, stop):
     from core import discordbot_wl
     threading.Thread(target=discordbot_wl.recheck_loop, args=(token, stop), name="discord-recheck",
                      daemon=True).start()
+    from core import discordbot_inv              # 1.36: invite links' sweep
+    discordbot_inv.start(token, stop)
     from core import discordlist                 # 1.32: the server list follows the bot
     threading.Thread(target=discordlist.loop, args=(token, stop), name="discord-list", daemon=True).start()
     from core import discordchat                 # 1.34: Minecraft chat in Discord
@@ -1002,6 +1015,11 @@ def apply():
     """Starts, restarts or stops the bot to match the settings. Called at panel start and on
     save. An old connection notices its stop within a second and closes itself."""
     cfg = load()
+    try:                                         # 1.36: old invite settings become invite links, once
+        from core import discordinvites
+        discordinvites.migrate()
+    except Exception as e:                       # noqa: BLE001
+        _log(f"[DISCORD] Couldn't move the old invites to invite links: {e}")
     with _lock:
         if _bot["stop"]:
             _bot["stop"].set()

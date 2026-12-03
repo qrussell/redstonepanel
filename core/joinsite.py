@@ -80,6 +80,7 @@ STATE_COOKIE = "rp_jstate"          # a Discord sign-in in progress
 VISITOR_SECONDS = 12 * 3600
 DISCORD_FRESH = 30 * 60             # without the 1.27 bot, a Discord visitor signs in again after this
 BODY_MAX = 4096
+APPLY_BODY_MAX = 32768              # 1.36: Apply to join, up to five answers of up to 4000 characters
 
 _rate = {}
 _rate_lock = threading.Lock()
@@ -417,10 +418,54 @@ def _signin_options(ctx):
 
 
 def _invite(ctx):
-    if not ctx.get("invite"):
+    rows = ctx.get("dbuttons")
+    if rows is None:
+        rows = [{"label": "Join our Discord", "url": ctx["invite"], "note": ""}] if ctx.get("invite") else []
+    return _dbuttons(rows)
+
+
+def _dbuttons(rows):
+    """1.36: the page's Discord buttons (the Discord server, this server's channel)."""
+    if not rows:
         return ""
-    return (f'<p class="buttons"><a class="btn" href="{e(ctx["invite"])}" rel="noopener noreferrer">'
-            'Join our Discord</a></p>')
+    out = '<p class="buttons">' + "".join(
+        f'<a class="btn" href="{e(b["url"])}" rel="noopener noreferrer">{e(b["label"])}</a>' for b in rows) + "</p>"
+    notes = [b["note"] for b in rows if b.get("note")]
+    if notes:
+        out += "".join(f'<p class="small">{e(n)}</p>' for n in notes)
+    return out
+
+
+def _discord_block(view, disc, visitor, can_sign_in):
+    """1.36: "Our Discord": the buttons, where an applicant stands, and Apply to join."""
+    if not disc or not (disc.get("buttons") or disc.get("status") or disc.get("apply")):
+        return ""
+    body = '<section class="card"><h2>Our Discord</h2>'
+    if disc.get("status"):
+        body += f'<p>{e(disc["status"])}</p>'
+    body += _dbuttons(disc.get("buttons"))
+    if disc.get("apply"):
+        path = quote(view["path"], safe="")
+        if visitor and visitor.get("kind") == "discord":
+            body += ('<details class="apply" open><summary>Apply to join</summary>'
+                     '<p class="small">A moderator reads every application. You can send it once.</p>'
+                     f'<form class="signin" method="post" action="/join/{e(path)}/apply">')
+            for i, q in enumerate(disc.get("questions") or []):
+                req = " required" if q.get("required", True) else ""
+                hint = f' placeholder="{e(q.get("hint") or "")}"' if q.get("hint") else ""
+                if q.get("style") == "paragraph":
+                    field = f'<textarea name="q{i}" rows="4" maxlength="{int(q["max"])}"{req}{hint}></textarea>'
+                else:
+                    field = f'<input name="q{i}" maxlength="{int(q["max"])}"{req}{hint}>'
+                body += f'<label>{e(q["label"])}{field}</label>'
+            body += '<button type="submit" class="btn primary">Send my answers</button></form></details>'
+        elif can_sign_in:
+            nxt = quote("/join/" + view["path"], safe="/")
+            body += ('<p class="small">New here? Sign in with Discord to apply to join first: you can answer the '
+                     'questions before you join our Discord.</p>'
+                     f'<p class="buttons"><a class="btn" href="/join/_discord/start?next={e(nxt)}">Sign in with Discord '
+                     'to apply</a></p>')
+    return body + "</section>"
 
 
 def _gate_block(view, ctx):
@@ -445,9 +490,10 @@ def _gate_block(view, ctx):
             'server yet. Ask whoever runs it to give you access.</p>' + _invite(ctx) + '</section>')
 
 
-def render_page(view, ctx=None):
+def render_page(view, ctx=None, discord=None):
     """ctx (1.28): the visitor and the page's sign-in settings, for a page that isn't open to
-    anyone; None for an open page (as before)."""
+    anyone; None for an open page (as before). discord (1.36): the page's Discord buttons and Apply
+    to join (discordinvites.page_buttons), with "visitor" and "sign_in" added."""
     icon = (f'<img class="icon" src="/join/{e(quote(view["path"], safe=""))}/icon.png" alt="" width="64" height="64">'
             if view["has_icon"] else '<div class="icon blank" aria-hidden="true"></div>')
     kind = "Bedrock Edition" if view["edition"] == "Bedrock" else "Java Edition"
@@ -470,7 +516,9 @@ def render_page(view, ctx=None):
         body += ('<section class="card"><details class="signin-more"><summary>Sign in</summary>'
                  '<p class="small">Signed-in members may be able to do more here, such as stop the server.</p>'
                  + _signin_options(ctx) + '</details></section>')
-    if ctx and ctx.get("invite"):
+    if discord is not None:
+        body += _discord_block(view, discord, discord.get("visitor"), discord.get("sign_in"))
+    elif ctx and ctx.get("invite"):
         body += f'<section class="card"><h2>Our Discord</h2>{_invite(ctx)}</section>'
     if view["note"] or view["link"]:
         body += '<section class="card note">'
@@ -630,9 +678,9 @@ def _cookies(header):
     return out
 
 
-def _form(body):
+def _form(body, limit=BODY_MAX):
     try:
-        got = parse_qs((body or b"")[:BODY_MAX].decode("utf-8", "replace"), max_num_fields=10)
+        got = parse_qs((body or b"")[:limit].decode("utf-8", "replace"), max_num_fields=10)
     except ValueError:
         return {}
     return {k: v[0] for k, v in got.items() if v}
@@ -780,6 +828,12 @@ def _signin(method, parts, ip, form, cookies, origin, host):
     return _signed_in(next_path, {"k": "panel", "u": identity["u"], "v": identity["v"]})
 
 
+def _applies(hit):
+    """1.36: a page with Apply to join lets visitors sign in with Discord to apply, whoever it's for."""
+    d = _discord_of(*hit)
+    return bool(d and d.get("apply_link"))
+
+
 def _discord(method, parts, ip, query, cookies, host):
     """/join/_discord/start and /callback (1.28)."""
     if method not in ("GET", "HEAD") or len(parts) != 2:
@@ -792,7 +846,8 @@ def _discord(method, parts, ip, query, cookies, host):
     if parts[1] == "start":
         next_path = _next(q.get("next"))
         hit = _page_of(next_path)
-        if not hit or hit[1].get("access", "anyone") == "anyone" or not hit[1].get("signin_discord"):
+        if not hit or not (_applies(hit) or (hit[1].get("access", "anyone") != "anyone"
+                                             and hit[1].get("signin_discord"))):
             return not_found()
         if (host or "").strip().lower() != urlsplit(base).netloc.lower():
             # Discord sends visitors back to the join pages address: start there, so the cookies match
@@ -839,7 +894,7 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
     admin named. cookie, body, origin (Origin or Referer), host and query: 1.28's sign-in."""
     if method not in ("GET", "HEAD", "POST") or len(path) > 200:
         return not_found()
-    if method == "POST" and not (path.endswith(("/start", "/stop")) or path in ("/join/_signin", "/join/_signin/code",
+    if method == "POST" and not (path.endswith(("/start", "/stop", "/apply")) or path in ("/join/_signin", "/join/_signin/code",
                                                                               "/join/_signout")):
         return not_found()
     s = s or panel_settings.load()
@@ -896,7 +951,12 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
         return not_found()
     key, cfg = hit
     gated = cfg.get("access", "anyone") != "anyone"
-    visitor, expired = read_visitor(cookies.get(VISITOR_COOKIE), fresh=method == "POST") if gated else (None, False)
+    disc = _discord_of(key, cfg) if len(parts) == 1 or parts[1] == "apply" else None
+    applying = bool(disc and disc.get("apply_link"))
+    visitor, expired = read_visitor(cookies.get(VISITOR_COOKIE), fresh=method == "POST") if gated or applying \
+        else (None, False)
+    if len(parts) == 2 and parts[1] == "apply":
+        return _apply(method, key, cfg, visitor, _form(body, APPLY_BODY_MAX), origin, host, ip)
     if method == "POST" or (len(parts) == 2 and parts[1] in ("start", "stop")):
         if len(parts) == 2 and parts[1] == "stop":
             return _stop(method, key, cfg, ip, start_header, visitor if gated else None)
@@ -904,8 +964,11 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
     try:
         if len(parts) == 1:
             ctx = _ctx(cfg, visitor, "/join/" + parts[0], expired) if gated else None
-            return Answer(render_page(_view(key, cfg, visitor, ip), ctx), content_type="text/html; charset=utf-8",
-                          extra={"Vary": "Cookie"} if gated else None)
+            d = _discord_for(key, cfg, visitor, disc)
+            if ctx is not None and d is not None:
+                ctx["dbuttons"] = d["buttons"]
+            return Answer(render_page(_view(key, cfg, visitor, ip), ctx, d), content_type="text/html; charset=utf-8",
+                          extra={"Vary": "Cookie"} if gated or applying else None)
         if parts[1] == "status.json":
             import json
             return Answer(json.dumps(joinpage.public_status(_view(key, cfg, visitor))),
@@ -938,6 +1001,66 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
     except Exception:
         return Answer("This server's page isn't available right now.\n", 503)
     return not_found()
+
+
+def _discord_of(key, cfg):
+    """Whether the page has Discord buttons and an Apply to join (without a visitor): or None."""
+    try:
+        from core import discordinvites
+        got = discordinvites.page_buttons(key, cfg, None)
+    except Exception:
+        return None
+    got["apply_link"] = got.get("apply")
+    return got
+
+
+def _discord_for(key, cfg, visitor, disc):
+    if disc is None:
+        return None
+    try:
+        from core import discordinvites
+        got = discordinvites.page_buttons(key, cfg, visitor) if visitor else dict(disc)
+    except Exception:
+        return None
+    dcfg = discordauth.load()
+    got["visitor"] = visitor
+    got["sign_in"] = bool(discordauth.configured(dcfg) and discordauth.join_base(dcfg))
+    return got
+
+
+def _apply(method, key, cfg, visitor, form, origin, host, ip):
+    """1.36: POST /join/<link>/apply: the Apply to join answers of a visitor signed in with Discord.
+    Before they join the Discord, the answers wait 14 days to be matched; once in, they go
+    straight to the moderators. One application per Discord account."""
+    if method != "POST":
+        return not_found()
+    if not _same_site(origin, host):
+        return Answer("Send the form from the page itself.\n", 400)
+    page_path = "/join/" + joinpage.path_of(cfg)
+    if not visitor or visitor.get("kind") != "discord":
+        return _back_with(page_path, (key, cfg), "Sign in with Discord to apply.")
+    from core import discordinvites
+    disc = discordinvites.page_buttons(key, cfg, visitor)
+    if not disc.get("apply"):
+        return _back_with(page_path, (key, cfg), disc.get("status") or "There's nothing to apply for here.", visitor)
+    answers = [str(form.get(f"q{i}") or "") for i in range(discordinvites.QUESTIONS_MAX)]
+    try:
+        if discordinvites.person(visitor["id"]):
+            got = discordinvites.apply(visitor["id"], visitor.get("display") or visitor["name"], answers, "page")
+        else:
+            got = discordinvites.apply(visitor["id"], visitor.get("display") or visitor["name"], answers,
+                                       disc["apply"])
+    except discordinvites.InviteError as err:
+        return _back_with(page_path, (key, cfg), str(err), visitor)
+    if got == "queued":
+        try:
+            from core import discordbot_inv
+            import threading
+            threading.Thread(target=discordbot_inv.post_card, args=(visitor["id"],), daemon=True).start()
+        except Exception:
+            pass
+    manager.write_log(f"[JOIN] discord:{visitor['name']} ({visitor['id']}) applied to join on a join page from {ip}")
+    return redirect(page_path)
 
 
 def _start(method, key, cfg, ip, start_header, n, visitor=None):
@@ -1011,16 +1134,18 @@ async def app(scope, receive, send):
                 more = msg.get("more_body", False)
         await _map_request(scope, send, path, client, head, forwarded, body[:mapsite.LAND_BODY_MAX])
         return
-    if scope.get("method") == "POST" and path.startswith(("/join/_signin", "/join/_signout")):
-        # 1.28: the sign-in forms, the only bodies read here (BODY_MAX bytes at most)
+    limit = APPLY_BODY_MAX if path.endswith("/apply") else BODY_MAX
+    if scope.get("method") == "POST" and (path.startswith(("/join/_signin", "/join/_signout"))
+                                          or (path.startswith("/join/") and path.endswith("/apply"))):
+        # 1.28: the sign-in forms, and 1.36's Apply to join: the only bodies read here
         more = True
-        while more and len(body) <= BODY_MAX:
+        while more and len(body) <= limit:
             msg = await receive()
             body += msg.get("body", b"")
             more = msg.get("more_body", False)
     answer = await run_in_threadpool(handle, scope.get("method", ""), path, client[0], forwarded,
                                      None, head(b"cf-connecting-ip"), head(b"x-join-start"), head(b"cookie"),
-                                     body[:BODY_MAX], _origin_of(head), head(b"host"),
+                                     body[:limit], _origin_of(head), head(b"host"),
                                      (scope.get("query_string") or b"").decode("latin-1"))
     await send({"type": "http.response.start", "status": answer.status, "headers": answer.headers()})
     await send({"type": "http.response.body", "body": b"" if scope.get("method") == "HEAD" else answer.body})

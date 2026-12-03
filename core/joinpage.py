@@ -105,6 +105,10 @@ def defaults(server):
             # what each signed-in visitor may do (rules)
             "access": "anyone", "signin_panel": True, "signin_discord": False, "discord_member": False,
             "discord_invite": "", "rules": [],
+            # 1.36: the Discord buttons (the Discord server, this server's channel), each picked
+            # from Discord access's invite links (core/discordinvites.py); discord_invite above is
+            # kept in step with the server button for panels going back to 1.35
+            "discord_buttons": {},
             # 1.30: a Map button on the page (the server's world map, core/worldmap.py), and
             # whether that map shows where players are
             "show_map": False, "map_players": False,
@@ -283,6 +287,12 @@ def _clean_access(cfg, new):
     cfg["signin_discord"] = bool(new.get("signin_discord"))
     cfg["discord_member"] = bool(new.get("discord_member")) and cfg["signin_discord"]
     cfg["discord_invite"] = clean_invite(new.get("discord_invite"))
+    if isinstance(new.get("discord_buttons"), dict):
+        from core import discordinvites
+        cfg["discord_buttons"] = discordinvites.clean_buttons(new["discord_buttons"], cfg.get("discord_buttons"))
+        server = cfg["discord_buttons"].get("server") or {}
+        link = discordinvites.load()["links"].get(server.get("link") or "")
+        cfg["discord_invite"] = (server.get("url") or discordinvites.url(link)) if server.get("on") else ""
     rules = new.get("rules") or []
     if not isinstance(rules, (list, tuple)) or len(rules) > RULES_MAX:
         raise JoinError(f"Use at most {RULES_MAX} permission rows.")
@@ -1050,6 +1060,18 @@ def start_server(member, server, who, actor, tag, where):
 # ---------------------------------------------------------------------------
 # The admin's page in the panel
 # ---------------------------------------------------------------------------
+def _discord_choices(key, cfg):
+    """1.36: the page's Discord buttons and the invite links its dropdowns offer."""
+    try:
+        from core import discordinvites
+        if not discordinvites.load()["links"] and not cfg.get("discord_invite"):
+            return {"buttons": discordinvites.buttons_of(cfg, key), "choices": [], "channel": ""}
+        return {"buttons": discordinvites.buttons_of(cfg, key), "choices": discordinvites.choices_for(key),
+                "channel": discordinvites._channel_name(key)}
+    except Exception:
+        return None
+
+
 def admin_overview(list_servers=None):
     """Every server a page can be made for (the master's own and its nodes'), with its settings."""
     from core import cluster, cluster_client
@@ -1076,7 +1098,8 @@ def admin_overview(list_servers=None):
                          "mods": loader in javaservers.MOD_LOADERS, "minecraft": s.get("minecraft") or s.get("version"),
                          "status": s.get("status"), "port": s.get("port"), "motd": s.get("motd"),
                          "sleep": bool(s.get("sleep")), "sleeping": bool(s.get("sleeping")),
-                         "page": {k: v for k, v in cfg.items() if k != "token"}, "path": path_of(cfg)})
+                         "page": {k: v for k, v in cfg.items() if k != "token"}, "path": path_of(cfg),
+                         "discord": _discord_choices(key, cfg)})
         out.append({"id": m["id"], "name": m["name"], "local": m["local"], "state": m["state"], "error": m["error"],
                     "servers": rows})
     return {"members": out, "public_address": portforward.load()["public_address"]}

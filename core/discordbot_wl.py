@@ -161,9 +161,23 @@ def _decide(d, cfg, did, key, yes):
         return _reply(str(e)), None
     old = str((d.get("message") or {}).get("content") or "")
     if yes and key == "*":
-        threading.Thread(target=_approve_roles, args=(did, cfg), daemon=True).start()
+        threading.Thread(target=_approve_everywhere, args=(did, cfg, f"discord:{by}"), daemon=True).start()
     return {"type": UPDATE_MESSAGE, "data": {"content": f"{old}\n**{text}**"[:1900], "components": [],
                                              "allowed_mentions": {"parse": []}}}, None
+
+
+def _approve_everywhere(did, cfg, by):
+    """1.36: with invite links on, approving someone for the servers also lets them into the
+    community when they're waiting there (one approval for both)."""
+    try:
+        from core import discordinvites as inv
+        if inv.active() and (inv.person(did) or {}).get("state") in ("waiting", "applying", "too_new"):
+            from core import discordbot_inv
+            discordbot_inv.act(did, "approve", by)
+            return
+    except Exception as e:                       # noqa: BLE001
+        bot._log(f"[DISCORD] Couldn't approve {did} under invite links too: {e}")
+    _approve_roles(did, cfg)
 
 
 def _approve_roles(did, cfg):
@@ -183,7 +197,8 @@ def _approve_roles(did, cfg):
 
 def notify_moderators(did, key):
     cfg = wl.load()
-    if not cfg["mod_channel"]:
+    mod_channel = wl.moderators(cfg)[1]
+    if not mod_channel:
         return
     link = cfg["links"].get(did) or {}
     names = ", ".join(f"{ed} `{(link.get(ed.lower()) or {}).get('name')}`" for ed in ("Java", "Bedrock")
@@ -196,7 +211,7 @@ def notify_moderators(did, key):
     body = {"content": text[:1900], "allowed_mentions": {"parse": []},
             "components": _buttons([(f"rpwl:ok:{did}:{key}", "Approve", 3), (f"rpwl:no:{did}:{key}", "Deny", 4)])}
     try:
-        bot.api("POST", f"/channels/{cfg['mod_channel']}/messages", body, token=_token())
+        bot.api("POST", f"/channels/{mod_channel}/messages", body, token=_token())
     except bot.ApiError as e:
         bot._log(f"[DISCORD] Couldn't post the request in the moderators' channel: {e}")
 
@@ -255,11 +270,22 @@ def _uses(g, token):
     return {str(i["code"]): int(i.get("uses") or 0) for i in got if isinstance(i, dict) and i.get("code")}
 
 
+def _watching():
+    """(guild id, Whitelist by Discord on, invite links on) for member events."""
+    cfg = wl.load()
+    try:
+        from core import discordinvites as inv
+        inv_on = inv.active()
+        g = inv.guild() if inv_on else wl.guild(cfg)
+    except Exception:
+        inv_on, g = False, wl.guild(cfg)
+    return g, cfg["enabled"], inv_on
+
+
 def ready(token, guild_id=None):
     """READY or GUILD_CREATE: remember each invite's use count, to tell later joins apart."""
-    cfg = wl.load()
-    g = wl.guild(cfg)
-    if not cfg["enabled"] or not g or (guild_id and guild_id != g):
+    g, wl_on, inv_on = _watching()
+    if not (wl_on or inv_on) or not g or (guild_id and guild_id != g):
         return
     try:
         uses = _uses(g, token)
@@ -289,9 +315,8 @@ def which_invite(g, token):
 
 
 def event(t, d, token):
-    cfg = wl.load()
-    g = wl.guild(cfg)
-    if not cfg["enabled"] or str(d.get("guild_id") or "") != g:
+    g, wl_on, inv_on = _watching()
+    if not (wl_on or inv_on) or str(d.get("guild_id") or "") != g:
         return
     user = d.get("user") or {}
     did = str(user.get("id") or "")
@@ -306,12 +331,29 @@ def event(t, d, token):
     if not did or user.get("bot"):
         return
     if t == "GUILD_MEMBER_REMOVE":
-        wl.member_update(did, member=False)
+        if inv_on:
+            from core import discordinvites
+            discordinvites.left(did)
+        if wl_on:
+            wl.member_update(did, member=False)
         return
     roles = [str(r) for r in d.get("roles") or []]
+    if t == "GUILD_MEMBER_UPDATE" and inv_on:
+        from core import discordbot_inv
+        discordbot_inv.member_updated(g, d, token)
     if t == "GUILD_MEMBER_ADD":
         code = which_invite(g, token)
         name = str(user.get("global_name") or user.get("username") or did)[:40]
+        acts = None
+        if inv_on:
+            from core import discordbot_inv
+            acts = discordbot_inv.member_added(g, d, code, token)
+        if not wl_on:
+            return
+        if acts is not None:
+            wl.joined(did, name, code, trust="trusted" if acts["trusted"] else "approval")
+            read_member(did, token, g)
+            return
         trust, role = wl.joined(did, name, code)
         if role:
             try:
@@ -319,7 +361,8 @@ def event(t, d, token):
                 roles.append(role)
             except bot.ApiError as e:
                 bot._log(f"[DISCORD] Couldn't give the invite's role to {name}: {e}")
-    wl.member_update(did, roles=roles, member=True)
+    if wl_on:
+        wl.member_update(did, roles=roles, member=True)
 
 
 def read_member(did, token, g):

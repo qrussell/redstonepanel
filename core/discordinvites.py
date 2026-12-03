@@ -113,6 +113,8 @@ class InviteError(ValueError):
 def _defaults():
     return {"links": {},                 # link id -> link (see _clean_link)
             "applicant_role": "",        # the role that only opens the welcome channel
+            "approve_give": [],          # what Approve gives when a link names nothing (default: Member)
+            "approve_take": [],          # and takes away (besides Applicant)
             "approvers": [],             # roles that may Approve and Deny (Discord admins and panel admins always may)
             "mod_channel": "",           # where requests appear, with Approve, Deny and Talk to them
             "apply_channel": "", "apply_message": "",    # the Apply to join button
@@ -199,6 +201,22 @@ def active(cfg=None):
     except Exception:
         on = False
     return bool(on and cfg["links"])
+
+
+def permissions(cfg=None):
+    """The Discord permissions invite links need: see and send, Create Invite, Manage Server (to
+    read invites' use counts), Manage Roles; Kick or Ban Members only when Deny (or the kick of
+    people who never apply) uses them; private threads only with Talk to them."""
+    cfg = cfg or load()
+    perms = 1024 + 2048 + 1 + 32 + 268435456
+    denies = {link.get("deny") for link in cfg["links"].values() if link.get("type") in APPROVAL}
+    if "kick" in denies or cfg["kick_after_days"]:
+        perms |= 2
+    if "ban" in denies:
+        perms |= 4
+    if cfg["talk"]:
+        perms |= (1 << 36) | (1 << 38) | (1 << 34)
+    return perms
 
 
 def account_age_days(did, now=None):
@@ -538,8 +556,9 @@ def save_settings(new, actor="?"):
         cfg = load()
         if "applicant_role" in new:
             cfg["applicant_role"] = _id(new["applicant_role"], "role")
-        if "approvers" in new:
-            cfg["approvers"] = _ids(new["approvers"], "roles")
+        for k in ("approvers", "approve_give", "approve_take"):
+            if k in new:
+                cfg[k] = _ids(new[k], "roles")
         for k in ("mod_channel", "apply_channel"):
             if k in new:
                 cfg[k] = _id(new[k], "channel")
@@ -650,7 +669,7 @@ def _actions():
 
 
 def _give_roles(cfg, link):
-    roles = list((link or {}).get("give") or [])
+    roles = list((link or {}).get("give") or []) or list(cfg.get("approve_give") or [])
     if not roles and member_role():
         roles = [member_role()]
     return roles
@@ -660,7 +679,8 @@ def _approved_actions(cfg, p, link, acts):
     for r in p.get("gave") or _give_roles(cfg, link):
         if r not in acts["add"]:
             acts["add"].append(r)
-    for r in ([cfg["applicant_role"]] if cfg["applicant_role"] else []) + list((link or {}).get("take") or []):
+    for r in ([cfg["applicant_role"]] if cfg["applicant_role"] else []) + list((link or {}).get("take") or []) \
+            + list(cfg.get("approve_take") or []):
         if r and r not in acts["remove"] and r not in acts["add"]:
             acts["remove"].append(r)
     acts["trusted"] = True
@@ -743,6 +763,7 @@ def joined(did, name, code, flags=0, pending=False, now=None, onboarding_on=True
             else:
                 p["unplaced"] = False
             p["link"] = lid
+            p["young"] = False
             age = account_age_days(did, now)
             min_age = int((link or {}).get("min_age_days") or 0)
             if t == "auto" and min_age and age < min_age:
@@ -758,7 +779,7 @@ def joined(did, name, code, flags=0, pending=False, now=None, onboarding_on=True
             elif t == "join":
                 p["state"] = "member"
                 _note(p, f"joined through {via}: Join only", now)
-            elif t in APPROVAL and min_age and age < min_age:
+            elif t in APPROVAL and min_age and age < min_age and not p.get("young"):
                 p["state"] = "too_new"
                 _lobby(cfg, p, acts)
                 _note(p, f"joined through {via}: the Discord account is {int(age)} days old, too new to apply "
@@ -1602,10 +1623,10 @@ def migrate():
             cfg["approvers"] = list(wl["approvers"])
         if not cfg["mod_channel"] and wl.get("mod_channel"):
             cfg["mod_channel"] = wl["mod_channel"]
-        if wl.get("approve_role"):
-            cfg["default_give"] = [wl["approve_role"]]
-        if wl.get("remove_roles"):
-            cfg["default_take"] = list(wl["remove_roles"])
+        if wl.get("approve_role") and not cfg["approve_give"]:
+            cfg["approve_give"] = [wl["approve_role"]]
+        if wl.get("remove_roles") and not cfg["approve_take"]:
+            cfg["approve_take"] = list(wl["remove_roles"])
             if not cfg["applicant_role"] and len(wl["remove_roles"]) == 1:
                 cfg["applicant_role"] = wl["remove_roles"][0]
         if cfg["links"] and not cfg["since"]:
@@ -1664,11 +1685,13 @@ def public(cfg=None):
     links.sort(key=lambda x: (x.get("at") or 0))
     people = [_person_view(did, p, cfg, names) for did, p in sorted(cfg["people"].items(),
               key=lambda x: -(x[1].get("at") or 0))[:300]]
-    return {k: cfg[k] for k in ("applicant_role", "approvers", "mod_channel", "apply_channel", "talk", "unplaced",
-                                "other_link", "answers_days", "kick_after_days", "since", "updated", "updated_by")} | {
+    return {k: cfg[k] for k in ("applicant_role", "approvers", "approve_give", "approve_take", "apply_message",
+                                "mod_channel", "apply_channel", "talk", "unplaced", "other_link", "answers_days",
+                                "kick_after_days", "since", "updated", "updated_by")} | {
         "links": links, "people": people,
         "waiting": [_person_view(did, p, cfg, names) for did, p in waiting(cfg)],
-        "applying": sum(1 for p in cfg["people"].values() if p.get("state") == "applying" and p.get("member") is not False),
+        "applying": sum(1 for p in cfg["people"].values()
+                        if p.get("state") == "applying" and p.get("member") is not False),
         "personal_open": sum(1 for link in cfg["links"].values() if link.get("personal") and not link.get("gone")),
         "templates": {k: template(k, None, cfg) for k in KINDS}, "default_templates": DEFAULT_TEMPLATES,
         "custom_templates": sorted(cfg["templates"]), "type_labels": TYPE_LABELS, "placeholders": list(PLACEHOLDERS),
