@@ -2,6 +2,7 @@
 
 - [🧠 How it works](How-It-Works.md)
 - [🗺️ Architecture](Architecture.md)
+- [🧩 Deployment layouts](Deployment-Layouts.md)
 - [❓ FAQ](FAQ.md)
 - [🛣️ Roadmap](Roadmap.md)
 - [🧭 Which guide do I need?](Setup-Guides.md)
@@ -11,6 +12,7 @@
 - [📖 Set up the panel](../guide/README.md)
 - [⬇️ Installation](../guide/guides/installation.md)
 - [🚀 Quick start](../guide/guides/quick-start.md)
+- [🧭 Deployment guides](../guide/guides/deployments.md)
 - [🌐 Network setup](../guide/guides/network-setup.md)
 - [💾 Backups and restore](../guide/guides/backups-and-restore.md)
 - [🤖 Discord guides](../guide/guides/discord-guides.md)
