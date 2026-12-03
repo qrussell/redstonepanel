@@ -3061,7 +3061,9 @@ history, but nobody can write there any more.
   set up yet, send one message from **Live Chat** first: the panel sets it up there (that restarts
   the server once); the chat bridge never restarts a server.
 - **Bedrock** needs the chat relay pack, because Bedrock doesn't write chat to its log: Live Chat →
-  **Set up chat**, then restart.
+  **Set up chat**, then restart. It also turns on `content-log-console-output-enabled` in
+  `server.properties`, which Bedrock needs before the pack's chat lines reach its log, and the chat
+  card warns when a bridged Bedrock server has no pack yet.
 - **Both ways** needs **Message Content Intent**: in the Discord Developer Portal, your application
   → **Bot** → turn it on, then save the card again. Without it chat still goes from Minecraft to
   Discord, and the card says so.

@@ -2617,6 +2617,22 @@ def _beta_apis(server_name, world_dir):
         return False
 
 
+CONTENT_LOG_KEY = "content-log-console-output-enabled"
+
+
+def _content_log_on(d):
+    return str(read_properties(d).get(CONTENT_LOG_KEY, "false")).strip().lower() == "true"
+
+
+def _turn_on_content_log(d):
+    """The chat relay pack prints with console.warn, which Bedrock only writes to the console (and so
+    to server.log) when content-log-console-output-enabled is true. Returns True when it changed."""
+    if _content_log_on(d):
+        return False
+    write_properties(d, {CONTENT_LOG_KEY: "true"})
+    return True
+
+
 def install_bedrock_chat_pack(server_name):
     """Installs the chat relay behavior pack and enables it for the active world. Restart afterwards
     (a restart from the panel turns on the world's Beta APIs while the server is stopped)."""
@@ -2639,6 +2655,7 @@ def install_bedrock_chat_pack(server_name):
         with open(wbp, "w") as f:
             json.dump(packs, f, indent=2)
     _beta_apis(server_name, world_dir)
+    _turn_on_content_log(d)
     system.give_to_game_account(d)
     write_log(f"[SYSTEM] Chat relay pack installed for {server_name}. Restart the server to activate it.")
 
@@ -2678,7 +2695,7 @@ def chat_pack_state(server_name):
                     dep = json.load(f)["dependencies"][0]["version"]
             except (OSError, ValueError, KeyError, IndexError, TypeError):
                 dep = None
-            if dep != chat_pack_module_version(updates.bedrock_installed(d)):
+            if dep != chat_pack_module_version(updates.bedrock_installed(d)) or not _content_log_on(d):
                 return "restart"
             try:
                 with open(os.path.join(world_dir, "level.dat"), "rb") as f:
@@ -2703,6 +2720,7 @@ def refresh_bedrock_chat_pack(server_name, d=None):
                 return
             _write_chat_pack(d)
         _beta_apis(server_name, world_dir)
+        _turn_on_content_log(d)          # 1.34: without it the pack's chat lines never reach server.log
     except Exception as e:
         write_log(f"[WARNING] {server_name}: checking the chat relay pack failed: {e}")
 
