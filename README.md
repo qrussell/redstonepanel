@@ -352,7 +352,7 @@ and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
 - update alerts for every server (Bedrock, Minecraft releases, Paper and Purpur builds, Fabric and Quilt loaders, Forge and NeoForge builds),
   checked every 6 hours, and **Update automatically** for Bedrock servers (**Maintenance**, or
   `sudo redstonepanel check-updates`)
-- change a Java server's type in place (Vanilla, Paper, Fabric) and keep its world: a preview
+- change a Java server's type in place (any of Vanilla, Paper, Purpur, Fabric, Quilt, NeoForge or Forge) and keep its world: a preview
   of everything that will happen, always a backup first, the old type put back by itself if
   the new one doesn't start, **Undo type change**, and **Roll back the last update**
 - Phantom LAN proxies for Bedrock servers (**Add-ons → Server tools**): install, start, stop
@@ -385,7 +385,23 @@ and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
   CPU limits per server; webhook alerts for low TPS and a nearly full disk
 - clusters: one master panel manages the servers of other RedstonePanels with every tab,
   creates servers on them, moves or copies servers between them, renews their certificates and
-  backs the cluster up every night
+  backs the cluster up every night; Linux and Windows machines can be in the same cluster (1.24)
+- Windows (1.22 to 1.24): one installer, every game server a Windows service, with Bedrock,
+  backups, limits, SFTP and clusters, and signing in with a Windows account or Windows Hello
+- signing in: Linux or Windows accounts, panel accounts, two-factor sign-in with an
+  authenticator app and recovery codes, passkeys (Windows Hello), and **Sign in with Discord**
+  (1.28)
+- API tokens for scripts and bots (1.25), each limited to the servers and actions you choose,
+  and **Start at boot** per server
+- sleep mode (1.26): a server nobody plays on stops, and starts again when a player joins or
+  presses **Start** on its join page
+- security checks for each server (1.33): the whitelist, online-mode, RCON and Log4Shell, with
+  **Fix** buttons, rated by who can reach the server
+- Discord for your community: alerts, `/start` (1.27), join pages and the whitelist by Discord
+  role (1.28), a server list with a channel and roles per server (1.32), and each server's
+  chat in Discord, one way or both ways, with nothing installed on the server (1.34)
+- a world library (1.31): save, switch, upload and reuse worlds apart from any server
+- **Open on router** (1.33.4): the panel makes the router's port forwards itself with UPnP
 
 The panel is a FastAPI app with a plain HTML/JavaScript front end. It ships as an
 `Architecture: all` Debian package for **Ubuntu 24.04, 26.04 and 26.10, Linux Mint 22 and 23,
@@ -398,7 +414,7 @@ Debian 13 and 64-bit Raspberry Pi OS**, on x86-64 and ARM64 machines.
 | [User manual](docs/guide/README.md) | How to use every feature, step by step, with screenshots. |
 | [Installation](docs/wiki/Installation.md) | Requirements, the one-line installer, apt by hand, the `.deb`, upgrading and removing. |
 | [What's new](docs/wiki/Whats-New.md) | Every release's highlights, newest first. Full notes are in [release-notes/](release-notes). |
-| [Discord setup](docs/wiki/Discord.md) | A Discord for your community: a private space per Minecraft server, the panel's alerts, chat bridges and voice. |
+| [Discord setup](docs/wiki/Discord.md) | A Discord for your community: a private space per Minecraft server, the panel's alerts and chat in Discord, and voice. |
 | [FAQ](docs/wiki/FAQ.md) | Is RedstonePanel right for you, and common questions. |
 | [Roadmap](docs/wiki/Roadmap.md) | What's planned next, and ideas under consideration. |
 | `man redstonepanel` | Every command-line option. |
@@ -875,6 +891,15 @@ bash packaging/test/test-backup-copies.sh    # backup copies kept on another mem
 bash packaging/test/test-offsite.sh          # backup copies on SSH and S3 (SeaweedFS) storage (1.16.11)
 ```
 
+`packaging/test/` has one script for each larger feature (for example `test-security.sh`,
+`test-sleep.sh`, `test-world-library.sh`, `test-port-forwarding.sh`). GitHub Actions runs them from `release.yml`.
+
+**Windows.** The installer is built and tested only on Windows (GitHub's runners; GitLab has
+none). `python packaging\windows\build.py stage OUT` bundles Python and the panel, and
+`... build.py msi OUT DIST` makes `RedstonePanel-<version>-x64.msi` with WiX 3;
+`.github/workflows/windows.yml` does both, runs `packaging/test/test-windows.py` against the
+installed panel, and attaches the installer and its SHA-256 to the release.
+
 ### The stylesheet
 
 The UI uses Tailwind CSS, compiled into `static/css/tailwind.css` and committed, so the
@@ -910,11 +935,13 @@ Development happens on GitLab (`gitlab.cielocloud.dev/lab/redstonepanel`), which
 `.github/workflows/release.yml` runs on every push to `main` (each merge, once GitLab
 mirrors it) and on tags. It builds the .deb, runs
 the install tests on Ubuntu 24.04, 26.04 and 26.10 and Debian 13 (with and without
-recommends), and on Ubuntu 26.04 and Debian 13 on GitHub's ARM64 runners, runs the five
-cluster tests above, and for a tag publishes
+recommends), and on Ubuntu 26.04 and Debian 13 on GitHub's ARM64 runners, runs the cluster and
+feature tests (`packaging/test/`), and for a tag publishes
 a GitHub Release with the .deb, using `release-notes/<tag>.md` as its description (or
 GitHub's generated notes if the file is missing). The tag must match the version in
-`debian/changelog`. The qrussell-repo apt repository picks up the release within 4 hours.
+`debian/changelog`. `.github/workflows/windows.yml` builds the Windows installer on the same
+tag and attaches `RedstonePanel-<version>-x64.msi` to that GitHub Release. The qrussell-repo apt
+repository picks up the release within 4 hours.
 
 The wiki pages live in `docs/wiki/` (plus the user manual, `docs/guide/README.md`) and are
 published to both wikis whenever they change on `main` and on every release:
