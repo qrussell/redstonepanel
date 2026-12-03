@@ -9,7 +9,7 @@ are all welcome.
 - **Security problems:** do not open an issue or pull request. Follow the
   [security policy](SECURITY.md) and report it privately.
 - **Bugs:** open an [issue](https://github.com/qrussell/redstonepanel/issues) with your
-  version, your system (for example Ubuntu 24.04 or Raspberry Pi OS) and the steps to see it.
+  version, your system (for example Ubuntu 24.04, Raspberry Pi OS or Windows 11) and the steps to see it.
 - **Ideas and questions:** use [Discussions](https://github.com/qrussell/redstonepanel/discussions).
   For a bigger change, start a discussion first so we can agree on the approach before you
   write the code.
@@ -50,7 +50,8 @@ You don't need a GitLab account, and you don't need to do anything differently.
   - Use the Python standard library and the packages Ubuntu ships (`python3-fastapi` and
     friends). No new pip dependencies.
   - Use systemd for anything that must keep working while the panel is stopped.
-  - New code that touches the operating system goes through `core/platform`.
+  - New code that touches the operating system goes through `core/platform`, so it works on
+    Linux and on Windows (Unix-only calls outside it break the Windows panel).
 - **Frontend:** plain JavaScript in `static/js/`, no framework. If you change Tailwind classes,
   run `packaging/build-css.sh` and commit `static/css/tailwind.css`. Every screen must also work
   on a phone (390 x 844).

@@ -132,7 +132,7 @@ Every release's highlights are on the [What's New](../wiki/Whats-New.md) page.
    - [Off-site copies (SSH or S3 storage)](#off-site-copies-ssh-or-s3-storage)
    - [Scheduled restarts](#scheduled-restarts)
 10. [World & Maps](#10-world--maps)
-   - [World map](#world-map)
+   - [World map](#world-map-130)
 11. [Files](#11-files)
 12. [Mods, plugins and add-ons](#12-mods-plugins-and-add-ons)
 13. [Console](#13-console)
@@ -142,6 +142,13 @@ Every release's highlights are on the [What's New](../wiki/Whats-New.md) page.
 17. [Panel Settings: name, HTTPS, sign-in](#17-panel-settings-name-https-sign-in)
     - [Notifications](#notifications)
     - [Backup storage](#backup-storage)
+    - [Servers folder](#servers-folder)
+    - [API tokens](#api-tokens)
+    - [Discord /start](#discord-start)
+    - [Sign in with Discord](#sign-in-with-discord-128)
+    - [Whitelist by Discord](#whitelist-by-discord-128)
+    - [Discord access and the server list](#discord-access-and-the-server-list-132)
+    - [Minecraft chat in Discord](#minecraft-chat-in-discord-134)
 18. [Clusters](#18-clusters)
 19. [Command line](#19-command-line)
 20. [Troubleshooting](#20-troubleshooting)
@@ -236,7 +243,7 @@ offers Java 21, which some old versions and modpacks don't start on.
 
 **World maps.** For a plugin server use squaremap, which is light enough for a Pi; the panel
 suggests it there. Drawing a vanilla server's map works on a Pi 4 or 5 with 4 GB or more, but
-the first drawing can take hours (see [World map](#world-map)).
+the first drawing can take hours (see [World map](#world-map-130)).
 
 **Cooling.** A Pi 5 needs its active cooler (or a case with a fan) to run a server all day
 without slowing itself down.
@@ -3270,6 +3277,10 @@ Everything below runs as root (`sudo`). `man redstonepanel` has the details.
 | `redstonepanel status` | Address, HTTPS and sign-in mode, panel users. |
 | `redstonepanel add-user NAME [--role admin\|user]` | Create a panel account (asks for the password). |
 | `redstonepanel set-name "NAME"` | Set the panel name (`""` = host name). |
+| `redstonepanel reset-password NAME` | Set a panel account's new password (asks for it) and sign it out everywhere. |
+| `redstonepanel token list` / `token create NAME --perms view,power [--servers a,b] [--days 90]` / `token revoke NAME` | Manage [API tokens](#api-tokens) for scripts and bots; `create` prints the token once. |
+| `redstonepanel boot NAME on\|off` | Start a server when the machine starts, or not ([Start at boot](#start-at-boot)). |
+| `redstonepanel sleep NAME on [MINUTES]\|off` | [Sleep mode](#sleep-mode): stop a server after MINUTES (15) with nobody on, and start it when a player joins. |
 | `redstonepanel reset-security` | Back to plain HTTP on 8080 with sign-in required. |
 | `redstonepanel reset-2fa NAME` | Turn off two-factor sign-in for an account that lost its phone and recovery codes. |
 | `redstonepanel terminal on\|off` | Turn the [terminal](#terminal) on or off; off closes open terminals within a minute. |
@@ -3277,16 +3288,22 @@ Everything below runs as root (`sudo`). `man redstonepanel` has the details.
 | `redstonepanel restore NAME` | Restore a removed server. |
 | `redstonepanel backup NAME` | Back up a server now. |
 | `redstonepanel restart-server NAME` | Warn players, then restart a server (what its restart timer runs). |
-| `redstonepanel map-draw NAME [--now]` | Draw a vanilla or Bedrock server's [world map](#world-map) (what its map timer runs; `--now` draws even when the world hasn't changed). |
+| `redstonepanel map-draw NAME [--now]` | Draw a vanilla or Bedrock server's [world map](#world-map-130) (what its map timer runs; `--now` draws even when the world hasn't changed). |
+| `redstonepanel offsite-copy NAME` | Copy a server's backups to its [backup storage](#backup-storage) now. |
+| `redstonepanel offsite-key` | Show this panel's SSH public key for backup storage. |
 | `redstonepanel check-updates` | Look for newer server versions and update the Bedrock servers set to update automatically (what the update timer runs every 6 hours). |
 | `redstonepanel notify-test` | Send a test notification. |
+| `redstonepanel ports` | The [Port check](#port-check) from the command line: which program holds each port, and the conflicts found (works while the panel is stopped). |
+| `redstonepanel upgrade` | Update the redstonepanel package, as the **Update** button does. |
 | `redstonepanel uninstall` | [Remove the panel safely](#removing-redstonepanel): choose what happens to each server first. |
 | `redstonepanel cluster create "NAME"` | Make this panel a cluster master. |
+| `redstonepanel cluster status` | Role, nodes and certificates. |
 | `redstonepanel cluster join-code` | Make a join code (master). |
 | `redstonepanel join 'CODE'` | Join a cluster. |
 | `redstonepanel leave` | Leave the cluster. |
 | `redstonepanel cluster backup FILE` / `cluster promote FILE` | Back up the cluster / make this panel the master from a backup. |
 | `redstonepanel cluster nightly on\|off` | Nightly encrypted cluster backups on the master (keeps 7). |
+| `redstonepanel cluster-https` | Turn cluster HTTPS back on after `reset-security`. |
 
 Game servers are ordinary systemd services, so the usual tools work too:
 
