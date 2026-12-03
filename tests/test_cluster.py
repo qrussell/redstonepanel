@@ -118,10 +118,12 @@ class CodesAndRules(unittest.TestCase):
                    # 1.34: Minecraft chat in Discord reads and writes a node's chat through these
                    ("GET", "/api/cluster/chat-feed/minecraft-bedrock"),
                    ("POST", "/api/cluster/chat-relay/minecraft-bedrock"),
-                   ("POST", "/api/cluster/discord-command/minecraft-bedrock")]
+                   ("POST", "/api/cluster/discord-command/minecraft-bedrock"),
+                   # 1.35.2: Check for updates and Update now from the master's node card
+                   ("GET", "/api/panel/update"), ("POST", "/api/panel/update"), ("POST", "/api/panel/update/check")]
         refused = [("GET", "/api/users"), ("POST", "/api/users"), ("PUT", "/api/settings"),
                    ("GET", "/api/settings/cluster"), ("POST", "/api/settings/cluster/backup"),
-                   ("PUT", "/api/settings/notifications"), ("POST", "/api/panel/update"),
+                   ("PUT", "/api/settings/notifications"), ("POST", "/api/panel/update/other"),
                    ("POST", "/api/servers/a/b/action"), ("POST", "/api/servers/redstonepanel/action"),
                    ("POST", "/api/auth/password"), ("GET", "/api/cluster/overview"),
                    ("POST", "/api/cluster/nodes/n-1/servers/x/action"), ("POST", "/api/servers"),
@@ -567,6 +569,8 @@ class RouteCoverage(unittest.TestCase):
                 ("POST", "/api/cluster/cert/csr"), ("PUT", "/api/cluster/cert"),
                 ("GET", "/api/servers"), ("GET", "/api/logs"), ("GET", "/api/templates"), ("GET", "/api/host"),
                 ("GET", "/api/host/history"),
+                ("GET", "/api/panel/update"), ("POST", "/api/panel/update"),     # 1.35.2: update a node
+                ("POST", "/api/panel/update/check"),
                 ("POST", "/api/servers/deploy"), ("POST", "/api/servers/import"),
                 ("POST", "/api/servers/modpack"), ("GET", "/api/modpacks/search"),
                 ("GET", "/api/modpacks/versions"),
@@ -601,7 +605,7 @@ class RouteCoverage(unittest.TestCase):
                 ("DELETE", "/api/library/{world_id}"), ("GET", "/api/library/{world_id}/file"),
                 ("GET", "/api/library/{world_id}/zip"), ("POST", "/api/library/{world_id}/load"),
                 ("POST", "/api/library/{world_id}/storage"), ("PUT", "/api/cluster/world-library/in/{world_id}")}
-    NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/panel", "/api/cluster/overview",
+    NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/cluster/overview",
              "/api/cluster/nodes", "/api/cluster/join", "/api/templates/", "/api/cluster/backup-copies",
              "/api/port-forwarding/settings", "/api/port-forwarding/lookup", "/api/port-forwarding/check",
              # 1.23.1: a node's Port check reaches the master inside /api/port-forwarding/local

@@ -1,3 +1,14 @@
+redstonepanel (1.35.2) noble; urgency=medium
+
+  * Updates from the master's dashboard: each node's card in Cluster shows
+    whether a newer RedstonePanel is available, with Check for updates
+    and Update now for admins, the same as on the node's own dashboard.
+    Updating a Windows node warns first that its Minecraft servers
+    restart. A node before 1.35.2 is updated on its own dashboard once
+    (its card's Update opens it signed in).
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Thu, 03 Dec 2026 19:15:00 +0000
+
 redstonepanel (1.35.1) noble; urgency=medium
 
   * /mc in a server's own Discord channel now means that server: you

@@ -38,14 +38,16 @@ from core.platform import certs, paths
 
 CLUSTER_DIR = os.path.join(DATA_DIR, "cluster")
 
-CLUSTER_API = 10                # the master<->node contract version (see hello()); 3: moving servers (1.16),
+CLUSTER_API = 11                # the master<->node contract version (see hello()); 3: moving servers (1.16),
                                 # 4: backup copies on another member (1.16.8), 5: pre-copy moves (1.16.13),
                                 # 6: New server's Advanced options and moves that keep startup flags (1.17.2),
                                 # 7: Purpur, Quilt, Forge, NeoForge and modpacks (1.20),
                                 # 8: the terminal, through the master (1.21.10),
                                 # 9: Windows members; moves to Windows check file names first (1.24),
-                                # 10: the master's admins open a node's panel signed in (1.25)
+                                # 10: the master's admins open a node's panel signed in (1.25),
+                                # 11: the master's admins check for updates and update a node (1.35.2)
 MIXED_API = 9                   # a node needs this to be told a move goes to Windows (export for_windows)
+UPDATE_API = 11                 # a node needs this for Check for updates / Update now from the master
 SIGN_IN_API = 10                # a node needs this for Open dashboard (signed in) from the master
 TERMINAL_API = 8                # a node needs this for a terminal from the master
 LOADERS_API = 7                 # a node needs this for the 1.20 server types and modpacks
@@ -68,8 +70,9 @@ PERMITTED_DNS = ("local", "lan", "home.arpa", "internal")
 PERMITTED_NETS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10")
 
 # Routes the master's node token may use on a node: (methods, path regex). Everything else is
-# refused, including /api/users*, /api/settings*, /api/auth/*, /api/panel/* (updating the panel)
-# and deleting a removed server's files. RouteCoverage in tests/test_cluster.py lists every route
+# refused, including /api/users*, /api/settings*, /api/auth/* and deleting a removed server's files.
+# Updating the panel (/api/panel/update, 1.35.2) is the one /api/panel/* route a node accepts: the
+# master's admins get the same Check for updates and Update now a node's own dashboard has. RouteCoverage in tests/test_cluster.py lists every route
 # this reaches, so a new route stays off it until someone adds it there on purpose.
 SERVER = r"/api/servers/minecraft[A-Za-z0-9_.@-]*"
 NODE_ROUTES = (
@@ -84,6 +87,9 @@ NODE_ROUTES = (
     ("GET", r"/api/templates"),
     ("GET", r"/api/host"),
     ("GET", r"/api/host/history"),          # 1.17: the dashboard's history charts for a node
+    # 1.35.2: Check for updates and Update now on a node's card (admins; the node's own routes)
+    ("GET|POST", r"/api/panel/update"),
+    ("POST", r"/api/panel/update/check"),
     # phase 2 (1.15): every tab of a server, creating, removing and restoring servers, templates
     # pushed by the master, Java runtimes. Phantom lives under the server's own routes.
     ("GET|POST|PUT|DELETE", SERVER + r"(/[^/]+)*"),

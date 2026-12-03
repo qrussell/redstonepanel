@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.35.1**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.35.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -67,6 +67,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.35.2 | **Updates from the master**: each node's card on the master's dashboard shows whether a newer version is available, with **Check for updates** and **Update now**. | [Clusters](#18-clusters) |
 | 1.35.1 | **`/mc` in a server's own channel** runs on that channel's server, with no server to pick; elsewhere you still pick one. | [Commands from Discord](#commands-from-discord-135) |
 | 1.35.0 | **Commands from Discord**: `/mc` sets a game rule, the difficulty, time or weather, a game mode, kicks, changes the whitelist and, where you allow it, ops, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. | [Commands from Discord](#commands-from-discord-135) |
 | 1.34.4 | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until you press **Open**. |
@@ -3307,6 +3308,13 @@ Linux or Windows:
   there, and it ends when the node leaves the cluster or gets a new master. Each node decides:
   **Settings → Cluster → Let the master's admins sign in here** (on by default) on the node.
   Both panels log it.
+- **Updating nodes from the master (1.35.2).** Under **Cluster** on the master's dashboard, each
+  node's card says **⬆ 1.35.2 available** or **✓ Up to date**, from the node's own update check.
+  Admins get **Check for updates** and **Update now** there, which do exactly what they do on the
+  node's own dashboard: Linux nodes keep their game servers running, and on a Windows node the
+  panel asks first, because its Minecraft servers restart while the installer runs. A node older
+  than 1.35.2 can't take an update from the master: its card's **Update ↗** opens its own
+  dashboard (signed in, where the node allows it) so you can press **Update now** there, once.
 - **So:** give each person one account, on the master. Keep a working admin on every node too
   (the one made at install is enough), for when the master is down.
 

@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.35.2 (2026-12-03)
+
+Release notes: release-notes/v1.35.2.md
+
+- Updates from the master's dashboard: each node's card in Cluster shows whether a newer RedstonePanel is available, with Check for updates and Update now for admins, the same as on the node's own dashboard. Updating a Windows node warns first that its Minecraft servers restart. A node before 1.35.2 is updated on its own dashboard once (its card's Update opens it signed in).
+
 ## 1.35.1 (2026-12-03)
 
 Release notes: release-notes/v1.35.1.md

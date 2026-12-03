@@ -95,6 +95,12 @@ class MasterProxy(unittest.TestCase):
         self.client.get(self.url("/api/java/runtimes"))
         self.assertEqual(self.calls[0]["role"], "admin")
 
+    def test_the_master_proxy_passes_on_checking_and_updating(self):
+        self.user = {"username": "alex", "role": "admin", "source": "panel"}
+        for method, path in (("GET", "/api/panel/update"), ("POST", "/api/panel/update/check"), ("POST", "/api/panel/update")):
+            self.assertEqual(self.client.request(method, self.url(path)).status_code, 200, f"{method} {path}")
+        self.assertEqual([c["path"] for c in self.calls], ["/api/panel/update", "/api/panel/update/check", "/api/panel/update"])
+
     def test_bodies_and_downloads_go_through(self):
         r = self.client.post(self.url("/api/servers/minecraft-java-1/whitelist/add"), json={"player": "Steve"})
         self.assertEqual(r.status_code, 200)
@@ -146,7 +152,7 @@ class MasterProxy(unittest.TestCase):
     def test_refused_without_asking_the_node(self):
         for method, tail in (("GET", "/api/users"), ("PUT", "/api/settings"), ("DELETE", "/api/cluster/membership"),
                              ("PUT", "/api/cluster/cert"), ("POST", "/api/cluster/templates"),
-                             ("POST", "/api/panel/update"), ("DELETE", "/api/servers/removed/minecraft-old"),
+                             ("POST", "/api/panel/other"), ("DELETE", "/api/servers/removed/minecraft-old"),
                              ("GET", "/api/servers/minecraft-a/../../users")):
             r = self.client.request(method, self.url(tail))
             self.assertIn(r.status_code, (403, 404), f"{method} {tail}")
@@ -277,6 +283,23 @@ class NodeSide(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/java/runtimes").status_code, 403, "older masters send no role")
         self.assertEqual(self.call("GET", "/api/java/runtimes", role="admin").status_code, 200)
 
+    def test_a_master_admin_checks_and_updates_a_node_a_master_user_cant(self):
+        """1.35.2: Check for updates and Update now from the master's node card"""
+        from core import selfupdate
+        done = []
+        for name, kw in (("status", {}), ("check", {}), ("start", {})):
+            p = mock.patch.object(selfupdate, name, lambda *a, _n=name, **k: done.append((_n, k)) or {"version": "1.35.2"})
+            p.start()
+            self.addCleanup(p.stop)
+        for method, path in (("GET", "/api/panel/update"), ("POST", "/api/panel/update/check"), ("POST", "/api/panel/update")):
+            self.assertEqual(self.call(method, path, role="user").status_code, 403, f"user {method} {path}")
+            self.assertEqual(self.call(method, path).status_code, 403, f"older master {method} {path}")
+        self.assertEqual(done, [])
+        for method, path in (("GET", "/api/panel/update"), ("POST", "/api/panel/update/check"), ("POST", "/api/panel/update")):
+            self.assertEqual(self.call(method, path, role="admin").status_code, 200, f"admin {method} {path}")
+        self.assertEqual([n for n, _ in done], ["status", "check", "start"])
+        self.assertTrue(done[2][1]["actor"].startswith("alex"), done)
+
     def test_actions_are_logged_with_the_master_users_name(self):
         r = self.call("DELETE", "/api/servers/minecraft-java-1", role="admin")
         self.assertEqual(r.status_code, 200)
@@ -290,7 +313,7 @@ class NodeSide(unittest.TestCase):
 
     def test_never_users_settings_or_membership_changes_by_proxy(self):
         for method, path in (("GET", "/api/users"), ("PUT", "/api/settings"), ("GET", "/api/settings/cluster"),
-                             ("POST", "/api/panel/update"), ("DELETE", "/api/servers/removed/minecraft-old")):
+                             ("POST", "/api/panel/other"), ("DELETE", "/api/servers/removed/minecraft-old")):
             self.assertEqual(self.call(method, path, role="admin").status_code, 403, f"{method} {path}")
 
     def test_templates_pushed_by_the_master(self):
