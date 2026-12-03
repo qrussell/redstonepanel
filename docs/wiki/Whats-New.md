@@ -16,6 +16,8 @@ the dashboard.
   of dropping the node. `panel.log` says when a node is marked unreachable, and why.
 - **Open on router finds the router on machines with several network adapters**, such as a Windows PC
   with VMware or VPN adapters.
+- **Chat from Discord reads properly in Bedrock on Windows**: colour codes, accents and emoji no longer
+  show as strange characters.
 
 [Release notes](../../release-notes/v1.34.2.md)
 

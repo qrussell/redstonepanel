@@ -25,7 +25,7 @@ One row per release, newest first. The full notes are in
 | Version | Date | What it added |
 | --- | --- | --- |
 | 1.34.1 | 3 Dec | **Chat in Discord on cluster nodes** works in both directions. |
-| 1.34.2 | 3 Dec | **Nodes stay in the server list**: the listing is faster and a missed answer no longer drops a node, and Open on router works with several network adapters. |
+| 1.34.2 | 3 Dec | **Nodes stay in the server list**: the listing is faster and a missed answer no longer drops a node, and Open on router works with several network adapters, and Discord chat reads properly in Bedrock on Windows. |
 | **1.34.0** | 3 Dec | **Minecraft chat in Discord.** Each server's chat in its Discord channel, and with Both ways Discord's back into the game, on Java and Bedrock, with nothing installed on the server. Live Chat in the panel shares the conversation. On a cluster, channel names say which machine a server is on. |
 | 1.33.4 | 2 Dec | **Open on router (UPnP)** forwards each machine's ports for you, with another outside port when one is taken; a proxy switch for Java names. |
 | 1.33.3 | 2 Dec | **Bedrock chat reaches Live Chat** again, with a Set up chat button. |

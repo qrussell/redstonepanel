@@ -10,6 +10,7 @@ Release notes: release-notes/v1.34.2.md
 
 - Nodes no longer drop out of the server list. A node with several servers took 3-4 seconds to list them and the master gave up after 4, so the node showed as unreachable now and then. Looking up each server's folder once makes the listing several times faster, the master now waits up to 15 seconds, one missed answer keeps the node's last list, and panel.log says when a node is marked unreachable and why.
 - Open on router finds the router on machines with several network adapters (Windows with VMware or VPN adapters): the search now leaves by the adapter facing the router and is also sent to the router's own address.
+- Windows: chat from Discord no longer shows strange characters in a Bedrock server (colour codes, accents and emoji).
 
 ## 1.34.1 (2026-12-03)
 
