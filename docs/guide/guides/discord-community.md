@@ -116,6 +116,8 @@ Messages*, so only staff post there.
 RedstonePanel sends alerts to Discord through a **webhook**: a private address that lets the
 panel post into one channel. No bot is needed.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/notifications.png"><img src="../images/notifications.png" width="620" alt="Notification settings: the webhook and the events to send"></picture>
+
 1. In Discord, open `#panel-alerts` (in the staff category) → **Edit Channel → Integrations →
    Webhooks → New Webhook**. Name it "RedstonePanel", then **Copy Webhook URL**.
 2. In RedstonePanel, sign in as an admin → **🛡️ Settings → Notifications**. Paste the URL.
@@ -137,7 +139,7 @@ from systemd, so they arrive even while the panel itself is stopped.
 **Things to know:**
 
 - **One webhook per panel.** All servers on one RedstonePanel post to the same channel. If you
-  run a [cluster](../guide/README.md#18-clusters), each machine's panel has its own webhook, so each
+  run a [cluster](../18-clusters.md#18-clusters), each machine's panel has its own webhook, so each
   machine can post to its own channel.
 - **The webhook URL is a password.** Anyone who has it can post in that channel. The panel keeps
   it readable only by root and never shows it again. If it leaks, delete the webhook in Discord
@@ -152,7 +154,9 @@ From 1.27 the panel can also be a bot in your Discord: players type `/start`, pi
 and it starts (or wakes from sleep mode) and the bot says when it's online. It only starts
 servers, only the ones you choose, and only in the Discord servers and for the roles you tick.
 Set it up in **Panel Settings → Discord**; the steps are in the User Manual under
-[Discord /start](../guide/README.md#discord-start).
+[Discord /start](../17-panel-settings.md#discord-start).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-settings.png"><img src="../images/discord-settings.png" width="620" alt="The Discord section of Panel Settings: connected as the bot, one Discord server ticked, who may use /start"></picture>
 
 ### Sign in with Discord, and join pages for your members
 
@@ -166,9 +170,11 @@ From 1.28 your roles can do more than show channels:
   decide who sees the address, who may **Start** the server and who may **Stop** it, for example
   **Survival** may start it and **Staff** may also stop it.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-signin-settings.png"><img src="../images/discord-signin-settings.png" width="620" alt="Sign in with Discord in Panel Settings: client ID, redirects, role rows and the accounts that signed in"></picture>
+
 The steps are in the User Manual under
-[Sign in with Discord](../guide/README.md#sign-in-with-discord) and
-[Who can see a join page](../guide/README.md#who-can-see-a-join-page).
+[Sign in with Discord](../17-panel-settings.md#sign-in-with-discord-128) and
+[Who can see a join page](../03-the-dashboard.md#who-can-see-a-join-page-128).
 
 ### Let members onto the whitelist by themselves
 
@@ -178,7 +184,9 @@ and takes it off when they lose the role or leave. Each server can be open to an
 Discord, to chosen roles (a **Peaceful** role for one server, **Anarchy** for another), or need a
 moderator's **Approve**. Friends who join through a trusted invite can play straight away while
 people from a public invite wait for a moderator. The steps are in the User Manual under
-[Whitelist by Discord](../guide/README.md#whitelist-by-discord).
+[Whitelist by Discord](../17-panel-settings.md#whitelist-by-discord-128).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, trusted invites and linked accounts"></picture>
 
 ### Let the panel keep the server channels and roles *(1.32)*
 
@@ -190,7 +198,9 @@ only those roles can open, with a message the bot keeps up to date (online or no
 **Start**) and a **Register** button where players type their Minecraft name to be whitelisted on that
 server. Invites the panel makes give the right role, so a friend invited to the Java server sees only
 #minecraft-java. The steps are in the User Manual under
-[Discord access and the server list](../guide/README.md#discord-access-and-the-server-list-132).
+[Discord access and the server list](../17-panel-settings.md#discord-access-and-the-server-list-132).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-list.png"><img src="../images/discord-list.png" width="620" alt="Server list in Discord: a channel per server with its status, address and Start button"></picture>
 
 ### Let moderators change a server from Discord *(1.35)*
 
@@ -199,7 +209,9 @@ kick, whitelist, and (only where you allow it) op, without opening the panel. Ea
 list of allowed commands, and a person needs a linked panel account or a Discord role row that
 allows that kind of command. Discord server admins get nothing by default, op needs a Confirm press,
 and every command is logged. See
-[Commands from Discord](../guide/README.md#commands-from-discord-135).
+[Commands from Discord](../17-panel-settings.md#commands-from-discord-135).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-commands.png"><img src="../images/discord-commands.png" width="620" alt="Commands from Discord: which commands each server allows, and who may run them"></picture>
 
 ## 6. Let players pick their servers
 
@@ -211,7 +223,7 @@ Players need the right roles to see a server's channels. Three ways to give them
   answers later under **Channels & Roles** at the top of the channel list.
 - **By hand.** Right-click a member → **Roles**. Fine for a small group of friends, and the right
   choice for a whitelisted server: give the role when you add them to the whitelist in the panel.
-- **On approval.** With [Whitelist by Discord](../guide/README.md#whitelist-by-discord), a
+- **On approval.** With [Whitelist by Discord](../17-panel-settings.md#whitelist-by-discord-128), a
   moderator's **Approve** can give a role (for example **Member**) and take an **Applicant** role
   away.
 - **Automatically, from the game.** A chat bridge plugin can link Discord accounts to Minecraft
@@ -223,11 +235,13 @@ A bridge copies chat between the game and a Discord channel: players in the game
 messages, and people in Discord see game chat, joins and deaths. Give each Minecraft server its
 own bridged channel (for example `#survival-chat`), and they stay separate.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-chat.png"><img src="../images/discord-chat.png" width="620" alt="Minecraft chat in Discord: one way, both ways, and a separate chat channel"></picture>
+
 **From 1.34 the panel does this itself**, for every server type including vanilla and Bedrock:
 Panel Settings → **Discord** → **Minecraft chat in Discord**, **Minecraft to Discord** or **Both
 ways**, per server. It uses the panel's own bot and the server's own channel (the one the server list made, or one
 it makes), which the server's roles can read; **Chat in a separate channel** keeps chat apart. It needs nothing on the server (Bedrock needs the chat relay pack from Live Chat).
-See [Minecraft chat in Discord](../guide/README.md#minecraft-chat-in-discord-134). A plugin bridge
+See [Minecraft chat in Discord](../17-panel-settings.md#minecraft-chat-in-discord-134). A plugin bridge
 such as DiscordSRV still makes sense for what the panel doesn't do: deaths, a console channel, and
 roles from in-game ranks.
 
@@ -285,7 +299,7 @@ them *in the game*, and only on the same Minecraft server. It doesn't use Discor
   another server already uses, the panel moves it to the next free port in its
   `voicechat-server.properties` (Fabric: `config/voicechat/`, Paper: `plugins/voicechat/`) and
   **Needs attention** asks you to restart it. See
-  [Mods and plugins that open their own port](../guide/README.md#mods-and-plugins-that-open-their-own-port).
+  [Mods and plugins that open their own port](../12-mods-plugins-and-add-ons.md#mods-and-plugins-that-open-their-own-port).
 - The panel opens each server's voice port in the firewall (ufw) too.
   If players connect from the internet, forward the same UDP ports on your router.
 
@@ -293,7 +307,7 @@ them *in the game*, and only on the same Minecraft server. It doesn't use Discor
 
 - **Secrets:** the panel's webhook URL and any bot token are passwords. Panel admins can read a
   server's files, including a bridge's config with its token, so only make trusted people
-  admins (see [Users](../guide/README.md#16-users)). If a token or webhook leaks, reset it in Discord.
+  admins (see [Users](../16-users.md#16-users)). If a token or webhook leaks, reset it in Discord.
 - **Server Settings → Safety Setup:** set a verification level (at least *Low*: a verified
   email), and turn on **AutoMod** for spam and harmful links.
 - **Whitelists:** for a community server, turn on the whitelist and add players from the panel's
@@ -320,6 +334,6 @@ them *in the game*, and only on the same Minecraft server. It doesn't use Discor
 
 ---
 
-**Related pages:** [User Manual → Notifications](../guide/README.md#notifications) ·
-[Mods, plugins and add-ons](../guide/README.md#12-mods-plugins-and-add-ons) ·
-[Files](../guide/README.md#11-files) · [FAQ](FAQ.md) · [Roadmap](Roadmap.md)
+**Related pages:** [User Manual → Notifications](../17-panel-settings.md#notifications) ·
+[Mods, plugins and add-ons](../12-mods-plugins-and-add-ons.md#12-mods-plugins-and-add-ons) ·
+[Files](../11-files.md#11-files) · [FAQ](../../wiki/FAQ.md) · [Roadmap](../../wiki/Roadmap.md)

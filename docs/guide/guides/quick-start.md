@@ -17,7 +17,7 @@ memory or more for two servers.
 curl -fsSL https://raw.githubusercontent.com/qrussell/redstonepanel/main/install.sh | sudo sh
 ```
 
-(Or add the apt repository and `sudo apt install redstonepanel`; see [Installation](Installation.md).)
+(Or add the apt repository and `sudo apt install redstonepanel`; see [Installation](installation.md).)
 
 ## 2. Sign in
 
@@ -64,7 +64,7 @@ only; the form shows whatever your server's file has:
 | `level-seed`, `level-name` | The world's seed and folder (set before the first world is made) | Blank for random |
 | `server-port` (and `server-udp-ports` on Bedrock) | The ports. Change only for a clash | Leave as the panel set them |
 
-More on each, and why you might change it, in [Server maintenance](Server-Maintenance.md#2-the-settings-and-why-you-might-change-them).
+More on each, and why you might change it, in [Server maintenance](server-maintenance.md#2-the-settings-and-why-you-might-change-them).
 
 **Whitelist and players** (the next tab, **Whitelist & Access**): turn the list on and **Allow** your
 friends. On Bedrock, an allow list that is **on but empty** turns everyone away, with a connection
@@ -93,10 +93,10 @@ it lists.
 
 | Want to | Go to |
 | --- | --- |
-| Look after the servers: backups, updates, restarts, logs, disk and memory | [Server maintenance](Server-Maintenance.md) |
-| Let friends join from the internet | [Setup guides → D](Setup-Guides.md#d-players-from-the-internet) |
-| Add mods or a modpack | [Modded servers](Modded-Servers.md) |
-| Add a second machine | [Adding nodes](Adding-Nodes.md) |
-| Turn on HTTPS, two-factor sign-in, alerts and the rest of the panel's settings | [User Manual](../guide/README.md#17-panel-settings-name-https-sign-in) |
-| Something doesn't work | [Troubleshooting](../guide/README.md#20-troubleshooting) |
-| See what talks to what | [Architecture](Architecture.md) |
+| Look after the servers: backups, updates, restarts, logs, disk and memory | [Server maintenance](server-maintenance.md) |
+| Let friends join from the internet | [Setup guides → D](setup-guides.md#d-players-from-the-internet) |
+| Add mods or a modpack | [Modded servers](modded-servers.md) |
+| Add a second machine | [Adding nodes](adding-nodes.md) |
+| Turn on HTTPS, two-factor sign-in, alerts and the rest of the panel's settings | [User Manual](../17-panel-settings.md#17-panel-settings-name-https-sign-in) |
+| Something doesn't work | [Troubleshooting](../20-troubleshooting.md#20-troubleshooting) |
+| See what talks to what | [Architecture](../../wiki/Architecture.md) |

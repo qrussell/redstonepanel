@@ -60,7 +60,7 @@ def build_message(tag, notes_text):
             parts.append(f"**{name}**\n" + "\n".join(f"• {t}" for t in sections[name]))
     parts.append(
         f"[Release notes and downloads]({REPO}/releases/tag/{tag}) · "
-        f"[What's new]({REPO}/blob/main/docs/wiki/Whats-New.md)\n"
+        f"[What's new]({REPO}/blob/main/docs/guide/guides/whats-new.md)\n"
         "Update with `sudo apt update && sudo apt upgrade`, or **Update now** on the dashboard."
     )
     description = "\n\n".join(parts)

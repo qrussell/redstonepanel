@@ -47,7 +47,7 @@ itself with **Update now**.
 curl -fsSL https://raw.githubusercontent.com/qrussell/redstonepanel/main/install.sh | sudo sh
 ```
 
-[`install.sh`](../../install.sh) checks the system and the processor, adds the signed **qrussell-repo**
+[`install.sh`](../../../install.sh) checks the system and the processor, adds the signed **qrussell-repo**
 repository (refusing its key unless the fingerprint is
 `9994A9EB39EB3C101C949FB2012BA14E0FE3A355`), and runs `apt install redstonepanel`. Read it
 first if you like: it's about 70 lines.
@@ -176,7 +176,7 @@ Already running a Minecraft server on this machine? **➕ New Server** lists it 
 this computer**. **Manage with RedstonePanel** hands it to the panel where it is, with no files
 moved, and **Undo** puts it back.
 
-The [User Manual](../guide/README.md) covers each of these in detail.
+The [User Manual](../README.md) covers each of these in detail.
 
 ## Updating
 
@@ -264,7 +264,7 @@ inside it.
 
 Don't forward port 8080 to the internet. Use a VPN (WireGuard, Tailscale), or put a reverse
 proxy with a real certificate in front of the panel, as the
-[README explains](../../README.md#exposing-the-panel-to-the-internet).
+[README explains](../../../README.md#exposing-the-panel-to-the-internet).
 
 ## Locked out?
 

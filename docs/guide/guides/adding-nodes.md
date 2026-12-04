@@ -26,7 +26,7 @@ master. Linux, Windows and Raspberry Pi machines can be mixed.
 - **Fixed addresses.** Give every machine a fixed LAN address (a DHCP reservation).
 - **The master must reach each node's panel port.** That is 8443 (HTTPS), master to node. Nodes
   never connect to the master, except once while joining. See the
-  [Architecture](Architecture.md#3-a-cluster-master-and-nodes) picture.
+  [Architecture](../../wiki/Architecture.md#3-a-cluster-master-and-nodes) picture.
 - **Accounts are per panel.** You manage the cluster from the master with the master's accounts; a
   node's own accounts only work on that node.
 - **Clocks.** Keep the time right on each machine (certificates are time-sensitive).
@@ -42,7 +42,7 @@ master. Linux, Windows and Raspberry Pi machines can be mixed.
 
 ## 3. Add a Linux node
 
-1. On the node: install RedstonePanel (see the [Quick start](Quick-Start.md)); a fresh install with
+1. On the node: install RedstonePanel (see the [Quick start](quick-start.md)); a fresh install with
    no servers is fine.
 2. Allow **TCP 8443** from the master in the node's firewall.
 3. On the master: **Settings → Cluster → make a join code**, or **Find panels on your network** and
@@ -56,7 +56,7 @@ master. Linux, Windows and Raspberry Pi machines can be mixed.
 
 ## 4. Add a Windows node
 
-1. Install the MSI on the node (see [Setup guides → B](Setup-Guides.md#b-one-windows-pc)) and keep the
+1. Install the MSI on the node (see [Setup guides → B](setup-guides.md#b-one-windows-pc)) and keep the
    PC awake.
 2. The panel opens **TCP 8443** in Windows Defender Firewall by itself when the PC creates or joins
    a cluster (from 1.24.1).
@@ -94,7 +94,7 @@ The node's servers are then reached on **its own address**, and its forwards go 
   another outside port), change a port, or use name routing.
 - **pfSense and OPNsense** rewrite the outgoing port, which breaks Bedrock from outside. Each machine
   with Bedrock servers needs its own **static-port outbound NAT** rule and its public address in
-  `server-udp-ports`. See [Setup guides → E](Setup-Guides.md#e-bedrock-behind-pfsense-or-opnsense).
+  `server-udp-ports`. See [Setup guides → E](setup-guides.md#e-bedrock-behind-pfsense-or-opnsense).
 - A node behind **carrier-grade NAT** can't be reached from outside however you set the router.
 - The master serves the **join pages** for every node's servers and runs the **Discord** bot for them.
 
@@ -118,9 +118,9 @@ The node's servers are then reached on **its own address**, and its forwards go 
 | Chat settings are missing on a node | They exist only on the master's Discord card. |
 | Can't move a server to Windows | The window lists file names Windows can't hold; rename them in **Files**. |
 
-More in [Troubleshooting → Clusters](../guide/README.md#clusters-troubleshooting).
+More in [Troubleshooting → Clusters](../20-troubleshooting.md#clusters-troubleshooting).
 
 ---
 
-**Related:** [User Manual → Clusters](../guide/README.md#18-clusters) ·
-[Setup guides → F](Setup-Guides.md#f-a-cluster-master-and-nodes) · [Architecture](Architecture.md)
+**Related:** [User Manual → Clusters](../18-clusters.md#18-clusters) ·
+[Setup guides → F](setup-guides.md#f-a-cluster-master-and-nodes) · [Architecture](../../wiki/Architecture.md)

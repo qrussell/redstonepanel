@@ -186,7 +186,7 @@ Restore replaces the world and saves the old one first as **Before restore**, so
 - **Player Roles**: give operator to few people and only those you trust; review the list quarterly.
 - **Users**: give helpers a panel account with only the servers and actions they need (a **Moderator**
   preset exists), never admin.
-- Whitelist by Discord can keep whitelists in step with Discord roles ([Discord setup guide](Discord-Setup-Guide.md)).
+- Whitelist by Discord can keep whitelists in step with Discord roles ([Discord setup guide](discord-setup-guide.md)).
 
 ## 10. Security
 
@@ -209,5 +209,5 @@ Restore replaces the world and saves the old one first as **Before restore**, so
 
 ---
 
-**Related:** [Quick start](Quick-Start.md) · [User Manual → Backups](../guide/README.md#9-backups) ·
-[Performance](../guide/README.md#performance) · [Troubleshooting](../guide/README.md#20-troubleshooting)
+**Related:** [Quick start](quick-start.md) · [User Manual → Backups](../09-backups.md#9-backups) ·
+[Performance](../05-overview.md#performance) · [Troubleshooting](../20-troubleshooting.md#20-troubleshooting)

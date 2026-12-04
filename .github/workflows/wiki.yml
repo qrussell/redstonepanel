@@ -1,5 +1,5 @@
-# Publishes docs/wiki/*.md and the user manual (docs/guide/README.md, as User-Manual) to the
-# project's GitHub wiki whenever they change on main, after every release build, and by hand.
+# Publishes docs/wiki/*.md (the overview pages) to the project's GitHub wiki, plus short "moved" pages for the
+# ones that now live in docs/guide/, whenever they change on main, after every release build, and by hand.
 # It always publishes main's pages.
 # The wiki must be enabled (Settings → Features → Wikis) and have one page saved once by hand
 # before its git repository exists; until then this job says so and does nothing.

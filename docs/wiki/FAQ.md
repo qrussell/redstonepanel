@@ -19,7 +19,7 @@
 - want to sell game servers to customers. RedstonePanel has no billing, tenant isolation or
   resale features, and none are planned;
 - need a macOS app. It runs on Ubuntu 24.04, 26.04 and 26.10, Linux Mint 22 and 23, Debian
-  13 and 64-bit Raspberry Pi OS, and on [Windows](Installation.md#on-windows) (from 1.22; one
+  13 and 64-bit Raspberry Pi OS, and on [Windows](../guide/guides/installation.md#on-windows) (from 1.22; one
   computer with Java and Bedrock from 1.23; clusters with Linux machines from 1.24);
 - want every server isolated in its own container. RedstonePanel deliberately uses systemd
   instead of Docker.
@@ -35,16 +35,16 @@ no telemetry.
 curl -fsSL https://raw.githubusercontent.com/qrussell/redstonepanel/main/install.sh | sudo sh
 ```
 
-See [Installation](Installation.md) for the other ways and what to do next.
+See [Installation](../guide/guides/installation.md) for the other ways and what to do next.
 
 ## Which systems does it run on?
 
 **Windows** 11 and Windows Server 2022 and 2025 (Windows 10 installs but isn't tested), with the
-[installer](Installation.md#on-windows). On Linux: Ubuntu 24.04 LTS, 26.04 LTS and 26.10, Linux Mint 22 and 23, Debian 13, and
+[installer](../guide/guides/installation.md#on-windows). On Linux: Ubuntu 24.04 LTS, 26.04 LTS and 26.10, Linux Mint 22 and 23, Debian 13, and
 Raspberry Pi OS (64-bit), on x86-64 (Intel, AMD) and ARM64 machines. Ubuntu 25.04 and 25.10
 still install, but Ubuntu no longer updates them. Debian 12, Linux Mint 21 and older, LMDE,
 32-bit systems and other distributions aren't supported. See
-[Installation](Installation.md#what-you-need).
+[Installation](../guide/guides/installation.md#what-you-need).
 
 ## Can I run it on a Raspberry Pi?
 
@@ -57,11 +57,11 @@ x86-64 machine that runs the Bedrock servers.
 A 4 GB Pi runs one server well (about 5 to 10 players, Paper recommended); an 8 GB Pi two or
 three. Use an SSD rather than a microSD card if you can, and the active cooler on a Pi 5.
 32-bit Raspberry Pi OS and the older Pi OS based on Debian 12 aren't supported. More in
-[Installation](Installation.md#on-a-raspberry-pi).
+[Installation](../guide/guides/installation.md#on-a-raspberry-pi).
 
 ## Can I run it on Windows with WSL?
 
-Yes, though from 1.24 the [Windows version](Installation.md#on-windows) does everything
+Yes, though from 1.24 the [Windows version](../guide/guides/installation.md#on-windows) does everything
 WSL did (Bedrock servers, modpacks, clusters), without a Linux system in between. Install **Ubuntu 26.04** or **24.04** from WSL (`wsl --install -d Ubuntu-24.04`), then run the install
 command above inside it. Ubuntu under WSL starts systemd by default, which the panel and its
 game servers need; if yours doesn't, add `systemd=true` under `[boot]` in `/etc/wsl.conf` and
@@ -158,7 +158,7 @@ not a plain `apt remove`. They ask what happens to each server first: stop it an
 (recommended), keep it running without the panel, or delete it after a backup. A server left
 running after the panel is gone keeps starting at boot and holding its ports with nothing to
 back it up or update it, which is easy to forget. Worlds and backups are never deleted unless
-you choose to. See [Installation → Removing](Installation#removing).
+you choose to. See [Installation → Removing](https://github.com/qrussell/redstonepanel/blob/main/docs/guide/guides/installation.md#removing).
 
 ## Is it secure?
 
@@ -200,29 +200,29 @@ the master, add the others with a join code, and the master's sidebar lists ever
 servers with all their tabs. Linux and Windows machines can be in the same cluster (1.24), and
 from 1.29.1 a node can be on another network, like a VPS: the master names it on Cloudflare when
 it makes its join code, and its servers get their own address. See
-the [User Manual](../guide/README.md#18-clusters).
+the [User Manual](../guide/18-clusters.md#18-clusters).
 
 **Accounts aren't shared between machines.** You sign in to the master with the master's
 accounts; its admins manage every server on every node, and its user accounts get the servers you
 tick for them, node servers included. A Windows account can't sign in to a Linux master (or the
 other way round). Each node keeps its own accounts for signing in to it directly. See
-[Accounts in a cluster](../guide/README.md#accounts-in-a-cluster).
+[Accounts in a cluster](../guide/18-clusters.md#accounts-in-a-cluster).
 
 ## How do friends outside my home join?
 
 Forward the game ports on your internet router to the machine the server runs on. **🔀 Port
 forwarding** (1.16.14, admins) lists each one, with the machine's LAN address, steps for
 pfSense and other routers, and a warning if your provider uses carrier-grade NAT, which makes
-forwarding impossible. See the [User Manual](../guide/README.md#port-forwarding).
+forwarding impossible. See the [User Manual](../guide/03-the-dashboard.md#port-forwarding).
 
 With a domain on Cloudflare (1.29.1), give the machine one name, like `minecraft.example.org`:
 the panel keeps it pointing at your public address, and players type it with the server's port.
 Join pages and Discord `/start` show exactly what to type. See
-[Server names on Cloudflare](../guide/README.md#server-names-on-cloudflare-129-host-names-1291).
+[Server names on Cloudflare](../guide/03-the-dashboard.md#server-names-on-cloudflare-129-host-names-1291).
 
 A cluster node at another place, like a VPS or a friend's house, is reached on its own address
 (1.29.2): **Port forwarding** shows it under **Nodes at other places**, and its ports go on the
-router where it is. See [Nodes at other places](../guide/README.md#nodes-at-other-places-1292).
+router where it is. See [Nodes at other places](../guide/03-the-dashboard.md#nodes-at-other-places-1292).
 
 ## Can I import a server I already have?
 

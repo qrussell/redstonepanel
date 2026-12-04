@@ -68,8 +68,9 @@ You don't need a GitLab account, and you don't need to do anything differently.
   `debian/redstonepanel.install`.
 - **Don't bump the version** or edit `debian/changelog`, `CHANGELOG` or `release-notes/`. That
   happens at release time.
-- **Docs:** if users will see the change, update the user manual (`docs/guide/README.md`) and
-  the wiki pages in `docs/wiki/`. Never edit the wikis directly, they are generated from the
+- **Docs:** if users will see the change, update the guide in `docs/guide/` (the chapter that
+  describes the screen, and a guide in `docs/guide/guides/` if one covers it). Only the overview
+  pages are in `docs/wiki/`. Never edit the wikis directly, they are generated from the
   repository.
 
 ## License

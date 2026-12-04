@@ -20,7 +20,7 @@ the dashboard.
 - **Upgrading:** turn on **Server Members Intent** in the Developer Portal and press **Add the bot
   again** on the Discord bot card.
 
-[Release notes](../../release-notes/v1.36.0.md)
+[Release notes](../../../release-notes/v1.36.0.md)
 
 ---
 
@@ -31,7 +31,7 @@ the dashboard.
 - **Windows nodes** ask first, because their Minecraft servers restart during the update.
 - **Nodes before 1.35.2** are updated on their own dashboard once; the card's **Update ↗** opens it.
 
-[Release notes](../../release-notes/v1.35.2.md)
+[Release notes](../../../release-notes/v1.35.2.md)
 
 ---
 
@@ -41,7 +41,7 @@ the dashboard.
   only that server, and naming another one there is refused.
 - **Elsewhere you still pick the server.** The server box is now last and optional.
 
-[Release notes](../../release-notes/v1.35.1.md)
+[Release notes](../../../release-notes/v1.35.1.md)
 
 ---
 
@@ -53,7 +53,7 @@ the dashboard.
   follows the panel's permissions; op needs a Confirm press; every command is logged.
 - **Works on servers on nodes** too: upgrade the nodes.
 
-[Release notes](../../release-notes/v1.35.0.md)
+[Release notes](../../../release-notes/v1.35.0.md)
 
 ---
 
@@ -65,7 +65,7 @@ the dashboard.
   Internet & players, Backups & files, and Alerts & Discord.
 - **Links and Find a setting open the card they land on.**
 
-[Release notes](../../release-notes/v1.34.4.md)
+[Release notes](../../../release-notes/v1.34.4.md)
 
 ---
 
@@ -79,7 +79,7 @@ the dashboard.
 - **New guides:** troubleshooting, setup guides, quick start, Discord setup, maintenance, modded
   servers, adding nodes and architecture diagrams.
 
-[Release notes](../../release-notes/v1.34.3.md)
+[Release notes](../../../release-notes/v1.34.3.md)
 
 ---
 
@@ -93,7 +93,7 @@ the dashboard.
 - **Chat from Discord reads properly in Bedrock on Windows**: colour codes, accents and emoji no longer
   show as strange characters.
 
-[Release notes](../../release-notes/v1.34.2.md)
+[Release notes](../../../release-notes/v1.34.2.md)
 
 ---
 
@@ -102,7 +102,7 @@ the dashboard.
 - **Chat in Discord for servers on a node** now works in both directions. A node refused its master's
   chat requests, so only the master's own servers could chat. Upgrade the nodes as well as the master.
 
-[Release notes](../../release-notes/v1.34.1.md)
+[Release notes](../../../release-notes/v1.34.1.md)
 
 ---
 
@@ -117,9 +117,9 @@ the dashboard.
 - What you send from **Live Chat** in the panel goes to Discord too.
 - On a cluster, Discord channel names start with the machine's name (`#vader-minecraft-bedrock`).
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-chat.png"><img src="../guide/images/discord-chat.png" alt="Minecraft chat in Discord settings" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-chat.png"><img src="../images/discord-chat.png" alt="Minecraft chat in Discord settings" width="640"></picture>
 
-[Release notes](../../release-notes/v1.34.0.md)
+[Release notes](../../../release-notes/v1.34.0.md)
 
 ---
 
@@ -138,9 +138,9 @@ the dashboard.
 - **At home** on join pages: visitors on the server's home network also get its home address,
   since a router may not loop the public address back inside.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding-router.png"><img src="../guide/images/port-forwarding-router.png" alt="Open on router on Port forwarding" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/port-forwarding-router.png"><img src="../images/port-forwarding-router.png" alt="Open on router on Port forwarding" width="640"></picture>
 
-[Release notes](../../release-notes/v1.33.4.md)
+[Release notes](../../../release-notes/v1.33.4.md)
 
 ## 1.33.3: Bedrock chat reaches the panel *(December 2026)*
 
@@ -151,9 +151,9 @@ the dashboard.
 - Live Chat on Bedrock shows **Set up chat**, then **Restart now**. Bedrock updates keep the
   pack matched to the new version.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/live-chat-bedrock.png"><img src="../guide/images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/live-chat-bedrock.png"><img src="../images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat" width="640"></picture>
 
-[Release notes](../../release-notes/v1.33.3.md)
+[Release notes](../../../release-notes/v1.33.3.md)
 
 ## 1.33.2: join page addresses, clearly named *(December 2026)*
 
@@ -162,7 +162,7 @@ the dashboard.
 - The game address is called **Server address in Minecraft**: what players type under
   Multiplayer → Add Server, which can differ from the page's web link.
 
-[Release notes](../../release-notes/v1.33.2.md)
+[Release notes](../../../release-notes/v1.33.2.md)
 
 ## 1.33.1: one join pages address *(December 2026)*
 
@@ -174,7 +174,7 @@ the dashboard.
   set, instead of a box of its own. The panel address works the same way with the tunnel's
   panel name.
 
-[Release notes](../../release-notes/v1.33.1.md)
+[Release notes](../../../release-notes/v1.33.1.md)
 
 ## 1.33: security checks for each server *(December 2026)*
 
@@ -190,7 +190,7 @@ the dashboard.
 - On Windows, the dashboard's swap figure is the page file's real use (no more false "Swap is
   100% used"), and Bedrock ops are shown by name.
 
-[Release notes](../../release-notes/v1.33.0.md)
+[Release notes](../../../release-notes/v1.33.0.md)
 
 ## 1.32.1: the master's name in the server list *(November 2026)*
 
@@ -202,7 +202,7 @@ the dashboard.
   can open).
 - The user manual is written for the current version again.
 
-[Release notes](../../release-notes/v1.32.1.md)
+[Release notes](../../../release-notes/v1.32.1.md)
 
 ## 1.32: your servers in Discord *(November 2026)*
 
@@ -216,9 +216,9 @@ the dashboard.
   name or Bedrock gamertag to be whitelisted there, one name per server.
 - **`/servers`** answers privately with the servers that person can play on.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-access.png"><img src="../guide/images/discord-access.png" alt="Discord access in Panel Settings" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-access.png"><img src="../images/discord-access.png" alt="Discord access in Panel Settings" width="640"></picture>
 
-[Release notes](../../release-notes/v1.32.0.md)
+[Release notes](../../../release-notes/v1.32.0.md)
 
 ## 1.31: a world library *(November 2026)*
 
@@ -233,16 +233,16 @@ the dashboard.
   back on a new machine; in a cluster, copy them between machines.
 - **Fixed:** a cluster node renamed on its own machine now shows its new name on the master.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/world-library.png"><img src="../guide/images/world-library.png" alt="The World library page" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/world-library.png"><img src="../images/world-library.png" alt="The World library page" width="640"></picture>
 
-[Release notes](../../release-notes/v1.31.0.md)
+[Release notes](../../../release-notes/v1.31.0.md)
 ## 1.30.1: no false map alerts *(November 2026)*
 
 - A scheduled map drawing that starts while another is running skips its turn instead of
   failing, and a good drawing clears an earlier failure, so Needs attention no longer says
   `redstonepanel-map@… has failed` when the map is fine.
 
-[Release notes](../../release-notes/v1.30.1.md)
+[Release notes](../../../release-notes/v1.30.1.md)
 
 ## 1.30: a world map *(November 2026)*
 
@@ -256,9 +256,9 @@ the dashboard.
 - Maps never run at the panel's own address, work through the panel's Cloudflare Tunnel, and a
   cluster node's map goes through the master.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/world-map.png"><img src="../guide/images/world-map.png" alt="The Map card on World &amp; Maps" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/world-map.png"><img src="../images/world-map.png" alt="The Map card on World &amp; Maps" width="640"></picture>
 
-[Release notes](../../release-notes/v1.30.0.md)
+[Release notes](../../../release-notes/v1.30.0.md)
 
 ## 1.29.3: whole Bedrock backups *(November 2026)*
 
@@ -268,7 +268,7 @@ the dashboard.
   updating.
 - Join pages open to anyone show **Start** when the server stops, without a reload.
 
-[Release notes](../../release-notes/v1.29.3.md)
+[Release notes](../../../release-notes/v1.29.3.md)
 
 ## 1.29.2: nodes at other places *(November 2026)*
 
@@ -279,9 +279,9 @@ the dashboard.
 - Its forwards are marked for **its own router**, it no longer clashes with your home servers
   over a port, **Check from here** tries its own address, and its join pages show it.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/port-forwarding.png"><img src="../guide/images/port-forwarding.png" alt="Port forwarding with the Nodes at other places card" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/port-forwarding.png"><img src="../images/port-forwarding.png" alt="Port forwarding with the Nodes at other places card" width="640"></picture>
 
-[Release notes](../../release-notes/v1.29.2.md)
+[Release notes](../../../release-notes/v1.29.2.md)
 
 ## 1.29.1: one name per machine *(November 2026)*
 
@@ -292,9 +292,9 @@ the dashboard.
   needs nothing; one on another, like a VPS, gets its own name, which follows it. The master can
   make that name when it makes the node's join code.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/server-names.png"><img src="../guide/images/server-names.png" alt="The Server names card: the machine's host name, the nodes and optional names for single servers" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/server-names.png"><img src="../images/server-names.png" alt="The Server names card: the machine's host name, the nodes and optional names for single servers" width="640"></picture>
 
-[Release notes](../../release-notes/v1.29.1.md)
+[Release notes](../../../release-notes/v1.29.1.md)
 
 ## 1.29.0: your own domain through Cloudflare Tunnel *(November 2026)*
 
@@ -311,16 +311,16 @@ the dashboard.
 - **Panel Settings in tabs**, grouped by what they're for, with each card's state beside its
   title, hints to open and **Find a setting** to search them all.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/cloudflare-tunnel.png"><img src="../guide/images/cloudflare-tunnel.png" alt="The Cloudflare Tunnel card in Panel Settings" width="640"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/cloudflare-tunnel.png"><img src="../images/cloudflare-tunnel.png" alt="The Cloudflare Tunnel card in Panel Settings" width="640"></picture>
 
-[Release notes](../../release-notes/v1.29.0.md)
+[Release notes](../../../release-notes/v1.29.0.md)
 
 ## 1.28.1: Open dashboard signs in again *(November 2026)*
 
 - **Open dashboard ↗** on the master's Cluster page signs you in to a node again (broken since
   1.25.0), and the **Open ↗** link on the Dashboard's node cards signs in too. Update the master.
 
-[Release notes](../../release-notes/v1.28.1.md)
+[Release notes](../../../release-notes/v1.28.1.md)
 
 ## 1.28.0: Discord for your community *(November 2026)*
 
@@ -334,9 +334,9 @@ the dashboard.
   **Approve**. Trusted invites skip approval. Names added by hand are never touched.
 - **Start only**: a permission to start a server but not stop it.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-whitelist.png"><img src="../guide/images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings"></picture>
 
-[Release notes](../../release-notes/v1.28.0.md)
+[Release notes](../../../release-notes/v1.28.0.md)
 
 ## 1.27.0: Discord /start *(November 2026)*
 
@@ -348,9 +348,9 @@ the dashboard.
 - It only ever starts servers, once every 2 minutes per server and 5 times an hour per person,
   and logs who asked.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/discord-settings.png"><img src="../guide/images/discord-settings.png" alt="The Discord section of Panel Settings"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-settings.png"><img src="../images/discord-settings.png" alt="The Discord section of Panel Settings"></picture>
 
-[Release notes](../../release-notes/v1.27.0.md)
+[Release notes](../../../release-notes/v1.27.0.md)
 
 ## 1.26.0: sleep mode, and Start on the join page *(November 2026)*
 
@@ -363,7 +363,7 @@ the dashboard.
 - A sleeping server never starts at boot; it goes back to sleep if **Start at boot** is on.
 - No more false "another program holds it" port alert right after a server starts.
 
-[Release notes](../../release-notes/v1.26.0.md)
+[Release notes](../../../release-notes/v1.26.0.md)
 
 ## 1.25.0: API tokens, Start at boot, and one click into a node *(November 2026)*
 
@@ -375,7 +375,7 @@ the dashboard.
   account there. Each node can turn it off.
 - **Update now works on Windows again.** Panels on 1.24.x need 1.25.0 installed by hand once.
 
-[Release notes](../../release-notes/v1.25.0.md)
+[Release notes](../../../release-notes/v1.25.0.md)
 
 ## 1.24.1: Windows cluster fixes *(November 2026)*
 
@@ -385,7 +385,7 @@ the dashboard.
 - A server created on a node from the master shows in the list without reloading the page.
 - A master's **Dashboard and Cluster page load much faster**; update every member.
 
-[Release notes](../../release-notes/v1.24.1.md)
+[Release notes](../../../release-notes/v1.24.1.md)
 
 ## 1.24.0: mixed Linux and Windows clusters *(November 2026)*
 
@@ -400,7 +400,7 @@ the dashboard.
   forget one under **🔑 Password**.
 - `redstonepanel reset-password NAME` sets a forgotten panel password.
 
-[Release notes](../../release-notes/v1.24.0.md)
+[Release notes](../../../release-notes/v1.24.0.md)
 
 ## 1.23.2: removing the panel safely *(November 2026)*
 
@@ -412,7 +412,7 @@ the dashboard.
   timers and lists every server left running or starting at boot, with the command to stop it.
   Installing the panel again turns their schedules back on.
 
-[Release notes](../../release-notes/v1.23.2.md)
+[Release notes](../../../release-notes/v1.23.2.md)
 
 ## 1.23.1: a port check *(November 2026)*
 
@@ -425,7 +425,7 @@ the dashboard.
 - **Check the router** compares your router's forwards (UPnP) with the servers. Also in Needs
   attention, `redstonepanel ports` and the `port_conflict` webhook. Linux and Windows.
 
-[Release notes](../../release-notes/v1.23.1.md)
+[Release notes](../../../release-notes/v1.23.1.md)
 
 ## 1.23: the whole single machine on Windows *(November 2026)*
 
@@ -438,19 +438,19 @@ the dashboard.
   Windows Update restart. The terminal stays Linux-only by design.
 - Coming from 1.22 on Windows? Run the 1.23 installer once; after that, **Update now** does it.
 
-[Release notes](../../release-notes/v1.23.0.md)
+[Release notes](../../../release-notes/v1.23.0.md)
 
 ## 1.22: RedstonePanel on Windows (preview) *(November 2026)*
 
 - **A Windows installer** for Windows 11 and Windows Server 2022 or 2025, no WSL needed: Java
   servers on one computer, with nearly everything the Linux panel has. See
-  [On Windows](Installation.md#on-windows).
+  [On Windows](installation.md#on-windows).
 - Bedrock, more loaders, modpacks, limits, off-site backups, SFTP, the terminal and clusters
   follow on Windows in 1.23 and 1.24.
 - **Found on this computer** says what it saw and can't manage, and when nothing was found.
 - A new server takes the lowest free port, also after you removed a server and kept its files.
 
-[Release notes](../../release-notes/v1.22.0.md)
+[Release notes](../../../release-notes/v1.22.0.md)
 
 ## 1.21.10: a terminal in the panel *(November 2026)*
 
@@ -459,26 +459,26 @@ the dashboard.
   Ctrl and the arrows.
 - It runs as a Linux account, never as the panel: your own if you signed in with it, otherwise
   the account you log in with at its `login:` prompt. See
-  [Terminal](../guide/README.md#terminal).
+  [Terminal](../03-the-dashboard.md#terminal).
 - Off until an admin turns it on under **🛡️ Settings → Terminal**, HTTPS only, closed when
   idle, and every terminal is logged. A cluster node decides for itself whether the master may
   open one there.
 
-[Release notes](../../release-notes/v1.21.10.md)
+[Release notes](../../../release-notes/v1.21.10.md)
 
 ## 1.21.9: join pages through a proxy *(November 2026)*
 
 - **🔗 Join pages → Through a proxy (HAProxy or Cloudflare)**: HAProxy (for example on
   pfSense) or a Cloudflare Tunnel can send `/join` on your own domain to the join pages. Each
   player keeps their own request limit, and the section shows the settings to copy. See
-  [Join pages through a proxy](../guide/README.md#join-pages-through-a-proxy-haproxy-or-cloudflare-1219).
+  [Join pages through a proxy](../03-the-dashboard.md#join-pages-through-a-proxy-haproxy-or-cloudflare-1219).
 - Cloudflare-proxied domains (orange cloud), an address for the panel's links, and **Only
   through the proxy**.
 - Mods with a port of their own (Simple Voice Chat, Geyser, BlueMap and more) get a free port
   each when two servers would share one, instead of one server crashing.
 - Fixed: upgrades no longer let Ubuntu's `needrestart` restart Minecraft servers.
 
-[Release notes](../../release-notes/v1.21.9.md)
+[Release notes](../../../release-notes/v1.21.9.md)
 
 ## 1.21.8: security fixes *(November 2026)*
 
@@ -490,7 +490,7 @@ the dashboard.
 - A world outside the server folder is refused, and unknown server names are refused up front.
 - Fixed: Java players keep their UUID on Configuration → Players.
 
-[Release notes](../../release-notes/v1.21.8.md)
+[Release notes](../../../release-notes/v1.21.8.md)
 
 ## 1.21.7: a Visual Editor for settings files *(November 2026)*
 
@@ -499,10 +499,10 @@ the dashboard.
   True/False lists, number boxes and a filter.
 - **Visual Editor** and **Raw Text** switch between the form and the text, which always show
   the same file. Comments, spacing and order are kept. See
-  [Files](../guide/README.md#11-files).
+  [Files](../11-files.md#11-files).
 - Fixed: saving from the Files tab no longer turns Windows line endings into Unix ones.
 
-[Release notes](../../release-notes/v1.21.7.md)
+[Release notes](../../../release-notes/v1.21.7.md)
 
 ## 1.21.6: player packs *(November 2026)*
 
@@ -514,9 +514,9 @@ the dashboard.
   doesn't know is named on the page.
 - A **Player pack** view in the Mods tab to overrule any line, add extras such as shaders,
   name the pack or turn it off. Also offered as a packwiz folder. See
-  [Player packs](../guide/README.md#player-packs).
+  [Player packs](../12-mods-plugins-and-add-ons.md#player-packs).
 
-[Release notes](../../release-notes/v1.21.6.md)
+[Release notes](../../../release-notes/v1.21.6.md)
 
 ## 1.21.5: join pages for players *(November 2026)*
 
@@ -530,9 +530,9 @@ the dashboard.
   the internet.
 - Unlisted pages with a random link, a note and a link of your own, and player names only if
   you turn them on. On a cluster master, pages for the servers on every node. See
-  [Join pages](../guide/README.md#join-pages).
+  [Join pages](../03-the-dashboard.md#join-pages).
 
-[Release notes](../../release-notes/v1.21.5.md)
+[Release notes](../../../release-notes/v1.21.5.md)
 
 ## 1.21.4: quick commands in Live Chat *(November 2026)*
 
@@ -543,9 +543,9 @@ the dashboard.
 - **One-click buttons** for List players, Save world, Day, Night and Clear weather.
 - A running Vanilla, Fabric, Quilt, Forge or NeoForge server tells the panel its own commands
   and game rules, so mod commands are suggested too. See
-  [Live Chat](../guide/README.md#6-live-chat).
+  [Live Chat](../06-live-chat.md#6-live-chat).
 
-[Release notes](../../release-notes/v1.21.4.md)
+[Release notes](../../../release-notes/v1.21.4.md)
 
 ## 1.21.3: servers you set up yourself *(November 2026)*
 
@@ -553,10 +553,10 @@ the dashboard.
   up outside the panel, with folder, port, version and what started them.
 - **Manage with RedstonePanel** takes one over in place: the old service is stopped and turned
   off, never deleted, no file is moved, and **Undo** puts it back. See
-  [A server you set up yourself](../guide/README.md#4-create-or-import-a-server).
+  [A server you set up yourself](../04-create-or-import-a-server.md#4-create-or-import-a-server).
 - Fixed: a new server no longer opens with a removed server's **Last crash**.
 
-[Release notes](../../release-notes/v1.21.3.md)
+[Release notes](../../../release-notes/v1.21.3.md)
 
 ## 1.21.2: a simple light/dark switch *(November 2026)*
 
@@ -565,7 +565,7 @@ the dashboard.
 - **A colored dot beside it** picks the accent color.
 - The **⚙️** button in the sidebar, which looked like a second Settings button, is gone.
 
-[Release notes](../../release-notes/v1.21.2.md)
+[Release notes](../../../release-notes/v1.21.2.md)
 
 ## 1.21.1: choose where servers are kept *(November 2026)*
 
@@ -574,22 +574,22 @@ the dashboard.
 - **Servers you already have stay where they are** and keep working.
 - Folders that won't work (system folders, read-only or `noexec` disks, names with spaces)
   are refused with the reason. See
-  [Keeping servers on another disk](Installation.md#keeping-servers-on-another-disk).
+  [Keeping servers on another disk](installation.md#keeping-servers-on-another-disk).
 
-[Release notes](../../release-notes/v1.21.1.md)
+[Release notes](../../../release-notes/v1.21.1.md)
 
 ## 1.21: groundwork for Windows *(November 2026)*
 
 - **Nothing changes on screen.** Everything the panel asks of the operating system now goes
   through one internal package, so a Windows version can be built next to the Linux one.
 - **Same commands, same behaviour** on Linux, and nothing to do after upgrading.
-- **Next:** 1.22 is planned as the Windows preview. See the [Roadmap](Roadmap.md).
+- **Next:** 1.22 is planned as the Windows preview. See the [Roadmap](../../wiki/Roadmap.md).
 
-[Release notes](../../release-notes/v1.21.0.md)
+[Release notes](../../../release-notes/v1.21.0.md)
 
 ## 1.20: Forge, NeoForge, Quilt, Purpur and modpacks *(November 2026)*
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/modpack-search.png"><img src="../guide/images/modpack-search.png" alt="Choosing a modpack from Modrinth"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/modpack-search.png"><img src="../images/modpack-search.png" alt="Choosing a modpack from Modrinth"></picture>
 
 - **Four more server types:** **Purpur** for plugins, **Quilt**, **NeoForge** and **Forge** for
   mods, each with the Java it needs (Forge 1.12.2 runs on Java 8).
@@ -601,11 +601,11 @@ the dashboard.
 - **Mods and the catalog** follow the server's type, and **Server type** changes to and from
   the new types.
 
-[Release notes](../../release-notes/v1.20.0.md)
+[Release notes](../../../release-notes/v1.20.0.md)
 
 ## 1.19: change a server's type in place *(November 2026)*
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/change-type-preview.png"><img src="../guide/images/change-type-preview.png" alt="Preview of changing a server from Paper to Fabric"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/change-type-preview.png"><img src="../images/change-type-preview.png" alt="Preview of changing a server from Paper to Fabric"></picture>
 
 - **Server type** on the Maintenance tab: move a Java server between **Vanilla, Paper and
   Fabric** and keep the world, port, settings and players. A preview comes first, a backup
@@ -616,11 +616,11 @@ the dashboard.
 - Backups show **Made by** (type and version), and a newer world isn't restored onto an older
   server.
 
-[Release notes](../../release-notes/v1.19.0.md)
+[Release notes](../../../release-notes/v1.19.0.md)
 
 ## 1.18: helpers with their own access, and SFTP *(November 2026)*
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/user-servers.png"><img src="../guide/images/user-servers.png" alt="What a user account may do on each server"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/user-servers.png"><img src="../images/user-servers.png" alt="What a user account may do on each server"></picture>
 
 - **Per-server permissions:** **Users → Servers** sets what a user account may do on each
   server (view, console and chat, start/stop/restart, players, files, mods and plugins,
@@ -630,7 +630,7 @@ the dashboard.
   server's folder.
 - Existing user accounts keep what they could do; new ones start with no servers.
 
-[Release notes](../../release-notes/v1.18.0.md)
+[Release notes](../../../release-notes/v1.18.0.md)
 
 ## 1.17.2: advanced options on New server *(November 2026)*
 
@@ -643,7 +643,7 @@ the dashboard.
 - **Startup flags** can be changed later under **Maintenance → Java**, and stay through
   updates, Java changes, restores and moves.
 
-[Release notes](../../release-notes/v1.17.2.md)
+[Release notes](../../../release-notes/v1.17.2.md)
 
 ## 1.17.1: why did it crash? *(November 2026)*
 
@@ -655,7 +655,7 @@ the dashboard.
 - **Crash alerts say why**, and **Needs attention** links to the card.
 - The **RedstonePanel logo** opens the project website.
 
-[Release notes](../../release-notes/v1.17.1.md)
+[Release notes](../../../release-notes/v1.17.1.md)
 
 ## 1.17.0: server performance and tuning *(November 2026)*
 
@@ -668,7 +668,7 @@ the dashboard.
 - **Suggestions** based on what was measured, never applied for you, and optional **low TPS**
   and **disk nearly full** alerts.
 
-[Release notes](../../release-notes/v1.17.0.md)
+[Release notes](../../../release-notes/v1.17.0.md)
 
 ## 1.16.14: port forwarding, for players outside your home *(November 2026)*
 
@@ -679,7 +679,7 @@ the dashboard.
 - **The phone menu shows every server**: on short phones it now scrolls as one page, with your
   account buttons after the last server.
 
-[Release notes](../../release-notes/v1.16.14.md)
+[Release notes](../../../release-notes/v1.16.14.md)
 
 ## 1.16.13: less downtime for big worlds, and finding panels on the network *(November 2026)*
 
@@ -689,7 +689,7 @@ the dashboard.
 - **Find panels on your network** under **🛡️ Settings → Cluster → Add a node**, with **Add to
   cluster** for each one found.
 
-[Release notes](../../release-notes/v1.16.13.md)
+[Release notes](../../../release-notes/v1.16.13.md)
 
 ## 1.16.12: Bedrock that keeps up, and update alerts *(November 2026)*
 
@@ -702,7 +702,7 @@ the dashboard.
 - **Bedrock saves before every stop**, so the last minutes of play are no longer lost on
   **Stop** or **Restart**.
 
-[Release notes](../../release-notes/v1.16.12.md)
+[Release notes](../../../release-notes/v1.16.12.md)
 
 ## 1.16.11: backups off the machine, without a cluster *(November 2026)*
 
@@ -716,7 +716,7 @@ the dashboard.
 - **Bedrock firewall fix:** servers using Bedrock's default NetherNet transport get TCP and
   UDP 7551 opened, and the panel follows **server.properties** edited by hand.
 
-[Release notes](../../release-notes/v1.16.11.md)
+[Release notes](../../../release-notes/v1.16.11.md)
 
 ## 1.16.10: a panel that works on a phone *(November 2026)*
 
@@ -726,19 +726,19 @@ the dashboard.
   app.
 - **📱 Open on your phone** on the desktop shows a QR code of the panel's address.
 
-[Release notes](../../release-notes/v1.16.10.md)
+[Release notes](../../../release-notes/v1.16.10.md)
 
 ## 1.16.9: newer Ubuntu, Debian, ARM64 and Raspberry Pi *(November 2026)*
 
 - **Ubuntu 26.04 LTS and 26.10, Debian 13**, as well as Ubuntu 24.04, on x86-64 and ARM64.
 - **Raspberry Pi 4 or 5** with the 64-bit Raspberry Pi OS, for Java servers. See
-  [On a Raspberry Pi](Installation.md#on-a-raspberry-pi) for memory, storage and cooling.
+  [On a Raspberry Pi](installation.md#on-a-raspberry-pi) for memory, storage and cooling.
 - **Bedrock is x86-64 only**, so it's greyed out on ARM64 machines and nodes; Bedrock players
   can join a Java server through Geyser.
 - **The Java versions your system packages** (Debian has 21 and 25), with a note when a
   Minecraft version needs one it doesn't have.
 
-[Release notes](../../release-notes/v1.16.9.md)
+[Release notes](../../../release-notes/v1.16.9.md)
 
 ## 1.16.8: backups on another cluster node *(November 2026)*
 
@@ -748,7 +748,7 @@ the dashboard.
   server's backup…** on a new server, then **Put back** and **Restore**.
 - A failed copy shows under **Needs attention** and can send a webhook alert.
 
-[Release notes](../../release-notes/v1.16.8.md)
+[Release notes](../../../release-notes/v1.16.8.md)
 
 ## 1.16.7: two-factor sign-in *(November 2026)*
 
@@ -758,7 +758,7 @@ the dashboard.
   (`sudo redstonepanel reset-2fa NAME` on the server).
 - **Require two-factor for admins**, an optional setting under **🛡️ Settings → Sign-in**.
 
-[Release notes](../../release-notes/v1.16.7.md)
+[Release notes](../../../release-notes/v1.16.7.md)
 
 ## 1.16.6: a console that makes room *(November 2026)*
 
@@ -768,7 +768,7 @@ the dashboard.
 - It's at most a third of the window's height, and when a click opens it, the button you
   clicked is scrolled back into view.
 
-[Release notes](../../release-notes/v1.16.6.md)
+[Release notes](../../../release-notes/v1.16.6.md)
 
 ## 1.16.5: a gameplay port for each Bedrock server *(November 2026)*
 
@@ -776,7 +776,7 @@ the dashboard.
   used UDP 19132 for gameplay, so a second one clashed with the first. Each now gets its own,
   on the same number as its port (19132, 19134, …), which is also easy to forward on a router.
 
-[Release notes](../../release-notes/v1.16.5.md)
+[Release notes](../../../release-notes/v1.16.5.md)
 
 ## 1.16.4: Bedrock settings fix *(November 2026)*
 
@@ -784,7 +784,7 @@ the dashboard.
   `server.properties` had only its ports, so Configuration showed almost nothing to edit. It
   now has every setting from the official Bedrock download.
 
-[Release notes](../../release-notes/v1.16.4.md)
+[Release notes](../../../release-notes/v1.16.4.md)
 
 ## 1.16.3: a server list that folds *(November 2026)*
 
@@ -794,7 +794,7 @@ A long server list, especially on a cluster, is now easy to tidy.
   it. A folded heading shows how many of its servers are online, and the browser remembers it.
 - **Each cluster node's servers** get their own Java and Bedrock headings, like this machine's.
 
-[Release notes](../../release-notes/v1.16.3.md)
+[Release notes](../../../release-notes/v1.16.3.md)
 
 ## 1.16.2: kick and ban, and a new look *(November 2026)*
 
@@ -808,7 +808,7 @@ Remove or ban a player with a click, and RedstonePanel now looks like itself.
   accent; a palette you picked before is kept.
 - **Stop** is now an outlined button, so it no longer looks like Restart.
 
-[Release notes](../../release-notes/v1.16.2.md)
+[Release notes](../../../release-notes/v1.16.2.md)
 
 ## 1.16.1: a setup guide for new panels *(November 2026)*
 
@@ -821,7 +821,7 @@ A new panel now shows you how to get to a safe setup, right on the dashboard.
   upgraded panel only shows what's missing.
 - **Hide guide** when you're done; **Panel Settings → Setup guide** brings it back.
 
-[Release notes](../../release-notes/v1.16.1.md)
+[Release notes](../../../release-notes/v1.16.1.md)
 
 ## 1.16.0: move a server to another machine *(November 2026)*
 
@@ -838,7 +838,7 @@ Nothing is deleted until you say so.
 - **Copy…** a server, to another machine or the same one, without stopping it.
 - **Templates** can be copied from the master to a node and from a node to the master.
 
-[Release notes](../../release-notes/v1.16.0.md)
+[Release notes](../../../release-notes/v1.16.0.md)
 
 ## 1.15.0: manage every node from the master *(November 2026)*
 
@@ -857,91 +857,91 @@ real certificates for a master on the internet.
 - **Automatic certificate renewal** 30 days before expiry, and **nightly encrypted cluster
   backups** (keeps 7).
 
-[Release notes](../../release-notes/v1.15.0.md)
+[Release notes](../../../release-notes/v1.15.0.md)
 
 ## 1.14.2: who joined, who was turned away *(20 November 2026)*
 
 See who joins your servers, who the whitelist keeps out, and edit the whitelist from the panel
 (**Configuration → Whitelist & Access**). Names and IDs only, never addresses.
-[Release notes](../../release-notes/v1.14.2.md)
+[Release notes](../../../release-notes/v1.14.2.md)
 
 ## 1.14.1: NetherNet-aware firewall and Phantom *(20 November 2026)*
 
 The panel knows about Bedrock's NetherNet transport: it opens the right firewall ports, checks
 them on the dashboard, and doesn't offer Phantom where it can't help.
-[Release notes](../../release-notes/v1.14.1.md)
+[Release notes](../../../release-notes/v1.14.1.md)
 
 ## 1.14.0: a catalog of mods and plugins *(20 November 2026)*
 
 **Find mods** and **Find plugins** became a catalog: bundles, a hand-picked starter set,
 categories and sorting, and a details view that says exactly what Install will do.
-[Release notes](../../release-notes/v1.14.0.md)
+[Release notes](../../../release-notes/v1.14.0.md)
 
 ## 1.13.2: Phantom from the panel *(20 November 2026)*
 
 Bedrock servers on any port can show up under **Friends → LAN Games**: the panel installs and
-runs Phantom LAN proxies for them. [Release notes](../../release-notes/v1.13.2.md)
+runs Phantom LAN proxies for them. [Release notes](../../../release-notes/v1.13.2.md)
 
 ## 1.13.1: Java when it's needed *(20 November 2026)*
 
 Java is installed when a server needs it, and only the versions your servers use stay
 installed. The panel can update itself from the dashboard.
-[Release notes](../../release-notes/v1.13.1.md)
+[Release notes](../../../release-notes/v1.13.1.md)
 
 ## 1.13.0: Modrinth and Hangar *(19 November 2026)*
 
 Find, install and update mods and plugins from Modrinth and Hangar, inside the panel.
-[Release notes](../../release-notes/v1.13.0.md)
+[Release notes](../../../release-notes/v1.13.0.md)
 
 ## 1.12.0: drop in mods and plugins *(19 November 2026)*
 
 Add mods, plugins and Bedrock add-ons by dropping them on the server. Each is checked and put
-in the right place. [Release notes](../../release-notes/v1.12.0.md)
+in the right place. [Release notes](../../../release-notes/v1.12.0.md)
 
 ## 1.11.0: host dashboard *(18 November 2026)*
 
 See the whole machine at a glance: the panel's empty screen became a dashboard with a
-**Needs attention** list. [Release notes](../../release-notes/v1.11.0.md)
+**Needs attention** list. [Release notes](../../../release-notes/v1.11.0.md)
 
 ## 1.10.0: edit files *(18 November 2026)*
 
 A file manager and text editor for each server's folder: plugin configs, `ops.json`, mods and
-more. [Release notes](../../release-notes/v1.10.0.md)
+more. [Release notes](../../../release-notes/v1.10.0.md)
 
 ## 1.9.0: more than vanilla *(18 November 2026)*
 
 Paper and Fabric servers, on the Minecraft version you choose, each with the Java it needs.
-[Release notes](../../release-notes/v1.9.0.md)
+[Release notes](../../../release-notes/v1.9.0.md)
 
 ## 1.8.1: only admins delete *(18 November 2026)*
 
-Only admins can uninstall or purge a server. [Release notes](../../release-notes/v1.8.1.md)
+Only admins can uninstall or purge a server. [Release notes](../../../release-notes/v1.8.1.md)
 
 ## 1.8.0: know what's happening *(18 November 2026)*
 
 Discord and webhook notifications when a server crashes, scheduled restarts that warn players,
 and crashed Bedrock servers come back by themselves.
-[Release notes](../../release-notes/v1.8.0.md)
+[Release notes](../../../release-notes/v1.8.0.md)
 
 ## 1.7.0: scheduled backups *(18 November 2026)*
 
 Back up worlds on a schedule, and put one back with a click.
-[Release notes](../../release-notes/v1.7.0.md)
+[Release notes](../../../release-notes/v1.7.0.md)
 
 ## 1.6.0: restore removed servers *(18 November 2026)*
 
 Bring back a server you uninstalled with **Keep World**.
-[Release notes](../../release-notes/v1.6.0.md)
+[Release notes](../../../release-notes/v1.6.0.md)
 
 ## 1.5.0: clusters *(17 November 2026)*
 
 Run several RedstonePanels from one: a master panel sees and controls the game servers on the
-others. [Release notes](../../release-notes/v1.5.0.md)
+others. [Release notes](../../../release-notes/v1.5.0.md)
 
 ## 1.4.0: Bedrock connection diagnostics *(17 November 2026)*
 
 Shows why Bedrock players can't connect, including Phantom proxies the panel didn't install.
-[Release notes](../../release-notes/v1.4.0.md)
+[Release notes](../../../release-notes/v1.4.0.md)
 
 ## Earlier
 
