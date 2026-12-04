@@ -225,6 +225,10 @@ their status and Copy buttons, a **Join our Discord** button, the rules, questio
 (optionally) the latest announcements from a channel of your Discord. Nothing is public until you
 turn it on.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-page.png"><img src="images/community-page.png" alt="The Community page tab of Public pages in the panel"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-public.png"><img src="images/community-public.png" alt="The Community page, as a visitor sees it"></picture>
+
 - **Style and colour**: Redstone (dark), Clean (light) or Compact; five colours. Every text you type
   is shown as plain text.
 - **Sections**: servers, addresses, Discord button, get-started steps, rules, questions and the
@@ -237,6 +241,8 @@ turn it on.
   the page; (2) its own name in Cloudflare, which the panel adds to your tunnel and DNS; (3) through
   HAProxy on port 443 for the name players type in Minecraft, keeping that name's DNS record
   **DNS only**. A Cloudflare Tunnel name must never be the game address: it would stop the game ports.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-address.png"><img src="images/community-address.png" alt="Where the Community page lives: the address choices and the summary for a website of your own"></picture>
 
 **Which way for which name?** The name players type in Minecraft (for example `minecraft.example.org`)
 stays a **DNS-only** record that points at your public address, so the game ports keep working. To
