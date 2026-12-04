@@ -116,7 +116,7 @@ class Public(Base):
         self.on()
         self.turn_on(show_servers=False, show_referral=False, show_discord=False, rules="A rule", show_rules=False)
         page = self.get("/join/_community").body.decode()
-        self.assertNotIn("/join/survival", page)
+        self.assertNotIn('data-path="survival"', page)
         self.assertNotIn("cielocloud.org", page)
         self.assertNotIn("A rule", page)
         self.assertNotIn("Join our Discord", page)
@@ -124,7 +124,7 @@ class Public(Base):
     def test_a_gated_server_is_not_shown(self):
         self.on(access="signed", signin_panel=True)
         self.turn_on()
-        self.assertNotIn("/join/survival", self.get("/join/_community").body.decode())
+        self.assertNotIn('data-path="survival"', self.get("/join/_community").body.decode())
 
     def test_server_choice(self):
         self.summaries["minecraft-two"] = dict(self.summaries["minecraft-survival"], name="minecraft-two")
@@ -132,7 +132,7 @@ class Public(Base):
         self.turn_on(servers=["minecraft-two"])
         page = self.get("/join/_community").body.decode()
         self.assertIn("/join/two", page)
-        self.assertNotIn("/join/survival", page)
+        self.assertNotIn('data-path="survival"', page)
 
     def test_home_page(self):
         self.assertEqual(self.get("/").extra.get("Location"), "/join")
@@ -150,6 +150,25 @@ class Public(Base):
             self.assertEqual((r.status, r.extra.get("Location")), (302, "/join/_community"))
             r = S.handle("GET", "/", "203.0.113.9", host="other.example.org")
             self.assertEqual(r.extra.get("Location"), "/join")
+
+    def test_menu_follows_the_panel(self):
+        self.turn_on()
+        page = self.get("/join/_community").body.decode()
+        self.assertNotIn("Server join pages", page)       # no page is on: no dropdown
+        self.assertNotIn('href="/join"', page)             # the list is off: no link to it
+        self.on()
+        self.settings["join_index"] = True
+        page = self.get("/join/_community").body.decode()
+        self.assertIn('<summary>Server join pages</summary>', page)
+        self.assertIn('href="/join/survival"', page)
+        self.assertIn('href="/join">All join pages', page)
+        self.summaries["minecraft-two"] = dict(self.summaries["minecraft-survival"], name="minecraft-two")
+        self.on("minecraft-two", unlisted=True)            # unlisted stays out of the menu
+        self.assertNotIn('href="/join/two"', self.get("/join/_community").body.decode())
+        J.save_page("local", "minecraft-survival", {"enabled": False}, "admin")
+        self.assertNotIn('href="/join/survival"', self.get("/join/_community").body.decode())
+        data = json.loads(self.get("/join/_community.json").body)
+        self.assertEqual((data["join_index"], data["pages"]), (True, []))
 
     def test_only_get(self):
         self.turn_on()
@@ -245,3 +264,64 @@ class Snapshot(Base):
         self.assertEqual(oct(os.stat(os.path.join(self.dir, "community-token")).st_mode & 0o777), "0o600")
         C.save({"forget_snapshot_token": True}, "admin")
         self.assertFalse(self.CS.status()["has_token"])
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
+
+
+class Logo(Base):
+    def test_validation(self):
+        for bad in (b"", b"<svg onload=x>", b"GIF" + b"x", PNG + b"x" * (C.LOGO_MAX + 1)):
+            with self.assertRaises(C.CommunityError, msg=bad[:10]):
+                C.save_logo(bad, "admin")
+        with self.assertRaises(C.CommunityError):
+            C.clean({"logo_mode": "image"})
+        with self.assertRaises(C.CommunityError):
+            C.clean({"logo_mode": "huge"})
+
+    def test_served_and_in_summary_and_removed(self):
+        import json
+        self.on()
+        C.save_logo(PNG, "admin")
+        C.save({"enabled": True, "logo_mode": "image"}, "admin")
+        page = self.get("/join/_community").body.decode()
+        self.assertIn("/join/_community/logo?v=", page)
+        r = self.get("/join/_community/logo")
+        self.assertEqual((r.status, r.body), (200, PNG))
+        self.assertEqual(r.extra.get("Cross-Origin-Resource-Policy"), "cross-origin")
+        data = json.loads(self.get("/join/_community.json").body)
+        self.assertEqual(data["logo_mode"], "image")
+        self.assertIn("logo", data["logo_url"])
+        C.remove_logo("admin")
+        self.assertEqual(C.load()["logo_mode"], "default")
+        self.assertEqual(self.get("/join/_community/logo").status, 404)
+
+    def test_text_only(self):
+        self.on()
+        C.save({"enabled": True, "name": "Home", "logo_mode": "text"}, "admin")
+        page = self.get("/join/_community").body.decode()
+        self.assertIn("brand-text", page)
+        self.assertNotIn("<svg", page.split("</header>")[0] if "</header>" in page else page[:1500])
+
+
+class LiveAddress(Base):
+    def test_snapshot_carries_the_live_address(self):
+        import json
+        from core import cftunnel
+        self.on()
+        C.save({"enabled": True}, "admin")
+        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org"):
+            from core import communitysync as CS
+            text = CS.snapshot_text()[0]
+        self.assertEqual(json.loads(text)["live_json"], "https://community.example.org/join/_community.json")
+
+
+class Polish(Base):
+    def test_meta_and_skip_link(self):
+        self.on()
+        C.save({"enabled": True, "name": "My <b>Home", "tagline": "Hi \"there\""}, "admin")
+        page = self.get("/join/_community").body.decode()
+        self.assertIn('property="og:title"', page)
+        self.assertIn('name="description" content="Hi &quot;there&quot;"', page)
+        self.assertIn('href="#main"', page)
+        self.assertNotIn("<b>Home", page)
