@@ -46,10 +46,21 @@ class Pages(unittest.TestCase):
     def test_other_static_files_get_no_cache(self):
         async def call_next(request):
             return SimpleNamespace(headers={})
-        for path, expected in (("/static/js/app.js", "no-cache"), ("/api/servers", None)):
-            req = SimpleNamespace(url=SimpleNamespace(path=path))
+        immutable = "public, max-age=31536000, immutable"
+        for path, query, expected in (("/static/js/app.js", {}, "no-cache"),
+                                      ("/static/js/app.js", {"v": "1.38.1-abc"}, immutable),
+                                      ("/api/servers", {}, None)):
+            req = SimpleNamespace(url=SimpleNamespace(path=path), query_params=query)
             r = asyncio.run(self.main.no_stale_static(req, call_next))
             self.assertEqual(r.headers.get("Cache-Control"), expected, path)
+
+    def test_static_files_are_compressed_but_the_api_is_not(self):
+        from fastapi.testclient import TestClient
+        c = TestClient(self.main.app)
+        r = c.get("/static/js/app.js", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(r.headers.get("content-encoding"), "gzip")
+        r = c.get("/api/health", headers={"Accept-Encoding": "gzip"})
+        self.assertIsNone(r.headers.get("content-encoding"))
 
 
 class Packaging(unittest.TestCase):

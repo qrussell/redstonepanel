@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Body, UploadFile, File, Form, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.concurrency import run_in_threadpool
 from core.models import ServerDeployRequest, ServerActionRequest, ServerPropertiesUpdate, ServerUpdateRequest
 from pydantic import BaseModel
@@ -132,8 +133,28 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 async def no_stale_static(request: Request, call_next):
     response = await call_next(request)
     if request.url.path.startswith("/static/") and "cache-control" not in response.headers:
-        response.headers["Cache-Control"] = "no-cache"
+        # a file asked for with ?v=<version>-<hash> (see _page) never changes under that address, so
+        # browsers and Cloudflare keep it for a year; anything else is checked every time
+        if request.query_params.get("v"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
     return response
+
+class _GzipStatic:
+    """Compresses the page's own files (the 800 KB app.js shrinks to about a fifth). Only /static/:
+    the API also sends downloads and live streams, which must not be compressed or buffered."""
+    def __init__(self, inner):
+        self.inner = inner
+        self.gzip = GZipMiddleware(inner, minimum_size=1024)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"].startswith("/static/"):
+            await self.gzip(scope, receive, send)
+        else:
+            await self.inner(scope, receive, send)
+
+app.add_middleware(_GzipStatic)
 
 # ---------------------------------------------------------------------------
 # Access control for every /api/ call
