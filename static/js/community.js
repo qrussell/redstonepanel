@@ -1,0 +1,240 @@
+// Community page (1.38): the admin's side of core/community.py. Its own page in the sidebar.
+// The public page is GET /join/_community on the join site. Loaded after app.js.
+Object.assign(ServerApp, {
+	communityData: null,
+	communityNote: null,
+
+	joinTab: 'pages',
+
+	// Join pages / Public pages has two tabs: the servers' join pages, and the Community page
+	setJoinTab(tab) {
+		this.joinTab = tab;
+		this.renderJoinTabs();
+		if (tab === 'community') this.loadCommunity(); else this.renderJoin();
+	},
+
+	renderJoinTabs() {
+		const el = document.getElementById('join-tabs');
+		if (!el) return;
+		const tab = (id, label) => `<button onclick="ServerApp.setJoinTab('${id}')" class="px-4 py-2 text-sm font-bold border-b-2 ${this.joinTab === id ? 'border-red-500 text-gray-900 dark:text-white' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white'}">${label}</button>`;
+		el.innerHTML = tab('pages', 'Server join pages') + tab('community', 'Community page');
+		const name = this.PAGES_NAME;
+		const t = document.getElementById('join-title');
+		if (t && t.firstChild) t.firstChild.textContent = name + ' ';
+		const b = document.getElementById('btn-join');
+		if (b) b.textContent = '🔗 ' + name;
+	},
+
+	async loadCommunity() {
+		const body = document.getElementById('join-body');
+		if (!this.communityData) body.innerHTML = '<p class="text-gray-500">Loading...</p>';
+		try {
+			const res = await fetch('/api/community');
+			if (!res.ok) throw new Error(await this.apiError(res));
+			this.communityData = await res.json();
+		} catch (e) {
+			body.innerHTML = `<p class="text-red-500">Couldn't load the community page settings: ${this.escapeHtml(e.message)}</p>`;
+			return;
+		}
+		this.renderCommunity();
+	},
+
+	renderCommunity() {
+		const d = this.communityData, c = d.settings, esc = t => this.escapeHtml(String(t ?? ''));
+		const card = 'bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4';
+		const h = 'text-lg font-bold text-gray-900 dark:text-white mb-2';
+		const note = 'text-xs text-gray-500 dark:text-gray-400';
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white w-full';
+		const box = (id, on, title, hint) => `<label class="flex items-start gap-2 mb-2 text-sm cursor-pointer min-h-[44px] md:min-h-0"><input type="checkbox" id="cm-${id}" ${on ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">${title}</b>${hint ? `<br><span class="${note}">${hint}</span>` : ''}</span></label>`;
+		const opts = (map, cur) => Object.entries(map).map(([k, v]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+		const warn = t => `<p class="text-sm p-3 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700">${t}</p>`;
+		const msg = this.communityNote ? `<p class="text-sm ${this.communityNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mt-2">${esc(this.communityNote.text)}</p>` : '';
+		const tun = d.address.tunnel, game = d.address.game_host, sy = d.sync;
+		const clash = game && [tun.join_host, tun.panel_host, tun.host].includes(game);
+		const gameWarn = clash ? warn(`<b>${esc(game)}</b> is the name players type in Minecraft, and a Cloudflare Tunnel name has a proxied record that would stop the game ports working. Use another name for the tunnel, or serve this page on 443 through HAProxy (option 3).`) : '';
+		const status = !d.join_on ? warn('The join pages are off, and the Community page is served by them. Turn them on under <b>Join pages</b> first.')
+			: !d.running ? warn('The join pages are on but not running. See <b>Join pages</b>.') : '';
+		const link = d.url ? `<p class="${note} mt-2">Public address: <a class="underline" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a></p>` : '';
+		const servers = d.servers.length ? d.servers.map(s => `<label class="flex items-center gap-2 text-sm min-h-[44px] md:min-h-0"><input type="checkbox" class="cm-server" value="${esc(s.key)}" ${!c.servers.length || c.servers.includes(s.key) ? 'checked' : ''} ${s.open ? '' : 'disabled'}> ${esc(s.title)}${s.open ? '' : ` <span class="${note}">(its join page needs sign-in, so it is not shown)</span>`}</label>`).join('')
+			: `<p class="${note}">No join page is on and listed yet. Turn one on under <b>Join pages</b>, and leave "Unlisted" off.</p>`;
+		const channel = d.channels.length
+			? `<select id="cm-channel" class="${field}"><option value="">Pick a channel</option>${d.channels.map(ch => `<option value="${esc(ch.id)}" ${ch.id === c.announce_channel ? 'selected' : ''}>#${esc(ch.name)}</option>`).join('')}</select>`
+			: `<input id="cm-channel" class="${field} font-mono" inputmode="numeric" value="${esc(c.announce_channel)}" placeholder="Channel ID">`;
+		const faq = (c.faq.length ? c.faq : []).map((f, i) => this.communityFaqRow(f, i)).join('');
+		document.getElementById('join-body').innerHTML = `
+		<div class="${card}">
+			<h3 class="${h}">The page</h3>
+			${status}
+			${box('enabled', c.enabled, 'Turn the Community page on', 'Public, like the join pages: anyone with the address can read it.')}
+			${box('home', c.home, 'Make it the home page', 'The bare address (nothing after the name) opens this page instead of the list of join pages.')}
+			<div class="grid sm:grid-cols-2 gap-3 mt-2">
+				<label class="${note}">Style<select id="cm-template" class="${field} mt-1">${opts(d.templates, c.template)}</select></label>
+				<label class="${note}">Colour<select id="cm-accent" class="${field} mt-1">${opts(d.accents, c.accent)}</select></label>
+				<label class="${note}">Community name<input id="cm-name" class="${field} mt-1" maxlength="60" value="${esc(c.name)}" placeholder="RedstonePanel Minecraft"></label>
+				<label class="${note}">Tagline<input id="cm-tagline" class="${field} mt-1" maxlength="160" value="${esc(c.tagline)}" placeholder="A friendly community, run from home."></label>
+			</div>
+			<label class="${note} block mt-3">Welcome text (a blank line starts a new paragraph)<textarea id="cm-welcome" rows="4" maxlength="1200" class="${field} mt-1">${esc(c.welcome)}</textarea></label>
+			${link}
+		</div>
+		<div class="${card}">
+			<h3 class="${h}">Where it lives (the address)</h3>
+			<p class="${note} mb-2">Pick the way that fits. They can be used together.</p>
+			${gameWarn}
+			<div class="mb-4"><b class="text-sm text-gray-900 dark:text-white">1. The main join address</b>
+				<p class="${note}">${d.address.main_url ? `Your join pages' address is <span class="font-mono">${esc(d.address.main_url)}</span>. ` : 'Set the join pages\' address under Through a proxy. '}Tick <b>Make it the home page</b> above and the bare name opens this page; <span class="font-mono">/join/_community</span> always works.</p></div>
+			<div class="mb-4"><b class="text-sm text-gray-900 dark:text-white">2. Its own name in Cloudflare</b>
+				${tun.ready ? `<p class="${note}">The panel adds a route and a DNS record in <b>${esc(tun.zone)}</b> through your Cloudflare Tunnel, the way it does for the join pages.</p>
+				<div class="flex flex-wrap items-end gap-2 mt-1"><label class="${note} grow">Name<input id="cm-host" class="${field} mt-1" value="${esc(tun.host)}" placeholder="community.${esc(tun.zone)}"></label>
+				<button onclick="ServerApp.saveCommunityHost(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save and apply to Cloudflare</button></div>
+				${tun.applied ? `<p class="${note} mt-1">In place: <a class="underline" href="${esc(tun.url)}" target="_blank" rel="noopener">${esc(tun.url)}</a></p>` : ''}
+				${this.communityHostNote ? `<p class="text-sm mt-1 ${this.communityHostNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(this.communityHostNote.text)}</p>` : ''}`
+				: `<p class="${note}">Needs Cloudflare Tunnel: add your API token and domain in Panel Settings, then come back. Leave a name empty to remove it.</p>`}</div>
+			<div><b class="text-sm text-gray-900 dark:text-white">3. Through HAProxy or another proxy on port 443</b>
+				<p class="${note}">Use this for the name players type in Minecraft${d.address.game_host ? ` (<span class="font-mono">${esc(d.address.game_host)}</span>)` : ''}: keep its DNS record <b>DNS only</b>, pointing at your public address, so game ports still work, and let the proxy send web visits to the join site.</p>
+				<details class="mt-1"><summary class="text-sm cursor-pointer text-gray-700 dark:text-gray-300">Show the HAProxy lines</summary>
+				<pre class="text-xs p-2 mt-1 rounded bg-gray-100 dark:bg-gray-900 overflow-x-auto">${esc(d.address.haproxy)}</pre>
+				<p class="${note}">Replace the machine name with how HAProxy reaches this one, and add your certificate.</p></details></div>
+		</div>
+		<div class="${card}">
+			<h3 class="${h}">A website of your own (optional)</h3>
+			<p class="${note} mb-2">A static site (GitHub Pages or any host) can show your community even when your servers are down. It reads this summary while the panel answers and a saved copy when it doesn't. The summary holds only what the public page shows, no keys.</p>
+			<label class="${note}">Summary address (for the site)<input readonly onclick="this.select()" class="${field} mt-1 font-mono" value="${esc(d.json_url || 'Set the join pages\' address first')}"></label>
+			<label class="${note} block mt-3">Sites allowed to read it, one per line<textarea id="cm-origins" rows="2" class="${field} mt-1 font-mono" placeholder="https://rp-minecraft.example.org">${esc(c.site_origins.join('\n'))}</textarea></label>
+			<div class="mt-4">
+				${box('snapshot-on', c.snapshot_on, 'Keep a saved copy in a git repository', 'The panel commits the summary when something changes. Works with GitLab, GitHub, Gitea or any host that takes an https address and an access token.')}
+				${sy.git ? '' : warn('git isn\'t installed on this machine, so the saved copy can\'t be made. Install git first.')}
+				<div class="grid sm:grid-cols-2 gap-3">
+					<label class="${note} sm:col-span-2">Repository address<input id="cm-snap-url" class="${field} mt-1 font-mono" value="${esc(c.snapshot_url)}" placeholder="https://gitlab.example.org/me/site.git"></label>
+					<label class="${note}">Branch<input id="cm-snap-branch" class="${field} mt-1 font-mono" value="${esc(c.snapshot_branch)}"></label>
+					<label class="${note}">File<input id="cm-snap-path" class="${field} mt-1 font-mono" value="${esc(c.snapshot_path)}"></label>
+					<label class="${note}">User name<input id="cm-snap-user" class="${field} mt-1 font-mono" value="${esc(c.snapshot_user)}"></label>
+					<label class="${note}">Access token (write access to that repository)<input id="cm-snap-token" type="password" autocomplete="off" class="${field} mt-1 font-mono" placeholder="${sy.has_token ? 'Saved, ends ' + esc(sy.token_hint) + '. Type to replace.' : 'Paste the token'}"></label>
+				</div>
+				${sy.has_token ? `<label class="flex items-center gap-2 text-sm mt-1"><input type="checkbox" id="cm-snap-forget"> Forget the saved token</label>` : ''}
+				<div class="flex flex-wrap items-center gap-3 mt-2"><button onclick="ServerApp.pushCommunitySnapshot(this)" class="px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Save the copy now</button>
+				<span class="${note}">${sy.at ? 'Last saved ' + esc(new Date(sy.at * 1000).toLocaleString()) + (sy.commit ? ' (' + esc(sy.commit) + ')' : '') + '.' : 'Not saved yet.'}</span></div>
+				${sy.error ? `<p class="text-sm text-red-500 mt-1">${esc(sy.error)}</p>` : ''}
+				${this.communityPushNote ? `<p class="text-sm mt-1 ${this.communityPushNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(this.communityPushNote.text)}</p>` : ''}
+			</div>
+		</div>
+		<div class="${card}">
+			<h3 class="${h}">Servers</h3>
+			${box('show-servers', c.show_servers, 'Show the servers with their status', 'Online, asleep or offline, and how many are playing. Each server links to its join page.')}
+			${box('show-addresses', c.show_addresses, 'Show the addresses with a Copy button', 'The same addresses the join page shows.')}
+			<div class="mt-2">${servers}</div>
+			<p class="${note} mt-1">Only servers whose join page is on, listed and open to anyone can appear.</p>
+		</div>
+		<div class="${card}">
+			<h3 class="${h}">Discord</h3>
+			${box('show-discord', c.show_discord, 'Show a Join our Discord button')}
+			${box('show-steps', c.show_steps, 'Show the "Get started" steps', 'Join the Discord, link your Minecraft name, then connect.')}
+			<label class="${note}">Discord invite link<input id="cm-discord" class="${field} mt-1" value="${esc(c.discord_url)}" placeholder="https://discord.gg/..."></label>
+			<p class="${note} mt-1">Left empty, the page uses the server button of your first join page (Discord access, invite links).</p>
+			<div class="mt-4">
+				${box('show-announcements', c.show_announcements, 'Show announcements from a Discord channel', "Read-only: the panel's bot reads the newest messages of one channel and refreshes every two minutes.")}
+				${d.bot ? '' : warn('The Discord bot is not set up yet (Panel Settings, Discord). Announcements need it.')}
+				<div class="grid sm:grid-cols-2 gap-3 mt-2">
+					<label class="${note}">Channel${channel}</label>
+					<label class="${note}">How many (1 to 10)<input id="cm-count" type="number" min="1" max="10" class="${field} mt-1" value="${esc(c.announce_count)}"></label>
+				</div>
+				${d.announce_error ? `<p class="text-sm text-red-500 mt-1">Discord didn't give the messages: ${esc(d.announce_error)}. The bot needs View Channel and Read Message History there.</p>` : ''}
+			</div>
+		</div>
+		<div class="${card}">
+			<h3 class="${h}">Rules</h3>
+			${box('show-rules', c.show_rules, 'Show the rules')}
+			<label class="${note}">One rule per line (up to 20)<textarea id="cm-rules" rows="5" class="${field} mt-1" placeholder="Be kind and respectful.">${esc(c.rules.join('\n'))}</textarea></label>
+		</div>
+		<div class="${card}">
+			<h3 class="${h}">Questions and answers</h3>
+			${box('show-faq', c.show_faq, 'Show the questions')}
+			<div id="cm-faq">${faq}</div>
+			<button onclick="ServerApp.communityAddFaq()" class="mt-2 px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Add a question</button>
+		</div>
+		<div class="${card}">
+			<h3 class="${h}">RedstonePanel</h3>
+			${box('show-referral', c.show_referral, 'Show "Community page by RedstonePanel" at the bottom', 'A small link to redstonepanel.cielocloud.org for people who want to run their own.')}
+		</div>
+		<div class="flex items-center gap-3"><button onclick="ServerApp.saveCommunity(this)" class="px-4 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button>${msg}</div>`;
+	},
+
+	async pushCommunitySnapshot(button) {
+		button.disabled = true;
+		const res = await fetch('/api/community/snapshot/push', { method: 'POST' });
+		this.communityPushNote = res.ok ? { ok: true, text: 'Saved to the repository.' } : { ok: false, text: await this.apiError(res) };
+		if (res.ok) this.communityData = await res.json();
+		this.renderCommunity();
+	},
+
+	async saveCommunityHost(button) {
+		button.disabled = true;
+		const host = document.getElementById('cm-host').value.trim();
+		const send = async (path, body) => fetch(path, { method: 'POST' === body ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: body === 'POST' ? undefined : JSON.stringify(body) });
+		let res = await send('/api/settings/tunnel', { community_host: host });
+		if (res.ok) res = await fetch('/api/settings/tunnel/apply', { method: 'POST' });
+		this.communityHostNote = res.ok ? { ok: true, text: host ? `Done: ${host} now shows the Community page.` : 'The name was removed.' } : { ok: false, text: await this.apiError(res) };
+		await this.loadCommunity();
+	},
+
+	communityFaqRow(f, i) {
+		const esc = t => this.escapeHtml(String(t ?? ''));
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-base md:text-sm text-gray-900 dark:text-white w-full';
+		return `<div class="cm-faq-row border border-gray-200 dark:border-gray-700 rounded p-2 mb-2">
+			<input class="cm-q ${field}" maxlength="150" value="${esc(f.q)}" placeholder="Question">
+			<textarea class="cm-a ${field} mt-1" rows="2" maxlength="600" placeholder="Answer">${esc(f.a)}</textarea>
+			<button onclick="this.closest('.cm-faq-row').remove()" class="mt-1 text-xs text-red-500 underline">Remove</button></div>`;
+	},
+
+	communityAddFaq() {
+		document.getElementById('cm-faq').insertAdjacentHTML('beforeend', this.communityFaqRow({ q: '', a: '' }, 0));
+	},
+
+	async saveCommunity(button) {
+		const v = id => document.getElementById('cm-' + id), on = id => v(id).checked;
+		const picked = [...document.querySelectorAll('.cm-server')];
+		const all = picked.every(b => b.checked || b.disabled);
+		const body = {
+			enabled: on('enabled'), home: on('home'), template: v('template').value, accent: v('accent').value,
+			name: v('name').value, tagline: v('tagline').value, welcome: v('welcome').value,
+			show_servers: on('show-servers'), show_addresses: on('show-addresses'),
+			servers: all ? [] : picked.filter(b => b.checked).map(b => b.value),
+			show_discord: on('show-discord'), show_steps: on('show-steps'), discord_url: v('discord').value.trim(),
+			show_announcements: on('show-announcements'), announce_channel: v('channel').value.trim(), announce_count: parseInt(v('count').value, 10) || 3,
+			show_rules: on('show-rules'), rules: v('rules').value,
+			show_faq: on('show-faq'),
+			faq: [...document.querySelectorAll('.cm-faq-row')].map(r => ({ q: r.querySelector('.cm-q').value, a: r.querySelector('.cm-a').value })),
+			show_referral: on('show-referral'),
+			site_origins: v('origins').value,
+			snapshot_on: on('snapshot-on'), snapshot_url: v('snap-url').value.trim(), snapshot_branch: v('snap-branch').value.trim(),
+			snapshot_path: v('snap-path').value.trim(), snapshot_user: v('snap-user').value.trim(),
+			...(v('snap-token').value ? { snapshot_token: v('snap-token').value } : {}),
+			...(document.getElementById('cm-snap-forget') && document.getElementById('cm-snap-forget').checked ? { forget_snapshot_token: true } : {}),
+		};
+		button.disabled = true;
+		const res = await fetch('/api/community', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		if (!res.ok) {
+			this.communityNote = { ok: false, text: await this.apiError(res) };
+			button.disabled = false;
+			return this.renderCommunity();
+		}
+		this.communityData = await res.json();
+		this.communityNote = { ok: true, text: this.communityData.settings.enabled ? 'Saved. The Community page is on.' : 'Saved. The Community page is off.' };
+		this.renderCommunity();
+	},
+});
+
+// The tabs sit on top of Join pages' own drawing: its renderJoin runs for the first tab.
+(() => {
+	const drawPages = ServerApp.renderJoin;
+	ServerApp.renderJoin = function () {
+		this.renderJoinTabs();
+		if (this.joinTab === 'community') return this.communityData ? this.renderCommunity() : this.loadCommunity();
+		return drawPages.call(this);
+	};
+	const loadPages = ServerApp.loadJoin;
+	ServerApp.loadJoin = function () {
+		if (this.joinTab === 'community') { this.renderJoinTabs(); return this.loadCommunity(); }
+		return loadPages.call(this);
+	};
+	if (document.readyState !== 'loading') ServerApp.renderJoinTabs(); else document.addEventListener('DOMContentLoaded', () => ServerApp.renderJoinTabs());
+})();

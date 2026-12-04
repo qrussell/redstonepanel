@@ -36,6 +36,8 @@ MAY_RUN_PROGRAMS = {
                        "Bedrock's own program, started to look up an XUID",
     "core/backup_targets.py": "ssh, ssh-keygen and rsync for off-site backups (OpenSSH exists on both systems; "
                               "rsync gives way to sftp on Windows in 1.23)",
+    "core/communitysync.py": "git, to keep the Community page's summary in the admin's own repository (1.38; "
+                             "git is the same program on both systems, and the panel only says so if it is missing)",
 }
 # Spelled-out paths that are not places on this machine
 NOT_SYSTEM_PATHS = ("/bin/java",)          # the end of a Java path inside its own folder

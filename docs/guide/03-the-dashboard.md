@@ -64,7 +64,7 @@ The sidebar on the left holds everything that isn't about one server:
 | **📊 Dashboard** | This machine's resources, services and what needs attention (above). |
 | **🌐 Cluster** | On a cluster master: every panel's servers (see [Clusters](18-clusters.md#18-clusters)). |
 | **🔀 Port forwarding** | Admins: what to set up on your internet router so players outside your home can join (see [Port forwarding](#port-forwarding)). |
-| **🔗 Join pages** | Admins: a public page per server that tells players how to join (see [Join pages](#join-pages)). |
+| **🔗 Public pages** | Admins: a public page per server that tells players how to join (see [Join pages](#join-pages)). |
 | **🖥️ Console** | The panel's live activity log. |
 | **📋 Templates** | Saved server settings to reuse. |
 | **Sort by** | Name A–Z, Z–A, or online servers first. |
@@ -217,10 +217,73 @@ the panel doesn't know opening a port, and a server set to the panel's own port.
 - `sudo redstonepanel ports` prints the same list on the command line, also while the panel is
   stopped (for example when another program took the panel's own port).
 
+## Community page
+
+**Public pages** (called **Join pages** before 1.38) has two tabs. **Community page** is the front page
+for the whole community, served by the same public port as the join pages: a welcome, the servers with
+their status and Copy buttons, a **Join our Discord** button, the rules, questions and answers, and
+(optionally) the latest announcements from a channel of your Discord. Nothing is public until you
+turn it on.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-page.png"><img src="images/community-page.png" alt="The Community page tab of Public pages in the panel"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-public.png"><img src="images/community-public.png" alt="The Community page, as a visitor sees it"></picture>
+
+- **Style and colour**: Redstone (dark), Clean (light) or Compact; five colours. Every text you type
+  is shown as plain text.
+- **Sections**: servers, addresses, Discord button, get-started steps, rules, questions and the
+  small "Community page by RedstonePanel" link can each be turned off.
+- **Servers** shown are the ones whose join page is on, listed and open to anyone.
+- **Announcements**: pick a channel; the panel's Discord bot reads the newest messages (read-only,
+  it needs View Channel and Read Message History) and refreshes them every two minutes. Mentions are
+  shown as plain words and never ping anyone.
+- **Address**: (1) the join pages' own address, with **Make it the home page** so the bare name opens
+  the page; (2) its own name in Cloudflare, which the panel adds to your tunnel and DNS; (3) through
+  HAProxy on port 443 for the name players type in Minecraft, keeping that name's DNS record
+  **DNS only**. A Cloudflare Tunnel name must never be the game address: it would stop the game ports.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-address.png"><img src="images/community-address.png" alt="Where the Community page lives: the address choices and the summary for a website of your own"></picture>
+
+**Which way for which name?** The name players type in Minecraft (for example `minecraft.example.org`)
+stays a **DNS-only** record that points at your public address, so the game ports keep working. To
+show the Community page on that same name, let HAProxy choose by host name on port 443 and send web
+visits to the join site (the panel shows these lines with your values, under *Show the HAProxy
+lines*):
+
+```
+frontend https_in
+    bind :443 ssl crt /etc/haproxy/certs/
+    mode http
+    option forwardfor
+    acl redstonepanel_host hdr(host) -i minecraft.example.org
+    acl redstonepanel_path path /
+    acl redstonepanel_path path /join
+    acl redstonepanel_path path_beg /join/
+    use_backend redstonepanel_join if redstonepanel_host redstonepanel_path
+
+backend redstonepanel_join
+    mode http
+    server panel 10.0.0.36:8444 check ssl verify none
+```
+
+A **separate sub-domain** such as `community.example.org` needs none of this: enter it in the
+Address box and the panel adds the route to your Cloudflare Tunnel and creates the DNS record.
+
+**A website of your own.** A static site (GitHub Pages or any host) can show your community even
+when your servers are down, with no key or secret in it. The panel offers the page as data at
+`/join/_community.json` (the same things the public page shows, nothing else). List the site's
+address under *Sites allowed to read it* and the site can read it from the browser. Turn on
+*Keep a saved copy in a git repository*, enter the repository's https address, a branch, a file
+name and an access token with write access, and the panel commits a copy (status, players and
+announcements left out, so it changes only when you change something). The site reads the live
+summary first and the saved copy when the panel doesn't answer. It works with any git host
+(GitLab, GitHub, Gitea) and needs `git` on the panel's machine. The token is kept on that machine
+only, never shown again, and given to git through its environment, not a command line.
+
 ## Join pages
 
 Telling a new player how to join usually means a message with the address, the version and,
-for a modded server, which mods to get. **🔗 Join pages** (admins) gives each server a public
+for a modded server, which mods to get. **🔗 Public pages** (admins) gives each server a public
 page that says all of it and keeps itself up to date: whether the server is online, how many
 are playing, the address to type, the Minecraft version, and for a modpack server the exact
 pack to install.
@@ -352,7 +415,7 @@ website? Then players can open the join pages on your own domain and certificate
 `https://play.example.com/join/survival`. The proxy sends every path that starts with `/join` to
 the panel's join port. The port itself keeps working as before.
 
-In **🔗 Join pages**, under **Through a proxy (HAProxy or Cloudflare, optional)**:
+In **🔗 Public pages**, under **Through a proxy (HAProxy or Cloudflare, optional)**:
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-pages-proxy.png"><img src="images/join-pages-proxy.png" alt="The Through a proxy section of Join pages, with the HAProxy settings to copy"></picture>
 

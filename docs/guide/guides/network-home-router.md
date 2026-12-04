@@ -103,7 +103,7 @@ if that doesn't answer, type the address or a dynamic DNS name.
 A join page tells players the address, version and how to join. It has its own port, **8444**, so
 you can forward just that and keep the panel off the internet.
 
-1. **🔗 Join pages**: confirm the public port, then **Set up** a server, tick **Make this server's
+1. **🔗 Public pages**: confirm the public port, then **Set up** a server, tick **Make this server's
    join page public** and **Save page**.
 2. Forward **TCP 8444** to the panel's machine.
 3. Copy the link and send it.

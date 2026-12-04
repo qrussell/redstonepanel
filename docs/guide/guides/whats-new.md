@@ -9,6 +9,20 @@ the dashboard.
 
 ---
 
+## 1.38.0: Community page *(December 2026)*
+
+- **A Community page** under **Public pages** (the new name of Join pages): your community's front
+  page with the servers and their status, a Join our Discord button, rules, questions and
+  announcements from a Discord channel. Three styles, five colours, every section can be turned off.
+- **Its address:** the join address (as the home page), its own Cloudflare Tunnel name that the panel
+  creates, or HAProxy by host name on port 443 for the name players type in Minecraft.
+- **A website of your own** can read the page as data and the panel can keep a saved copy in a git
+  repository, so the site still shows your community when the servers are down.
+
+[Release notes](../../../release-notes/v1.38.0.md)
+
+---
+
 ## 1.37.0: help links *(December 2026)*
 
 - **? Help beside each section heading** opens the matching page of this manual in a new tab: the

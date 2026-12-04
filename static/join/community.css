@@ -1,0 +1,29 @@
+/* The Community page (core/communitypage.py): page styles and colours on top of join.css. */
+.community main { max-width: 56rem; }
+.community .hero { padding: 2.2rem 0 1.4rem; }
+.community .hero h1 { font-size: 2.2rem; letter-spacing: -0.5px; }
+.community .tagline { font-size: 1.15rem; color: var(--muted); margin: 0.4rem 0 1rem; }
+.community .buttons { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.community .servers { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.community .server { border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem; }
+.community .server header { display: flex; justify-content: space-between; gap: 0.6rem; align-items: flex-start; }
+.community .server h3 { margin: 0; font-size: 1.05rem; }
+.community .muted { color: var(--muted); font-size: 0.9rem; }
+.community .news { list-style: none; margin: 0; padding: 0; }
+.community .news li { border-top: 1px solid var(--line); padding: 0.6rem 0; white-space: pre-line; }
+.community .news li:first-child { border-top: 0; }
+.community details { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.9rem; margin-bottom: 0.5rem; }
+.community summary { cursor: pointer; font-weight: 600; }
+.community footer a { color: var(--accent); }
+/* colours */
+.a-green { --accent: #16a34a; } .a-blue { --accent: #2563eb; } .a-gold { --accent: #ca8a04; } .a-purple { --accent: #9333ea; }
+/* page styles */
+.t-redstone { --bg: #14161a; --card: #1d2026; --text: #e8eaee; --muted: #9aa3b2; --line: #343a45; --code: #0f1114;
+  --on: #86efac; --on-bg: #14532d; --off: #d4d4d8; --off-bg: #3f3f46; --warn: #fde68a; --warn-bg: #422006;
+  --sleep: #93c5fd; --sleep-bg: #1e3a8a; --accent-text: #fff;
+  background: radial-gradient(900px 380px at 80% -10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent), var(--bg); }
+.t-clean .hero { text-align: center; }
+.t-clean .buttons { justify-content: center; }
+.t-compact main { max-width: 38rem; }
+.t-compact .hero { padding: 0.6rem 0; } .t-compact .hero h1 { font-size: 1.5rem; }
+.t-compact .tagline { font-size: 1rem; }

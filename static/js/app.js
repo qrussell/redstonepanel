@@ -9591,6 +9591,7 @@ const ServerApp = {
 
 	// --- Join pages (1.21.5, admins): a public page per server that tells players how to join,
 	// served on its own port (core/joinpage.py, core/joinsite.py)
+	PAGES_NAME: 'Public pages',   // 1.38: what "Join pages" is called in the panel (one place to change it)
 	joinData: null,
 	joinOpen: {},          // which servers' forms are open: { 'member/server': true }
 	joinNote: null,        // { key, text, ok } shown under the form that was saved
@@ -9602,7 +9603,7 @@ const ServerApp = {
 		this.renderSidebar();
 		document.getElementById('workspace').classList.add('hidden');
 		document.getElementById('join-view').classList.remove('hidden');
-		this.setMobileTitle('🔗 Join pages', this.panelName);
+		this.setMobileTitle('🔗 ' + this.PAGES_NAME, this.panelName);
 		this.loadJoin();
 	},
 

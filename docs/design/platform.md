@@ -55,11 +55,12 @@ in use, so a test can switch systems after the panel's modules are imported.
 `tests/test_platform.py` enforces 1 to 3 by reading the source, so a new `systemctl` call or a
 new `/opt` in a feature fails CI with the file and line.
 
-Two files outside the layer still start programs, on purpose, and the test names them:
+Three files outside the layer still start programs, on purpose, and the test names them:
 `core/manager.py` (`run_and_log`, the one place that copies a command's output to the activity
 log, and Bedrock's own program started to look up an XUID) and `core/backup_targets.py`
 (`ssh`, `ssh-keygen` and `rsync` for off-site backups; OpenSSH ships with Windows too, and
-`rsync` gives way to `sftp` there in 1.23).
+`rsync` gives way to `sftp` there in 1.23) and `core/communitysync.py` (`git`, to keep the
+Community page's summary in the admin's own repository; 1.38).
 
 ## Adding a call
 

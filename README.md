@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.38
+
+**1.38.0** adds a **Community page**: a public front page for your whole community, served by the join site, with your servers and their status, a Join our Discord button, rules, questions and announcements from a Discord channel. **Join pages** is now **Public pages**. The page can have its own Cloudflare name or sit behind HAProxy, and a website of your own can read it as data. See the [1.38.0 release notes](release-notes/v1.38.0.md).
+
 ## What's new in 1.37
 
 **1.37.0** adds a small **? Help** link beside each section heading that opens the matching page of the manual, and shows **Check for updates** on the node cards as a quiet link like the dashboard's. The manual is now chapters and step-by-step guides in the repository. See the [1.37.0 release notes](release-notes/v1.37.0.md).
@@ -220,7 +224,7 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 **Player packs** *(1.21.6)*. On a mod server, the panel works out which mods players need from the server's own mods folder and offers them on the join page as one download their launcher installs, at the versions the server runs. Change the server's mods and the pack follows. The Mods tab's **Player pack** view lets you overrule any line and add extras such as shaders. Read the [1.21.6 release notes](release-notes/v1.21.6.md).
 
-**Join pages for players** *(1.21.5)*. **🔗 Join pages** gives each server a public page that tells players how to join: the address, whether it's online, how many are playing, the Minecraft version, and for a modpack server the exact pack to install. Nothing is public until you turn it on, and the pages have a port of their own, so the panel stays off the internet. Read the [1.21.5 release notes](release-notes/v1.21.5.md).
+**Join pages for players** *(1.21.5)*. **🔗 Public pages** gives each server a public page that tells players how to join: the address, whether it's online, how many are playing, the Minecraft version, and for a modpack server the exact pack to install. Nothing is public until you turn it on, and the pages have a port of their own, so the panel stays off the internet. Read the [1.21.5 release notes](release-notes/v1.21.5.md).
 
 **Quick commands in Live Chat** *(1.21.4)*. Type `/` and Live Chat suggests commands, then the players online or the choices each part takes, as the game does. **Commands…** opens a form that asks only for what a command needs and shows it before **Run**, and one-click buttons cover List players, Save world, Day, Night and Clear weather. Read the [1.21.4 release notes](release-notes/v1.21.4.md).
 

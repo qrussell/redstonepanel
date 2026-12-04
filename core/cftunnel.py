@@ -72,7 +72,7 @@ class ApiError(TunnelError):
 # ---------------------------------------------------------------------------
 def _defaults():
     return {"token": "", "zone_id": "", "zone": "", "account": "", "zones": [],
-            "panel_host": "", "join_host": "", "panel_public": True,
+            "panel_host": "", "join_host": "", "community_host": "", "panel_public": True,
             "where": "here", "cloudflared_ip": "", "origin_host": "", "tunnel_id": "",
             "access_emails": [], "access": False, "made": None, "node_hosts": {},
             "applied": None, "last": None, "updated": None, "updated_by": None}
@@ -95,7 +95,7 @@ def load():
                     out.update({k: data[k] for k in out if k in data})
             except (OSError, ValueError):
                 pass
-        for k in ("token", "zone_id", "zone", "account", "panel_host", "join_host", "where", "cloudflared_ip",
+        for k in ("token", "zone_id", "zone", "account", "panel_host", "join_host", "community_host", "where", "cloudflared_ip",
                   "origin_host", "tunnel_id"):
             out[k] = out[k] if isinstance(out[k], str) else ""
         out["where"] = out["where"] if out["where"] in ("here", "elsewhere") else "here"
@@ -324,18 +324,33 @@ def list_tunnels(cfg=None):
 # ---------------------------------------------------------------------------
 # Admin's settings
 # ---------------------------------------------------------------------------
+def _example(what):
+    return {"join pages": "play", "community page": "community"}.get(what, "panel")
+
+
+def game_host():
+    """The name players type in Minecraft (Port forwarding's public address, without a port)."""
+    try:
+        from core import portforward
+        addr = portforward.load()["public_address"] or ""
+    except Exception:
+        return ""
+    addr = addr.strip().lower()
+    return addr.rsplit(":", 1)[0] if addr.count(":") == 1 else addr
+
+
 def clean_host(value, zone, what):
     host = str(value or "").strip().lower().rstrip(".")
     if not host:
         return ""
     if "://" in host or "/" in host or ":" in host:
-        raise TunnelError(f"Enter the {what} name alone, like {what == 'join pages' and 'play' or 'panel'}.{zone or 'example.org'}.")
+        raise TunnelError(f"Enter the {what} name alone, like {_example(what)}.{zone or 'example.org'}.")
     if zone and host != zone and not host.endswith("." + zone):
         host = f"{host}.{zone}" if "." not in host else host
     if not HOST_RE.match(host):
         raise TunnelError(f"'{host[:80]}' isn't a usable {what} name.")
     if zone and host != zone and not host.endswith("." + zone):
-        raise TunnelError(f"The {what} name must be in {zone}, like {what == 'join pages' and 'play' or 'panel'}.{zone}.")
+        raise TunnelError(f"The {what} name must be in {zone}, like {_example(what)}.{zone}.")
     if host.startswith("*"):
         raise TunnelError("Wildcard names aren't used.")
     return host
@@ -389,7 +404,7 @@ def clean_node_hosts(value, cfg):
     if value and cluster.role() != "master":
         raise TunnelError("Node dashboards are for a cluster's master.")
     known = {n["id"]: n for n in cluster.load_nodes()}
-    out, seen = {}, {h for h in (cfg["panel_host"], cfg["join_host"]) if h}
+    out, seen = {}, {h for h in (cfg["panel_host"], cfg["join_host"], cfg["community_host"]) if h}
     for node_id, raw in value.items():
         node = known.get(str(node_id))
         if not node:
@@ -455,9 +470,19 @@ def save_settings(new, actor="?"):
             cfg["tunnel_id"] = t
         if "panel_public" in new:
             cfg["panel_public"] = bool(new["panel_public"])
-        for key, what in (("panel_host", "panel"), ("join_host", "join pages")):
+        for key, what in (("panel_host", "panel"), ("join_host", "join pages"), ("community_host", "community page")):
             if key in new:
                 cfg[key] = clean_host(new[key], cfg["zone"], what)
+                if key == "community_host" and cfg[key]:
+                    # 1.38: the Community page's own name. The join pages' name already shows the
+                    # page when "Make it the home page" is on, so a second name is for a separate one.
+                    if cfg[key] in (cfg["panel_host"], cfg["join_host"]):
+                        raise TunnelError(f"{cfg[key]} is already used for the panel or the join pages. To show the "
+                                          "Community page there, turn on Make it the home page and leave this empty.")
+                    if cfg[key] == game_host():
+                        raise TunnelError(f"{cfg[key]} is the name players type in Minecraft. A Cloudflare Tunnel name "
+                                          "would replace its DNS record and stop players connecting. Use another name, "
+                                          "or serve the page on 443 through HAProxy with a DNS-only record.")
             elif cfg[key] and cfg["zone"] and not (cfg[key] == cfg["zone"] or cfg[key].endswith("." + cfg["zone"])):
                 cfg[key] = ""
         if "access_emails" in new:
@@ -527,6 +552,13 @@ def desired(cfg=None, s=None):
         https = s["https_mode"] != "off"
         rule = {"hostname": cfg["join_host"], "path": JOIN_PATH,
                 "service": f"{'https' if https else 'http'}://{host}:{s['join_port']}", "what": "join"}
+        if https:
+            rule["originRequest"] = {"noTLSVerify": True}
+        out.append(rule)
+    if cfg["community_host"] and s["join_enabled"]:           # 1.38: the Community page's own name
+        https = s["https_mode"] != "off"
+        rule = {"hostname": cfg["community_host"], "path": JOIN_PATH,
+                "service": f"{'https' if https else 'http'}://{host}:{s['join_port']}", "what": "community"}
         if https:
             rule["originRequest"] = {"noTLSVerify": True}
         out.append(rule)
@@ -858,9 +890,9 @@ def apply(actor="?", cfg=None, s=None):
             raise TunnelError("cloudflared isn't installed on this machine. " + platform.tunnel.install_hint())
         if mode is None:
             raise TunnelError("cloudflared runs here, but the panel couldn't find its tunnel (no token and no config.yml).")
-        if not cfg["panel_host"] and not cfg["join_host"]:
-            raise TunnelError("Enter a name for the panel or the join pages first.")
-        if cfg["join_host"] and not s["join_enabled"]:
+        if not cfg["panel_host"] and not cfg["join_host"] and not cfg["community_host"]:
+            raise TunnelError("Enter a name for the panel, the join pages or the Community page first.")
+        if (cfg["join_host"] or cfg["community_host"]) and not s["join_enabled"]:
             raise TunnelError("Turn the join pages on first (🔗 Join pages), or leave their name empty.")
         if cfg["where"] == "elsewhere" and not cfg["cloudflared_ip"]:
             raise TunnelError("Enter the address of the machine cloudflared runs on.")
@@ -913,6 +945,8 @@ def apply(actor="?", cfg=None, s=None):
                    "service": det.get("service") or "", "at": int(time.time()), "by": actor,
                    "panel_url": next((f"https://{r['hostname']}" for r in rules if r["what"] == "panel"), ""),
                    "join_url": next((f"https://{r['hostname']}" for r in rules if r["what"] == "join"), ""),
+                   "community_url": next((f"https://{r['hostname']}/join/_community" for r in rules
+                                          if r["what"] == "community"), ""),
                    "added_proxies": (cfg["applied"] or {}).get("added_proxies") or [],
                    "set_join_url": (cfg["applied"] or {}).get("set_join_url", ""),
                    "replaced_join_url": (cfg["applied"] or {}).get("replaced_join_url", "")}
@@ -1025,7 +1059,7 @@ TUNNEL_NAME_RE = re.compile(r"[^a-z0-9-]+")
 
 def _tunnel_name(cfg):
     import socket
-    host = cfg["panel_host"] or cfg["join_host"] or socket.gethostname() or "panel"
+    host = cfg["panel_host"] or cfg["join_host"] or cfg["community_host"] or socket.gethostname() or "panel"
     return ("redstonepanel-" + TUNNEL_NAME_RE.sub("-", str(host).lower()).strip("-"))[:60]
 
 
@@ -1056,9 +1090,9 @@ def setup(actor="?"):
         token = _need_token(cfg)
         if not cfg["zone_id"]:
             raise TunnelError("Choose the domain the names go in first.")
-        if not cfg["panel_host"] and not cfg["join_host"]:
-            raise TunnelError("Enter a name for the panel or the join pages first.")
-        if cfg["join_host"] and not panel_settings.load()["join_enabled"]:
+        if not cfg["panel_host"] and not cfg["join_host"] and not cfg["community_host"]:
+            raise TunnelError("Enter a name for the panel, the join pages or the Community page first.")
+        if (cfg["join_host"] or cfg["community_host"]) and not panel_settings.load()["join_enabled"]:
             raise TunnelError("Turn the join pages on first (🔗 Join pages), or leave their name empty.")
         det = detect(fresh=True)
         if det["installed"] and det["service"]:
@@ -1234,6 +1268,14 @@ def sync(actor="the panel"):
         return False
 
 
+def community_url():
+    """The Community page's own address the tunnel sets, '' when it sets none (1.38)."""
+    try:
+        return (load()["applied"] or {}).get("community_url") or ""
+    except Exception:
+        return ""
+
+
 def join_url():
     """The join pages' address the tunnel sets (https://<join name>), '' when it sets none."""
     try:
@@ -1396,7 +1438,7 @@ def public():
     cfg = load()
     det = detect()
     role = cluster.role()
-    out = {k: cfg[k] for k in ("zone_id", "zone", "zones", "panel_host", "join_host", "panel_public", "where",
+    out = {k: cfg[k] for k in ("zone_id", "zone", "zones", "panel_host", "join_host", "community_host", "panel_public", "where",
                                "cloudflared_ip", "origin_host", "tunnel_id", "access", "access_emails",
                                "last", "updated", "updated_by")}
     out["zones"] = [{"id": z["id"], "name": z["name"]} for z in cfg["zones"]]

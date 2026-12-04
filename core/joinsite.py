@@ -34,6 +34,7 @@ per operating system; the port is opened in the firewall through the platform la
 import base64
 import html
 import re
+import sys
 import ipaddress
 import hashlib
 import os
@@ -54,7 +55,8 @@ from core import portforward
 from core import settings as panel_settings
 
 ASSET_DIR = os.path.join(panel_settings.APP_DIR, "static", "join")
-ASSETS = {"join.css": "text/css; charset=utf-8", "join.js": "text/javascript; charset=utf-8"}
+ASSETS = {"join.css": "text/css; charset=utf-8", "join.js": "text/javascript; charset=utf-8",
+          "community.css": "text/css; charset=utf-8"}
 RATE_WINDOW = 60                # seconds
 RATE_MAX = 240                  # requests per address in that window (a page load is five)
 RATE_TRACKED = 5000
@@ -886,6 +888,38 @@ def _discord(method, parts, ip, query, cookies, host):
     return ans.cookie(STATE_COOKIE, "", path="/join/_discord", max_age=0)
 
 
+def _community_home():
+    from core import community
+    c = community.load()
+    return bool(c["enabled"] and c["home"])
+
+
+def _community(method, parts, origin=None):
+    """1.38: GET /join/_community, the community's front page, and /join/_community.json, the same
+    page as data for a website of the admin's own (core/community.py)."""
+    from core import community, communitypage
+    cfg = community.load()
+    if method not in ("GET", "HEAD") or len(parts) != 1 or not cfg["enabled"]:
+        return not_found()
+    me = sys.modules[__name__]
+    views = communitypage.pick_views(me, cfg)
+    if parts[0] == "_community.json":
+        import json
+        data = communitypage.summary(me, cfg, views, community.announcements(cfg), live=True, base=public_base() or "")
+        extra = {"Vary": "Origin"}
+        try:
+            u = urlsplit(origin or "")
+            who = f"{u.scheme}://{u.netloc}".lower() if u.scheme == "https" and u.netloc else ""
+        except ValueError:
+            who = ""
+        if who and who in cfg["site_origins"]:
+            extra["Access-Control-Allow-Origin"] = who
+        return Answer(json.dumps(data, ensure_ascii=False), content_type="application/json; charset=utf-8",
+                      cache="public, max-age=30", extra=extra)
+    return Answer(communitypage.render(me, cfg, views, community.announcements(cfg)),
+                  content_type="text/html; charset=utf-8")
+
+
 def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=None, cookie=None, body=None,
            origin=None, host=None, query=""):
     """One request -> Answer. Only GET and HEAD, only under /join, POST .../start (1.26), and
@@ -906,6 +940,8 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
     if not allowed(ip or "?"):
         return Answer("Too many requests. Try again in a minute.\n", 429, extra={"Retry-After": "60"})
     if path == "/" and method in ("GET", "HEAD") and s["join_enabled"]:
+        if _community_home():
+            return redirect("/join/_community", 302)       # 1.38: the admin made it the home page
         return redirect("/join", 302)          # someone typed just the join pages' name (1.29)
     parts = path.split("/")[1:]
     if not parts or parts[0] != "join" or any(p in (".", "..") for p in parts):
@@ -924,6 +960,8 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
         return redirect(_next(_form(body).get("next"))).cookie(VISITOR_COOKIE, "", max_age=0, secure=_secure())
     if parts and parts[0] == "_discord":
         return _discord(method, parts, ip or "?", query, cookies, host)
+    if parts and parts[0] in ("_community", "_community.json"):
+        return _community(method, parts, origin)
     if not parts:
         if method not in ("GET", "HEAD"):
             return not_found()
@@ -1296,6 +1334,30 @@ def haproxy_config(backend_host, s=None):
         "    acl redstonepanel_join path /join",
         "    acl redstonepanel_join path_beg /join/",
         "    use_backend redstonepanel_join if redstonepanel_join",
+        "",
+        "backend redstonepanel_join",
+        "    mode http",
+        "    option httpchk GET /join/assets/join.css",
+        f"    server panel {backend_host}:{s['join_port']} check{tls}",
+    ])
+
+
+def haproxy_community_config(host, backend_host, s=None):
+    """1.38: lines for haproxy.cfg that send one name's web visits (HTTPS, port 443) to the join
+    site, so the name can show the Community page while its game ports stay as they are (the
+    name's DNS record stays DNS-only and points at your public address). backend_host is how the
+    proxy reaches this machine."""
+    s = s or panel_settings.load()
+    tls = " ssl verify none" if status(s)["scheme"] == "https" else ""
+    host = re.sub(r"[^a-z0-9.-]", "", str(host or "").lower()) or "play.example.org"
+    return "\n".join([
+        "# Inside your HTTPS frontend (mode http), with a certificate for " + host + ":",
+        "    option forwardfor",
+        f"    acl redstonepanel_host hdr(host) -i {host}",
+        "    acl redstonepanel_path path /",
+        "    acl redstonepanel_path path /join",
+        "    acl redstonepanel_path path_beg /join/",
+        "    use_backend redstonepanel_join if redstonepanel_host redstonepanel_path",
         "",
         "backend redstonepanel_join",
         "    mode http",
