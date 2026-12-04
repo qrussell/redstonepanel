@@ -1,5 +1,8 @@
 redstonepanel (1.38.2) noble; urgency=medium
 
+  * 1.38.1 was never published (its build failed two checks); this release
+    includes it: compressed and cached pages, a calmer console and Live Chat,
+    a steadier backup passphrase check and the Public pages wording.
   * Dialogs that look like the panel: every question (Ban this player?,
     Remove this file?) and every message now opens in the panel's own dialog
     in the light or dark theme, instead of the browser's grey box. Esc cancels,

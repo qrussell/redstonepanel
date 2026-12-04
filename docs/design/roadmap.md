@@ -3137,7 +3137,7 @@ native call comes back). A MutationObserver on `#modal-overlay` gives the pop-up
 focus in and out, a Tab trap and Esc. `:empty::before` shows Loading... in lists filled by a fetch.
 `login.html` still uses the browser's `alert` once. Next: 1.38.3 trust and support.
 
-### 1.38.1: quick wins *(released 4 Dec 2026)*
+### 1.38.1: quick wins *(tagged 4 Dec 2026, never published: its build failed, shipped in 1.38.2)*
 
 First of the polish releases (review: `reviews/polish-review-1.35.2.md`). As built: `GZipMiddleware` on
 `/static/` only (the API sends downloads and streams); files fetched with `?v=<version>-<hash>` get a

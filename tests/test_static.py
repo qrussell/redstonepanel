@@ -54,6 +54,13 @@ class Pages(unittest.TestCase):
             r = asyncio.run(self.main.no_stale_static(req, call_next))
             self.assertEqual(r.headers.get("Cache-Control"), expected, path)
 
+    def test_middleware_takes_the_app_by_name(self):
+        # some Starlette versions build middleware with cls(app=app, **options)
+        async def inner(scope, receive, send):
+            pass
+        self.main._GzipStatic(app=inner)
+        self.main._GzipStatic(inner)
+
     def test_static_files_are_compressed_but_the_api_is_not(self):
         from fastapi.testclient import TestClient
         c = TestClient(self.main.app)

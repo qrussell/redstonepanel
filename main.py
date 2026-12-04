@@ -144,9 +144,9 @@ async def no_stale_static(request: Request, call_next):
 class _GzipStatic:
     """Compresses the page's own files (the 800 KB app.js shrinks to about a fifth). Only /static/:
     the API also sends downloads and live streams, which must not be compressed or buffered."""
-    def __init__(self, inner):
-        self.inner = inner
-        self.gzip = GZipMiddleware(inner, minimum_size=1024)
+    def __init__(self, app):        # the name Starlette's add_middleware passes in some versions (app=...)
+        self.inner = app
+        self.gzip = GZipMiddleware(app, minimum_size=1024)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["path"].startswith("/static/"):
