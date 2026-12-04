@@ -893,7 +893,7 @@ def apply(actor="?", cfg=None, s=None):
         if not cfg["panel_host"] and not cfg["join_host"] and not cfg["community_host"]:
             raise TunnelError("Enter a name for the panel, the join pages or the Community page first.")
         if (cfg["join_host"] or cfg["community_host"]) and not s["join_enabled"]:
-            raise TunnelError("Turn the join pages on first (🔗 Join pages), or leave their name empty.")
+            raise TunnelError("Turn the public pages on first (🔗 Public pages), or leave their name empty.")
         if cfg["where"] == "elsewhere" and not cfg["cloudflared_ip"]:
             raise TunnelError("Enter the address of the machine cloudflared runs on.")
         applied = dict(cfg["applied"] or {})
@@ -1093,7 +1093,7 @@ def setup(actor="?"):
         if not cfg["panel_host"] and not cfg["join_host"] and not cfg["community_host"]:
             raise TunnelError("Enter a name for the panel, the join pages or the Community page first.")
         if (cfg["join_host"] or cfg["community_host"]) and not panel_settings.load()["join_enabled"]:
-            raise TunnelError("Turn the join pages on first (🔗 Join pages), or leave their name empty.")
+            raise TunnelError("Turn the public pages on first (🔗 Public pages), or leave their name empty.")
         det = detect(fresh=True)
         if det["installed"] and det["service"]:
             raise TunnelError("cloudflared already runs a tunnel on this machine. Press Apply to add the panel's "

@@ -367,7 +367,7 @@ class RemoteTunnel(Base):
 
     def test_join_pages_must_be_on(self):
         P.save(P.validate(dict(P.load(), join_enabled=False)))
-        with self.assertRaisesRegex(T.TunnelError, "join pages on"):
+        with self.assertRaisesRegex(T.TunnelError, "public pages on"):
             T.apply("alex")
         T.save_settings({"join_host": ""}, "alex")
         T.apply("alex")

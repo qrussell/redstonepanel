@@ -196,7 +196,7 @@ def validate(new):
 
     for key in ("join_enabled", "join_index"):
         if not isinstance(s[key], bool):
-            raise SettingsError("Join pages must be on or off.")
+            raise SettingsError("Public pages must be on or off.")
     try:
         s["join_port"] = int(s["join_port"])
     except (TypeError, ValueError):

@@ -850,7 +850,9 @@ const ServerApp = {
         if (tabId === 'addons') this.loadAddons();
         if (tabId === 'chat') {
             this.loadChat();
-            this.chatInterval = setInterval(() => this.loadChat(), 3000); // Poll every 3 seconds
+            this.lastChatKey = null;
+            // every 3 seconds, but not while the tab is hidden
+            this.chatInterval = setInterval(() => { if (!document.hidden) this.loadChat(); }, 3000);
             this.openChatCommands();
         }
     },
@@ -891,7 +893,12 @@ const ServerApp = {
         
         // Increased threshold to 50px to account for sub-pixel rendering and line-heights
         const isScrolledToBottom = box.scrollHeight - box.clientHeight <= box.scrollTop + 50;
-        
+
+        // Nothing new since the last poll (same messages, same command output): don't rebuild the box
+        const chatKey = JSON.stringify([serverName, data.messages || [], this.rconOutputs || []]);
+        if (chatKey === this.lastChatKey) return;
+        this.lastChatKey = chatKey;
+
         if (!data.messages || data.messages.length === 0) {
             box.innerHTML = '<p class="text-gray-500 italic">No recent messages...</p>';
             return;
@@ -4237,9 +4244,9 @@ const ServerApp = {
         const jp = p.join_page || {};
         const onNode = !!this.activeServer.node;
         const where = !p.active ? ''
-            : onNode ? 'Players download it from this server\'s join page (Join pages in the sidebar of the cluster master).'
+            : onNode ? 'Players download it from this server\'s join page (Public pages in the sidebar of the cluster master).'
             : jp.enabled && jp.site ? `Players download it from <a class="underline text-theme" target="_blank" rel="noopener noreferrer" href="${esc(`${jp.url || `${jp.scheme}://${location.hostname}:${jp.port}`}/join/${encodeURIComponent(jp.path)}`)}">this server's join page</a>.`
-            : 'Players download it from this server\'s join page, which is off. Turn it on under <button class="underline text-theme" onclick="ServerApp.openJoin()">Join pages</button>.';
+            : 'Players download it from this server\'s join page, which is off. Turn it on under <button class="underline text-theme" onclick="ServerApp.openJoin()">Public pages</button>.';
         const state = p.active
             ? `The player pack is <b>on</b>${p.mode === 'auto' ? ' (automatic)' : ''}: ${given} mod${given === 1 ? '' : 's'}${c.optional ? `, ${c.optional} optional` : ''}; ${c.out} left out.`
             : p.mode === 'off' ? 'The player pack is <b>off</b>.'
@@ -5948,7 +5955,9 @@ const ServerApp = {
     startLogPolling() {
         if (this.logInterval) return;
         this.fetchLogs();
-        this.logInterval = setInterval(() => this.fetchLogs(), 1000);
+        this.lastLogText = null;
+        // Not while the tab is hidden: nobody is looking, and it catches up when they come back
+        this.logInterval = setInterval(() => { if (!document.hidden) this.fetchLogs(); }, 1000);
     },
 
     stopLogPolling() {
@@ -5961,9 +5970,12 @@ const ServerApp = {
             const res = await api('/api/logs', { node: this.logNode });
             const data = await res.json();
             const out = document.getElementById('console-output');
-            
+            // Same text as a second ago: leave the page alone (no rebuild, no lost text selection)
+            const text = data.content || '';
+            if (text === this.lastLogText) return;
+            this.lastLogText = text;
             const isScrolledToBottom = out.scrollHeight - out.clientHeight <= out.scrollTop + 10;
-            out.innerHTML = this.colorizeLog(data.content || '');
+            out.innerHTML = this.colorizeLog(text);
             if (isScrolledToBottom) {
                 out.scrollTop = out.scrollHeight;
             }
@@ -6226,7 +6238,7 @@ const ServerApp = {
 					${m.drawn ? `<button onclick="ServerApp.showMapLog()" class="${grey}">Output</button>` : ''}
 				</div>
 			</div>
-			<p class="${small} mt-1">Map blank? Open it in a new tab once: with the panel's own certificate the browser asks once for the join pages' port too. ${admin ? 'To show it on the join page, tick <b>Show the world map</b> under Join pages.' : ''}</p>
+			<p class="${small} mt-1">Map blank? Open it in a new tab once: with the panel's own certificate the browser asks once for the public pages' port too. ${admin ? 'To show it on the join page, tick <b>Show the world map</b> under Public pages.' : ''}</p>
 			${settingsBox}
 			${admin && (m.drawn || d.size) ? `<div class="flex flex-wrap gap-2 mt-3">${d.size ? `<button onclick="ServerApp.deleteMapFiles(this)" class="${grey}">Delete the map</button>` : ''}${m.drawn ? `<button onclick="ServerApp.mapOff(this)" class="${grey}">Turn the map off</button>` : ''}</div>` : ''}
 			<p id="map-msg" class="${small} mt-2"></p>`;
@@ -6627,7 +6639,7 @@ const ServerApp = {
 		const grey = 'px-3 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-sm text-gray-900 dark:text-white disabled:opacity-50';
 		const main = 'px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold text-sm disabled:opacity-50';
 		if (d.cluster_role === 'node') {
-			box.innerHTML = `<p class="${note}">This panel is a cluster node. In a cluster only the master is reachable from the internet: set up Cloudflare Tunnel on the master. It serves the join pages of every server, this node's too.${d.found.running ? ' <b class="text-yellow-700 dark:text-yellow-300">cloudflared is running on this node</b>, so it may be reachable from the internet by itself.' : ''}</p>`;
+			box.innerHTML = `<p class="${note}">This panel is a cluster node. In a cluster only the master is reachable from the internet: set up Cloudflare Tunnel on the master. It serves the public pages of every server, this node's too.${d.found.running ? ' <b class="text-yellow-700 dark:text-yellow-300">cloudflared is running on this node</b>, so it may be reachable from the internet by itself.' : ''}</p>`;
 			return;
 		}
 		const f = d.found || {};
@@ -6670,10 +6682,10 @@ const ServerApp = {
 			<label class="${note} block mb-2">Domain<select id="tunnel-zone" class="${field} mt-1" ${d.zones.length ? '' : 'disabled'}>${d.zones.length ? `<option value="">Choose…</option>${zones}` : '<option>Save a token first</option>'}</select></label>
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
 				<label class="${note}">Panel's name<input id="tunnel-panel" value="${esc(d.panel_host)}" placeholder="panel${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"><span class="block mt-1">Sign in with Discord uses this name once applied.</span></label>
-				<label class="${note}">Join pages' name<input id="tunnel-join" value="${esc(d.join_host)}" placeholder="play${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"><span class="block mt-1">Every join link, and Sign in with Discord on join pages, uses this name once applied. Use a name of its own, not one that points players at your game servers.</span></label>
+				<label class="${note}">Public pages' name<input id="tunnel-join" value="${esc(d.join_host)}" placeholder="play${d.zone ? '.' + esc(d.zone) : '.example.org'}" class="${field} mt-1 font-mono"><span class="block mt-1">Every join link, and Sign in with Discord on public pages, uses this name once applied. Use a name of its own, not one that points players at your game servers.</span></label>
 			</div>
-			<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-panel-public" ${d.panel_public ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Public access to the admin panel</b><br><span class="${note}">Off: only the join pages are public.</span></span></label>
-			${this.setHint('On: the panel opens at its name from anywhere, behind its sign-in. Off: only the join pages are public, and the panel is reached on your own network as today.', 'What\'s this?', 'ml-6 mb-1')}
+			<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer"><input type="checkbox" id="tunnel-panel-public" ${d.panel_public ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">Public access to the admin panel</b><br><span class="${note}">Off: only the public pages are public.</span></span></label>
+			${this.setHint('On: the panel opens at its name from anywhere, behind its sign-in. Off: only the public pages are public, and the panel is reached on your own network as today.', 'What\'s this?', 'ml-6 mb-1')}
 			${signInNote}
 			${d.cluster_role === 'master' && (d.nodes || []).length ? `
 			<div class="mt-3 mb-2 p-3 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
@@ -6969,7 +6981,7 @@ const ServerApp = {
 			users: 'accounts account people user users permissions roles helpers moderators staff add user admin admins invite',
 			password: 'my password change password 2fa two-factor two factor passkey passkeys authenticator security key',
 			ports: 'router port ports forward forwarding nat pfsense firewall ufw outside friends internet public ip address 25565 19132 upnp play join from outside',
-			join: 'join link join page join pages invite players website share address modpack client pack server list',
+			join: 'join link join page public pages invite players website share address modpack client pack server list',
 			tunnel: 'cloudflare domain dns hostname host name https certificate public internet outside remote web address url node nodes node dashboard',
 			'server-names': 'host hostname host name vps domain dns name names address ddns dynamic dns srv public ip a record cloudflare join address hostname',
 			storage: 's3 offsite off-site remote backup backups ssh copy cloud nas',
@@ -7133,15 +7145,15 @@ const ServerApp = {
 						<p class="${note} mt-1">Minecraft connects straight to a server's game port (Java 25565, Bedrock 19132). For friends outside your home, that port is forwarded on your router. <b>Port forwarding</b> lists exactly what to forward, and <b>Server names</b> gives each server a name to type instead of your address. A tunnel can't carry the game.</p>
 					</div>
 					<div class="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-						<p class="font-bold text-gray-900 dark:text-white">🌐 Web pages: this panel and the join pages</p>
-						<p class="${note} mt-1">Opened in a browser. <b>Join pages</b> tell players the address and how to join. <b>Cloudflare Tunnel</b> puts the panel and the join pages at your own names with nothing to forward.</p>
+						<p class="font-bold text-gray-900 dark:text-white">🌐 Web pages: this panel and the public pages</p>
+						<p class="${note} mt-1">Opened in a browser. <b>Public pages</b> tell players the address and how to join. <b>Cloudflare Tunnel</b> puts the panel and the public pages at your own names with nothing to forward.</p>
 					</div>
 				</div>
-				${card('join', '🔗', 'Join pages', 'A public page per server with its address and how to join, and the mods players need. On the Join pages page.',
-					`<p>Turn them on, choose which servers have one and who can see it, and share the link. Players reach them through the Cloudflare Tunnel below, or through the join pages' own port forwarded on your router.</p>`,
-					go('🔗 Open Join pages', 'ServerApp.openJoin()'), 'link')}
-				${card('tunnel', '☁️', 'Cloudflare Tunnel', 'Your own names for the panel and the join pages, through Cloudflare, with a real certificate.',
-					`<p>Reach the panel and the join pages from anywhere at your own names, like <span class="font-mono">panel.example.org</span> and <span class="font-mono">play.example.org</span>, with a real certificate and nothing to forward on the router for them. The panel sets up the tunnel's routes and the DNS names itself, and keeps them in step when its ports or HTTPS change.</p>
+				${card('join', '🔗', 'Public pages', 'A public page per server with its address and how to join, and the mods players need. On the Public pages page.',
+					`<p>Turn them on, choose which servers have one and who can see it, and share the link. Players reach them through the Cloudflare Tunnel below, or through the public pages' own port forwarded on your router.</p>`,
+					go('🔗 Open Public pages', 'ServerApp.openJoin()'), 'link')}
+				${card('tunnel', '☁️', 'Cloudflare Tunnel', 'Your own names for the panel and the public pages, through Cloudflare, with a real certificate.',
+					`<p>Reach the panel and the public pages from anywhere at your own names, like <span class="font-mono">panel.example.org</span> and <span class="font-mono">play.example.org</span>, with a real certificate and nothing to forward on the router for them. The panel sets up the tunnel's routes and the DNS names itself, and keeps them in step when its ports or HTTPS change.</p>
 					 <p>Game ports still need forwarding (Port forwarding): a tunnel carries web pages only. The panel only ever changes or removes what it made itself.</p>`,
 					loading('set-tunnel'))}
 				${card('server-names', '🏷️', 'Server names', 'One name for this machine, like minecraft.example.org, that players type with the server\'s port instead of your public address.',
@@ -7168,19 +7180,19 @@ const ServerApp = {
 					loading('set-discord'))}
 				${card('discord-signin', '🔑', 'Sign in with Discord', 'A Sign in with Discord button on the sign-in page.',
 					`<p>Admins and helpers link their own account to Discord under <b>👤 Account</b> and sign in with it (their two-factor still applies).</p>
-					 <p>Roles in your Discord server can also give people permissions on chosen servers, like the <b>Users</b> page does; a role never makes anyone an admin. Join pages can use the same sign-in (Join pages, <b>Who can see this page</b>).</p>`,
+					 <p>Roles in your Discord server can also give people permissions on chosen servers, like the <b>Users</b> page does; a role never makes anyone an admin. Public pages can use the same sign-in (Public pages, <b>Who can see this page</b>).</p>`,
 					loading('set-discord-signin'))}
 				${card('discord-whitelist', '📜', 'Whitelist by Discord', 'Who may play on each server, from Discord roles.',
 					`<p>People link their Minecraft name in your Discord server (a <b>Link your Minecraft name</b> button, or <code>/minecraft</code>), and the panel adds it to the whitelist of each server they may play on, and takes it off when they lose the role, leave or are blocked.</p>
 					 <p>You choose per server who may play: anyone in your Discord, chosen roles, or only people a moderator approved. Names you add by hand on the Whitelist tab are never touched.</p>`,
 					loading('set-discord-whitelist'))}
-				${card('discord-access', '🗝️', 'Discord access', 'Which Discord roles open each server, with or without join pages.',
+				${card('discord-access', '🗝️', 'Discord access', 'Which Discord roles open each server, with or without public pages.',
 					`<p>A <b>Member</b> role can open every server, a <b>group</b> role opens some servers (for example Ages 10-16 and Adults), and a server can have a role of its own. A server is open to all of them that apply.</p>
 					 <p>The server list gives each server a channel only those roles can see, Whitelist by Discord uses the same roles, and a join page can follow them (<b>Same as Discord access</b>). The panel never knows anyone's age: you and your moderators give the roles, or invites do.</p>`,
 					loading('set-discord-access'))}
 				${card('discord-list', '📋', 'Server list in Discord', 'A message per server in Discord, kept up to date: status, address, Start and Register.',
 					`<p>The bot posts one message per server and edits it when something changes, so nobody gets a notification. Each server goes in a channel that only the people who may see it can open.</p>
-					 <p>Servers come from <b>Discord access</b> and from join pages with <b>Show in Discord's server list</b> ticked.</p>`,
+					 <p>Servers come from <b>Discord access</b> and from public pages with <b>Show in Discord's server list</b> ticked.</p>`,
 					loading('set-discord-list'))}
 				${card('discord-chat', '💬', 'Minecraft chat in Discord', 'Server chat in a Discord channel, one way or both ways.',
 					`<p>The bot posts each server's chat (and, if you like, joins, leaves, starts and stops) in the server's own channel: the one the server list made for it, else one it makes. Tick <b>Chat in a separate channel</b> to keep chat apart. The roles that open the server under <b>Discord access</b> can read it. With <b>Both ways</b> they can also write there, and it shows in game as <code>[Discord] Name: text</code>.</p>
@@ -7570,9 +7582,9 @@ const ServerApp = {
 		const joinBase = d.join_base;
 		// 1.33.1: each address is set in one place; elsewhere it's shown with a link to that place
 		const tunnelLink = `the <button type="button" onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> card`;
-		const joinLink = `<button type="button" onclick="ServerApp.openJoin()" class="underline text-theme">Join pages</button>`;
+		const joinLink = `<button type="button" onclick="ServerApp.openJoin()" class="underline text-theme">Public pages</button>`;
 		box.innerHTML = `
-			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On</span>' : d.has_secret ? 'Off.' : 'Not set up.'}${d.bot_checks ? ' Roles are checked again every 10 minutes through the /start bot.' : d.guild ? ' Without the /start bot in your Discord server, roles are read at sign-in and kept for that sign-in (12 hours on the panel, 30 minutes on join pages).' : ''}</p>
+			<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">${d.enabled ? '<span class="text-green-600 dark:text-green-400 font-bold">● On</span>' : d.has_secret ? 'Off.' : 'Not set up.'}${d.bot_checks ? ' Roles are checked again every 10 minutes through the /start bot.' : d.guild ? ' Without the /start bot in your Discord server, roles are read at sign-in and kept for that sign-in (12 hours on the panel, 30 minutes on public pages).' : ''}</p>
 			<details class="rounded border border-gray-200 dark:border-gray-700 p-3 mb-3" ${d.has_secret ? '' : 'open'}>
 				<summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">How to set it up</summary>
 				<ol class="${note} list-decimal ml-5 mt-2 space-y-1">
@@ -7589,7 +7601,7 @@ const ServerApp = {
 				${d.panel_url_from === 'tunnel'
 					? `<div class="${note}">The address you open the panel at<input id="dsi-panel-url" type="hidden" value="${esc(panelUrl)}"><div class="mt-1 font-mono text-sm text-gray-900 dark:text-white break-all">${esc(panelUrl)}</div><span class="block mt-1">Set by ${tunnelLink}. Discord sends people back here. Sign in with Discord starts from this address.</span></div>`
 					: `<label class="${note} block">The address you open the panel at<input id="dsi-panel-url" value="${esc(panelUrl)}" class="${field} mt-1 font-mono"><span class="block mt-1">Discord sends people back here. Sign in with Discord starts from this address. A panel name on ${tunnelLink} sets it instead.</span></label>`}
-				<div class="${note}">The join pages address<div class="mt-1 font-mono text-sm text-gray-900 dark:text-white break-all">${joinBase ? esc(joinBase) : 'Not set'}</div><span class="block mt-1">For reference: ${d.join_base_from === 'tunnel' ? `set by ${tunnelLink}` : d.join_base_from === 'join' ? `set under ${joinLink}` : `the address from <button type="button" onclick="ServerApp.openPorts()" class="underline text-theme">Port forwarding</button> with the join port (an address under ${joinLink} sets it instead)`}. Discord sends players back here after they sign in on a join page.</span></div>
+				<div class="${note}">The public pages address<div class="mt-1 font-mono text-sm text-gray-900 dark:text-white break-all">${joinBase ? esc(joinBase) : 'Not set'}</div><span class="block mt-1">For reference: ${d.join_base_from === 'tunnel' ? `set by ${tunnelLink}` : d.join_base_from === 'join' ? `set under ${joinLink}` : `the address from <button type="button" onclick="ServerApp.openPorts()" class="underline text-theme">Port forwarding</button> with the join port (an address under ${joinLink} sets it instead)`}. Discord sends players back here after they sign in on a join page.</span></div>
 			</div>
 			<label class="${note} block mt-3">Your Discord server (its roles count)
 				${guilds.length ? `<select id="dsi-guild" class="${field} mt-1"><option value="">None</option>${guilds.map(g => `<option value="${esc(g.id)}" ${g.id === d.guild ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}${d.guild && !guild ? `<option value="${esc(d.guild)}" selected>${esc(d.guild)}</option>` : ''}</select>`
@@ -7682,7 +7694,7 @@ const ServerApp = {
 	},
 
 	async discordBlock(id, blocked, button) {
-		if (blocked && !confirm('Block this Discord account? It is signed out of the panel and join pages, and can\'t sign in with Discord until you unblock it.')) return;
+		if (blocked && !confirm('Block this Discord account? It is signed out of the panel and public pages, and can\'t sign in with Discord until you unblock it.')) return;
 		button.disabled = true;
 		const res = await fetch(`/api/settings/discord-signin/accounts/${encodeURIComponent(id)}`, { method: 'PUT',
 			headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ blocked }) });
@@ -9620,7 +9632,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(await this.apiError(res));
 			this.joinData = await res.json();
 		} catch (e) {
-			body.innerHTML = `<p class="text-red-500">Couldn't load the join pages: ${this.escapeHtml(e.message)}</p>`;
+			body.innerHTML = `<p class="text-red-500">Couldn't load the public pages: ${this.escapeHtml(e.message)}</p>`;
 			return;
 		}
 		this.renderJoin();
@@ -9638,7 +9650,7 @@ const ServerApp = {
 		}
 		this.joinData = await res.json();
 		const l = this.joinData.listener;
-		this.joinNote = { key: '', ok: !l.error, text: l.error || (l.enabled ? `Join pages are on, port ${l.port}.` : 'Join pages are off.') };
+		this.joinNote = { key: '', ok: !l.error, text: l.error || (l.enabled ? `Public pages are on, port ${l.port}.` : 'Public pages are off.') };
 		this.renderJoin();
 	},
 
@@ -9728,7 +9740,7 @@ const ServerApp = {
 			<div id="join-access-more-${id}" class="${p.access === 'anyone' ? 'hidden' : ''} space-y-2 pl-6">
 				<p class="${note}">How visitors sign in:</p>
 				<label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="join-signin-panel-${id}" ${p.signin_panel ? 'checked' : ''} class="mt-1"><span>With a panel account<br><span class="${note}">Accounts from the Users page (a plain account with no server permissions is fine for a player). This computer's own accounts can't sign in on a public page.</span></span></label>
-				<label class="flex items-start gap-2 text-sm ${dOk || p.signin_discord ? 'cursor-pointer' : 'opacity-60'}"><input type="checkbox" id="join-signin-discord-${id}" ${p.signin_discord ? 'checked' : ''} ${dOk || p.signin_discord ? '' : 'disabled'} class="mt-1"><span>With Discord<br><span class="${note}">${dOk ? 'Uses Sign in with Discord from Panel Settings.' : dSetup ? 'Enter the join pages address under Panel Settings, Discord, first.' : 'Set up Sign in with Discord under Panel Settings, Discord, first.'}</span></span></label>
+				<label class="flex items-start gap-2 text-sm ${dOk || p.signin_discord ? 'cursor-pointer' : 'opacity-60'}"><input type="checkbox" id="join-signin-discord-${id}" ${p.signin_discord ? 'checked' : ''} ${dOk || p.signin_discord ? '' : 'disabled'} class="mt-1"><span>With Discord<br><span class="${note}">${dOk ? 'Uses Sign in with Discord from Panel Settings.' : dSetup ? 'Enter the public pages address under Panel Settings, Discord, first.' : 'Set up Sign in with Discord under Panel Settings, Discord, first.'}</span></span></label>
 				<label class="flex items-start gap-2 text-sm cursor-pointer ml-6"><input type="checkbox" id="join-discord-member-${id}" ${p.discord_member ? 'checked' : ''} ${signin.guild ? '' : 'disabled'} class="mt-1"><span>Must be in our Discord server<br><span class="${note}">${signin.guild ? 'Discord visitors who aren\'t in it see the invite below and Join our Discord first.' : 'Choose your Discord server under Panel Settings, Discord, first.'}</span></span></label>
 				<p class="${note} ml-6">The invite they see is this page's <b>Discord buttons</b> below.</p>
 				<div id="join-rules-box-${id}" class="${p.access === 'permission' ? '' : 'hidden'}">
@@ -9830,10 +9842,10 @@ const ServerApp = {
 			: `<p class="text-sm text-red-500 mt-2"><b>Not running.</b> Restart the panel, or pick another port.</p>`;
 		const listenerCard = `<div class="${card}">
 			<h3 class="${h}">The public port</h3>
-			<p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Join pages have their own port, so you can forward it on your router and keep the panel itself off the internet. That port answers nothing but the join pages: no sign-in page and none of the panel.</p>
+			<p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Public pages have their own port, so you can forward it on your router and keep the panel itself off the internet. That port answers nothing but the public pages: no sign-in page and none of the panel.</p>
 			<label class="flex items-start gap-2 mb-2 text-sm cursor-pointer">
 				<input type="checkbox" id="join-on" ${l.enabled ? 'checked' : ''} class="mt-1">
-				<span><b class="text-gray-900 dark:text-white">Turn join pages on</b><br><span class="${note}">Each server's page still has to be turned on below.</span></span>
+				<span><b class="text-gray-900 dark:text-white">Turn public pages on</b><br><span class="${note}">Each server's page still has to be turned on below.</span></span>
 			</label>
 			<label class="flex items-start gap-2 mb-3 text-sm cursor-pointer">
 				<input type="checkbox" id="join-index" ${l.index ? 'checked' : ''} class="mt-1">
@@ -9855,7 +9867,7 @@ const ServerApp = {
 				<label class="${note}">The proxy's address<input id="join-proxies" maxlength="300" value="${esc(px.addresses.join(', '))}" placeholder="10.0.0.1" class="${field} w-full mt-1 font-mono">
 					<span class="block mt-1">The address HAProxy or a Cloudflare Tunnel connects from: pfSense's LAN address, or 127.0.0.1 for a tunnel on this machine. Only requests from it may say which player they are for, so each player keeps their own limit.</span></label>
 				<label class="${note}">Address players open<input id="join-url" maxlength="200" value="${esc(px.tunnel || px.url)}" placeholder="https://play.example.com" class="${field} w-full mt-1 font-mono${px.tunnel ? ' opacity-70' : ''}" ${px.tunnel ? 'readonly' : ''}>
-					<span class="block mt-1">${px.tunnel ? `Set by <button type="button" onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (its join pages' name). Every join link uses it. Your own address comes back if the tunnel's join name is removed.` : 'Used for every join link the panel shows, and for Sign in with Discord on join pages. Empty: the address from Port forwarding with the port above.'}</span></label>
+					<span class="block mt-1">${px.tunnel ? `Set by <button type="button" onclick="ServerApp.openPanelSettings('tunnel')" class="underline text-theme">Cloudflare Tunnel</button> (its public pages' name). Every join link uses it. Your own address comes back if the tunnel's join name is removed.` : 'Used for every join link the panel shows, and for Sign in with Discord on public pages. Empty: the address from Port forwarding with the port above.'}</span></label>
 			</div>
 			<label class="flex items-start gap-2 mt-3 text-sm cursor-pointer">
 				<input type="checkbox" id="join-cloudflare" ${px.cloudflare ? 'checked' : ''} class="mt-1">
@@ -9872,7 +9884,7 @@ const ServerApp = {
 			<details class="mt-3"><summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">HAProxy settings to copy</summary>
 				<pre id="join-haproxy" class="mt-2 p-3 rounded bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-mono whitespace-pre overflow-x-auto text-gray-800 dark:text-gray-200">${esc(px.haproxy)}</pre>
 				<button onclick="ServerApp.copyJoinLink(document.getElementById('join-haproxy').innerText, this)" class="${grey} mt-2">Copy</button>
-				<p class="${note} mt-2">On pfSense: Services &gt; HAProxy. The manual's "Join pages through a proxy" section shows each screen.</p>
+				<p class="${note} mt-2">On pfSense: Services &gt; HAProxy. The manual's "Public pages through a proxy" section shows each screen.</p>
 			</details>
 			<details class="mt-3"><summary class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">Cloudflare Tunnel settings to copy</summary>
 				<pre id="join-cloudflared" class="mt-2 p-3 rounded bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-mono whitespace-pre overflow-x-auto text-gray-800 dark:text-gray-200">${esc(px.cloudflared)}</pre>
@@ -9894,7 +9906,7 @@ const ServerApp = {
 			const link = !p.enabled ? '' : `<div class="flex flex-wrap items-center gap-2 mt-2">
 					<a href="${esc(url)}" target="_blank" rel="noopener" class="text-sm font-mono break-all underline text-theme">${esc(url)}</a>
 					<button onclick="ServerApp.copyJoinLink('${esc(url)}', this)" class="${grey}">Copy link</button>
-				</div>${live ? '' : `<p class="${note} mt-1">The link works once join pages are turned on above.</p>`}`;
+				</div>${live ? '' : `<p class="${note} mt-1">The link works once public pages are turned on above.</p>`}`;
 			const form = !open ? '' : `<div class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
 				<label class="flex items-start gap-2 text-sm cursor-pointer">
 					<input type="checkbox" id="join-enabled-${id}" ${p.enabled ? 'checked' : ''} class="mt-1">
@@ -10071,7 +10083,7 @@ const ServerApp = {
 					<label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" ${r.java ? 'checked' : ''} ${r.enabled ? '' : 'disabled'} onchange="ServerApp.setRouter('${esc(node)}', true, this.checked, this)"> Java game ports too</label>
 					<span class="text-xs">${status}</span>
 				</div>
-				${moved.length ? `<p class="text-xs mt-1">Another machine has the usual port, so the router uses another outside port: ${moved.join(', ')}. Join pages, Discord and Server names show it.</p>` : ''}
+				${moved.length ? `<p class="text-xs mt-1">Another machine has the usual port, so the router uses another outside port: ${moved.join(', ')}. Public pages, Discord and Server names show it.</p>` : ''}
 				${bad.length ? `<p class="text-xs mt-1 text-red-700 dark:text-red-300">Not forwarded: ${bad.map(([k, x]) => `${esc(k.toUpperCase())} (${esc(x.detail || x.state)})`).join('; ')}</p>` : ''}
 				${(r.restart || []).length ? `<p class="text-xs mt-1 text-yellow-700 dark:text-yellow-300">Restart ${r.restart.map(esc).join(', ')} from the panel so Bedrock players are sent to the router's gameplay port.</p>` : ''}
 			</li>`;
@@ -10109,7 +10121,7 @@ const ServerApp = {
 			const p = m.public_ip, id = esc(m.id);
 			const found = p.found ? `found <b class="font-mono">${esc(p.found)}</b> (${esc(how[p.how] || 'found')}${p.at ? ', ' + esc(new Date(p.at * 1000).toLocaleTimeString()) : ''})` : 'has no address found yet';
 			const uses = p.effective
-				? `Its servers are reached on <b class="font-mono">${esc(p.effective)}</b>${p.name ? ` (${esc(p.name)})` : ''}: forward its ports on the router where it is. Its join pages use that address.`
+				? `Its servers are reached on <b class="font-mono">${esc(p.effective)}</b>${p.name ? ` (${esc(p.name)})` : ''}: forward its ports on the router where it is. Its public pages use that address.`
 				: `Its servers are reached on this panel's address${p.master_ip ? ` (<span class="font-mono">${esc(p.master_ip)}</span>)` : ''}, through this router.`;
 			return `<div class="py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
 				<div class="flex flex-wrap items-center gap-2">

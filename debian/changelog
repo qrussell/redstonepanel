@@ -1,3 +1,17 @@
+redstonepanel (1.38.1) noble; urgency=medium
+
+  * Faster pages: the panel's files are compressed (the main script is about a
+    fifth of its size) and kept by the browser until a new version changes
+    them, so reloads and slow connections feel quicker.
+  * Calmer console and Live Chat: they no longer update while the browser tab
+    is hidden, and leave the page alone when nothing new has arrived, so text
+    you selected stays selected.
+  * A wrong passphrase on a cluster backup is always reported as a wrong
+    passphrase, not occasionally as a damaged backup.
+  * The last places that still said Join pages now say Public pages.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Fri, 04 Dec 2026 16:00:00 +0000
+
 redstonepanel (1.38.0) noble; urgency=medium
 
   * Community page: a public front page for the whole community, served by

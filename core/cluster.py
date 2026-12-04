@@ -1022,6 +1022,10 @@ def make_backup(passphrase, actor):
 def read_backup(data, passphrase):
     """{archive name: bytes} from an encrypted backup (only the known file names are read)."""
     plain = _crypt(data, passphrase, decrypt=True)
+    # AES-CBC accepts a wrong passphrase about once in 256 tries (the padding happens to look right) and
+    # returns garbage; a real backup always starts with the gzip header
+    if plain[:2] != b"\x1f\x8b":
+        raise ClusterError("Wrong passphrase, or not a RedstonePanel cluster backup.")
     out = {}
     try:
         with tarfile.open(fileobj=io.BytesIO(plain), mode="r:gz") as tar:
