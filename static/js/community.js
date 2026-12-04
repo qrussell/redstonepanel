@@ -110,6 +110,29 @@ Object.assign(ServerApp, {
 					<label class="${note}">User name<input id="cm-snap-user" class="${field} mt-1 font-mono" value="${esc(c.snapshot_user)}"></label>
 					<label class="${note}">Access token (write access to that repository)<input id="cm-snap-token" type="password" autocomplete="off" class="${field} mt-1 font-mono" placeholder="${sy.has_token ? 'Saved, ends ' + esc(sy.token_hint) + '. Type to replace.' : 'Paste the token'}"></label>
 				</div>
+				<details class="mt-3 rounded border border-gray-200 dark:border-gray-700 p-3">
+					<summary class="cursor-pointer text-sm font-bold text-gray-900 dark:text-white">How to set this up</summary>
+					<div class="${note} space-y-3 mt-2 leading-relaxed">
+						<p>The panel needs a token that may write to one repository. It uses it only to commit the one file, and keeps it on this machine.</p>
+						<div><b class="text-gray-900 dark:text-white">GitLab</b>
+							<ol class="list-decimal ml-5">
+								<li>Open the project, then <b>Settings → Access tokens → Add new token</b> (or your profile's <b>Preferences → Access tokens</b>).</li>
+								<li>Give it a name, an expiry date, the role <b>Maintainer</b> (so it may push to a protected main) and the scope <b>write_repository</b>. Copy the token, GitLab shows it once.</li>
+								<li>Repository address: <span class="font-mono">https://your-gitlab/group/project.git</span></li>
+								<li>User name: <span class="font-mono">oauth2</span> (any name works with a token). Branch: the project's main branch.</li>
+							</ol></div>
+						<div><b class="text-gray-900 dark:text-white">GitHub</b>
+							<ol class="list-decimal ml-5">
+								<li>Open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+								<li>Choose <b>Only select repositories</b> and pick the repository. Under <b>Repository permissions</b> set <b>Contents</b> to <b>Read and write</b>. Pick an expiry and copy the token.</li>
+								<li>Repository address: <span class="font-mono">https://github.com/account/repository.git</span></li>
+								<li>User name: your GitHub account name (<span class="font-mono">x-access-token</span> also works). Branch: usually <span class="font-mono">main</span>.</li>
+							</ol>
+							<p>If the repository is mirrored from GitLab, keep this panel pointed at the GitLab one: a push straight to the mirrored GitHub repository is overwritten by the next mirror update.</p></div>
+						<p><b class="text-gray-900 dark:text-white">Then:</b> press <b>Save</b>, wait for "Saved", and press <b>Save the copy now</b>. "Last saved" shows the time and commit.</p>
+						<p><b class="text-gray-900 dark:text-white">If it says the repository refused the token:</b> make a new one and paste it again. If it says the token may not write: raise its role or scope. The file is the one you named above (default <span class="font-mono">community.json</span>); the site reads it from the same repository.</p>
+					</div>
+				</details>
 				${sy.has_token ? `<label class="flex items-center gap-2 text-sm mt-1"><input type="checkbox" id="cm-snap-forget"> Forget the saved token</label>` : ''}
 				<div class="flex flex-wrap items-center gap-3 mt-2"><button onclick="ServerApp.saveCommunity(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button><button onclick="ServerApp.pushCommunitySnapshot(this)" class="px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Save the copy now</button>
 				<span class="${note}">${sy.at ? 'Last saved ' + esc(new Date(sy.at * 1000).toLocaleString()) + (sy.commit ? ' (' + esc(sy.commit) + ')' : '') + '.' : 'Not saved yet.'}</span></div>
