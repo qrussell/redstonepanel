@@ -9,6 +9,21 @@ the dashboard.
 
 ---
 
+## 1.37.0: help links *(December 2026)*
+
+- **? Help beside each section heading** opens the matching page of this manual in a new tab: the
+  server tabs, Maintenance, World, Backups, Files, Mods, the Dashboard, Cluster, Port forwarding, Join
+  pages, every Panel Settings card, Users and New server. It needs the internet to open, the panel
+  itself doesn't.
+- **Node cards** on the master's Cluster page show **Update now** when a newer version is found,
+  otherwise **Check for updates** as a quiet link, the same as the dashboard.
+- **The manual** is now a set of chapters in the repository, with step-by-step guides for network
+  setups, Discord, backups and deployment layouts. The wiki is a short overview that links to them.
+
+[Release notes](../../../release-notes/v1.37.0.md)
+
+---
+
 ## 1.36.0: invite links *(December 2026)*
 
 - **Invite links under Discord access:** each invite has a type: **Auto member**, **Approve by hand**
