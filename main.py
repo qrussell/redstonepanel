@@ -15,6 +15,7 @@ import core.phantom as phantom
 import core.host as host
 import core.cftunnel as cftunnel
 import core.community as community
+import core.communitysync as communitysync
 import core.cfnames as cfnames
 import core.publicip as publicip
 import urllib.parse
@@ -3478,7 +3479,9 @@ def _community_view(request: Request):
             "home_url": f"{base}/" if base else None,
             "bot": bool(discordbot.load().get("token")), "channels": community.channels(),
             "address": _community_address(request, st),
-            "announce_error": community.announce_error()}
+            "announce_error": community.announce_error(),
+            "json_url": f"{base}/join/_community.json" if base else None,
+            "sync": communitysync.status()}
 
 @app.get("/api/community")
 def community_api(request: Request):
@@ -3492,6 +3495,14 @@ def set_community_api(request: Request, body: dict = Body(...)):
         community.save(body, request.state.user["username"])
     except community.CommunityError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    return _community_view(request)
+
+@app.post("/api/community/snapshot/push")
+def community_push_api(request: Request):
+    _require_admin(request, "save the community summary")
+    out = communitysync.sync(force=True, actor=request.state.user["username"])
+    if not out["ok"]:
+        raise HTTPException(status_code=400, detail=out["error"])
     return _community_view(request)
 
 @app.get("/api/servers/{server_name}/join-info")

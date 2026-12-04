@@ -894,15 +894,30 @@ def _community_home():
     return bool(c["enabled"] and c["home"])
 
 
-def _community(method, parts):
-    """1.38: GET /join/_community, the community's front page (core/community.py)."""
+def _community(method, parts, origin=None):
+    """1.38: GET /join/_community, the community's front page, and /join/_community.json, the same
+    page as data for a website of the admin's own (core/community.py)."""
     from core import community, communitypage
     cfg = community.load()
     if method not in ("GET", "HEAD") or len(parts) != 1 or not cfg["enabled"]:
         return not_found()
-    page = communitypage.render(sys.modules[__name__], cfg, communitypage.pick_views(sys.modules[__name__], cfg),
-                                community.announcements(cfg))
-    return Answer(page, content_type="text/html; charset=utf-8")
+    me = sys.modules[__name__]
+    views = communitypage.pick_views(me, cfg)
+    if parts[0] == "_community.json":
+        import json
+        data = communitypage.summary(me, cfg, views, community.announcements(cfg), live=True, base=public_base() or "")
+        extra = {"Vary": "Origin"}
+        try:
+            u = urlsplit(origin or "")
+            who = f"{u.scheme}://{u.netloc}".lower() if u.scheme == "https" and u.netloc else ""
+        except ValueError:
+            who = ""
+        if who and who in cfg["site_origins"]:
+            extra["Access-Control-Allow-Origin"] = who
+        return Answer(json.dumps(data, ensure_ascii=False), content_type="application/json; charset=utf-8",
+                      cache="public, max-age=30", extra=extra)
+    return Answer(communitypage.render(me, cfg, views, community.announcements(cfg)),
+                  content_type="text/html; charset=utf-8")
 
 
 def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=None, cookie=None, body=None,
@@ -945,8 +960,8 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
         return redirect(_next(_form(body).get("next"))).cookie(VISITOR_COOKIE, "", max_age=0, secure=_secure())
     if parts and parts[0] == "_discord":
         return _discord(method, parts, ip or "?", query, cookies, host)
-    if parts and parts[0] == "_community":
-        return _community(method, parts)
+    if parts and parts[0] in ("_community", "_community.json"):
+        return _community(method, parts, origin)
     if not parts:
         if method not in ("GET", "HEAD"):
             return not_found()

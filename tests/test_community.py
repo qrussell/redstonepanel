@@ -1,5 +1,7 @@
 """Community page (1.38): what the settings accept, that the public page escapes everything and
 shows only what the admin turned on, and that announcements never ping anyone."""
+import json
+import os
 import unittest
 from unittest import mock
 
@@ -135,3 +137,80 @@ class Public(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Summary(Base):
+    def test_json_is_public_data_with_cors_only_for_listed_sites(self):
+        import json
+        self.on()
+        C.save({"enabled": True, "name": "N", "site_origins": "https://site.example.org\nhttps://b.example.org/",
+                "discord_url": "https://discord.gg/abc123"}, "admin")
+        r = self.get("/join/_community.json")
+        self.assertEqual(r.status, 200)
+        data = json.loads(r.body)
+        self.assertTrue(data["live"])
+        self.assertEqual(data["servers"][0]["status"], "online")
+        self.assertEqual(data["discord_url"], "https://discord.gg/abc123")
+        self.assertNotIn("token", r.body.decode().lower())
+        self.assertNotIn("Access-Control-Allow-Origin", r.extra)
+        r = S.handle("GET", "/join/_community.json", "203.0.113.9", origin="https://site.example.org")
+        self.assertEqual(r.extra["Access-Control-Allow-Origin"], "https://site.example.org")
+        r = S.handle("GET", "/join/_community.json", "203.0.113.9", origin="https://evil.example.org")
+        self.assertNotIn("Access-Control-Allow-Origin", r.extra)
+
+    def test_json_off_when_page_off(self):
+        self.assertEqual(self.get("/join/_community.json").status, 404)
+
+    def test_origin_and_repository_checks(self):
+        for bad in ({"site_origins": "http://x.example.org"}, {"site_origins": "https://x.example.org/path"},
+                    {"snapshot_url": "git@host:me/x.git"}, {"snapshot_url": "https://u:p@host/x.git"},
+                    {"snapshot_url": "https://host/../x.git"}, {"snapshot_branch": "-x"}, {"snapshot_path": "../x.json"},
+                    {"snapshot_on": True}):
+            with self.assertRaises(C.CommunityError, msg=bad):
+                C.clean(bad)
+        ok = C.clean({"snapshot_url": "https://gitlab.example.org/me/site.git", "snapshot_on": True})
+        self.assertEqual((ok["snapshot_branch"], ok["snapshot_path"]), ("main", "community.json"))
+
+
+class Snapshot(Base):
+    def setUp(self):
+        super().setUp()
+        import shutil as sh, subprocess as sp
+        if not sh.which("git"):
+            self.skipTest("git isn't installed")
+        from core import communitysync as CS
+        self.CS = CS
+        self.bare = os.path.join(self.dir, "bare.git")
+        work = os.path.join(self.dir, "seed")
+        run = lambda *a, cwd=None: sp.run(["git", *a], cwd=cwd, check=True, capture_output=True)
+        run("init", "-q", "--bare", "-b", "main", self.bare)
+        run("init", "-q", "-b", "main", work)
+        run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "seed", cwd=work)
+        run("push", "-q", self.bare, "main", cwd=work)
+
+    def test_push_once_then_unchanged(self):
+        self.on()
+        C.save({"enabled": True, "name": "N"}, "admin")
+        cfg = dict(C.load(), snapshot_url=self.bare)
+        text, digest = self.CS.snapshot_text(cfg)
+        self.assertNotIn("status", text)                 # a snapshot has no live state
+        self.assertTrue(self.CS.push(cfg, text, "tok"))
+        self.assertEqual(self.CS.push(cfg, text, "tok"), "")
+        import subprocess
+        shown = subprocess.run(["git", "--git-dir", self.bare, "show", "main:community.json"],
+                               capture_output=True, text=True).stdout
+        self.assertEqual(shown, text)
+
+    def test_errors_never_show_the_token(self):
+        cfg = dict(C.load(), snapshot_url=os.path.join(self.dir, "missing.git"))
+        with self.assertRaises(C.CommunityError) as c:
+            self.CS.push(cfg, "{}", "supersecrettoken")
+        self.assertNotIn("supersecrettoken", str(c.exception))
+
+    def test_token_is_private(self):
+        self.CS.set_token("abcd1234")
+        self.assertEqual(self.CS.status()["token_hint"], "1234")
+        self.assertNotIn("abcd1234", json.dumps(self.CS.status()))
+        self.assertEqual(oct(os.stat(os.path.join(self.dir, "community-token")).st_mode & 0o777), "0o600")
+        C.save({"forget_snapshot_token": True}, "admin")
+        self.assertFalse(self.CS.status()["has_token"])

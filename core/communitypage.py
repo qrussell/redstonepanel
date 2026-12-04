@@ -113,3 +113,31 @@ def render(site, cfg, views, announcements):
             f"<link rel=\"stylesheet\" href=\"/join/assets/community.css?v={v}\">"
             f"<script src=\"/join/assets/join.js?v={v}\" defer></script></head>"
             f"<body class=\"community t-{e(cfg['template'])} a-{e(cfg['accent'])}\"><main>{body}</main>{foot}</body></html>\n")
+
+
+def summary(site, cfg, views, announcements=None, live=True, base=""):
+    """1.38: the page as data, for a website of the admin's own. Only what the public page shows.
+    live=False is the snapshot kept in a git repository: no status, no players, no announcements,
+    so it changes only when the admin changes something (not each time a server stops)."""
+    servers = []
+    for v in views if cfg["show_servers"] else []:
+        a = v["address"] if cfg["show_addresses"] else {}
+        b = a.get("bedrock")
+        row = {"title": v["title"], "edition": v["edition"], "loader": v["loader"] if v["needs"] == "mods" else "",
+               "version": v["minecraft"], "java": a.get("java") or "",
+               "bedrock": {"host": b["host"], "port": str(b["port"])} if b else None,
+               "join_path": "/join/" + quote(v["path"], safe="")}
+        if live:
+            pl = v.get("players")
+            row.update(status=v["status"], players=({"online": pl["online"], "max": pl["max"]}
+                                                    if pl and pl.get("max") else None))
+        servers.append(row)
+    out = {"format": 1, "live": bool(live), "name": cfg["name"], "tagline": cfg["tagline"],
+           "welcome": cfg["welcome"], "template": cfg["template"], "accent": cfg["accent"],
+           "discord_url": discord_url(cfg) if cfg["show_discord"] else "", "show_steps": cfg["show_steps"],
+           "servers": servers, "join_base": base,
+           "rules": cfg["rules"] if cfg["show_rules"] else [], "faq": cfg["faq"] if cfg["show_faq"] else [],
+           "referral": cfg["show_referral"]}
+    if live:
+        out["announcements"] = list(announcements or []) if cfg["show_announcements"] else []
+    return out

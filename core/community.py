@@ -51,7 +51,16 @@ DEFAULTS = {
     "show_faq": True, "faq": [],
     "show_announcements": False, "announce_channel": "", "announce_count": 3,
     "show_referral": True,
+    # 1.38: a website of your own (GitHub Pages, any static host) that reads the page's summary
+    "site_origins": [],
+    "snapshot_on": False, "snapshot_url": "", "snapshot_branch": "main", "snapshot_path": "community.json",
+    "snapshot_user": "oauth2",
 }
+ORIGIN_RE = re.compile(r"^https://[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$")
+GIT_URL_RE = re.compile(r"^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/-]{1,200}$")
+BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$")
+FILE_RE = re.compile(r"^[A-Za-z0-9._-][A-Za-z0-9._/-]{0,119}\.json$")
+USER_RE = re.compile(r"^[A-Za-z0-9._-]{1,60}$")
 
 
 def _path():
@@ -128,6 +137,34 @@ def clean(new, old=None):
         except (TypeError, ValueError):
             raise CommunityError("How many announcements must be a number.")
         cfg["announce_count"] = max(1, min(ANNOUNCE_MAX, n))
+    if "site_origins" in new:
+        raw = new["site_origins"]
+        raw = raw.replace(",", "\n").split("\n") if isinstance(raw, str) else raw if isinstance(raw, list) else []
+        out = []
+        for o in raw:
+            o = str(o).strip().lower().rstrip("/")
+            if not o:
+                continue
+            if not ORIGIN_RE.match(o):
+                raise CommunityError(f"'{o[:80]}' isn't a site address. Use the form https://example.org (no path).")
+            if o not in out:
+                out.append(o)
+        cfg["site_origins"] = out[:10]
+    for key, rx, what, example in (
+            ("snapshot_url", GIT_URL_RE, "The repository address", "https://gitlab.example.org/me/site.git"),
+            ("snapshot_branch", BRANCH_RE, "The branch", "main"),
+            ("snapshot_path", FILE_RE, "The file name", "community.json"),
+            ("snapshot_user", USER_RE, "The user name", "oauth2")):
+        if key in new:
+            v = _text(new[key], 200, what)
+            if v and not rx.match(v) or (key == "snapshot_url" and v and (".." in v or "@" in v)) \
+                    or (key in ("snapshot_path", "snapshot_branch") and ".." in v) or "//" in v.split("://")[-1]:
+                raise CommunityError(f"{what} isn't valid. For example: {example}")
+            cfg[key] = v or DEFAULTS[key]
+    if "snapshot_on" in new:
+        cfg["snapshot_on"] = bool(new["snapshot_on"])
+    if cfg["snapshot_on"] and not cfg["snapshot_url"]:
+        raise CommunityError("Enter the repository address the summary is saved to, or turn that off.")
     if cfg["show_announcements"] and not cfg["announce_channel"]:
         raise CommunityError("Pick the Discord channel the announcements come from, or turn them off.")
     return cfg
@@ -144,7 +181,12 @@ def load():
 
 def save(new, actor="?"):
     old = load()
+    new = dict(new) if isinstance(new, dict) else {}
+    token, forget = new.pop("snapshot_token", None), bool(new.pop("forget_snapshot_token", False))
     cfg = clean(new, old)
+    if token or forget:
+        from core import communitysync
+        communitysync.set_token("" if forget else str(token))
     os.makedirs(manager.DATA_DIR, exist_ok=True)
     tmp = _path() + ".tmp"
     with open(tmp, "w") as f:
@@ -158,6 +200,11 @@ def save(new, actor="?"):
     else:
         manager.write_log(f"[COMMUNITY] {actor} changed the community page")
     _announce["at"] = 0.0
+    try:
+        from core import communitysync
+        communitysync.sync_soon()
+    except Exception:
+        pass
     return cfg
 
 

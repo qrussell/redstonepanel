@@ -254,6 +254,8 @@ def main():
     try:
         from core import joinsite
         joinsite.apply(s)
+        from core import communitysync       # 1.38: the community summary kept in a git repository
+        communitysync.start()
     except Exception as e:
         manager.write_log(f"[JOIN] Couldn't start the join pages: {e}")
     # 1.33.1: Discord sign-in's own join pages address moves to Join pages (one address)

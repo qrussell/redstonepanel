@@ -3130,7 +3130,7 @@ site and `/` when **Make it the home page** is on, admin routes `GET/PUT /api/co
 `static/js/community.js` (the tab). The address: the join pages' own address, its own name in
 Cloudflare (`community_host` in `core/cftunnel.py`, refused when it is the game address because a
 proxied record would stop the game ports), or HAProxy on 443 with a DNS-only record. Only
-join pages open to anyone are shown. A fallback copy for when the servers are down is the separate
+join pages open to anyone are shown. Quentin added a link to a static site: `GET /join/_community.json` (live summary; CORS only for the sites the admin lists) and `core/communitysync.py` (commits a status-free snapshot to any https git repository with a token kept in `community-token`, handed to git through the environment; checked every 10 minutes and on save). A fallback copy for when the servers are down is the separate
 `lab/redstonepanel-minecraft` static site (GitHub Pages).
 
 ## Groundwork (do alongside, before promoting)

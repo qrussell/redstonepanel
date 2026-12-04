@@ -263,6 +263,17 @@ backend redstonepanel_join
 A **separate sub-domain** such as `community.example.org` needs none of this: enter it in the
 Address box and the panel adds the route to your Cloudflare Tunnel and creates the DNS record.
 
+**A website of your own.** A static site (GitHub Pages or any host) can show your community even
+when your servers are down, with no key or secret in it. The panel offers the page as data at
+`/join/_community.json` (the same things the public page shows, nothing else). List the site's
+address under *Sites allowed to read it* and the site can read it from the browser. Turn on
+*Keep a saved copy in a git repository*, enter the repository's https address, a branch, a file
+name and an access token with write access, and the panel commits a copy (status, players and
+announcements left out, so it changes only when you change something). The site reads the live
+summary first and the saved copy when the panel doesn't answer. It works with any git host
+(GitLab, GitHub, Gitea) and needs `git` on the panel's machine. The token is kept on that machine
+only, never shown again, and given to git through its environment, not a command line.
+
 ## Join pages
 
 Telling a new player how to join usually means a message with the address, the version and,

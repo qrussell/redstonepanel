@@ -48,7 +48,7 @@ Object.assign(ServerApp, {
 		const opts = (map, cur) => Object.entries(map).map(([k, v]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
 		const warn = t => `<p class="text-sm p-3 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700">${t}</p>`;
 		const msg = this.communityNote ? `<p class="text-sm ${this.communityNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mt-2">${esc(this.communityNote.text)}</p>` : '';
-		const tun = d.address.tunnel, game = d.address.game_host;
+		const tun = d.address.tunnel, game = d.address.game_host, sy = d.sync;
 		const clash = game && [tun.join_host, tun.panel_host, tun.host].includes(game);
 		const gameWarn = clash ? warn(`<b>${esc(game)}</b> is the name players type in Minecraft, and a Cloudflare Tunnel name has a proxied record that would stop the game ports working. Use another name for the tunnel, or serve this page on 443 through HAProxy (option 3).`) : '';
 		const status = !d.join_on ? warn('The join pages are off, and the Community page is served by them. Turn them on under <b>Join pages</b> first.')
@@ -95,6 +95,28 @@ Object.assign(ServerApp, {
 				<p class="${note}">Replace the machine name with how HAProxy reaches this one, and add your certificate.</p></details></div>
 		</div>
 		<div class="${card}">
+			<h3 class="${h}">A website of your own (optional)</h3>
+			<p class="${note} mb-2">A static site (GitHub Pages or any host) can show your community even when your servers are down. It reads this summary while the panel answers and a saved copy when it doesn't. The summary holds only what the public page shows, no keys.</p>
+			<label class="${note}">Summary address (for the site)<input readonly onclick="this.select()" class="${field} mt-1 font-mono" value="${esc(d.json_url || 'Set the join pages\' address first')}"></label>
+			<label class="${note} block mt-3">Sites allowed to read it, one per line<textarea id="cm-origins" rows="2" class="${field} mt-1 font-mono" placeholder="https://rp-minecraft.example.org">${esc(c.site_origins.join('\n'))}</textarea></label>
+			<div class="mt-4">
+				${box('snapshot-on', c.snapshot_on, 'Keep a saved copy in a git repository', 'The panel commits the summary when something changes. Works with GitLab, GitHub, Gitea or any host that takes an https address and an access token.')}
+				${sy.git ? '' : warn('git isn\'t installed on this machine, so the saved copy can\'t be made. Install git first.')}
+				<div class="grid sm:grid-cols-2 gap-3">
+					<label class="${note} sm:col-span-2">Repository address<input id="cm-snap-url" class="${field} mt-1 font-mono" value="${esc(c.snapshot_url)}" placeholder="https://gitlab.example.org/me/site.git"></label>
+					<label class="${note}">Branch<input id="cm-snap-branch" class="${field} mt-1 font-mono" value="${esc(c.snapshot_branch)}"></label>
+					<label class="${note}">File<input id="cm-snap-path" class="${field} mt-1 font-mono" value="${esc(c.snapshot_path)}"></label>
+					<label class="${note}">User name<input id="cm-snap-user" class="${field} mt-1 font-mono" value="${esc(c.snapshot_user)}"></label>
+					<label class="${note}">Access token (write access to that repository)<input id="cm-snap-token" type="password" autocomplete="off" class="${field} mt-1 font-mono" placeholder="${sy.has_token ? 'Saved, ends ' + esc(sy.token_hint) + '. Type to replace.' : 'Paste the token'}"></label>
+				</div>
+				${sy.has_token ? `<label class="flex items-center gap-2 text-sm mt-1"><input type="checkbox" id="cm-snap-forget"> Forget the saved token</label>` : ''}
+				<div class="flex flex-wrap items-center gap-3 mt-2"><button onclick="ServerApp.pushCommunitySnapshot(this)" class="px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Save the copy now</button>
+				<span class="${note}">${sy.at ? 'Last saved ' + esc(new Date(sy.at * 1000).toLocaleString()) + (sy.commit ? ' (' + esc(sy.commit) + ')' : '') + '.' : 'Not saved yet.'}</span></div>
+				${sy.error ? `<p class="text-sm text-red-500 mt-1">${esc(sy.error)}</p>` : ''}
+				${this.communityPushNote ? `<p class="text-sm mt-1 ${this.communityPushNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(this.communityPushNote.text)}</p>` : ''}
+			</div>
+		</div>
+		<div class="${card}">
 			<h3 class="${h}">Servers</h3>
 			${box('show-servers', c.show_servers, 'Show the servers with their status', 'Online, asleep or offline, and how many are playing. Each server links to its join page.')}
 			${box('show-addresses', c.show_addresses, 'Show the addresses with a Copy button', 'The same addresses the join page shows.')}
@@ -135,6 +157,14 @@ Object.assign(ServerApp, {
 		<div class="flex items-center gap-3"><button onclick="ServerApp.saveCommunity(this)" class="px-4 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button>${msg}</div>`;
 	},
 
+	async pushCommunitySnapshot(button) {
+		button.disabled = true;
+		const res = await fetch('/api/community/snapshot/push', { method: 'POST' });
+		this.communityPushNote = res.ok ? { ok: true, text: 'Saved to the repository.' } : { ok: false, text: await this.apiError(res) };
+		if (res.ok) this.communityData = await res.json();
+		this.renderCommunity();
+	},
+
 	async saveCommunityHost(button) {
 		button.disabled = true;
 		const host = document.getElementById('cm-host').value.trim();
@@ -173,6 +203,11 @@ Object.assign(ServerApp, {
 			show_faq: on('show-faq'),
 			faq: [...document.querySelectorAll('.cm-faq-row')].map(r => ({ q: r.querySelector('.cm-q').value, a: r.querySelector('.cm-a').value })),
 			show_referral: on('show-referral'),
+			site_origins: v('origins').value,
+			snapshot_on: on('snapshot-on'), snapshot_url: v('snap-url').value.trim(), snapshot_branch: v('snap-branch').value.trim(),
+			snapshot_path: v('snap-path').value.trim(), snapshot_user: v('snap-user').value.trim(),
+			...(v('snap-token').value ? { snapshot_token: v('snap-token').value } : {}),
+			...(document.getElementById('cm-snap-forget') && document.getElementById('cm-snap-forget').checked ? { forget_snapshot_token: true } : {}),
 		};
 		button.disabled = true;
 		const res = await fetch('/api/community', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
