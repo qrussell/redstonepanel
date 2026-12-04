@@ -64,7 +64,7 @@ The sidebar on the left holds everything that isn't about one server:
 | **📊 Dashboard** | This machine's resources, services and what needs attention (above). |
 | **🌐 Cluster** | On a cluster master: every panel's servers (see [Clusters](18-clusters.md#18-clusters)). |
 | **🔀 Port forwarding** | Admins: what to set up on your internet router so players outside your home can join (see [Port forwarding](#port-forwarding)). |
-| **🔗 Join pages** | Admins: a public page per server that tells players how to join (see [Join pages](#join-pages)). |
+| **🔗 Public pages** | Admins: a public page per server that tells players how to join (see [Join pages](#join-pages)). |
 | **🖥️ Console** | The panel's live activity log. |
 | **📋 Templates** | Saved server settings to reuse. |
 | **Sort by** | Name A–Z, Z–A, or online servers first. |
@@ -219,7 +219,7 @@ the panel doesn't know opening a port, and a server set to the panel's own port.
 
 ## Community page
 
-**Panel pages** (called **Join pages** before 1.38) has two tabs. **Community page** is the front page
+**Public pages** (called **Join pages** before 1.38) has two tabs. **Community page** is the front page
 for the whole community, served by the same public port as the join pages: a welcome, the servers with
 their status and Copy buttons, a **Join our Discord** button, the rules, questions and answers, and
 (optionally) the latest announcements from a channel of your Discord. Nothing is public until you
@@ -266,7 +266,7 @@ Address box and the panel adds the route to your Cloudflare Tunnel and creates t
 ## Join pages
 
 Telling a new player how to join usually means a message with the address, the version and,
-for a modded server, which mods to get. **🔗 Join pages** (admins) gives each server a public
+for a modded server, which mods to get. **🔗 Public pages** (admins) gives each server a public
 page that says all of it and keeps itself up to date: whether the server is online, how many
 are playing, the address to type, the Minecraft version, and for a modpack server the exact
 pack to install.
@@ -398,7 +398,7 @@ website? Then players can open the join pages on your own domain and certificate
 `https://play.example.com/join/survival`. The proxy sends every path that starts with `/join` to
 the panel's join port. The port itself keeps working as before.
 
-In **🔗 Join pages**, under **Through a proxy (HAProxy or Cloudflare, optional)**:
+In **🔗 Public pages**, under **Through a proxy (HAProxy or Cloudflare, optional)**:
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-pages-proxy.png"><img src="images/join-pages-proxy.png" alt="The Through a proxy section of Join pages, with the HAProxy settings to copy"></picture>
 

@@ -6,7 +6,7 @@ Object.assign(ServerApp, {
 
 	joinTab: 'pages',
 
-	// Join pages / Panel pages has two tabs: the servers' join pages, and the Community page
+	// Join pages / Public pages has two tabs: the servers' join pages, and the Community page
 	setJoinTab(tab) {
 		this.joinTab = tab;
 		if (tab === 'community') this.loadCommunity(); else this.renderJoin();

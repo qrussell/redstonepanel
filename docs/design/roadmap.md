@@ -3121,7 +3121,7 @@ captain by Quentin.
 Quentin, 4 Dec 2026: the community's website is built into the panel and served by the master
 instead of a separate site, with page styles, switchable sections, a Discord button, announcements
 from a Discord channel, a "Powered by RedstonePanel" link, and its own tab in the page that was
-**Join pages** (renamed **Panel pages**; the name is one constant, `PAGES_NAME` in app.js).
+**Join pages** (renamed **Public pages**; the name is one constant, `PAGES_NAME` in app.js).
 
 As built: `core/community.py` (settings in `community.json`, announcements read by the Discord
 bot, cached two minutes), `core/communitypage.py` (the HTML, all text escaped, no inline style),

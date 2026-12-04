@@ -43,14 +43,14 @@ don't go through it.
 - You know the panel machine's **LAN address** and that the join port is **8444**.
 - You know which **address HAProxy connects from** (on pfSense, its LAN address, for example
   `10.0.0.1`). The panel needs it to tell visitors apart.
-- At least one server has a public join page (**🔗 Join pages → Set up → Make this server's join page
+- At least one server has a public join page (**🔗 Public pages → Set up → Make this server's join page
   public**).
 
 ## Steps
 
 ### 1. Tell the panel about the proxy
 
-In **🔗 Join pages**, under **Through a proxy (HAProxy or Cloudflare, optional)**:
+In **🔗 Public pages**, under **Through a proxy (HAProxy or Cloudflare, optional)**:
 
 1. **The proxy's address**: the address HAProxy connects to the panel from (pfSense's LAN address).
    Only requests from this address may say which visitor they are for (the `X-Forwarded-For`
