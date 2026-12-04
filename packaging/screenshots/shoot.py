@@ -234,7 +234,6 @@ class Shooter:
         page.evaluate("ServerApp.showDashboard()")
         page.wait_for_timeout(2500)
         step("dashboard", lambda: shot("dashboard", full=True))
-        step("hero", lambda: shot("hero"))
 
         def accent_color():
             # 1.21.2: the colored dot beside the sun/moon switch, with its four choices open

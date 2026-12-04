@@ -5,7 +5,7 @@ servers on your own Ubuntu or Debian machine, Raspberry Pi or Windows PC.
 Every game server is a plain systemd service (a Windows service on Windows); the panel
 installs with one command or an installer and updates with `apt` (or **Update now** on Windows). Latest version: see [Releases](https://github.com/qrussell/redstonepanel/releases/latest).
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/hero.png"><img src="../guide/images/hero.png" alt="The RedstonePanel dashboard"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/dashboard.png"><img src="../guide/images/dashboard.png" alt="The RedstonePanel dashboard"></picture>
 
 ## Start here
 

@@ -116,6 +116,8 @@ Messages*, so only staff post there.
 RedstonePanel sends alerts to Discord through a **webhook**: a private address that lets the
 panel post into one channel. No bot is needed.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/notifications.png"><img src="../images/notifications.png" width="620" alt="Notification settings: the webhook and the events to send"></picture>
+
 1. In Discord, open `#panel-alerts` (in the staff category) → **Edit Channel → Integrations →
    Webhooks → New Webhook**. Name it "RedstonePanel", then **Copy Webhook URL**.
 2. In RedstonePanel, sign in as an admin → **🛡️ Settings → Notifications**. Paste the URL.
@@ -154,9 +156,13 @@ servers, only the ones you choose, and only in the Discord servers and for the r
 Set it up in **Panel Settings → Discord**; the steps are in the User Manual under
 [Discord /start](../17-panel-settings.md#discord-start).
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-settings.png"><img src="../images/discord-settings.png" width="620" alt="The Discord section of Panel Settings: connected as the bot, one Discord server ticked, who may use /start"></picture>
+
 ### Sign in with Discord, and join pages for your members
 
 From 1.28 your roles can do more than show channels:
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-signin-settings.png"><img src="../images/discord-signin-settings.png" width="620" alt="Sign in with Discord in Panel Settings: client ID, redirects, role rows and the accounts that signed in"></picture>
 
 - **Sign in with Discord** on the panel. Give someone the **Staff** role and a role row in
   **Panel Settings → Sign in with Discord** lets them, say, use the console and players tabs on
@@ -180,6 +186,8 @@ moderator's **Approve**. Friends who join through a trusted invite can play stra
 people from a public invite wait for a moderator. The steps are in the User Manual under
 [Whitelist by Discord](../17-panel-settings.md#whitelist-by-discord-128).
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, trusted invites and linked accounts"></picture>
+
 ### Let the panel keep the server channels and roles *(1.32)*
 
 From 1.32 the panel can do steps 3 and 4 for you, and keep them right. Under **Panel Settings →
@@ -192,6 +200,8 @@ server. Invites the panel makes give the right role, so a friend invited to the 
 #minecraft-java. The steps are in the User Manual under
 [Discord access and the server list](../17-panel-settings.md#discord-access-and-the-server-list-132).
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-list.png"><img src="../images/discord-list.png" width="620" alt="Server list in Discord: a channel per server with its status, address and Start button"></picture>
+
 ### Let moderators change a server from Discord *(1.35)*
 
 `/mc` lets people you choose set a game rule, the time, weather or difficulty, a player's game mode,
@@ -200,6 +210,8 @@ list of allowed commands, and a person needs a linked panel account or a Discord
 allows that kind of command. Discord server admins get nothing by default, op needs a Confirm press,
 and every command is logged. See
 [Commands from Discord](../17-panel-settings.md#commands-from-discord-135).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-commands.png"><img src="../images/discord-commands.png" width="620" alt="Commands from Discord: which commands each server allows, and who may run them"></picture>
 
 ## 6. Let players pick their servers
 
@@ -222,6 +234,8 @@ Players need the right roles to see a server's channels. Three ways to give them
 A bridge copies chat between the game and a Discord channel: players in the game see Discord
 messages, and people in Discord see game chat, joins and deaths. Give each Minecraft server its
 own bridged channel (for example `#survival-chat`), and they stay separate.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-chat.png"><img src="../images/discord-chat.png" width="620" alt="Minecraft chat in Discord: one way, both ways, and a separate chat channel"></picture>
 
 **From 1.34 the panel does this itself**, for every server type including vanilla and Bedrock:
 Panel Settings → **Discord** → **Minecraft chat in Discord**, **Minecraft to Discord** or **Both

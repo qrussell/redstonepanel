@@ -13,7 +13,7 @@ On Windows it is one installer, and every game server is a Windows service.
 ![Raspberry Pi 4 and 5](https://img.shields.io/badge/Raspberry%20Pi-4%20%7C%205%20(64--bit)-C51A4A?logo=raspberrypi&logoColor=white)
 ![Windows 11 and Server 2022/2025](https://img.shields.io/badge/Windows-11%20%7C%20Server%202022%2F2025-0078D4)
 
-<picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/hero.png"><img src="docs/guide/images/hero.png" alt="The RedstonePanel dashboard on a cluster master"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/dashboard.png"><img src="docs/guide/images/dashboard.png" alt="The RedstonePanel dashboard on a cluster master"></picture>
 
 **[🚀 Quick start](#quick-start)** · **[⬇️ Install](#install)** · **[📖 User manual](docs/guide/README.md)** ·
 **[✨ What's new](docs/guide/guides/whats-new.md)** · **[❓ Is it right for me?](docs/wiki/FAQ.md)** ·

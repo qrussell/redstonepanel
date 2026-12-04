@@ -22,6 +22,8 @@ Discord (outgoing port 443 to `discord.com` and `gateway.discord.gg`).
 | Let moderators change a game rule, kick or whitelist from Discord | Yes | [Server list, chat and commands](discord-chat-and-commands.md#commands-from-discord-mc) |
 | Design a whole Discord for a community with several servers | Yes | [Discord for your Minecraft community](discord-community.md) and the [full Discord setup guide](discord-setup-guide.md) |
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-settings.png"><img src="../images/discord-settings.png" width="560" alt="The Discord section of Panel Settings: connected as the bot, one Discord server ticked, who may use /start"></picture>
+
 ## The recommended order
 
 1. [Alerts](discord-alerts.md): 2 minutes, no bot, useful straight away.

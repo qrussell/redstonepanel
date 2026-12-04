@@ -159,6 +159,8 @@ who owns the Discord server.
    Integrations → Webhooks**) → **New Webhook** in `#panel-alerts` → **Copy Webhook URL**, and paste
    it under **Panel Settings → Notifications**. Press the test button.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-settings.png"><img src="../images/discord-settings.png" width="620" alt="The Discord section of Panel Settings: connected as the bot, one Discord server ticked, who may use /start"></picture>
+
 The panel must reach `discord.com` and `gateway.discord.gg` on port 443 (outgoing).
 
 ## 6. Roles, Onboarding and who sees which server
@@ -167,6 +169,8 @@ The panel must reach `discord.com` and `gateway.discord.gg` on port 443 (outgoin
 rules screen and Onboarding. Discord asks for a rules channel and a staff-updates channel, and for
 a safety level (**Server Settings → Safety Setup**: set verification to at least *Low*, and
 turn on AutoMod).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-access.png"><img src="../images/discord-access.png" width="620" alt="Discord access: the Member role, a group role, and each server's own role"></picture>
 
 **Rules screening.** Put your rules where **Onboarding → Server Rules** asks for them: be kind, no
 hacking or griefing, how to play together, and what the rules are for the adult server. New people
@@ -204,6 +208,8 @@ its join page (**Same as Discord access**).
 Players link their Minecraft name once; the panel adds it to the whitelist (Bedrock: allowlist) of
 each server their roles open, and takes it off when they lose the role or leave.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, trusted invites and linked accounts"></picture>
+
 1. Finish sections 4 and 5. Turn on **Server Members Intent** and tick the box in the panel.
 2. **Panel Settings → Whitelist by Discord**: for **Every server**, and per server, choose who may
    play: **Off** (the default; Discord never touches this server), **Anyone in our Discord**,
@@ -229,6 +235,8 @@ Mojang; a name belongs to one Discord account.
 An optional button for the panel's sign-in page and for join pages. Admins link their own account
 (**👤 Account → Discord → Link Discord**); other people sign in on their roles, never as admin.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-signin-settings.png"><img src="../images/discord-signin-settings.png" width="620" alt="Sign in with Discord in Panel Settings: client ID, redirects, role rows and the accounts that signed in"></picture>
+
 1. Developer Portal → your application → **OAuth2**: copy the **Client ID**, **Reset Secret** and
    copy the **Client Secret**, into **Panel Settings → Sign in with Discord**.
 2. Under **OAuth2 → Redirects**, **Add Redirect** for *every* address the panel shows under **How to
@@ -245,6 +253,8 @@ An optional button for the panel's sign-in page and for join pages. Admins link 
 ## 9. The server list, /start and chat
 
 Once the bot is connected and Discord access is set:
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-list.png"><img src="../images/discord-list.png" width="620" alt="Server list in Discord: a channel per server with its status, address and Start button"></picture>
 
 - **Keep a server list in Discord** (Panel Settings → Discord) makes one channel per server, visible
   only to the roles that open it, with a message showing its status, players, address, a **Join
