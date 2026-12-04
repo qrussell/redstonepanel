@@ -4,6 +4,17 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.36.0 (2026-12-04)
+
+Release notes: release-notes/v1.36.0.md
+
+- Invite links: every way into your community's Discord is a link under Discord access, with a type: Auto member (its roles at once), Approve by hand (only the Applicant role until a moderator approves), Onboarding + approve (Discord's Onboarding first) or Join only. The bot tells which link each new member used.
+- Apply to join: an approval link can ask up to five questions, answered once in Discord or on a join page signed in with Discord. Moderators Approve, Deny or Talk to them in Discord or in the panel. One application per Discord account; leaving and joining again changes nothing.
+- Join pages get two Discord buttons (the Discord server and the server's own channel), each picking one of the links.
+- Send invite (Join pages) writes an invite from a message you can change and opens your email app, sends a Discord message or copies it.
+- Whitelist by Discord's moderators and invite table move to Discord access; old invites become links once, by themselves.
+- The Discord bot no longer reconnects in a loop when a privileged intent is off in the Developer Portal, and stops after 30 logins in an hour so Discord doesn't reset its token.
+
 ## 1.35.2 (2026-12-03)
 
 Release notes: release-notes/v1.35.2.md

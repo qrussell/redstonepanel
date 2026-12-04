@@ -683,3 +683,21 @@ All taken on 2 Dec 2026 ("Yes to all three"):
 5. **Apply to join on the join page too**, as well as with the button in Discord.
 
 Building still waits for Quentin's go.
+
+## As built (1.36)
+
+- Rules and state: `core/discordinvites.py` (DATA_DIR/discord-invites.json, 0600). The bot's side:
+  `core/discordbot_inv.py` (custom ids `rpinv:`; the sweep runs every minute beside the gateway).
+  Panel: `static/js/invites.js`, loaded after app.js. Tests: `tests/test_discordinvites.py`.
+- Member events reach invite links even when Whitelist by Discord is off; the bot asks for the
+  members and invites intents as soon as a link exists (Discord access on).
+- Routes (admin, under `/api/settings/discord-access/`): `links` (make, or `adopt` an existing
+  invite), `links/{id}` (change, delete), `links/{id}/remake`, `applicants`, `apply-button`,
+  `people/{discord id}`, `members-without-role`, `send-invite` (Send invite is admin-only).
+- Join pages: `discord_buttons` beside the old `discord_invite`, which is kept in step with the
+  server button so going back to 1.35 still shows an invite. The Apply form posts to
+  `/join/<link>/apply` (same-site only, at most 32 KB).
+- New webhook event `member_waiting`; Needs attention lists requests waiting more than 4 hours and
+  join page links that stopped working.
+- Whitelist by Discord's moderators, approval roles and invite table moved to Discord access
+  (copied once by `migrate()` at start; the old fields stay in the file).

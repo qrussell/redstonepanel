@@ -647,6 +647,12 @@ def _needs_attention(rep, failed, phantoms, listed=None):
             out.append(_attention("warn", text, where="discord"))
     except Exception:
         pass
+    try:                                        # 1.36: invite links (people waiting, links that stopped working)
+        from core import discordinvites
+        for text in discordinvites.attention():
+            out.append(_attention("warn", text, where="discord"))
+    except Exception:
+        pass
     try:                                        # 1.34: Minecraft chat in Discord
         from core import discordchat
         for text in discordchat.attention():

@@ -48,8 +48,8 @@ Is a role enough? For a group of friends, yes. For a public invite (for example 
 | A **server's own role** | That server only | **minecraft-java**, for a friend who only plays Java |
 
 A server is open to every role that applies. Pick each role from the list, or press **Make it** (a
-plain role with no Discord permissions). **Make invite** creates a trusted invite that gives the role
-and never expires.
+plain role with no Discord permissions). **Make invite** creates an **Auto member** [invite link](../17-panel-settings.md#invite-links-136) that gives
+the role and never expires.
 
 The same roles then decide: the server's whitelist, which Discord channels exist for it, and who sees
 and starts it on its join page (**Same as Discord access**).
@@ -60,12 +60,20 @@ and starts it on its join page (**Same as Discord access**).
 
 1. **Settings → Alerts & Discord → Whitelist by Discord**: for **Every server**, and per server,
    choose who may play (the table above).
-2. For a public community choose **No: a moderator approves each new person once**. Pick your
-   moderators and their channel (for example `#approvals`). Requests there have **Approve** and
-   **Deny** buttons. Approving can give a role (`Member`) and take one away (`Applicant`).
-3. **Trusted invites:** mark the invite you give friends **Trusted** and people who join through it
-   skip approval. Set **Trusted invites only count for Discord accounts at least this many days old**
-   so a throwaway account can't use it. The panel tells which invite each new member used.
+2. For a public community choose **No: a moderator approves each new person once**. Since 1.36 the
+   moderators, their channel and what **Approve** gives and takes away (for example give `Member`,
+   take away `Applicant`) are set once under **Discord access → Applicants**. Requests there have
+   **Approve** and **Deny** buttons.
+3. **Invite links** (Discord access): the type of link decides what happens to someone who joins
+   through it, and the panel tells which link each new member used.
+   - **Auto member**: gets the link's roles at once. Give this one to friends.
+   - **Approve by hand**: gets only `Applicant` until a moderator approves. Use it for public posts;
+     it accepts only Discord accounts of a minimum age (30 days by default), so a throwaway account
+     can't use it.
+   - **Onboarding + approve**: Discord's own Onboarding first, then a moderator.
+   Someone who came in through an Auto member link, or whom a moderator approved, counts as approved
+   for the whitelist too. More in [setup guide F](discord-setup-guide.md#10-recipes) and the manual's
+   [Invite links](../17-panel-settings.md#invite-links-136).
 4. Tick **Turn on Whitelist by Discord** and **Save whitelist settings**. The panel turns on the
    whitelist of every server it covers, once, with ops and the last 7 days' players added first, so
    nobody you know is locked out. If you turn a list off by hand, it stays off, and the server's

@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.36.0 | **Invite links**: each Discord invite has a type (Auto member, Approve by hand, Onboarding + approve, Join only); **Apply to join** with questions moderators approve or deny; Discord buttons on join pages; **Send invite** by email app, Discord message or copy. | [Invite links](17-panel-settings.md#invite-links-136) |
 | 1.35.2 | **Updates from the master**: each node's card on the master's dashboard shows whether a newer version is available, with **Check for updates** and **Update now**. | [Clusters](18-clusters.md#18-clusters) |
 | 1.35.1 | **`/mc` in a server's own channel** runs on that channel's server, with no server to pick; elsewhere you still pick one. | [Commands from Discord](17-panel-settings.md#commands-from-discord-135) |
 | 1.35.0 | **Commands from Discord**: `/mc` sets a game rule, the difficulty, time or weather, a game mode, kicks, changes the whitelist and, where you allow it, ops, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. | [Commands from Discord](17-panel-settings.md#commands-from-discord-135) |

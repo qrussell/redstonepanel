@@ -49,6 +49,7 @@ INTENT_MEMBERS = 2                  # GUILD_MEMBERS (privileged, 1.28): role cha
 INTENT_INVITES = 64                 # GUILD_INVITES (1.28): which invite a new member used
 INTENT_MESSAGES = 1 << 9            # GUILD_MESSAGES (1.34): messages in chat channels that go both ways
 INTENT_CONTENT = 1 << 15            # MESSAGE_CONTENT (privileged, 1.34): what those messages say
+APP_MEMBERS_FLAGS = (1 << 14) | (1 << 15)   # the application's Server Members intent is on (full or limited)
 APP_CONTENT_FLAGS = (1 << 18) | (1 << 19)   # the application's Message Content intent is on (full or limited)
 WL_PERMISSIONS = 1024 + 2048 + 32 + 268435456   # view and send in channels, Manage Server (invites), Manage Roles
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_.\-]{50,100}$")
@@ -206,7 +207,9 @@ def public(cfg=None):
     from core import discordwl
     from core import discordlist, discordaccess
     from core import discordchat
+    from core import discordinvites
     perms = (WL_PERMISSIONS if discordwl.load()["enabled"] else 0) \
+        | (discordinvites.permissions() if discordinvites.active() else 0) \
         | (discordlist.LIST_PERMISSIONS if discordlist.load()["enabled"] or discordaccess.load()["enabled"] else 0) \
         | (discordchat.CHAT_PERMISSIONS if discordchat.bridged() else 0)
     invite = (f"https://discord.com/oauth2/authorize?client_id={st['app_id']}&scope=bot%20applications.commands"
@@ -590,6 +593,9 @@ def answer(d, cfg=None, now=None):
     if (d.get("type") in (3, 5) and cid.startswith("rpl:")) or (d.get("type") == 2 and data.get("name") == "servers"):
         from core import discordlist          # 1.32: the server list's buttons, Register form and /servers
         return discordlist.answer(d, now)
+    if d.get("type") in (3, 5) and cid.startswith("rpinv:"):
+        from core import discordbot_inv        # 1.36: Apply to join, the moderators' Approve, Deny, Talk
+        return discordbot_inv.answer(d, now)
     if d.get("type") in (3, 5) or (d.get("type") == 2 and data.get("name") == "minecraft"):
         from core import discordbot_wl
         return discordbot_wl.answer(d, now)
@@ -784,6 +790,8 @@ class Gateway:
             interval = float(hello["d"]["heartbeat_interval"]) / 1000.0
             if not (self.session_id and self.seq is not None):
                 check_app_flags(self.token)            # 1.34: is the Message Content intent on?
+            if not (self.session_id and self.seq is not None):
+                _count_login()
             if self.session_id and self.seq is not None:
                 self._send({"op": 6, "d": {"token": self.token, "session_id": self.session_id, "seq": self.seq}})
             else:
@@ -804,7 +812,7 @@ class Gateway:
                     self.acked = False
                     next_beat = time.monotonic() + interval
         except Closed as e:
-            if e.code == 4014 and intents() & INTENT_CONTENT:
+            if e.code == 4014 and intents() & INTENT_CONTENT and _content_really_off(self.token):
                 # 1.34: chat both ways asked for message content the Developer Portal doesn't allow
                 _content_refused.set()
                 _set_status(warning=CONTENT_REFUSED)
@@ -909,23 +917,67 @@ def intents():
     except Exception:                            # noqa: BLE001
         pass
     wl = discordwl.load()
+    try:                                         # 1.36: invite links need both (members: required)
+        from core import discordinvites
+        if discordinvites.active():
+            return out | INTENT_INVITES | (0 if _members_refused.is_set() else INTENT_MEMBERS)
+    except Exception:                            # noqa: BLE001
+        pass
     if not wl["enabled"]:
         return out
     return out | INTENT_INVITES | (INTENT_MEMBERS if wl["members_intent"] and not _members_refused.is_set() else 0)
 
 
+LOGINS_PER_HOUR = 30                 # Discord resets a bot's token after about 1000 logins a day
+_logins = []
+
+
+def _count_login(now=None):
+    """1.36: a guard against any reconnect loop. Too many fresh logins in an hour stops the bot
+    (with a clear reason) before Discord resets its token."""
+    now = time.time() if now is None else now
+    with _lock:
+        _logins[:] = [t for t in _logins if now - t < 3600]
+        if len(_logins) >= LOGINS_PER_HOUR:
+            raise Fatal(f"The bot logged in to Discord {LOGINS_PER_HOUR} times in an hour, so it stopped before "
+                        "Discord resets its token. Check the Privileged Gateway Intents in the Developer Portal, "
+                        "then save the Discord bot settings to start it again.")
+        _logins.append(now)
+
+
+def _content_really_off(token):
+    """On a 4014 close with both privileged intents asked: blame Message Content only when the
+    application's flags say it's off (or can't be read and Members isn't asked)."""
+    try:
+        got = api("GET", "/applications/@me", token=token) or {}
+    except Exception:                            # noqa: BLE001
+        return not intents() & INTENT_MEMBERS
+    return not int(got.get("flags") or 0) & APP_CONTENT_FLAGS
+
+
 def check_app_flags(token):
     """1.34: Discord says in the application's flags whether the Message Content intent is on. When
     chat goes both ways and it's off, the bot connects without it (and says why) instead of being
-    refused. When Discord can't be asked, the 4014 close does the same."""
+    refused. When Discord can't be asked, the 4014 close does the same. 1.36: the same for the
+    Server Members Intent, which invite links ask for (so a missing one is never blamed on chat)."""
     try:
         from core import discordchat
-        if not discordchat.any_both():
+        wants_members = bool(intents() & INTENT_MEMBERS)
+        if not discordchat.any_both() and not wants_members:
             return
         got = api("GET", "/applications/@me", token=token) or {}
     except Exception:                            # noqa: BLE001
         return
-    if int(got.get("flags") or 0) & APP_CONTENT_FLAGS:
+    flags = int(got.get("flags") or 0)
+    if wants_members and not flags & APP_MEMBERS_FLAGS and not _members_refused.is_set():
+        _members_refused.set()
+        _set_status(warning=FATAL_CLOSE[4014] + " Running without it for now.")
+        _log("[DISCORD] The Server Members Intent is off in the Developer Portal; the bot runs without it "
+             "(invite links can't see who joins). Turn it on (Bot, Privileged Gateway Intents), then save the "
+             "Discord settings.")
+    if not discordchat.any_both():
+        return
+    if flags & APP_CONTENT_FLAGS:
         _content_refused.clear()
     elif not _content_refused.is_set():
         _content_refused.set()
@@ -982,6 +1034,8 @@ def _run(token, stop):
     from core import discordbot_wl
     threading.Thread(target=discordbot_wl.recheck_loop, args=(token, stop), name="discord-recheck",
                      daemon=True).start()
+    from core import discordbot_inv              # 1.36: invite links' sweep
+    discordbot_inv.start(token, stop)
     from core import discordlist                 # 1.32: the server list follows the bot
     threading.Thread(target=discordlist.loop, args=(token, stop), name="discord-list", daemon=True).start()
     from core import discordchat                 # 1.34: Minecraft chat in Discord
@@ -1002,12 +1056,18 @@ def apply():
     """Starts, restarts or stops the bot to match the settings. Called at panel start and on
     save. An old connection notices its stop within a second and closes itself."""
     cfg = load()
+    try:                                         # 1.36: old invite settings become invite links, once
+        from core import discordinvites
+        discordinvites.migrate()
+    except Exception as e:                       # noqa: BLE001
+        _log(f"[DISCORD] Couldn't move the old invites to invite links: {e}")
     with _lock:
         if _bot["stop"]:
             _bot["stop"].set()
         _bot.update(thread=None, stop=None, ws=None, intents=None)
         _members_refused.clear()
         _content_refused.clear()
+        _logins.clear()
         _status["warning"] = None
         if not (cfg["enabled"] and cfg["token"]):
             _status.update(state="off", error=None, user=None, since=None, guilds={})

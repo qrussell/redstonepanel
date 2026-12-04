@@ -199,7 +199,8 @@ Discord → Discord access**, three kinds of role, which you can mix:
 | A **server's own role** | That one server only | `bedrock` for a friend who only plays Bedrock |
 
 A server is open to every role that applies. **Make it** creates a plain role with no permissions;
-**Make invite** makes a trusted invite that gives the role and never expires. The same roles then
+**Make invite** makes an **Auto member** invite link that gives the role and never expires (see
+**Invite links** below). The same roles then
 decide: the server's whitelist, which Discord channels exist for it, and who sees and starts it on
 its join page (**Same as Discord access**).
 
@@ -215,12 +216,10 @@ each server their roles open, and takes it off when they lose the role or leave.
    play: **Off** (the default; Discord never touches this server), **Anyone in our Discord**,
    **These roles**, or **Moderator approval**.
 3. Choose **No: a moderator approves each new person once** for a public community, so a stranger
-   with an invite still waits for you. Pick your moderators and their channel (`#approvals`). Requests
-   there have **Approve** and **Deny** buttons. Approving can give a role (`Member`) and take one
-   away (`Applicant`).
-4. **Trusted invites**: mark the invite you give friends **Trusted** and people who join through it
-   don't need approving. Set **Trusted invites only count for Discord accounts at least this many
-   days old** so a throwaway account can't use it.
+   with an invite still waits for you. Since 1.36 the moderators, their channel and what Approve
+   gives are set once, under **Discord access → Applicants**, and invites are **invite links**
+   there: someone who came in through an **Auto member** link, or whom a moderator approved there,
+   counts as approved here too.
 5. Tick **Turn on Whitelist by Discord** and save. The panel turns on the whitelist of every server
    it covers, once, with ops and the last week's players added first, so nobody is locked out.
 6. Make **Link your Minecraft name** available: choose a channel members see (`#pick-your-servers`)
@@ -300,12 +299,34 @@ Whitelist: **Moderator approval**. Make each new person link a Minecraft name, w
 `Applicant`, and get `Member` when approved. Review **Linked accounts** now and then; **Block**
 removes someone from the panel and join pages at once.
 
-**F. Invite by link.** Today, **Make invite** under Discord access makes a trusted invite that
-gives a role, and the panel tells which invite a new member used. A planned release (1.36, see the
-[roadmap](../../wiki/Roadmap.md)) adds **Invite links** in one place with types (**Auto member**, **Approve by
-hand**, **Onboarding + approve**), **Send invite** from the panel (your own email app), and **Apply
-to join** with up to five written questions. Until it ships, use Make invite and the approval
-buttons described above.
+**F. Invite by link (1.36).** Every way into your Discord is an **invite link** under **Discord
+access**, and the bot tells which one each new member used:
+
+| Type | What happens | Typical use |
+| --- | --- | --- |
+| **Auto member** | Gets the link's roles (for example `Member`) at once | The private link for friends |
+| **Approve by hand** | Gets only `Applicant` until a moderator presses **Approve** | A public post (Reddit) |
+| **Onboarding + approve** | Discord's own Onboarding and rules first, then a moderator | A public post, with Discord's questions |
+| **Join only** | Nothing extra | An old general invite |
+
+1. Turn on **Server Members Intent** in the Developer Portal (invite links need it).
+2. Under **Applicants**, choose or **Make an Applicant role** and, in Discord, let it see only
+   `#welcome`. Pick your moderators, their channel, and the channel for **Apply to join**; press
+   **Post the button**.
+3. **Make invite** on a role row (Auto member) or under Applicants (approval). An approval link can
+   ask up to five questions. People answer once (in Discord, or on a join page signed in with
+   Discord before they even join); a moderator reads them and presses **Approve**, **Deny** or
+   **Talk to them**. Nobody is ever let in by their answers. Leaving and joining again doesn't reset
+   anything, and a denied person stays denied until a moderator presses **Let them apply again**
+   (or the link's wait passes).
+4. On each join page, the **Discord buttons** pick a link for **Our Discord server** and **This
+   server's channel**. Members signed in with Discord go straight to the channel.
+5. **Send invite** (Join pages) writes a message from a template with the join page and a link, and
+   opens it in your own email app, sends it as a Discord message, or copies it. An Auto member link
+   is sent as a personal copy that works once, for 7 days.
+
+People who were in your Discord before are never changed: **Members from before without the Member
+role** lists them, to give Member or ask to apply one by one.
 
 ## 11. Keep it safe, and keep it kind
 
@@ -351,7 +372,8 @@ More in the manual's [Troubleshooting](../20-troubleshooting.md#20-troubleshooti
       above the roles it gives.
 - [ ] Webhook in `#panel-alerts`, test sent.
 - [ ] Roles: **Staff**, **Member**, a role per server, group roles if you need them.
-- [ ] **Discord access** set; **Make invite** for each way people join.
+- [ ] **Discord access** set; an **invite link** for each way people join (Auto member for friends,
+      an approval link for public posts).
 - [ ] **Whitelist by Discord** on, moderators and `#approvals` chosen, **Link your Minecraft name**
       posted and pinned.
 - [ ] Optional: Sign in with Discord (redirects added), server list, `/start`, chat.

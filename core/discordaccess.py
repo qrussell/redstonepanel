@@ -398,6 +398,15 @@ def make_invite(role, actor="?", channel=None):
     from core import discordwl
     if not discordwl.INVITE_RE.match(code):
         raise AccessError("Discord didn't say which invite it made.")
+    # 1.36: an Auto member invite link (the whitelist and per-role fields below stay for 1.35)
+    from core import discordinvites
+    try:
+        rname = next((r["name"] for r in (discordbot._status.get("guilds", {}).get(g) or {}).get("roles") or []
+                      if r["id"] == role), "") or "role"
+        discordinvites.add_link(code, {"name": f"{rname} invite", "type": "auto", "give": [role]}, actor, True,
+                                channel)
+    except discordinvites.InviteError as e:
+        _log(f"[DISCORD] The invite {code} isn't an invite link: {e}")
     with discordwl._lock:
         wl = discordwl.load()
         wl["invites"][code] = {"trust": "trusted", "role": role, "label": "made by Discord access"}

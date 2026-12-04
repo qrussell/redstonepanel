@@ -753,7 +753,7 @@ def ask(did, key, now=None):
 
 
 def may_approve(cfg, roles, is_admin=False):
-    return bool(is_admin) or bool(set(roles or ()) & set(cfg["approvers"]))
+    return bool(is_admin) or bool(set(roles or ()) & set(moderators(cfg)[0]))
 
 
 def decide(did, key, yes, by, now=None):
@@ -833,11 +833,50 @@ def invite_trust(cfg, code, did, now=None):
     return trust, row.get("role") or ""
 
 
-def joined(did, name, code, now=None):
+def trust(did, trusted, decided=None, now=None):
+    """1.36: invite links decided about this Discord account (Auto member, a moderator's Approve,
+    Undo approval): one approval counts here too."""
+    by = (decided or {}).get("by") or "invite link"
+    with _lock:
+        cfg = load()
+        j = cfg["joins"].get(did) or {"via": None, "at": int(time.time() if now is None else now)}
+        j["trust"] = "trusted" if trusted else "approval"
+        cfg["joins"][did] = j
+        l = cfg["links"].get(did)
+        if l is not None:
+            if trusted and not l.get("approved"):
+                l.update(approved=True, approved_by=by, approved_at=int(time.time()))
+                (cfg["requests"].get(did) or {}).pop("*", None)
+                if did in cfg["requests"] and not cfg["requests"][did]:
+                    cfg["requests"].pop(did)
+            elif not trusted and l.get("approved"):
+                l.update(approved=False, approved_by=None)
+        _save(cfg)
+    if cfg["enabled"]:
+        sync()
+
+
+def moderators(cfg=None):
+    """(approver roles, moderators' channel): since 1.36 set under Discord access, Applicants; this
+    feature's own settings when those are empty (panels from before)."""
+    cfg = cfg or load()
+    try:
+        from core import discordinvites
+        roles, channel = discordinvites.moderators()
+    except Exception:
+        roles, channel = [], ""
+    return roles or cfg["approvers"], channel or cfg["mod_channel"]
+
+
+def joined(did, name, code, now=None, trust=None):
     """A new member joined the Discord server through invite `code` (None: couldn't tell).
-    Returns (trust, role to give or "")."""
+    Returns (trust, role to give or ""). With invite links on (1.36) they decided: `trust` is
+    theirs and no role is given here."""
     cfg = load()
-    trust, role = invite_trust(cfg, code, did, now) if code else ("approval", "")
+    if trust is not None:
+        role = ""
+    else:
+        trust, role = invite_trust(cfg, code, did, now) if code else ("approval", "")
     with _lock:
         cfg = load()
         l = cfg["links"].get(did)

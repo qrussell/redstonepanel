@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.36
+
+**1.36.0** gives every Discord invite a type (Auto member, Approve by hand, Onboarding + approve, Join only), adds **Apply to join** with questions moderators approve or deny, Discord buttons on join pages, and **Send invite**. Turn on Server Members Intent and press **Add the bot again** after upgrading. See the [1.36.0 release notes](release-notes/v1.36.0.md).
+
 ## What's new in 1.35
 
 **1.35.2** lets you update each node from its card on the master's dashboard: **Check for updates** and **Update now**, as on the node itself. See the [1.35.2 release notes](release-notes/v1.35.2.md).
