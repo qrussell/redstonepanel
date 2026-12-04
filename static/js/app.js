@@ -457,8 +457,17 @@ const ServerApp = {
         this.renderSidebar();
     },
 
+    // The "Find a server" box (desktop): only servers whose name (or node's name) contains the text
+    // are listed, and folded groups open while it is in use.
+    setServerFilter(text) {
+        this.serverFilter = String(text || '').trim().toLowerCase();
+        this.renderSidebar();
+    },
+
     renderSidebar() {
         const list = document.getElementById('server-list');
+        const q = this.serverFilter || '';
+        const shown = q ? this.servers.filter(s => `${s.name} ${s.nodeName || ''}`.toLowerCase().includes(q)) : this.servers;
         const esc = t => this.escapeHtml(String(t ?? ''));
         const editions = [['java', 'Java Edition', s => s.edition === 'Java'],
                           ['bedrock', 'Bedrock Edition', s => s.edition === 'Bedrock'],
@@ -482,7 +491,7 @@ const ServerApp = {
         // and how many are online, so a folded group still tells you something.
         // level: 'top' (this machine's editions), 'node' (a cluster node) or 'sub' (a node's editions)
         const heading = (key, title, servers, level) => {
-            const open = !this.collapsedGroups.has(key);
+            const open = !!q || !this.collapsedGroups.has(key);
             const online = servers.filter(s => s.status === 'online').length;
             const count = servers.length ? `<span class="ml-auto font-normal normal-case tracking-normal">${open ? servers.length : `${online}/${servers.length} online`}</span>` : '';
             return `<button type="button" onclick="ServerApp.toggleGroup(${this.jsArg(key)})" aria-expanded="${open}"
@@ -498,32 +507,33 @@ const ServerApp = {
             if (!group.length) return '';
             const key = prefix + id;
             return heading(key, title, group, sub ? 'sub' : 'top')
-                + (this.collapsedGroups.has(key) ? '' : `<div class="${sub ? 'pl-3' : ''}">${group.map(serverRow).join('')}</div>`);
+                + ((!q && this.collapsedGroups.has(key)) ? '' : `<div class="${sub ? 'pl-3' : ''}">${group.map(serverRow).join('')}</div>`);
         }).join('');
 
         // A cluster master with nodes: its own servers sit under its own name (its Panel name, or
         // else its host name) like each node's, so every machine in the list is named (1.33).
-        const own = this.servers.filter(s => !s.node);
+        const own = shown.filter(s => !s.node);
         let html;
         if (this.clusterNodes.length && this.clusterLocal) {
             const key = 'node:local';
             html = heading(key, `🌐 ${esc(this.clusterLocal.name)} <span class="normal-case tracking-normal font-normal text-gray-500">(master)</span>`, own, 'node');
             if (!own.length) html += '<div class="text-xs text-yellow-600 dark:text-yellow-500 px-3 mb-1">No servers yet.</div>';
-            if (!this.collapsedGroups.has(key)) html += editionGroups(own, `${key}:`, true);
+            if (q || !this.collapsedGroups.has(key)) html += editionGroups(own, `${key}:`, true);
         } else {
             html = editionGroups(own, '', false);
         }
         // A cluster master: each node's servers under the node's name, split by edition like this machine's
         this.clusterNodes.forEach(n => {
-            const servers = this.servers.filter(s => s.node === n.id);
+            const servers = shown.filter(s => s.node === n.id);
             const key = `node:${n.id}`;
             const note = n.state !== 'ok' ? `⚠️ ${esc(this.clusterStates[n.state] || n.state)}`
                 : (n.cluster_api || 1) < 2 ? 'Update RedstonePanel on this node to manage its servers here.'
                 : (servers.length ? '' : 'No servers yet.');
             html += heading(key, `🌐 ${esc(n.name)}`, servers, 'node');
             if (note) html += `<div class="text-xs text-yellow-600 dark:text-yellow-500 px-3 mb-1">${note}</div>`;
-            if (!this.collapsedGroups.has(key)) html += editionGroups(servers, `${key}:`, true);
+            if (q || !this.collapsedGroups.has(key)) html += editionGroups(servers, `${key}:`, true);
         });
+        if (q && !shown.length) html = '<div class="text-sm text-gray-500 dark:text-gray-400 px-3 py-2">No server matches.</div>';
         list.innerHTML = html;
     },
 
@@ -6390,8 +6400,10 @@ const ServerApp = {
 		document.getElementById('current-user-detail').innerText = trusted
 			? 'Not signed in · user'
 			: `${u.source === 'linux' ? (this.onWindows() ? 'Windows account' : 'Linux account') : 'Panel account'} · ${u.role}`;
+		document.getElementById('current-user-name').title = document.getElementById('current-user-detail').innerText;
 		const signOut = document.getElementById('btn-sign-out');
-		signOut.innerText = trusted ? 'Sign in' : 'Sign out';
+		signOut.innerHTML = `<span class="rp-ico rp-phone-hide">${trusted ? '🔑' : '🚪'}</span> ${trusted ? 'Sign in' : 'Sign out'}`;
+		signOut.title = trusted ? 'Sign in' : 'Sign out';
 		signOut.onclick = trusted ? () => window.location.assign('/static/login.html') : () => this.logout();
 		document.getElementById('btn-manage-users').classList.toggle('hidden', u.role !== 'admin');
 		document.getElementById('btn-panel-settings').classList.toggle('hidden', u.role !== 'admin');
