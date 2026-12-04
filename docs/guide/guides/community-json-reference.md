@@ -47,6 +47,7 @@ the panel only.
 |---|---|---|
 | `format` | number | Always `1`. |
 | `live` | boolean | `true` for the live summary, `false` for the saved copy. |
+| `saved_at` | string | Saved copy only: the day it was written (`YYYY-MM-DD`, UTC). |
 | `live_json` | string | Full address of the live summary (`https://…/join/_community.json`), or `""`. |
 | `name` | string | Community name. |
 | `tagline` | string | One line under the name. |

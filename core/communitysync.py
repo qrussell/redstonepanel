@@ -110,6 +110,10 @@ def snapshot_text(cfg=None):
     for name, blob in sorted(snapshot_files(cfg).items()):
         h.update(name.encode())
         h.update(blob)
+    # the day it was saved, for the site's "last updated"; not part of the fingerprint, so a day
+    # passing alone never makes a commit
+    data["saved_at"] = time.strftime("%Y-%m-%d", time.gmtime())
+    text = json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     return text, h.hexdigest()
 
 

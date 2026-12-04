@@ -917,6 +917,12 @@ def _community(method, parts, origin=None):
         # the fallback website of the admin's own shows this image from another address
         return Answer(got[0], content_type=got[1], cache="public, max-age=300",
                       extra={"Cross-Origin-Resource-Policy": "cross-origin"})
+    if method in ("GET", "HEAD") and parts == ["_community"] and not cfg["enabled"]:
+        page = ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                "<title>Not available</title><link rel=\"stylesheet\" href=\"/join/assets/join.css\"></head><body><main>"
+                "<h1>This page isn't available</h1><p>The community page is switched off right now. "
+                "Ask the people who run this community, or try the Discord link they gave you.</p></main></body></html>\n")
+        return Answer(page, 404, content_type="text/html; charset=utf-8")
     if method not in ("GET", "HEAD") or len(parts) != 1 or not cfg["enabled"]:
         return not_found()
     me = sys.modules[__name__]
