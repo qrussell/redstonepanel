@@ -116,10 +116,10 @@ def _clean_error(text, secret):
         return ("The token can read the repository but may not write to this branch. Give it write access "
                 "(the write_repository scope, and a role that may push to the branch: Maintainer when the branch "
                 "is protected).")
-    if "repository not found" in low or "returned error: 404" in low:
-        return "The repository address wasn't found. Check it, including .git at the end."
     if "remote branch" in low and "not found" in low:
         return "The branch wasn't found in the repository. Check its name, and that the repository isn't empty."
+    if ("repository" in low and "not found" in low) or "returned error: 404" in low:
+        return "The repository address wasn't found. Check it, including .git at the end."
     lines = [l for l in text.strip().splitlines() if l.strip()]
     return (" ".join(lines[-3:]) or "git failed")[:300]
 

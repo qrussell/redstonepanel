@@ -210,9 +210,9 @@ class Snapshot(Base):
     def test_git_errors_in_plain_words(self):
         e = self.CS._clean_error
         self.assertIn("refused the user name and token",
-                      e("fatal: could not read Username for 'https://x': terminal prompts disabled", "t"))
-        self.assertIn("may not write", e("remote: GitLab: You are not allowed to push code to protected branches", "t"))
-        self.assertIn("wasn't found", e("fatal: repository 'https://x/y.git/' not found", "t"))
+                      e("fatal: could not read Username for 'https://x': terminal prompts disabled", "tok-123456"))
+        self.assertIn("may not write", e("remote: GitLab: You are not allowed to push code to protected branches", "tok-123456"))
+        self.assertIn("wasn't found", e("fatal: repository 'https://x/y.git/' not found", "tok-123456"))
         self.assertNotIn("sekrit", e("something sekrit failed", "sekrit"))
 
     def test_token_is_private(self):
