@@ -9124,8 +9124,10 @@ const ServerApp = {
 					: ` <a href="${esc(n.url)}/" target="_blank" rel="noopener" title="Opens ${esc(n.name)}'s own dashboard: sign in and press Update now there" class="${btn} bg-theme hover-bg-theme">Update ↗</a>`;
 			return `<p class="mt-1 flex flex-wrap items-center gap-1">${text}${go}</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">This node runs a version from before 1.35.2, so it updates on its own dashboard this once. After that, it updates right here.</p>`;
 		}
-		const buttons = admin ? ` ${s.update ? `<button onclick="ServerApp.startPanelUpdate(${arg})" class="${btn} bg-theme hover-bg-theme">Update now</button>` : ''}`
-			+ ` <button onclick="ServerApp.checkPanelUpdate(this${arg ? ', ' + arg : ''})" class="${btn} bg-gray-500 hover:bg-gray-600">Check for updates</button>` : '';
+		// As on the dashboard: Update now when a newer version is found, otherwise the quiet Check for updates link
+		const buttons = admin ? (s.update
+			? ` <button onclick="ServerApp.startPanelUpdate(${arg})" class="${btn} bg-theme hover-bg-theme">Update now</button>`
+			: ` <button onclick="ServerApp.checkPanelUpdate(this${arg ? ', ' + arg : ''})" class="underline text-xs text-theme">Check for updates</button>`) : '';
 		return `<p class="mt-1 flex flex-wrap items-center gap-1">${text}${buttons}</p>`;
 	},
 
