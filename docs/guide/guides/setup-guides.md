@@ -43,7 +43,7 @@ manages. **LAN** is your home network; the **WAN address** is your internet addr
    server once through **Servers → Add Server** (address and port) before using the LAN list.
 7. **Turn on what protects the world.** Whitelist (**Whitelist & Access**), a backup schedule
    (**Backups**), and **Needs attention** alerts (**Panel Settings → Notifications**).
-8. **Let people in from the internet**: guide **D**.
+8. **Let people in from the internet**: [guide D](#d-players-from-the-internet).
 
 Optional next steps: HTTPS ([Panel Settings](../17-panel-settings.md#17-panel-settings-name-https-sign-in)),
 two-factor sign-in ([Sign in](../02-sign-in.md#2-sign-in)), [Join pages](../03-the-dashboard.md#join-pages),
@@ -64,14 +64,14 @@ two-factor sign-in ([Sign in](../02-sign-in.md#2-sign-in)), [Join pages](../03-t
 4. **Keep the PC awake.** Set it to never sleep while plugged in and turn off the screen-off pause
    (see [Troubleshooting](../20-troubleshooting.md#windows-troubleshooting)). The panel warns about sleep
    and pending Windows Updates under **Needs attention**.
-5. Create a server as in guide A. Each server is a Windows service, and its ports are rules in
+5. Create a server as in [guide A](#a-one-linux-machine-java-or-bedrock). Each server is a Windows service, and its ports are rules in
    Windows Defender Firewall's **RedstonePanel** group.
 6. Run **Port check**. If a port is held by something invisible (WSL, Hyper-V or Docker reserved
    ranges), the panel says so.
-7. Let outside players in: guide **D**.
+7. Let outside players in: [guide D](#d-players-from-the-internet).
 
 The terminal is Linux-only; use a command prompt on the PC. A Windows PC can be a cluster master or
-node next to Linux machines (guide **F**).
+node next to Linux machines ([guide F](#f-a-cluster-master-and-nodes)).
 
 ## C. A Raspberry Pi
 
@@ -79,13 +79,13 @@ node next to Linux machines (guide **F**).
 
 1. Write **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager to an SSD if you can (a card
    wears out under world saves). Turn on SSH in the Imager's settings.
-2. SSH in and install RedstonePanel as in guide A.
+2. SSH in and install RedstonePanel as in [guide A](#a-one-linux-machine-java-or-bedrock).
 3. Create a **Paper** server (lighter than Vanilla). Bedrock isn't offered on a Pi; give Bedrock
    players access with the **Bedrock players** bundle (Geyser), or run a Bedrock server on an x86-64
    node of the same cluster.
 4. Memory: a 4 GB Pi runs one server at 2 GB; leave about 1 GB for the system. A Pi 5 needs its
    cooler.
-5. A Pi is a good cluster **node** or **master** next to a bigger machine (guide F). World maps: use
+5. A Pi is a good cluster **node** or **master** next to a bigger machine ([guide F](#f-a-cluster-master-and-nodes)). World maps: use
    squaremap; drawing a vanilla map the first time can take hours.
 
 ## D. Players from the internet
@@ -133,10 +133,10 @@ when the address changes.
 - At home, use the LAN address: these routers don't loop UPnP forwards back inside.
 
 **Path 4: carrier-grade or double NAT.** Port forwarding can't work. Ask your provider for a public
-IPv4 address or bridge mode; or run a node on a VPS (guide **F**, *A node on another network*);
+IPv4 address or bridge mode; or run a node on a VPS ([guide F](#f-a-cluster-master-and-nodes), *A node on another network*);
 or use a VPN for trusted players. A tunnel carries web pages only, never the game.
 
-**A name instead of an address.** Use a dynamic DNS name, or guide **G**'s server names.
+**A name instead of an address.** Use a dynamic DNS name, or [guide G](#g-cloudflare-tunnel-and-server-names)'s server names.
 
 ## E. Bedrock behind pfSense or OPNsense
 
@@ -145,7 +145,7 @@ NetherNet connection needs that port kept the same, or outside players get as fa
 prompt and then an error. Most home routers don't do this; if Java works from outside and Bedrock
 doesn't, treat yours like pfSense. Do this once per machine that runs Bedrock.
 
-1. **Forward or open the ports** (guide D, path 2 or 3): TCP on the server port, UDP on
+1. **Forward or open the ports** ([guide D](#d-players-from-the-internet), path 2 or 3): TCP on the server port, UDP on
    `server-udp-ports`, outside and inside the same.
 2. **Outbound NAT with a static port.**
    - *pfSense*: **Firewall → NAT → Outbound**, mode **Hybrid Outbound NAT**, add a rule: Interface
@@ -158,7 +158,7 @@ doesn't, treat yours like pfSense. Do this once per machine that runs Bedrock.
    forward by hand, set it in **Configuration** yourself, and restart the server.
 4. **Test from mobile data.** At home, join with the LAN address.
 
-If it still fails: carrier-grade NAT (guide D), a second router, or the allowlist: **Configuration →
+If it still fails: carrier-grade NAT ([guide D](#d-players-from-the-internet)), a second router, or the allowlist: **Configuration →
 allow-list** on with an empty list turns everyone away with the same error.
 
 ## F. A cluster: master and nodes
@@ -213,7 +213,7 @@ and a name players type for the game. You need a domain on Cloudflare.
 4. **Server names** (**Settings → Players & internet**): type a **Host name** (`minecraft.example.org`)
    and save. It's a DNS-only A record that follows your address. Optionally add names for single
    servers (Java also gets an SRV record; Bedrock players still type the port).
-5. **Game ports still need forwarding** (guide D). A tunnel carries web pages only.
+5. **Game ports still need forwarding** ([guide D](#d-players-from-the-internet)). A tunnel carries web pages only.
 6. In a cluster only the master needs a tunnel; nodes get names under the master's card.
 
 ## H. Discord
