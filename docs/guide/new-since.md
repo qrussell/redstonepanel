@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.38.3 | **A roomier sidebar**: a rail of buttons beside a server list with the whole height, **Find a server**, and a phone menu with the servers first; the Community page gets a layout choice, a header and logo, and a Save button per section. | [The sidebar](03-the-dashboard.md#the-dashboard) |
 | 1.38.2 | **Checked backups, doctor and Activity**: the newest backup of each server is checked weekly to restore; `redstonepanel doctor` makes a support report; Activity lists who changed what. Also the panel's own dialogs:  questions and messages open in the panel's own light or dark dialog (Esc cancels, Enter accepts); pop-up windows work from the keyboard; lists say Loading. | [The dashboard](03-the-dashboard.md) |
 | 1.38.1 | **Quicker, calmer panel**: compressed and cached pages, a console and Live Chat that pause in a hidden tab, and Public pages named the same everywhere. | [Public pages](03-the-dashboard.md#join-pages) |
 | 1.38.0 | **Community page**: a public front page for the community under **Public pages** (formerly Join pages): servers and status, Join our Discord, rules, questions, announcements from Discord; its own address through Cloudflare or HAProxy; a summary for a website of your own. | [The dashboard](03-the-dashboard.md#community-page) |

@@ -4,6 +4,16 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.38.3 (2026-12-05)
+
+Release notes: release-notes/v1.38.3.md
+
+- A new desktop sidebar: a narrow rail of buttons beside the server list. The buttons show an icon over a short name and never scroll away, and the list has the whole height, so about 20 servers fit on a 1080p screen instead of 5. A new Find a server box filters the list as you type.
+- A roomier phone menu: the servers come first, New Server and Dashboard share a line, the tools are one row of icons with names, Find a server and Sort share a line, and the account buttons at the end of the menu have names too.
+- Community page: each section has its own Save button and the result shows at the top of the tab; Save the copy now saves what you typed first.
+- Community page: choose how the servers are laid out (a grid of 1 to 4 columns, as many as fit, or a list), and add a header with a menu, a dropdown of the servers' join pages and your own logo or just text.
+- Community page: the copy for a website of your own carries the panel's live address, so that site needs no hard-coded address; the setup help for GitLab and GitHub, a guide to the JSON, page titles and descriptions, a skip link and clearer focus outlines.
+
 ## 1.38.2 (2026-12-04)
 
 Release notes: release-notes/v1.38.2.md

@@ -9,6 +9,15 @@ the dashboard.
 
 ---
 
+## 1.38.3: A roomier sidebar and more Community page *(December 2026)*
+
+- **Desktop:** a rail of buttons (icon over a short name) beside a server list that has the whole height; about 20 servers fit on a 1080p screen instead of 5.
+- **Find a server:** a box above the list filters it as you type (desktop and phone).
+- **Phone:** the servers come first; the tools are one row of icons with names, and the account buttons at the end of the menu have names too.
+- **Community page:** a Save button in each section, a layout choice for the servers (grid or list), a header with your logo and a menu, and an easier setup for a website of your own.
+
+[Release notes](../../../release-notes/v1.38.3.md)
+
 ## 1.38.2: Trust, support and look and feel *(December 2026)*
 
 - **Backups are checked** weekly: the newest backup of each server must open, hold its world and a readable `level.dat`; a failure is a Needs attention item.
