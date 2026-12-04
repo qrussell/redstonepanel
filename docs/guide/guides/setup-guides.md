@@ -90,7 +90,7 @@ node next to Linux machines ([guide F](#f-a-cluster-master-and-nodes)).
 
 ## D. Players from the internet
 
-*A longer version of this guide, with a comparison of forwarding by hand and UPnP and what to do behind CGNAT: [A basic home router](network-home-router.md).*
+**Full details:** [home router guide](network-home-router.md), with a comparison of forwarding by hand and UPnP, and what to do behind carrier-grade NAT.
 
 Players outside your home reach your **WAN address**, and the router must pass each game port to the
 right machine. Choose the path that fits your router.
