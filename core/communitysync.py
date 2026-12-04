@@ -106,6 +106,20 @@ def _clean_error(text, secret):
     text = str(text or "")
     for bad in (secret, base64.b64encode(f":{secret}".encode()).decode()) if secret else ():
         text = text.replace(bad, "***")
+    low = text.lower()
+    if "could not read username" in low or "authentication failed" in low or "http basic: access denied" in low \
+            or "returned error: 401" in low:
+        return ("The repository refused the user name and token: the token is wrong, has expired, or was made for "
+                "another project. Make a new token for this repository and paste it again.")
+    if "returned error: 403" in low or "you are not allowed to push" in low or "protected branch" in low \
+            or "pre-receive hook declined" in low:
+        return ("The token can read the repository but may not write to this branch. Give it write access "
+                "(the write_repository scope, and a role that may push to the branch: Maintainer when the branch "
+                "is protected).")
+    if "remote branch" in low and "not found" in low:
+        return "The branch wasn't found in the repository. Check its name, and that the repository isn't empty."
+    if ("repository" in low and "not found" in low) or "returned error: 404" in low:
+        return "The repository address wasn't found. Check it, including .git at the end."
     lines = [l for l in text.strip().splitlines() if l.strip()]
     return (" ".join(lines[-3:]) or "git failed")[:300]
 

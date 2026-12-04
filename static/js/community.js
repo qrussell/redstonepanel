@@ -61,7 +61,7 @@ Object.assign(ServerApp, {
 			? `<select id="cm-channel" class="${field}"><option value="">Pick a channel</option>${d.channels.map(ch => `<option value="${esc(ch.id)}" ${ch.id === c.announce_channel ? 'selected' : ''}>#${esc(ch.name)}</option>`).join('')}</select>`
 			: `<input id="cm-channel" class="${field} font-mono" inputmode="numeric" value="${esc(c.announce_channel)}" placeholder="Channel ID">`;
 		const faq = (c.faq.length ? c.faq : []).map((f, i) => this.communityFaqRow(f, i)).join('');
-		document.getElementById('join-body').innerHTML = `
+		document.getElementById('join-body').innerHTML = `${msg ? `<div class="sticky top-0 z-10 p-2 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">${msg}</div>` : ''}
 		<div class="${card}">
 			<h3 class="${h}">The page</h3>
 			${status}
@@ -110,8 +110,31 @@ Object.assign(ServerApp, {
 					<label class="${note}">User name<input id="cm-snap-user" class="${field} mt-1 font-mono" value="${esc(c.snapshot_user)}"></label>
 					<label class="${note}">Access token (write access to that repository)<input id="cm-snap-token" type="password" autocomplete="off" class="${field} mt-1 font-mono" placeholder="${sy.has_token ? 'Saved, ends ' + esc(sy.token_hint) + '. Type to replace.' : 'Paste the token'}"></label>
 				</div>
+				<details class="mt-3 rounded border border-gray-200 dark:border-gray-700 p-3">
+					<summary class="cursor-pointer text-sm font-bold text-gray-900 dark:text-white">How to set this up</summary>
+					<div class="${note} space-y-3 mt-2 leading-relaxed">
+						<p>The panel needs a token that may write to one repository. It uses it only to commit the one file, and keeps it on this machine.</p>
+						<div><b class="text-gray-900 dark:text-white">GitLab</b>
+							<ol class="list-decimal ml-5">
+								<li>Open the project, then <b>Settings → Access tokens → Add new token</b> (or your profile's <b>Preferences → Access tokens</b>).</li>
+								<li>Give it a name, an expiry date, the role <b>Maintainer</b> (so it may push to a protected main) and the scope <b>write_repository</b>. Copy the token, GitLab shows it once.</li>
+								<li>Repository address: <span class="font-mono">https://your-gitlab/group/project.git</span></li>
+								<li>User name: <span class="font-mono">oauth2</span> (any name works with a token). Branch: the project's main branch.</li>
+							</ol></div>
+						<div><b class="text-gray-900 dark:text-white">GitHub</b>
+							<ol class="list-decimal ml-5">
+								<li>Open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+								<li>Choose <b>Only select repositories</b> and pick the repository. Under <b>Repository permissions</b> set <b>Contents</b> to <b>Read and write</b>. Pick an expiry and copy the token.</li>
+								<li>Repository address: <span class="font-mono">https://github.com/account/repository.git</span></li>
+								<li>User name: your GitHub account name (<span class="font-mono">x-access-token</span> also works). Branch: usually <span class="font-mono">main</span>.</li>
+							</ol>
+							<p>If the repository is mirrored from GitLab, keep this panel pointed at the GitLab one: a push straight to the mirrored GitHub repository is overwritten by the next mirror update.</p></div>
+						<p><b class="text-gray-900 dark:text-white">Then:</b> press <b>Save</b>, wait for "Saved", and press <b>Save the copy now</b>. "Last saved" shows the time and commit.</p>
+						<p><b class="text-gray-900 dark:text-white">If it says the repository refused the token:</b> make a new one and paste it again. If it says the token may not write: raise its role or scope. The file is the one you named above (default <span class="font-mono">community.json</span>); the site reads it from the same repository.</p>
+					</div>
+				</details>
 				${sy.has_token ? `<label class="flex items-center gap-2 text-sm mt-1"><input type="checkbox" id="cm-snap-forget"> Forget the saved token</label>` : ''}
-				<div class="flex flex-wrap items-center gap-3 mt-2"><button onclick="ServerApp.pushCommunitySnapshot(this)" class="px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Save the copy now</button>
+				<div class="flex flex-wrap items-center gap-3 mt-2"><button onclick="ServerApp.saveCommunity(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button><button onclick="ServerApp.pushCommunitySnapshot(this)" class="px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Save the copy now</button>
 				<span class="${note}">${sy.at ? 'Last saved ' + esc(new Date(sy.at * 1000).toLocaleString()) + (sy.commit ? ' (' + esc(sy.commit) + ')' : '') + '.' : 'Not saved yet.'}</span></div>
 				${sy.error ? `<p class="text-sm text-red-500 mt-1">${esc(sy.error)}</p>` : ''}
 				${this.communityPushNote ? `<p class="text-sm mt-1 ${this.communityPushNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(this.communityPushNote.text)}</p>` : ''}
@@ -155,11 +178,20 @@ Object.assign(ServerApp, {
 			<h3 class="${h}">RedstonePanel</h3>
 			${box('show-referral', c.show_referral, 'Show "Community page by RedstonePanel" at the bottom', 'A small link to redstonepanel.cielocloud.org for people who want to run their own.')}
 		</div>
-		<div class="flex items-center gap-3"><button onclick="ServerApp.saveCommunity(this)" class="px-4 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button>${msg}</div>`;
+		<div class="flex items-center gap-3"><button onclick="ServerApp.saveCommunity(this)" class="px-4 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save all</button>${msg}</div>`;
+		// A Save beside each section's own controls, so nobody has to scroll to the bottom (the
+		// snapshot section and the Cloudflare name have theirs next to their action buttons)
+		const cards = [...document.querySelectorAll('#join-body > div.' + card.split(' ')[0])];
+		cards.forEach(el => {
+			if (el.querySelector('[data-save-row]') || el.textContent.includes('A website of your own')) return;
+			el.insertAdjacentHTML('beforeend', `<div data-save-row class="flex items-center gap-3 mt-3"><button onclick="ServerApp.saveCommunity(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button></div>`);
+		});
 	},
 
 	async pushCommunitySnapshot(button) {
 		button.disabled = true;
+		this.communityPushNote = null;
+		if (!await this.communitySave(null, true)) return;     // the typed settings are saved first, then the copy is made
 		const res = await fetch('/api/community/snapshot/push', { method: 'POST' });
 		this.communityPushNote = res.ok ? { ok: true, text: 'Saved to the repository.' } : { ok: false, text: await this.apiError(res) };
 		if (res.ok) this.communityData = await res.json();
@@ -189,7 +221,7 @@ Object.assign(ServerApp, {
 		document.getElementById('cm-faq').insertAdjacentHTML('beforeend', this.communityFaqRow({ q: '', a: '' }, 0));
 	},
 
-	async saveCommunity(button) {
+	communityForm() {
 		const v = id => document.getElementById('cm-' + id), on = id => v(id).checked;
 		const picked = [...document.querySelectorAll('.cm-server')];
 		const all = picked.every(b => b.checked || b.disabled);
@@ -210,31 +242,26 @@ Object.assign(ServerApp, {
 			...(v('snap-token').value ? { snapshot_token: v('snap-token').value } : {}),
 			...(document.getElementById('cm-snap-forget') && document.getElementById('cm-snap-forget').checked ? { forget_snapshot_token: true } : {}),
 		};
-		button.disabled = true;
+		return body;
+	},
+
+	// Saves the whole tab. Returns true when it was saved; the tab is drawn again with the answer.
+	async communitySave(button, quiet) {
+		const body = this.communityForm();
+		if (button) button.disabled = true;
 		const res = await fetch('/api/community', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 		if (!res.ok) {
 			this.communityNote = { ok: false, text: await this.apiError(res) };
-			button.disabled = false;
-			return this.renderCommunity();
+			this.renderCommunity();
+			return false;
 		}
 		this.communityData = await res.json();
-		this.communityNote = { ok: true, text: this.communityData.settings.enabled ? 'Saved. The Community page is on.' : 'Saved. The Community page is off.' };
+		if (!quiet) this.communityNote = { ok: true, text: this.communityData.settings.enabled ? 'Saved. The Community page is on.' : 'Saved. The Community page is off.' };
 		this.renderCommunity();
+		return true;
+	},
+
+	async saveCommunity(button) {
+		await this.communitySave(button);
 	},
 });
-
-// The tabs sit on top of Join pages' own drawing: its renderJoin runs for the first tab.
-(() => {
-	const drawPages = ServerApp.renderJoin;
-	ServerApp.renderJoin = function () {
-		this.renderJoinTabs();
-		if (this.joinTab === 'community') return this.communityData ? this.renderCommunity() : this.loadCommunity();
-		return drawPages.call(this);
-	};
-	const loadPages = ServerApp.loadJoin;
-	ServerApp.loadJoin = function () {
-		if (this.joinTab === 'community') { this.renderJoinTabs(); return this.loadCommunity(); }
-		return loadPages.call(this);
-	};
-	if (document.readyState !== 'loading') ServerApp.renderJoinTabs(); else document.addEventListener('DOMContentLoaded', () => ServerApp.renderJoinTabs());
-})();

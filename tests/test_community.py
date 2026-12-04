@@ -128,6 +128,15 @@ class Public(Base):
         C.save({"enabled": False}, "admin")                # off again: back to the list
         self.assertEqual(self.get("/").extra.get("Location"), "/join")
 
+    def test_its_own_name_opens_the_page(self):
+        from core import cftunnel
+        self.turn_on()
+        with mock.patch.object(cftunnel, "load", lambda: {"community_host": "community.example.org"}):
+            r = S.handle("GET", "/", "203.0.113.9", host="community.example.org:443")
+            self.assertEqual((r.status, r.extra.get("Location")), (302, "/join/_community"))
+            r = S.handle("GET", "/", "203.0.113.9", host="other.example.org")
+            self.assertEqual(r.extra.get("Location"), "/join")
+
     def test_only_get(self):
         self.turn_on()
         self.assertEqual(self.get("/join/_community", method="POST").status, 404)
@@ -206,6 +215,14 @@ class Snapshot(Base):
         with self.assertRaises(C.CommunityError) as c:
             self.CS.push(cfg, "{}", "supersecrettoken")
         self.assertNotIn("supersecrettoken", str(c.exception))
+
+    def test_git_errors_in_plain_words(self):
+        e = self.CS._clean_error
+        self.assertIn("refused the user name and token",
+                      e("fatal: could not read Username for 'https://x': terminal prompts disabled", "tok-123456"))
+        self.assertIn("may not write", e("remote: GitLab: You are not allowed to push code to protected branches", "tok-123456"))
+        self.assertIn("wasn't found", e("fatal: repository 'https://x/y.git/' not found", "tok-123456"))
+        self.assertNotIn("sekrit", e("something sekrit failed", "sekrit"))
 
     def test_token_is_private(self):
         self.CS.set_token("abcd1234")
