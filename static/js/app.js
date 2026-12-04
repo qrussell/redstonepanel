@@ -649,7 +649,7 @@ const ServerApp = {
 
     async crashTurnOff(file) {
         const srv = this.activeServer;
-        if (!confirm(`Turn off ${file} (renamed to ${file}.disabled) and restart ${srv.name}?`)) return;
+        if (!await rpConfirm(`Turn off ${file} (renamed to ${file}.disabled) and restart ${srv.name}?`)) return;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/crash/turn-off`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file }) });
         if (!res.ok) return alert(await this.apiError(res));
@@ -660,7 +660,7 @@ const ServerApp = {
 
     async crashUndo() {
         const srv = this.activeServer;
-        if (!confirm(`Put back the files the last update replaced and restart ${srv.name}?`)) return;
+        if (!await rpConfirm(`Put back the files the last update replaced and restart ${srv.name}?`)) return;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/crash/undo`, { method: 'POST' });
         if (!res.ok) return alert(await this.apiError(res));
         this.addonsChanged = this.addonsChanged || {};
@@ -741,7 +741,7 @@ const ServerApp = {
             rcon_password: `Give ${srv.name} a new random RCON password? A running server restarts to use it.`,
             rcon_close: `Remove the firewall rule that lets other machines reach ${srv.name}'s RCON port?`,
         }[fix] || `${label}?`;
-        if (!confirm(ask)) return;
+        if (!await rpConfirm(ask)) return;
         if (el) el.disabled = true;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/security/fix`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fix }) });
@@ -753,7 +753,7 @@ const ServerApp = {
 
     async securityAccept(check, title) {
         const srv = this.activeServer;
-        const note = prompt(`Accept “${title}” on ${srv.name}? It stops showing in Needs attention until the setting or who can reach the server changes.\n\nA note for other admins (optional):`, '');
+        const note = await rpPrompt(`Accept “${title}” on ${srv.name}? It stops showing in Needs attention until the setting or who can reach the server changes.\n\nA note for other admins (optional):`, '');
         if (note === null) return;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/security/accept`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check, note }) });
@@ -818,10 +818,10 @@ const ServerApp = {
 	chatHistory: {}, // Object mapping server names to arrays
 	chatHistoryIndex: -1,
 	
-    switchTab(tabId) {
+    async switchTab(tabId) {
         // Safely iterate all possible tabs to prevent null errors if a tab doesn't exist
         if (this.fileEditor && this.fileEditor.dirty && tabId !== 'files'
-            && !confirm('Discard your unsaved changes to ' + this.fileEditor.path + '?')) return;
+            && !await rpConfirm('Discard your unsaved changes to ' + this.fileEditor.path + '?')) return;
         if (tabId !== 'files') this.fileEditor = null;
         ['overview', 'properties', 'maintenance', 'backups', 'chat', 'world', 'files', 'addons'].forEach(t => {
             const tab = document.getElementById(`tab-${t}`);
@@ -1292,11 +1292,11 @@ const ServerApp = {
         return ready ? built.command : null;
     },
 
-    runChatBuilder() {
+    async runChatBuilder() {
         const command = this.chatBuilderChanged();
         const cmd = this.chatBuilderCmd;
         if (!command || !cmd) return;
-        if (cmd.confirm && !confirm(`Run ${command} on ${this.activeServer.name}?\n\n${cmd.about}.`)) return;
+        if (cmd.confirm && !await rpConfirm(`Run ${command} on ${this.activeServer.name}?\n\n${cmd.about}.`)) return;
         this.closeChatBuilder();
         this.sendChat(command);
     },
@@ -1567,7 +1567,7 @@ const ServerApp = {
 
     async accessRemove(name) {
 		const word = this.accessData && this.accessData.edition === 'java' ? 'whitelist' : 'allowlist';
-		if (!confirm(`Remove ${name} from the ${word}?`)) return;
+		if (!await rpConfirm(`Remove ${name} from the ${word}?`)) return;
 		await this.accessChange('remove', name);
 	},
 
@@ -1685,13 +1685,13 @@ const ServerApp = {
 	},
 
     async modKick(name) {
-		const reason = prompt(`Kick ${name}? They can join again straight away.\n\nReason shown to them (optional):`, '');
+		const reason = await rpPrompt(`Kick ${name}? They can join again straight away.\n\nReason shown to them (optional):`, '');
 		if (reason === null) return;
 		await this.modAction('kick', name, reason);
 	},
 
     async modBan(name) {
-		const reason = prompt(`Ban ${name}? They're removed if online and can't join until you unban them.\n\nReason (optional):`, '');
+		const reason = await rpPrompt(`Ban ${name}? They're removed if online and can't join until you unban them.\n\nReason (optional):`, '');
 		if (reason === null) return;
 		await this.modAction('ban', name, reason);
 	},
@@ -1699,7 +1699,7 @@ const ServerApp = {
     async modBanFromForm() {
 		const name = document.getElementById('mod-ban-name').value.trim();
 		if (!name) return;
-		if (!confirm(`Ban ${name}?`)) return;
+		if (!await rpConfirm(`Ban ${name}?`)) return;
 		const ok = await this.modAction('ban', name, document.getElementById('mod-ban-reason').value);
 		if (ok) {
 			document.getElementById('mod-ban-name').value = '';
@@ -1708,7 +1708,7 @@ const ServerApp = {
 	},
 
     async modUnban(name) {
-		if (!confirm(`Unban ${name}? They'll be able to join again.`)) return;
+		if (!await rpConfirm(`Unban ${name}? They'll be able to join again.`)) return;
 		await this.modAction('unban', name, '');
 	},
 
@@ -1821,7 +1821,7 @@ const ServerApp = {
     async applyTemplate() {
         const tempId = document.getElementById('apply-temp-select').value;
         if (!tempId) return alert("Select a template.");
-        if (!confirm("This will overwrite existing properties and permissions (ports are preserved). Continue?")) return;
+        if (!await rpConfirm("This will overwrite existing properties and permissions (ports are preserved). Continue?")) return;
         if (this.activeServer.node && !await this.pushTemplate(this.activeServer.node, tempId)) return;
 
         const res = await api(`/api/servers/${this.activeServer.name}/template/apply`, {
@@ -1918,7 +1918,7 @@ const ServerApp = {
 
     async deleteTemplate() {
         if (!this.editingTemplateId) return;
-        if (!confirm("Delete this template permanently?")) return;
+        if (!await rpConfirm("Delete this template permanently?")) return;
         await fetch(`/api/templates/${this.editingTemplateId}`, { method: 'DELETE' });
         this.editingTemplateId = null;
         this.openTemplateManager();
@@ -2390,7 +2390,7 @@ const ServerApp = {
     // node: where to install it (undefined = where the open server lives, null = this panel)
     async installJava(major, why, node) {
         const host = this.nodeName(node);
-        if (!confirm(`${why ? why + '\n\n' : ''}Install Java ${major} (openjdk-${major}-jre-headless) ${host ? 'on ' + host + ' ' : ''}now? `
+        if (!await rpConfirm(`${why ? why + '\n\n' : ''}Install Java ${major} (openjdk-${major}-jre-headless) ${host ? 'on ' + host + ' ' : ''}now? `
             + `apt downloads it from ${host ? 'that' : 'this'} machine's package sources (roughly 50–100 MB); it takes a minute or two.`)) return false;
         return this.runJavaJob('install', major, node);
     },
@@ -2403,7 +2403,7 @@ const ServerApp = {
     },
 
     async removeJava(major) {
-        if (!confirm(`Remove Java ${major} (openjdk-${major}-jre-headless)? No server uses it.\n\n`
+        if (!await rpConfirm(`Remove Java ${major} (openjdk-${major}-jre-headless)? No server uses it.\n\n`
             + `Anything else on this machine that runs Java ${major} stops working. A server that needs it later `
             + `can install it again.`)) return;
         await this.runJavaJob('remove', major);
@@ -2965,7 +2965,7 @@ const ServerApp = {
         if (!srv) return;
         const preset = document.getElementById('flags-preset').value;
         const extra = document.getElementById('flags-extra').value.trim().split(/\s+/).filter(Boolean);
-        if (srv.status === 'online' && !confirm(`Save ${srv.name}'s startup flags? It restarts now.`)) return;
+        if (srv.status === 'online' && !await rpConfirm(`Save ${srv.name}'s startup flags? It restarts now.`)) return;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/jvm-flags`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preset, extra })
         });
@@ -2978,7 +2978,7 @@ const ServerApp = {
         const srv = this.activeServer;
         if (!srv) return;
         if (major === srv.java_installed) return;
-        if (srv.status === 'online' && !confirm(`Run ${srv.name} on Java ${major}? It restarts now.`)) return;
+        if (srv.status === 'online' && !await rpConfirm(`Run ${srv.name} on Java ${major}? It restarts now.`)) return;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/java`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ major })
         });
@@ -3248,7 +3248,7 @@ const ServerApp = {
         const sure = kind === 'update'
             ? `Roll back ${srv.name}'s last update? The server stops, the old version and the world from before the update are put back, and it starts again. What was built since the update is saved as a "Before restore" backup, but isn't in the world any more.`
             : `Undo ${srv.name}'s type change? The server stops, the old type and the world from before the change are put back, and it starts again. What was built since the change is saved as a "Before restore" backup, but isn't in the world any more.`;
-        if (!confirm(sure)) return;
+        if (!await rpConfirm(sure)) return;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/${kind === 'update' ? 'update/rollback' : 'convert/undo'}`, { method: 'POST' });
         if (!res.ok) return alert(`Not done: ${await this.apiError(res)}`);
         this.loadConvert();
@@ -3480,7 +3480,7 @@ const ServerApp = {
 
     async putCopyInto(holder, panel, server, file) {
         const target = this.activeServer.name;
-        if (!confirm(`Copy ${file} into ${target}'s backups?\n\nNothing is restored yet: afterwards, use Restore on it in the list of backups.`)) return;
+        if (!await rpConfirm(`Copy ${file} into ${target}'s backups?\n\nNothing is restored yet: afterwards, use Restore on it in the list of backups.`)) return;
         const res = await fetch(`/api/cluster/backup-copies/file/${this.copyPath({ holder, panel, server, file })}/into`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ member: this.backupMember(), server: target })
@@ -3492,7 +3492,7 @@ const ServerApp = {
     },
 
     async deleteCopy(holder, panel, server, file) {
-        if (!confirm(`Delete the copy ${file}? This can't be undone.`)) return;
+        if (!await rpConfirm(`Delete the copy ${file}? This can't be undone.`)) return;
         const res = await fetch(`/api/cluster/backup-copies/file/${this.copyPath({ holder, panel, server, file })}`, { method: 'DELETE' });
         if (!res.ok) return alert(`Delete failed: ${await this.apiError(res)}`);
         this.loadBackupCopies();
@@ -3582,12 +3582,12 @@ const ServerApp = {
         </div>`;
     },
 
-    copySftp(button) {
+    async copySftp(button) {
         const a = this.sftpAddress();
         if (!a) return;
         const done = () => { const t = button.innerText; button.innerText = 'Copied'; setTimeout(() => { button.innerText = t; }, 1500); };
-        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(a.url).then(done).catch(() => prompt('Copy the address:', a.url));
-        else prompt('Copy the address:', a.url);
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(a.url).then(done).catch(async () => await rpPrompt('Copy the address:', a.url));
+        else await rpPrompt('Copy the address:', a.url);
     },
 
     filesNotice: null,
@@ -3815,13 +3815,13 @@ const ServerApp = {
         document.getElementById('file-editor-status').innerText = `Saved ${new Date().toLocaleTimeString()}`;
     },
 
-    closeFileEditor() {
-        if (this.fileEditor && this.fileEditor.dirty && !confirm('Discard your unsaved changes?')) return;
+    async closeFileEditor() {
+        if (this.fileEditor && this.fileEditor.dirty && !await rpConfirm('Discard your unsaved changes?')) return;
         this.loadFiles(this.filesPath);
     },
 
     async newFolder() {
-        const name = prompt('New folder name:');
+        const name = await rpPrompt('New folder name:');
         if (!name) return;
         const res = await api(this.filesUrl('/mkdir'), {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3831,8 +3831,8 @@ const ServerApp = {
         this.loadFiles(this.filesPath);
     },
 
-    newTextFile() {
-        const name = prompt('New file name (for example config.yml):');
+    async newTextFile() {
+        const name = await rpPrompt('New file name (for example config.yml):');
         if (!name) return;
         if (name.includes('/')) return alert('Choose a name without slashes.');
         if (this.filesData.entries.some(e => e.name === name)) return alert(`'${name}' already exists.`);
@@ -3841,7 +3841,7 @@ const ServerApp = {
 
     async renameFile(path) {
         const old = path.split('/').pop();
-        const name = prompt(`Rename '${old}' to:`, old);
+        const name = await rpPrompt(`Rename '${old}' to:`, old);
         if (!name || name === old) return;
         const res = await api(this.filesUrl('/rename'), {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3853,7 +3853,7 @@ const ServerApp = {
 
     async deleteFile(path, type) {
         const what = type === 'dir' ? `the folder '${path}' and everything in it` : `'${path}'`;
-        if (!confirm(`Permanently delete ${what}? This can't be undone.`)) return;
+        if (!await rpConfirm(`Permanently delete ${what}? This can't be undone.`)) return;
         const res = await api(this.filesUrl('', { path }), { method: 'DELETE' });
         if (!res.ok) alert(`Couldn't delete: ${await this.apiError(res)}`);
         this.loadFiles(this.filesPath);
@@ -3870,7 +3870,7 @@ const ServerApp = {
             const row = this.progressRow(status, f.name);
             const send = overwrite => this.xhrUpload(this.filesUrl('/upload', { path: folder, overwrite }), f, p => row.set(p));
             let r = await send(false);
-            if (r.status === 409 && confirm(`'${f.name}' already exists here. Replace it?`)) r = await send(true);
+            if (r.status === 409 && await rpConfirm(`'${f.name}' already exists here. Replace it?`)) r = await send(true);
             if (r.ok) row.done('done');
             else {
                 row.done(r.status === 409 ? 'skipped' : 'failed', true);
@@ -3955,7 +3955,7 @@ const ServerApp = {
             const row = this.progressRow(box, f.name);
             const send = overwrite => this.xhrUpload(this.addonsUrl({ overwrite }), f, p => row.set(p));
             let r = await send(false);
-            if (r.status === 409 && confirm(r.data.detail || `${f.name} is already installed. Replace it?`)) r = await send(true);
+            if (r.status === 409 && await rpConfirm(r.data.detail || `${f.name} is already installed. Replace it?`)) r = await send(true);
             if (r.ok) {
                 this.addonsChanged[server] = true;
                 const what = (r.data.installed || []).map(i => i.name || i.file).join(', ');
@@ -4076,7 +4076,7 @@ const ServerApp = {
             const msg = managed
                 ? `Uninstall Phantom for ${server}? Its service is stopped and deleted, and its ports are closed in ufw. The game server is not touched.`
                 : `Remove ${unit}? It was made outside the panel. The service is stopped and its unit file deleted; the phantom program it runs stays where it is.`;
-            if (!confirm(msg)) return;
+            if (!await rpConfirm(msg)) return;
             url = `/api/servers/${encodeURIComponent(server)}/phantom-remove`;
         } else url = this.phantomUrl(`/${action}`);
         this.phantomBusy = action;
@@ -4325,7 +4325,7 @@ const ServerApp = {
         const box = document.getElementById('addons-backup');
         const backup = fileList.length === 0 && box ? box.checked : false;
         const what = fileList.length ? fileList.join(', ') : 'every mod and plugin with an update';
-        if (!confirm(`Update ${what} on ${this.activeServer.name}?${backup ? ' The world is backed up first.' : ''} The old files are kept so you can undo.`)) return;
+        if (!await rpConfirm(`Update ${what} on ${this.activeServer.name}?${backup ? ' The world is backed up first.' : ''} The old files are kept so you can undo.`)) return;
         this.addonUpdates = null;
         this.renderAddons(['Updating…']);
         const res = await api(this.addonsUrl().replace(/\?.*$/, '') + '/update', {
@@ -4346,7 +4346,7 @@ const ServerApp = {
     },
 
     async undoAddonUpdate() {
-        if (!confirm('Put back the files the last update replaced?')) return;
+        if (!await rpConfirm('Put back the files the last update replaced?')) return;
         const res = await api(this.addonsUrl().replace(/\?.*$/, '') + '/undo', { method: 'POST' });
         if (!res.ok) return alert(await this.apiError(res));
         const r = await res.json();
@@ -4638,7 +4638,7 @@ const ServerApp = {
 
     async installBundle(bundle, title) {
         const backup = this.bundleBackup !== false;
-        if (!confirm(`Install the ${title} bundle on ${this.activeServer.name}?${backup ? ' The world is backed up first.' : ''} `
+        if (!await rpConfirm(`Install the ${title} bundle on ${this.activeServer.name}?${backup ? ' The world is backed up first.' : ''} `
             + `Restart the server afterwards to load them.`)) return;
         this.renderAddonBrowser([`Installing ${title}${backup ? ' (backing up the world first)' : ''}…`]);
         const res = await api(this.addonApi('bundle'), {
@@ -4677,7 +4677,7 @@ const ServerApp = {
     },
 
     async removeAddon(item, label) {
-        if (!confirm(`Remove ${label} from ${this.activeServer.name}? The file is deleted.`)) return;
+        if (!await rpConfirm(`Remove ${label} from ${this.activeServer.name}? The file is deleted.`)) return;
         const res = await api(this.addonsUrl({ item }), { method: 'DELETE' });
         if (!res.ok) return alert(await this.apiError(res));
         this.addonsChanged[this.activeServer.name] = true;
@@ -4943,7 +4943,7 @@ const ServerApp = {
 
     async sleepNow(button) {
         const srv = this.activeServer;
-        if (srv.status === 'online' && !confirm(`Put ${srv.name} to sleep now? It stops (players on it are disconnected) and starts again when someone joins.`)) return;
+        if (srv.status === 'online' && !await rpConfirm(`Put ${srv.name} to sleep now? It stops (players on it are disconnected) and starts again when someone joins.`)) return;
         button.disabled = true;
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/sleep/now`, { method: 'POST' });
         if (!res.ok) alert(`Couldn't put it to sleep: ${await this.apiError(res)}`);
@@ -5022,7 +5022,7 @@ const ServerApp = {
     async restoreBackup(file) {
         const b = this.backupInfo.backups.find(x => x.file === file);
         const when = b ? new Date(b.created * 1000).toLocaleString() : file;
-        if (!confirm(`Replace ${this.activeServer.name}'s world with the backup from ${when}?\n\nThe server stops while this happens. The current world is saved first as a "Before restore" backup.`)) return;
+        if (!await rpConfirm(`Replace ${this.activeServer.name}'s world with the backup from ${when}?\n\nThe server stops while this happens. The current world is saved first as a "Before restore" backup.`)) return;
         this.toggleConsole(true);
         const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}/backups/${encodeURIComponent(file)}/restore`, { method: 'POST' });
         if (!res.ok) alert(`Restore failed: ${await this.apiError(res)}`);
@@ -5031,7 +5031,7 @@ const ServerApp = {
     },
 
     async deleteBackup(file) {
-        if (!confirm(`Delete the backup ${file}? This can't be undone.`)) return;
+        if (!await rpConfirm(`Delete the backup ${file}? This can't be undone.`)) return;
         const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}/backups/${encodeURIComponent(file)}`, { method: 'DELETE' });
         if (!res.ok) alert(`Delete failed: ${await this.apiError(res)}`);
         this.loadBackups();
@@ -5137,7 +5137,7 @@ const ServerApp = {
 
     async restoreOffsite(tid, file) {
         const name = this.activeServer.name;
-        if (!confirm(`Restore ${name}'s world from the off-site copy ${file}?\n\nThe copy is downloaded into this server's backups and checked first. Then the server stops while its world is replaced; the current world is saved first as a "Before restore" backup.`)) return;
+        if (!await rpConfirm(`Restore ${name}'s world from the off-site copy ${file}?\n\nThe copy is downloaded into this server's backups and checked first. Then the server stops while its world is replaced; the current world is saved first as a "Before restore" backup.`)) return;
         this.toggleConsole(true);
         const res = await api(`/api/servers/${encodeURIComponent(name)}/offsite/${encodeURIComponent(tid)}/fetch`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file })
@@ -5151,7 +5151,7 @@ const ServerApp = {
     },
 
     async deleteOffsite(tid, file) {
-        if (!confirm(`Delete the off-site copy ${file}? This can't be undone.`)) return;
+        if (!await rpConfirm(`Delete the off-site copy ${file}? This can't be undone.`)) return;
         const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}/offsite/${encodeURIComponent(tid)}/${encodeURIComponent(file)}`, { method: 'DELETE' });
         if (!res.ok) alert(`Delete failed: ${await this.apiError(res)}`);
         this.loadOffsite();
@@ -5378,7 +5378,7 @@ const ServerApp = {
 
     async removeStorage(tid) {
         const t = this.storage.targets.find(x => x.id === tid);
-        if (!confirm(`Remove the backup storage ${t ? t.name : tid}?\n\nNo more copies go there. The copies already there stay there; delete them on the storage itself if you want them gone.`)) return;
+        if (!await rpConfirm(`Remove the backup storage ${t ? t.name : tid}?\n\nNo more copies go there. The copies already there stay there; delete them on the storage itself if you want them gone.`)) return;
         const res = await fetch(`/api/settings/backup-storage/${encodeURIComponent(tid)}`, { method: 'DELETE' });
         if (!res.ok) return this.renderStorageSettings(await this.apiError(res), false);
         this.storage = await res.json();
@@ -5386,7 +5386,7 @@ const ServerApp = {
     },
 
     async forgetHostKey(tid) {
-        if (!confirm('Forget the host key recorded for this storage?\n\nOnly do this if that machine was reinstalled or its SSH keys changed on purpose: the next connection accepts whatever key it finds then.')) return;
+        if (!await rpConfirm('Forget the host key recorded for this storage?\n\nOnly do this if that machine was reinstalled or its SSH keys changed on purpose: the next connection accepts whatever key it finds then.')) return;
         const res = await fetch(`/api/settings/backup-storage/${encodeURIComponent(tid)}/forget-host-key`, { method: 'POST' });
         if (!res.ok) return this.renderStorageSettings(await this.apiError(res), false);
         this.storage = await res.json();
@@ -5459,7 +5459,7 @@ const ServerApp = {
         if (!f) return;
         const how = f.service ? `${f.service} will be stopped and turned off (not deleted). Players are disconnected for a moment.`
                               : 'It must already be stopped where you started it.';
-        if (!confirm(`Hand the ${f.edition} server in ${f.folder} to RedstonePanel?\n\n${how}\nIts files stay where they are and are given to the minecraft account. Undo puts everything back.`)) return;
+        if (!await rpConfirm(`Hand the ${f.edition} server in ${f.folder} to RedstonePanel?\n\n${how}\nIts files stay where they are and are given to the minecraft account. Undo puts everything back.`)) return;
         button.disabled = true; button.innerText = 'Taking over…';
         const res = await fetch('/api/found-servers/manage', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder: f.folder })
@@ -5471,7 +5471,7 @@ const ServerApp = {
     },
 
     async undoFound(name, button) {
-        if (!confirm(`Hand ${name} back to how it ran before?\n\nThe panel's service for it is removed, with its backup and restart schedules. Its files and world stay, and the service that ran it before is started again.`)) return;
+        if (!await rpConfirm(`Hand ${name} back to how it ran before?\n\nThe panel's service for it is removed, with its backup and restart schedules. Its files and world stay, and the service that ran it before is started again.`)) return;
         button.disabled = true; button.innerText = 'Handing back…';
         const res = await fetch(`/api/found-servers/${encodeURIComponent(name)}/undo`, { method: 'POST' });
         if (!res.ok) return this.loadFoundServers(await this.apiError(res), false);
@@ -5557,7 +5557,7 @@ const ServerApp = {
         const srv = this.removedServers.find(s => s.name === name);
         if (!srv) return;
         this.logNode = this.removedNode();
-        if (!srv.has_binary && !confirm(`${name} has no server binary. Download the latest ${srv.edition} release and restore it?`)) return;
+        if (!srv.has_binary && !await rpConfirm(`${name} has no server binary. Download the latest ${srv.edition} release and restore it?`)) return;
         if (button) { button.disabled = true; button.innerText = 'Restoring…'; }
         this.toggleConsole(true);
         const node = this.removedNode();
@@ -5576,7 +5576,7 @@ const ServerApp = {
     },
 
     async deleteRemoved(name) {
-        if (!confirm(`Permanently delete ${name} and all its worlds from this machine? This can't be undone.`)) return;
+        if (!await rpConfirm(`Permanently delete ${name} and all its worlds from this machine? This can't be undone.`)) return;
         const res = await fetch(`/api/servers/removed/${encodeURIComponent(name)}`, { method: 'DELETE' });
         if (!res.ok) alert(`Delete failed: ${await this.apiError(res)}`);
         await this.loadRemovedServers();
@@ -5884,7 +5884,7 @@ const ServerApp = {
             form.append('source', /\.mrpack$/i.test(input.files[0].name) ? 'mrpack' : 'serverpack');
             form.append('file', input.files[0]);
         }
-        if (!confirm(`Update ${srv.name} to ${what}?\n\n${backup ? 'A backup is taken first. ' : 'No backup will be taken. '}The server stops while the pack's mods are swapped${srv.status === 'online' ? ' and starts again afterwards' : ''}. Players need the same version of the pack to join.`)) return;
+        if (!await rpConfirm(`Update ${srv.name} to ${what}?\n\n${backup ? 'A backup is taken first. ' : 'No backup will be taken. '}The server stops while the pack's mods are swapped${srv.status === 'online' ? ' and starts again afterwards' : ''}. Players need the same version of the pack to join.`)) return;
         this.toggleConsole(true);
         const send = () => api(`/api/servers/${encodeURIComponent(srv.name)}/modpack/update`, { method: 'POST', body: form });
         const res = await this.withJava(await send(), send);
@@ -6033,7 +6033,7 @@ const ServerApp = {
             : `Update ${this.activeServer.name} to ${target}? The server restarts. ${backupFirst
                 ? 'It is backed up first ("Before update" on the Backups tab), and Roll back the last update puts that world and the old version back.'
                 : 'No backup is taken first: a world opened by a newer version can\'t go back.'}${warn}`;
-        if (!confirm(sure)) return;
+        if (!await rpConfirm(sure)) return;
         this.toggleConsole(true);
         const name = this.activeServer.name;
         const send = () => api(`/api/servers/${encodeURIComponent(name)}/update`, {
@@ -6050,7 +6050,7 @@ const ServerApp = {
     },
 
     async uninstallServer(keepWorld) {
-        if (!this.activeServer || !confirm(`WARNING: ${keepWorld ? 'Uninstall' : 'Completely purge'} ${this.activeServer.name}?`)) return;
+        if (!this.activeServer || !await rpConfirm(`WARNING: ${keepWorld ? 'Uninstall' : 'Completely purge'} ${this.activeServer.name}?`)) return;
         // 1.31: the world can be kept in the world library, apart from the server's files. Three
         // buttons, so backing out (Cancel) never removes the server
         const name = this.escapeHtml(this.activeServer.name), verb = keepWorld ? 'Uninstall' : 'Purge';
@@ -6274,7 +6274,7 @@ const ServerApp = {
 		if (!res.ok) { button.disabled = false; return this.mapMsg(await this.apiError(res)); }
 		const d = await res.json();
 		this.loadMap();
-		if (d.restart && confirm('The map is installed. Restart the server now to start it?')) this.sendPower('restart');
+		if (d.restart && await rpConfirm('The map is installed. Restart the server now to start it?')) this.sendPower('restart');
 	},
 
 	async saveMap(body, button) {
@@ -6319,7 +6319,7 @@ const ServerApp = {
 	},
 
 	async deleteMapFiles(button) {
-		if (!confirm('Delete the map\'s files? The map tool and its settings stay; the next drawing starts from scratch.')) return;
+		if (!await rpConfirm('Delete the map\'s files? The map tool and its settings stay; the next drawing starts from scratch.')) return;
 		button.disabled = true;
 		const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}/map/files`, { method: 'DELETE' });
 		if (!res.ok) { button.disabled = false; return this.mapMsg(await this.apiError(res)); }
@@ -6327,7 +6327,7 @@ const ServerApp = {
 	},
 
 	async mapOff(button) {
-		if (!confirm('Stop drawing this server\'s map? Its files stay until you delete them.')) return;
+		if (!await rpConfirm('Stop drawing this server\'s map? Its files stay until you delete them.')) return;
 		button.disabled = true;
 		const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}/map/off`, { method: 'POST' });
 		if (!res.ok) { button.disabled = false; return this.mapMsg(await this.apiError(res)); }
@@ -6362,7 +6362,7 @@ const ServerApp = {
 		if (newName === this.currentWorldName) return alert("That is already the current world name.");
 
 		const from = this.currentWorldName ? `from '${this.currentWorldName}' ` : '';
-		if(confirm(`Are you sure you want to rename the world ${from}to '${newName}'? The server will temporarily stop.`)) {
+		if(await rpConfirm(`Are you sure you want to rename the world ${from}to '${newName}'? The server will temporarily stop.`)) {
 			this.toggleConsole(true);
 			const res = await api(`/api/servers/${this.activeServer.name}/worlds/rename`, {
 				method: 'POST',
@@ -6618,7 +6618,7 @@ const ServerApp = {
 	},
 
 	async serverNamesAction(button, what) {
-		if (what === 'remove' && !confirm('Remove every name the panel made in Cloudflare? Records you made yourself stay. Players will need the address again.')) return;
+		if (what === 'remove' && !await rpConfirm('Remove every name the panel made in Cloudflare? Records you made yourself stay. Players will need the address again.')) return;
 		button.disabled = true;
 		const res = await fetch(`/api/settings/server-names/${what}`, { method: 'POST' });
 		if (!res.ok) return this.loadServerNames(await this.apiError(res), false);
@@ -6772,7 +6772,7 @@ const ServerApp = {
 	},
 
 	async removeTunnel(button) {
-		if (!confirm('Take the panel\'s names off the tunnel and out of DNS? Your own routes and records stay as they are.')) return;
+		if (!await rpConfirm('Take the panel\'s names off the tunnel and out of DNS? Your own routes and records stay as they are.')) return;
 		button.disabled = true;
 		const res = await fetch('/api/settings/tunnel/remove', { method: 'POST' });
 		if (!res.ok) return this.loadTunnelSettings(await this.apiError(res), false);
@@ -6793,7 +6793,7 @@ const ServerApp = {
 
 	async teardownTunnel(button, onlyProgram) {
 		const program = onlyProgram || (document.getElementById('tunnel-remove-program') || {}).checked;
-		if (!confirm(onlyProgram ? 'Uninstall cloudflared, which the panel installed?' : `Take the panel's names out of DNS, stop cloudflared's service and delete the tunnel the panel made from Cloudflare${program ? ', then uninstall cloudflared' : ''}?`)) return;
+		if (!await rpConfirm(onlyProgram ? 'Uninstall cloudflared, which the panel installed?' : `Take the panel's names out of DNS, stop cloudflared's service and delete the tunnel the panel made from Cloudflare${program ? ', then uninstall cloudflared' : ''}?`)) return;
 		button.disabled = true;
 		this.tunnelMessage('Removing the tunnel…', true);
 		const res = await fetch('/api/settings/tunnel/teardown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ remove_program: !!program }) });
@@ -7449,7 +7449,7 @@ const ServerApp = {
 	},
 
 	async revokeApiToken(id, name) {
-		if (!confirm(`Revoke the token ${name}? Scripts using it stop working at once.`)) return;
+		if (!await rpConfirm(`Revoke the token ${name}? Scripts using it stop working at once.`)) return;
 		const res = await fetch(`/api/settings/api-tokens/${encodeURIComponent(id)}`, { method: 'DELETE' });
 		if (!res.ok) alert(`Couldn't revoke it: ${await this.apiError(res)}`);
 		this.loadApiTokens();
@@ -7544,7 +7544,7 @@ const ServerApp = {
 		const ticked = cls => [...document.querySelectorAll(`.${cls}:checked`)].map(b => b.value);
 		const some = (document.querySelector('input[name="discord-scope"]:checked') || {}).value === 'some';
 		const someRoles = (document.querySelector('input[name="discord-who"]:checked') || {}).value === 'some';
-		if (forget && !confirm('Remove the bot token? /start stops working until you paste one again.')) return;
+		if (forget && !await rpConfirm('Remove the bot token? /start stops working until you paste one again.')) return;
 		const body = forget ? { forget_token: true } : {
 			token: document.getElementById('discord-token').value.trim(),
 			enabled: document.getElementById('discord-enabled').checked,
@@ -7679,7 +7679,7 @@ const ServerApp = {
 	async saveDiscordSignin(button, forget) {
 		const err = document.getElementById('dsi-error');
 		err.classList.add('hidden');
-		if (forget && !confirm('Remove the client secret? Sign in with Discord stops working until you paste one again.')) return;
+		if (forget && !await rpConfirm('Remove the client secret? Sign in with Discord stops working until you paste one again.')) return;
 		this.discordRowsSync();
 		const v = id => document.getElementById(id).value.trim();
 		const body = forget ? { forget_secret: true } : {
@@ -7694,7 +7694,7 @@ const ServerApp = {
 	},
 
 	async discordBlock(id, blocked, button) {
-		if (blocked && !confirm('Block this Discord account? It is signed out of the panel and public pages, and can\'t sign in with Discord until you unblock it.')) return;
+		if (blocked && !await rpConfirm('Block this Discord account? It is signed out of the panel and public pages, and can\'t sign in with Discord until you unblock it.')) return;
 		button.disabled = true;
 		const res = await fetch(`/api/settings/discord-signin/accounts/${encodeURIComponent(id)}`, { method: 'PUT',
 			headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ blocked }) });
@@ -7801,7 +7801,7 @@ const ServerApp = {
 		const known = d.servers_known || [];
 		const suggest = kind === 'member' ? 'Member' : kind === 'group' ? (d.groups[which].name || 'Group')
 			: (() => { const s = known.find(x => x.key === which); const n = s ? s.name : which; return n.toLowerCase().startsWith('minecraft') ? n : 'minecraft-' + n; })();
-		const name = prompt('Name of the new Discord role:', suggest);
+		const name = await rpPrompt('Name of the new Discord role:', suggest);
 		if (!name) return;
 		button.disabled = true;
 		const res = await fetch('/api/settings/discord-access/role', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
@@ -7896,7 +7896,7 @@ const ServerApp = {
 		box.querySelectorAll('[data-pick]').forEach(el => { if (el.value.trim()) picked[el.dataset.pick] = el.value.trim(); });
 		const enabled = document.getElementById('dl-enabled').checked;
 		const rc = document.getElementById('dl-remove-channels');
-		if (this.dlist.enabled && !enabled && !confirm('Turn the server list off? The panel removes its messages' + (rc && rc.checked ? ' and the channels it made.' : '.'))) return;
+		if (this.dlist.enabled && !enabled && !await rpConfirm('Turn the server list off? The panel removes its messages' + (rc && rc.checked ? ' and the channels it made.' : '.'))) return;
 		const body = { enabled, where: (box.querySelector('input[name="dl-where"]:checked') || {}).value || 'make',
 			channel: (document.getElementById('dl-channel').value || '').trim(), picked,
 			show_address: document.getElementById('dl-address').checked, show_players: document.getElementById('dl-players').checked,
@@ -8103,7 +8103,7 @@ const ServerApp = {
 		});
 		const roles = this.dmCollectRoles().filter(r => r.role || r.groups.length);
 		if (Object.values(servers).some(r => r && r.allow_op) && !(this.dcmd.every.allow_op || (this.dcmd.servers || []).some(s => s.row.allow_op))
-			&& !confirm('Allow op from Discord? Operators can do everything in game. Only people you gave Ops (or panel admins) can use it, and each op needs Confirm.')) return;
+			&& !await rpConfirm('Allow op from Discord? Operators can do everything in game. Only people you gave Ops (or panel admins) can use it, and each op needs Confirm.')) return;
 		button.disabled = true;
 		const res = await fetch('/api/settings/discord-commands', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ servers, roles, audit_channel: (document.getElementById('dm-audit').value || '').trim() }) });
@@ -8280,7 +8280,7 @@ const ServerApp = {
 	},
 
 	async whitelistAccount(id, change, button) {
-		if (change.forget && !confirm('Forget this person\'s linked names? The panel takes them off the whitelists it added them to. They can link again in Discord.')) return;
+		if (change.forget && !await rpConfirm('Forget this person\'s linked names? The panel takes them off the whitelists it added them to. They can link again in Discord.')) return;
 		button.disabled = true;
 		const res = await fetch(`/api/settings/discord-whitelist/accounts/${encodeURIComponent(id)}`, { method: 'PUT',
 			headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) });
@@ -8574,9 +8574,9 @@ const ServerApp = {
 	dashHosts: null,
 	setupData: null,
 
-	showDashboard() {
+	async showDashboard() {
 		if (this.fileEditor && this.fileEditor.dirty
-			&& !confirm('Discard your unsaved changes to ' + this.fileEditor.path + '?')) return;
+			&& !await rpConfirm('Discard your unsaved changes to ' + this.fileEditor.path + '?')) return;
 		this.fileEditor = null;
 		this.activeServer = null;
 		this.renderSidebar();
@@ -8935,7 +8935,7 @@ const ServerApp = {
 		const s = node ? (node.summary || {}) : null;
 		const h = node ? { version: s.version, update: s.update } : ((this.dashData && this.dashData.host) || {});
 		const windows = node ? node.platform === 'windows' : this.onWindows();
-		if (!confirm(`Update ${node ? node.name + "'s " : ''}RedstonePanel ${h.version || ''} to ${h.update || 'the newest version'}?\n\n`
+		if (!await rpConfirm(`Update ${node ? node.name + "'s " : ''}RedstonePanel ${h.version || ''} to ${h.update || 'the newest version'}?\n\n`
 			+ `The panel${node ? ' on ' + node.name : ''} restarts during the update${node ? '' : '; this page reconnects and reloads by itself, usually within a minute'}. `
 			+ (windows ? `Minecraft servers${node ? ' on ' + node.name : ''} restart: they stop for about a minute while the Windows installer runs, and the ones that were running start again. Players on them are disconnected.`
 				: `Game servers keep running.`))) return;
@@ -9372,7 +9372,7 @@ const ServerApp = {
 		if (!w || !server) return;
 		const srv = this.servers.find(s => s.name === server && (s.node || 'local') === memberId);
 		const running = srv && srv.status === 'online';
-		if (!confirm(`Put '${w.name}' into ${server}?\n\n${server}'s world is backed up first and also saved to the library, `
+		if (!await rpConfirm(`Put '${w.name}' into ${server}?\n\n${server}'s world is backed up first and also saved to the library, `
 			+ `so nothing is lost.${running ? ` ${server} is stopped for the swap and started again.` : ''}`)) return;
 		await this.sendWorldLoad(memberId === 'local' ? null : memberId, wid, server, true);
 		this.loadWorlds();
@@ -9394,9 +9394,9 @@ const ServerApp = {
 	async editWorld(memberId, wid) {
 		const w = this.findWorld(memberId, wid);
 		if (!w) return;
-		const name = prompt('Name of this world:', w.name);
+		const name = await rpPrompt('Name of this world:', w.name);
 		if (name === null) return;
-		const note = prompt('Note (what it is, who it was for, when):', w.note || '');
+		const note = await rpPrompt('Note (what it is, who it was for, when):', w.note || '');
 		if (note === null) return;
 		const res = await api(`/api/library/${wid}`, {
 			node: memberId === 'local' ? null : memberId, method: 'PUT',
@@ -9408,7 +9408,7 @@ const ServerApp = {
 
 	async deleteWorld(memberId, wid) {
 		const w = this.findWorld(memberId, wid);
-		if (!w || !confirm(`Delete '${w.name}' from the library for good? Servers that use it keep their own copy.`)) return;
+		if (!w || !await rpConfirm(`Delete '${w.name}' from the library for good? Servers that use it keep their own copy.`)) return;
 		const res = await api(`/api/library/${wid}`, { node: memberId === 'local' ? null : memberId, method: 'DELETE' });
 		if (!res.ok) return alert(`Not deleted: ${await this.apiError(res)}`);
 		this.loadWorlds();
@@ -9553,7 +9553,7 @@ const ServerApp = {
 		if (!srv || !select || !select.value) return;
 		const name = select.selectedOptions[0].innerText;
 		const save = document.getElementById('wl-switch-save').checked;
-		if (!confirm(`Switch ${srv.name} to '${name}'?\n\nA backup of the current world is taken first`
+		if (!await rpConfirm(`Switch ${srv.name} to '${name}'?\n\nA backup of the current world is taken first`
 			+ (save ? ', and it is saved to the library' : '') + '. The server stops for the swap.')) return;
 		await this.sendWorldLoad(srv.node || null, select.value, srv.name, save);
 		this.loadWorldName();
@@ -9815,10 +9815,10 @@ const ServerApp = {
 			rules: this.joinRules[key] || [] };
 	},
 
-	copyJoinLink(url, button) {
+	async copyJoinLink(url, button) {
 		const done = () => { const old = button.innerText; button.innerText = 'Copied'; setTimeout(() => { button.innerText = old; }, 1500); };
-		if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done).catch(() => prompt('Copy the link:', url));
-		else prompt('Copy the link:', url);
+		if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done).catch(async () => await rpPrompt('Copy the link:', url));
+		else await rpPrompt('Copy the link:', url);
 	},
 
 	renderJoin() {
@@ -10221,7 +10221,7 @@ const ServerApp = {
 	},
 
 	async portCheckMove(node, server, btn) {
-		if (!confirm(`Move ${server} to the next free port? If it's running it is stopped and started again, and players use the new port from then on.`)) return;
+		if (!await rpConfirm(`Move ${server} to the next free port? If it's running it is stopped and started again, and players use the new port from then on.`)) return;
 		btn.disabled = true;
 		btn.innerText = 'Moving...';
 		const res = await fetch(apiUrl(`/api/servers/${encodeURIComponent(server)}/ports/move`, node), {
@@ -10276,10 +10276,10 @@ const ServerApp = {
 			`${x.r.proto.toUpperCase()} ${x.r.port.replace(':', '-')} -> ${x.ip}:${x.r.inside.replace(':', '-')}  ${x.s.name} (${x.r.what})${x.m.local ? '' : ' on ' + x.m.name}`).join('\n');
 	},
 
-	copyPorts() {
+	async copyPorts() {
 		const text = this.portsText();
-		if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(() => prompt('Copy the list:', text));
-		else prompt('Copy the list:', text);
+		if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(async () => await rpPrompt('Copy the list:', text));
+		else await rpPrompt('Copy the list:', text);
 	},
 
 	// pfSense takes TCP and UDP for the same port in one rule (Protocol: TCP/UDP)
@@ -10685,7 +10685,7 @@ const ServerApp = {
 	},
 
 	async deleteMovedCopy(member, name, button) {
-		if (!confirm(`Permanently delete the old copy of ${name} (the files the move left behind)? This can't be undone.`)) return;
+		if (!await rpConfirm(`Permanently delete the old copy of ${name} (the files the move left behind)? This can't be undone.`)) return;
 		if (button) button.disabled = true;
 		const res = await fetch(`/api/cluster/moved/${encodeURIComponent(member || 'local')}/${encodeURIComponent(name)}`, { method: 'DELETE' });
 		if (!res.ok) {
@@ -10768,7 +10768,7 @@ const ServerApp = {
 	},
 
 	async clusterPower(nodeId, server, action, button) {
-		if (action === 'stop' && !confirm(`Stop ${server}? Players on it will be disconnected.`)) return;
+		if (action === 'stop' && !await rpConfirm(`Stop ${server}? Players on it will be disconnected.`)) return;
 		button.disabled = true;
 		const res = await fetch(`/api/cluster/nodes/${encodeURIComponent(nodeId)}/servers/${encodeURIComponent(server)}/action`, {
 			method: 'POST',
@@ -10942,7 +10942,7 @@ const ServerApp = {
 	async createCluster() {
 		const name = document.getElementById('cl-name').value.trim();
 		if (!name) return this.clusterError('Give the cluster a name.');
-		if (!confirm(`Create cluster "${name}" with this panel as its master? The panel restarts on HTTPS.`)) return;
+		if (!await rpConfirm(`Create cluster "${name}" with this panel as its master? The panel restarts on HTTPS.`)) return;
 		const data = await this.clusterPost('/api/settings/cluster', { name });
 		if (data) this.showRestarting(data.url, 'Your browser will warn about the certificate until you import the cluster CA from Panel Settings.');
 	},
@@ -10950,7 +10950,7 @@ const ServerApp = {
 	async joinCluster() {
 		const code = document.getElementById('cl-code').value.trim();
 		if (!code) return this.clusterError('Paste the join code from the master.');
-		if (!confirm('Join this cluster? Its master will be able to see and control this panel\'s game servers. The panel restarts on HTTPS.')) return;
+		if (!await rpConfirm('Join this cluster? Its master will be able to see and control this panel\'s game servers. The panel restarts on HTTPS.')) return;
 		this.clusterError('Joining...');
 		const data = await this.clusterPost('/api/settings/cluster/join', { code });
 		if (data) this.showRestarting(data.url, 'Your browser will warn about the certificate until you import the cluster CA.');
@@ -10963,7 +10963,7 @@ const ServerApp = {
 	},
 
 	async leaveCluster(dissolve) {
-		if (!confirm(dissolve ? 'Dissolve the cluster? This panel goes back to standalone with self-signed HTTPS.'
+		if (!await rpConfirm(dissolve ? 'Dissolve the cluster? This panel goes back to standalone with self-signed HTTPS.'
 			: 'Leave the cluster? The master loses access to this panel\'s servers, and this panel goes back to self-signed HTTPS. Remove it on the master too.')) return;
 		const data = await this.clusterPost('/api/settings/cluster/leave', {});
 		if (data) this.showRestarting(data.url, '');
@@ -11033,7 +11033,7 @@ const ServerApp = {
 	},
 
 	async removeNode(id, name, system) {
-		if (!confirm(`Remove ${name} from the cluster? It goes back to being a standalone panel (if it can be reached).`)) return;
+		if (!await rpConfirm(`Remove ${name} from the cluster? It goes back to being a standalone panel (if it can be reached).`)) return;
 		const res = await fetch(`/api/settings/cluster/nodes/${encodeURIComponent(id)}`, { method: 'DELETE' });
 		if (!res.ok) return this.clusterError(await this.apiError(res));
 		const d = await res.json();
@@ -11042,7 +11042,7 @@ const ServerApp = {
 	},
 
 	async renewNodeCert(id, button) {
-		if (id === 'local' && !confirm('Renew this master\'s certificate? The panel restarts.')) return;
+		if (id === 'local' && !await rpConfirm('Renew this master\'s certificate? The panel restarts.')) return;
 		button.disabled = true;
 		const data = await this.clusterPost(`/api/settings/cluster/nodes/${encodeURIComponent(id)}/renew`);
 		button.disabled = false;
@@ -11176,7 +11176,7 @@ const ServerApp = {
 	},
 
 	async unlinkDiscord(button) {
-		if (!confirm('Unlink Discord? Sign in with Discord stops signing you in as this account.')) return;
+		if (!await rpConfirm('Unlink Discord? Sign in with Discord stops signing you in as this account.')) return;
 		button.disabled = true;
 		const res = await fetch('/api/auth/discord/link', { method: 'DELETE' });
 		this.loadDiscordLink(res.ok ? 'Discord unlinked.' : await this.apiError(res), res.ok);
@@ -11212,7 +11212,7 @@ const ServerApp = {
 	},
 
 	async forgetDevice(id, current) {
-		if (current && !confirm('Forget this device? You will be signed out here.')) return;
+		if (current && !await rpConfirm('Forget this device? You will be signed out here.')) return;
 		const res = await fetch(`/api/auth/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
 		if (!res.ok) return this.loadDevices(await this.apiError(res), false);
 		if (current) { location.replace('/static/login.html'); return; }
@@ -11220,7 +11220,7 @@ const ServerApp = {
 	},
 
 	async forgetOtherDevices() {
-		if (!confirm('Sign out every other remembered device? This one stays signed in.')) return;
+		if (!await rpConfirm('Sign out every other remembered device? This one stays signed in.')) return;
 		const res = await fetch('/api/auth/devices', { method: 'DELETE' });
 		if (!res.ok) return this.loadDevices(await this.apiError(res), false);
 		const d = await res.json();
@@ -11270,7 +11270,7 @@ const ServerApp = {
 	},
 
 	async removePasskey(id) {
-		if (!confirm('Remove this passkey? Windows Hello may still list it; it just won\'t sign in to this panel any more.')) return;
+		if (!await rpConfirm('Remove this passkey? Windows Hello may still list it; it just won\'t sign in to this panel any more.')) return;
 		const res = await fetch(`/api/auth/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' });
 		this.loadPasskeys(res.ok ? 'Passkey removed.' : await this.apiError(res), res.ok);
 	},
@@ -11317,7 +11317,7 @@ const ServerApp = {
 	},
 
 	async removeSshKey(fingerprint) {
-		if (!confirm('Remove this key? SFTP programs using it will stop signing in.')) return;
+		if (!await rpConfirm('Remove this key? SFTP programs using it will stop signing in.')) return;
 		const res = await fetch(`/api/auth/ssh-keys/${encodeURIComponent(fingerprint)}`, { method: 'DELETE' });
 		this.loadSshKeys(res.ok ? 'Key removed.' : await this.apiError(res), res.ok);
 	},
@@ -11432,10 +11432,10 @@ const ServerApp = {
 			+ (this.recoveryCodes || []).join('\n') + '\n';
 	},
 
-	copyRecoveryCodes() {
+	async copyRecoveryCodes() {
 		const text = this.recoveryCodesText();
-		if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(() => prompt('Copy the codes:', text));
-		else prompt('Copy the codes:', (this.recoveryCodes || []).join(' '));
+		if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(async () => await rpPrompt('Copy the codes:', text));
+		else await rpPrompt('Copy the codes:', (this.recoveryCodes || []).join(' '));
 	},
 
 	downloadRecoveryCodes() {
@@ -11467,7 +11467,7 @@ const ServerApp = {
 	async disableTwoFactor() {
 		const code = document.getElementById('tf-code').value;
 		if (!code.trim()) return this.tfError('Enter a current code from your app first.');
-		if (!confirm('Turn off two-factor sign-in? Your password alone will sign you in.')) return;
+		if (!await rpConfirm('Turn off two-factor sign-in? Your password alone will sign you in.')) return;
 		const res = await fetch('/api/auth/2fa/disable', {
 			method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code })
 		});
@@ -11680,20 +11680,20 @@ const ServerApp = {
 	},
 
 	async resetUserPassword(username) {
-		const pw = prompt(`New password for ${username} (8+ characters). They will be signed out everywhere.`);
+		const pw = await rpPrompt(`New password for ${username} (8+ characters). They will be signed out everywhere.`);
 		if (pw === null) return;
 		await this.updateUser(username, { password: pw });
 	},
 
 	async resetUserTwoFactor(username) {
-		if (!confirm(`Turn off two-factor sign-in for '${username}' and remove their passkeys (Windows panels)? Use this when they lost their phone or PC: they sign in with their password and set it up again.`)) return;
+		if (!await rpConfirm(`Turn off two-factor sign-in for '${username}' and remove their passkeys (Windows panels)? Use this when they lost their phone or PC: they sign in with their password and set it up again.`)) return;
 		const res = await fetch(`/api/users/${encodeURIComponent(username)}/reset-2fa`, { method: 'POST' });
 		if (!res.ok) alert(`Not reset: ${await this.apiError(res)}`);
 		this.openUsersModal();
 	},
 
 	async deleteUser(username) {
-		if (!confirm(`Delete panel user '${username}'? They will be signed out immediately.`)) return;
+		if (!await rpConfirm(`Delete panel user '${username}'? They will be signed out immediately.`)) return;
 		const res = await fetch(`/api/users/${encodeURIComponent(username)}`, { method: 'DELETE' });
 		if (!res.ok) alert(`Not deleted: ${await this.apiError(res)}`);
 		this.openUsersModal();

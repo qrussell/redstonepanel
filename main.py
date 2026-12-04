@@ -105,7 +105,7 @@ def _page(name):
     if not hit or hit[0] != mtime:
         with open(path, encoding="utf-8") as f:
             html = f.read()
-        for asset in ("/static/js/app.js", "/static/js/invites.js", "/static/js/chat-commands.js", "/static/js/propfile.js",
+        for asset in ("/static/js/app.js", "/static/js/dialogs.js", "/static/js/invites.js", "/static/js/chat-commands.js", "/static/js/propfile.js",
                       "/static/css/tailwind.css"):
             # the version and the file's own content: a rebuild with the same version number (a test
             # build) still gets a new address, so no browser or Cloudflare cache keeps the old file

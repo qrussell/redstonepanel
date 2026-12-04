@@ -20,6 +20,30 @@
            running underneath, so everything can still be scrolled into view (and pages that
            fill the window, like Live Chat, get shorter). ServerApp.setConsoleSpace sets the
            height; the timing matches the console's slide (transition-transform). */
+        /* Lists that fill in after a fetch say so instead of showing a blank box (each is replaced by its
+           real content or its own "nobody" message; a failed fetch shows its error) */
+        #player-list:empty::before, #wl-list:empty::before, #mod-online:empty::before, #mod-banned:empty::before,
+        #boot-content:empty::before, #sleep-content:empty::before, #autoupdate-content:empty::before,
+        #rollback-content:empty::before, #properties-editor:empty::before { content: "Loading…"; display: block; padding: 12px; font-size: 14px; color: #6b7280; animation: rp-pulse 1.2s ease-in-out infinite; }
+        .dark #player-list:empty::before, .dark #wl-list:empty::before, .dark #mod-online:empty::before, .dark #mod-banned:empty::before,
+        .dark #boot-content:empty::before, .dark #sleep-content:empty::before, .dark #autoupdate-content:empty::before,
+        .dark #rollback-content:empty::before, .dark #properties-editor:empty::before { color: #9ca3af; }
+        @keyframes rp-pulse { 50% { opacity: .4; } }
+        @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+        /* Themed dialogs (static/js/dialogs.js) */
+        .rp-dlg-back { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+        .rp-dlg { box-sizing: border-box; width: 100%; max-width: 28rem; max-height: 90vh; overflow: auto; padding: 20px; border-radius: 10px; background: #fff; color: #1f2937; border: 1px solid #d1d5db; box-shadow: 0 20px 40px rgba(0, 0, 0, .35); }
+        .dark .rp-dlg { background: #1f2937; color: #e5e7eb; border-color: #4b5563; }
+        .rp-dlg-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+        .rp-dlg-input { box-sizing: border-box; width: 100%; margin-top: 12px; padding: 8px; border-radius: 6px; font-size: 16px; font-family: inherit; background: #f9fafb; color: inherit; border: 1px solid #9ca3af; }
+        .dark .rp-dlg-input { background: #111827; border-color: #4b5563; }
+        textarea.rp-dlg-input { min-height: 6rem; }
+        .rp-dlg-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .rp-dlg-btn { min-height: 40px; padding: 0 16px; border-radius: 6px; font-weight: 700; font-size: 14px; cursor: pointer; background: #e5e7eb; color: #111827; border: 1px solid #9ca3af; }
+        .dark .rp-dlg-btn { background: #374151; color: #f3f4f6; border-color: #4b5563; }
+        .rp-dlg-btn.rp-dlg-ok { background: var(--accent-base, #dc2626); color: #fff; border-color: transparent; }
+        .rp-dlg-btn.rp-dlg-danger { background: #b91c1c; }
+        .rp-dlg-btn:focus-visible, .rp-dlg-input:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
         body > main { padding-bottom: var(--console-space, 0px); transition: padding-bottom .15s cubic-bezier(.4, 0, .2, 1); }
     </style>
     <script>
@@ -538,6 +562,7 @@
         </div>
     </div>
     
+    <script src="/static/js/dialogs.js"></script>
     <script src="/static/js/chat-commands.js"></script>
     <script src="/static/js/propfile.js"></script>
     <script src="/static/js/terminal.js"></script>
