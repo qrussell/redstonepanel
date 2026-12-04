@@ -790,6 +790,8 @@ class Gateway:
             interval = float(hello["d"]["heartbeat_interval"]) / 1000.0
             if not (self.session_id and self.seq is not None):
                 check_app_flags(self.token)            # 1.34: is the Message Content intent on?
+            if not (self.session_id and self.seq is not None):
+                _count_login()
             if self.session_id and self.seq is not None:
                 self._send({"op": 6, "d": {"token": self.token, "session_id": self.session_id, "seq": self.seq}})
             else:
@@ -926,6 +928,23 @@ def intents():
     return out | INTENT_INVITES | (INTENT_MEMBERS if wl["members_intent"] and not _members_refused.is_set() else 0)
 
 
+LOGINS_PER_HOUR = 30                 # Discord resets a bot's token after about 1000 logins a day
+_logins = []
+
+
+def _count_login(now=None):
+    """1.36: a guard against any reconnect loop. Too many fresh logins in an hour stops the bot
+    (with a clear reason) before Discord resets its token."""
+    now = time.time() if now is None else now
+    with _lock:
+        _logins[:] = [t for t in _logins if now - t < 3600]
+        if len(_logins) >= LOGINS_PER_HOUR:
+            raise Fatal(f"The bot logged in to Discord {LOGINS_PER_HOUR} times in an hour, so it stopped before "
+                        "Discord resets its token. Check the Privileged Gateway Intents in the Developer Portal, "
+                        "then save the Discord bot settings to start it again.")
+        _logins.append(now)
+
+
 def _content_really_off(token):
     """On a 4014 close with both privileged intents asked: blame Message Content only when the
     application's flags say it's off (or can't be read and Members isn't asked)."""
@@ -1048,6 +1067,7 @@ def apply():
         _bot.update(thread=None, stop=None, ws=None, intents=None)
         _members_refused.clear()
         _content_refused.clear()
+        _logins.clear()
         _status["warning"] = None
         if not (cfg["enabled"] and cfg["token"]):
             _status.update(state="off", error=None, user=None, since=None, guilds={})

@@ -516,6 +516,15 @@ class Bot(Fresh):
             self.assertFalse(D.intents() & D.INTENT_MEMBERS)
             self.assertFalse(D._content_refused.is_set())         # never blamed on chat
 
+    def test_login_loop_stops_before_discord_resets_the_token(self):
+        D._logins.clear()
+        self.addCleanup(D._logins.clear)
+        for i in range(D.LOGINS_PER_HOUR):
+            D._count_login(now=1000 + i)
+        with self.assertRaises(D.Fatal):
+            D._count_login(now=1100)
+        D._count_login(now=1000 + 3700)                         # an hour later it may log in again
+
     def test_intents(self):
         with mock.patch.object(I, "active", lambda cfg=None: True):
             self.assertTrue(D.intents() & D.INTENT_MEMBERS)
