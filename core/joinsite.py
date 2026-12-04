@@ -894,6 +894,17 @@ def _community_home():
     return bool(c["enabled"] and c["home"])
 
 
+def _community_host(host):
+    """1.38.3: a visit to the Community page's own Cloudflare name (community_host) opens the page
+    at the bare name, without Make it the home page."""
+    try:
+        from core import cftunnel, community
+        name = str(host or "").split(":")[0].strip().lower().rstrip(".")
+        return bool(name and community.load()["enabled"] and name == cftunnel.load().get("community_host"))
+    except Exception:
+        return False
+
+
 def _community(method, parts, origin=None):
     """1.38: GET /join/_community, the community's front page, and /join/_community.json, the same
     page as data for a website of the admin's own (core/community.py)."""
@@ -940,8 +951,8 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
     if not allowed(ip or "?"):
         return Answer("Too many requests. Try again in a minute.\n", 429, extra={"Retry-After": "60"})
     if path == "/" and method in ("GET", "HEAD") and s["join_enabled"]:
-        if _community_home():
-            return redirect("/join/_community", 302)       # 1.38: the admin made it the home page
+        if _community_home() or _community_host(host):
+            return redirect("/join/_community", 302)       # 1.38: the home page, or the page's own name
         return redirect("/join", 302)          # someone typed just the join pages' name (1.29)
     parts = path.split("/")[1:]
     if not parts or parts[0] != "join" or any(p in (".", "..") for p in parts):
