@@ -1,7 +1,7 @@
 # RedstonePanel user manual
 
 How to set up RedstonePanel and use each of its features, step by step. It's written for
-version **1.35.2**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.36.0**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
@@ -67,6 +67,7 @@ command-line option, run `man redstonepanel`. This manual is also published as t
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.36.0 | **Invite links**: each Discord invite has a type (Auto member, Approve by hand, Onboarding + approve, Join only); **Apply to join** with questions moderators approve or deny; Discord buttons on join pages; **Send invite** by email app, Discord message or copy. | [Invite links](#invite-links-136) |
 | 1.35.2 | **Updates from the master**: each node's card on the master's dashboard shows whether a newer version is available, with **Check for updates** and **Update now**. | [Clusters](#18-clusters) |
 | 1.35.1 | **`/mc` in a server's own channel** runs on that channel's server, with no server to pick; elsewhere you still pick one. | [Commands from Discord](#commands-from-discord-135) |
 | 1.35.0 | **Commands from Discord**: `/mc` sets a game rule, the difficulty, time or weather, a game mode, kicks, changes the whitelist and, where you allow it, ops, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. | [Commands from Discord](#commands-from-discord-135) |
@@ -162,6 +163,7 @@ Every release's highlights are on the [What's New](../wiki/Whats-New.md) page.
     - [Sign in with Discord](#sign-in-with-discord-128)
     - [Whitelist by Discord](#whitelist-by-discord-128)
     - [Discord access and the server list](#discord-access-and-the-server-list-132)
+    - [Invite links](#invite-links-136)
     - [Minecraft chat in Discord](#minecraft-chat-in-discord-134)
 18. [Clusters](#18-clusters)
 19. [Command line](#19-command-line)
@@ -3012,8 +3014,8 @@ with or without join pages. Three kinds of role, which you can mix:
 | A **server's own role** | That server only | **minecraft-java**, for a friend invited to play on the Java server |
 
 A server is open to every role that applies. Pick each role from the list, or press **Make it**
-(the panel makes a plain role with no Discord permissions). **Make invite** makes a trusted invite
-that gives the role and never expires, so a person who joins through the Java server's invite gets
+(the panel makes a plain role with no Discord permissions). **Make invite** makes an **Auto member**
+[invite link](#invite-links-136) that gives the role and never expires, so a person who joins through the Java server's invite gets
 **minecraft-java** straight away. The panel never knows anyone's age: you and your moderators give
 the roles, or the invites do.
 
@@ -3061,6 +3063,55 @@ own. **`/servers`** answers privately with the servers that person may see.
 The bot needs **Manage Channels**, **Manage Roles** and **Create Invite** for this: use **add the bot
 again** in the card, and in Discord's **Server Settings → Roles** drag the bot's role above the
 roles it gives (the card warns when it isn't).
+
+### Invite links *(1.36)*
+
+Under **Discord access**, **Invite links** lists every Discord invite the panel manages. Each has a
+type that says what happens to people who join through it (the bot tells which link each new member
+used):
+
+| Type | What happens |
+|---|---|
+| **Auto member** | Gets the link's roles (for example **Member**, or **minecraft-java**) straight away. For people you know. |
+| **Approve by hand** | Gets only the **Applicant** role, and waits until a moderator approves. For public invites. |
+| **Onboarding + approve** | Goes through Discord's own Onboarding and rules first, then waits for a moderator. |
+| **Join only** | Nothing is added; you give roles yourself. |
+
+**Make invite** on a role row makes an Auto member link; the **Applicants** row makes approval
+links. **Remake** replaces a link's code (the old one stops working), and deleting a link deletes the
+invite in Discord.
+
+**Applicants.** Before a public link: **Make an Applicant role** (in Discord, let it see only your
+welcome channel), pick what **Approve** gives and takes away, your moderators and their channel, then
+**Post the button**. Approval links take only Discord accounts at least 30 days old by default (a
+moderator can still let a newer one in), and joins the panel can't place wait for a moderator too.
+
+**Apply to join.** An approval link can ask up to five written questions. People answer with the
+**Apply to join** button in Discord, or on a join page signed in with Discord, even before they
+join. Each request goes to the moderators' channel with **Approve**, **Deny** and **Talk to them**
+(a private thread), and shows in the panel. One application per Discord account: answers are final,
+and leaving and joining again changes nothing. A denied person stays denied until a moderator
+presses **Let them apply again**, or the link's wait passes; their Minecraft name is flagged if
+another account links it. A Deny can also kick (the bot needs **Kick Members**).
+
+**Looking after it.** Requests waiting more than 4 hours show under **Needs attention** and can send
+the **New Discord member waiting** webhook alert. Each person has **Undo approval** and **Forget**
+(answers or everything). **Members without the Member role** lists people from before, to give Member
+or ask to apply one by one. The panel never changes people already in your Discord on its own.
+
+**Join pages.** Each page can show **Our Discord server** and **This server's channel**, each
+picking one of your invite links (grouped by what they do) or a custom link. Visitors signed in with
+Discord who are already in your Discord go straight to the channel; applicants see where their
+request stands.
+
+**Send invite.** On Panel Settings → **Join pages**, each server's **Send invite** writes an invite
+from a message you can change (per server, or for the whole panel) and opens it in your own email
+app, sends it as a Discord message, or copies it. An Auto member link goes out as a personal copy
+that works once, for 7 days.
+
+Invite links need **Server Members Intent** (Discord Developer Portal → your application → **Bot**
+→ **Privileged Gateway Intents**), and the bot needs **Create Invite**: use **add the bot again** in
+the card. If an intent is off, the bot leaves it out and says so on its card instead of reconnecting.
 
 ### Minecraft chat in Discord *(1.34)*
 

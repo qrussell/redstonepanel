@@ -102,7 +102,8 @@ def _page(name):
     if not hit or hit[0] != mtime:
         with open(path, encoding="utf-8") as f:
             html = f.read()
-        for asset in ("/static/js/app.js", "/static/js/chat-commands.js", "/static/js/propfile.js", "/static/css/tailwind.css"):
+        for asset in ("/static/js/app.js", "/static/js/invites.js", "/static/js/chat-commands.js", "/static/js/propfile.js",
+                      "/static/css/tailwind.css"):
             # the version and the file's own content: a rebuild with the same version number (a test
             # build) still gets a new address, so no browser or Cloudflare cache keeps the old file
             try:
@@ -4361,6 +4362,14 @@ def discord_access_settings_api():
     out["bot_on"] = bot["enabled"] and bot["has_token"] and bot["status"]["state"] == "online"
     out["bot_invite"] = bot["invite"]
     out["role_problems"] = discordaccess.role_problems() if out["bot_on"] and out["enabled"] else []
+    # 1.36: invite links, the Applicants settings, people waiting, the Discord server's invites
+    from core import discordinvites, discordbot_inv, discordbot_wl, discordwl as _wl
+    out["invite_links"] = discordinvites.public()
+    out["channels"] = discordbot_wl.channels(g) if g and out["bot_on"] else []
+    out["invite_list"] = discordbot_inv.invites_now(g) if g and out["bot_on"] else []
+    out["members_intent"] = {"refused": discordbot._members_refused.is_set(),
+                             "whitelist": _wl.load()["members_intent"]}
+    out["permissions_needed"] = discordinvites.permissions()
     return out
 
 @app.put("/api/settings/discord-access")
@@ -4451,6 +4460,140 @@ def discord_access_invite_api(request: Request, req: DiscordInviteMake):
         return {"code": discordaccess.make_invite(req.role, actor=request.state.user["username"])}
     except discordaccess.AccessError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+# --- 1.36: invite links (core/discordinvites.py, core/discordbot_inv.py), all under Discord access
+def _inv_call(fn, *args, **kw):
+    from core import discordinvites, joinpage as _jp
+    try:
+        return fn(*args, **kw)
+    except (discordinvites.InviteError, _jp.JoinError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+def _link_fields(body):
+    keys = ("name", "type", "give", "take", "deny", "min_age_days", "reapply_days", "questions", "note", "expires")
+    return {k: body[k] for k in keys if k in body}
+
+@app.post("/api/settings/discord-access/links")
+def discord_links_make_api(request: Request, body: dict = Body(...)):
+    """A new invite link: the bot makes the Discord invite (channel, days 0-7 with 0 = never, uses)."""
+    from core import discordbot_inv
+    actor = request.state.user["username"]
+    if body.get("adopt"):
+        _inv_call(discordbot_inv.adopt, body.get("adopt"), _link_fields(body), actor)
+    else:
+        _inv_call(discordbot_inv.make_link, _link_fields(body), actor, body.get("channel"), body.get("days") or 0,
+                  body.get("uses") or 0)
+    return discord_access_settings_api()
+
+@app.put("/api/settings/discord-access/links/{link_id}")
+def discord_links_change_api(request: Request, link_id: str, body: dict = Body(...)):
+    from core import discordinvites
+    _inv_call(discordinvites.change_link, link_id, _link_fields(body), request.state.user["username"])
+    return discord_access_settings_api()
+
+@app.post("/api/settings/discord-access/links/{link_id}/remake")
+def discord_links_remake_api(request: Request, link_id: str, body: dict = Body(default={})):
+    """Make a new one like it: a fresh Discord invite, same link (join pages keep pointing at it)."""
+    from core import discordbot_inv
+    _inv_call(discordbot_inv.remake, link_id, request.state.user["username"], body.get("days"), body.get("uses"))
+    return discord_access_settings_api()
+
+@app.delete("/api/settings/discord-access/links/{link_id}")
+def discord_links_delete_api(request: Request, link_id: str, keep: bool = False):
+    from core import discordbot_inv
+    _inv_call(discordbot_inv.delete_link, link_id, request.state.user["username"], keep)
+    return discord_access_settings_api()
+
+@app.put("/api/settings/discord-access/applicants")
+def discord_applicants_save_api(request: Request, body: dict = Body(...)):
+    from core import discordinvites
+    _inv_call(discordinvites.save_settings, body, request.state.user["username"])
+    return discord_access_settings_api()
+
+@app.post("/api/settings/discord-access/apply-button")
+def discord_apply_button_api(request: Request, body: dict = Body(...)):
+    from core import discordbot_inv
+    _inv_call(discordbot_inv.post_apply_button, body.get("channel"), body.get("text"))
+    return discord_access_settings_api()
+
+@app.post("/api/settings/discord-access/people/{discord_id}")
+def discord_people_api(request: Request, discord_id: str, body: dict = Body(...)):
+    """A moderator's action from the panel: approve, deny, undo, allow_again, give_member,
+    ask_to_apply, forget (answers), forget_all, same (as another account)."""
+    from core import discordinvites, discordbot_inv
+    if not discordinvites.ID_RE.match(discord_id):
+        raise HTTPException(status_code=404, detail="No such Discord account.")
+    actor = request.state.user["username"]
+    what = str(body.get("action") or "")
+    if what == "forget":
+        _inv_call(discordinvites.forget, discord_id, actor)
+    elif what == "forget_all":
+        _inv_call(discordinvites.forget, discord_id, actor, True)
+    elif what == "same":
+        _inv_call(discordinvites.mark_same, discord_id, str(body.get("other") or ""), actor)
+    else:
+        if what in ("give_member", "ask_to_apply") and body.get("name"):
+            with discordinvites._lock:
+                cfg = discordinvites.load()
+                discordinvites._person(cfg, discord_id, str(body["name"]))
+                discordinvites._save(cfg)
+        _inv_call(discordbot_inv.act, discord_id, what, actor, str(body.get("reason") or ""))
+    return discord_access_settings_api()
+
+@app.get("/api/settings/discord-access/members-without-role")
+def discord_members_without_role_api():
+    """Gap 1: members from before invite links who don't have the Member role (never changed by the
+    panel on its own: Give Member or Ask to apply, one by one)."""
+    from core import discordbot_inv
+    return {"members": _inv_call(discordbot_inv.members_without_member)}
+
+@app.post("/api/settings/discord-access/send-invite")
+def discord_send_invite_api(request: Request, body: dict = Body(...)):
+    """Send invite from a server's page: preview (send=false) or the final message. via "email"
+    (the browser opens the email app with it), "copy", or "discord" (the bot sends a DM). An Auto
+    member link is sent as a personal copy (one use, 7 days)."""
+    from core import discordinvites, discordbot_inv, joinpage as _jp
+    member, server = str(body.get("member") or "local"), str(body.get("server") or "")
+    if not manager.SERVICE_NAME_RE.fullmatch(server):
+        raise HTTPException(status_code=404, detail=f"No Minecraft server called '{server}'.")
+    key = _jp.page_key(member, server)
+    cfg = _jp.page(key)
+    actor = request.state.user["username"]
+    what = str(body.get("what") or "page")
+    name, via = str(body.get("name") or "")[:40], str(body.get("via") or "copy")
+    subject, text = body.get("subject"), body.get("text")
+    if subject is not None:
+        subject = str(subject)[:discordinvites.SUBJECT_MAX]
+    if text is not None:
+        text = str(text)[:discordinvites.TEMPLATE_MAX]
+    got = _inv_call(discordinvites.preview, key, cfg, what, actor, name, subject, text)
+    if body.get("save_for_server"):
+        _inv_call(discordinvites.save_server_template, key, got["kind"], got["template"], actor)
+    if not body.get("send"):
+        return got
+    if via not in ("email", "copy", "discord"):
+        raise HTTPException(status_code=400, detail="Send by email, copy or Discord.")
+    to = str(body.get("to") or "").strip()[:120]
+    if via == "email" and not re.fullmatch(r"[^@\s<>\"]+@[^@\s<>\"]+\.[^@\s<>\"]+", to):
+        raise HTTPException(status_code=400, detail="Type their email address.")
+    target = None
+    if via == "discord":
+        target = _inv_call(discordbot_inv.find_member, to)
+        if not target:
+            raise HTTPException(status_code=400, detail="No one in your Discord server has that username. They need "
+                                "to share a Discord server with the bot. Send it by email or copy it instead.")
+    if got["personal"]:
+        link = discordinvites.load()["links"].get(what) if what != "page" else None
+        if link is None:
+            pb = discordinvites.buttons_of(cfg, key).get("server") or {}
+            link = discordinvites.load()["links"].get(pb.get("link") or "")
+        personal = _inv_call(discordbot_inv.personal_copy, link["id"], actor, name or to)
+        got["text"] = got["text"].replace("(a personal link, made when you send: one use, 7 days)", personal)
+    if via == "discord":
+        _inv_call(discordbot_inv.dm_member, target[0], (f"**{got['subject']}**\n\n" if got["subject"] else "")
+                  + got["text"])
+    discordinvites.record_send(key, what, actor, name or to, via)
+    return dict(got, sent=True, to=to)
 
 class DiscordListUpdate(BaseModel):
     enabled: Optional[bool] = None

@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.35.2 (3 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) with one join pages address (1.33.1) and clearly named join page addresses (1.33.2) and Bedrock chat reaching the panel (1.33.3) and forwards made on the router with UPnP and a switch for a proxy that routes Java by name (1.33.4) and Minecraft chat in Discord (1.34) and commands from Discord (1.35) with updating nodes from the master (1.35.2) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.36.0 (4 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) with one join pages address (1.33.1) and clearly named join page addresses (1.33.2) and Bedrock chat reaching the panel (1.33.3) and forwards made on the router with UPnP and a switch for a proxy that routes Java by name (1.33.4) and Minecraft chat in Discord (1.34) and commands from Discord (1.35) with updating nodes from the master (1.35.2) and invite links (1.36) shipped, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -3097,6 +3097,25 @@ fallback was built and dropped: it only mattered for that one first update). Tes
 (node side: admin passes, master user and older masters refused; proxy passes the three routes),
 cards checked with canned data in light and dark.
 
+### 1.36: invite links *(Dec 2026)*
+
+Quentin, 2 Dec 2026: Discord access becomes the one place for invites, each with a type, with
+approval for public links, Discord buttons on join pages and a **Send invite** that needs no email
+settings. Plan: [discord-invite-links.md](discord-invite-links.md).
+
+As built: `core/discordinvites.py` (links, applicant settings, people, join page buttons, Send
+invite) and `core/discordbot_inv.py` (making and adopting invites, member joins, Apply to join
+cards, Approve/Deny/Talk buttons, catch-up and sweep). Link types **Auto member**, **Approve by
+hand**, **Onboarding + approve** and **Join only**; the bot tells the link used by comparing invite
+uses. **Apply to join** (up to five questions) from a Discord button or a join page signed in with
+Discord, one application per account; denials stick until **Let them apply again** or the link's
+wait. Accounts under 30 days wait on approval links. Whitelist by Discord's trusted invites and
+Discord access's invites migrate to links on first start, keeping the old files. Needs Server
+Members Intent; the bot reads the application's intent flags before connecting and leaves out any
+privileged intent that's off, and stops after 30 logins in an hour so Discord never resets its
+token (found when the first test build looped on captain). Tested: unit tests (39 new), and live on
+captain by Quentin.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
@@ -3238,19 +3257,6 @@ until it's agreed.
   rules, game modes, kick, whitelist, op) checked against linked panel accounts and Discord role
   rows, with op off by default and every command logged. Suggested 1.34 (chat) and 1.35
   (commands). Plan: [discord-chat-bridge.md](discord-chat-bridge.md).
-- **Invite links, and Send invite** (Quentin, 2 Dec 2026): Discord access (1.32) becomes the one
-  place for invites. Each link has a type: **Auto member** (friends and referrals get Member at
-  once), **Approve by hand** (an Applicant lobby until a moderator approves, in the panel or with a
-  Discord button), **Onboarding + approve** (Discord's Onboarding, then approval with the answers
-  shown) or **Join only**. The bot tells which invite each person used. **Apply to join** asks up
-  to 5 written questions on the join page or in Discord, one try per Discord account. A join page
-  gets up to two Discord buttons (the Discord server, and this server's channel), each picking a
-  member, server channel or applicant link, or a custom link. A server's **Send invite** opens the
-  admin's own email app with the message written (or copies it, or sends a Discord message), with
-  a personal one-use copy for Auto member links. Replaces the whitelist's invite table and Discord
-  access's invites, moving them across. Planned for 1.36 (decided 2 Dec 2026). Plan:
-  [discord-invite-links.md](discord-invite-links.md). *Size: about three and a half weeks. No new
-  dependencies; Linux and Windows.*
 
 **Docs and reach**
 
