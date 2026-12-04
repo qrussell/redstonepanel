@@ -54,7 +54,7 @@ the role and never expires.
 The same roles then decide: the server's whitelist, which Discord channels exist for it, and who sees
 and starts it on its join page (**Same as Discord access**).
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-access.png"><img src="../images/discord-access.png" alt="Discord access: the Member role with its invite, an Ages 10-16 group opening two servers, and each server's own role, list setting and the roles that open it"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-access.png"><img src="../images/discord-access.png" alt="Discord access: a new member waiting with their answers, the Member role with its invite link, an Ages 10-16 group, each server's own role, and the invite links with the Applicants settings"></picture>
 
 ### 3. Turn on Whitelist by Discord
 
@@ -81,7 +81,7 @@ and starts it on its join page (**Same as Discord access**).
 5. Make **Link your Minecraft name** available: choose a channel members see
    (`#pick-your-servers`) and press **Post the button**. Pin it.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings: a choice per server, a moderator approves each new person, the moderators' channel, a trusted and a needs-approval invite, a request waiting and the linked accounts"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings: a choice per server, a moderator approves each new person, a note that moderators and invites live under Discord access, a request waiting and the linked accounts"></picture>
 
 ### 4. Join pages that follow the same roles
 

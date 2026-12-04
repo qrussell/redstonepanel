@@ -209,7 +209,7 @@ its join page (**Same as Discord access**).
 Players link their Minecraft name once; the panel adds it to the whitelist (Bedrock: allowlist) of
 each server their roles open, and takes it off when they lose the role or leave.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, trusted invites and linked accounts"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, a request waiting and linked accounts"></picture>
 
 1. Finish sections 4 and 5. Turn on **Server Members Intent** and tick the box in the panel.
 2. **Panel Settings → Whitelist by Discord**: for **Every server**, and per server, choose who may

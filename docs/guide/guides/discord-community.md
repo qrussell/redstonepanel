@@ -186,7 +186,7 @@ moderator's **Approve**. Friends who join through an **Auto member** invite link
 people from a public **Approve by hand** link wait for a moderator. The steps are in the User Manual under
 [Whitelist by Discord](../17-panel-settings.md#whitelist-by-discord-128).
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, trusted invites and linked accounts"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, a request waiting and linked accounts"></picture>
 
 ### Let the panel keep the server channels and roles *(1.32)*
 
