@@ -53,6 +53,10 @@ own certificate**. See [Clusters](18-clusters.md#18-clusters).
 (2022 by default) and **Save SFTP**. It's off until you turn it on. See
 [SFTP](11-files.md#sftp-filezilla-winscp).
 
+## Activity
+
+Under **Advanced: people, tokens and the terminal**, the **Activity** card opens a list of every change made while signed in: the time, the account (an API token shows as "token"), the server, what was done and whether it worked. Filter by person or server, search for a word, or show only what was refused or failed. Hover a result for the exact request and the address it came from. The panel keeps about the last 4 MB, nothing from the request itself is stored (so no passwords, tokens or chat text), and only admins can open it..
+
 ## Notifications
 
 Get a message in Discord, or any service that takes a webhook, when something happens.

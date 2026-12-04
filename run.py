@@ -4,6 +4,7 @@
     redstonepanel                     start the panel the way settings.json says
                                       (HTTP by default; HTTPS when an admin turned it on)
     redstonepanel status              show the address, HTTPS/sign-in mode and panel users
+    redstonepanel doctor              one report of versions, disk, services, servers and what needs attention
     redstonepanel add-user NAME [--role admin|user]
                                       create a panel account (asks for the password)
     redstonepanel reset-password NAME set a panel account's new password (asks for it, or reads one
@@ -204,6 +205,9 @@ def main():
     # Any panel: copy backups to SSH or S3 storage (1.16.11), retrying what's missing or failed
     from core import backup_targets
     backup_targets.sweeper()
+    # Weekly: open each server's newest backup and check that a restore would work (1.38.2)
+    from core import restoretest
+    restoretest.sweeper()
     # Once after upgrading to 1.21.8: files the panel wrote in server folders as root go to the
     # game account, since it now works there as that account (before anything below writes there)
     try:
@@ -424,6 +428,12 @@ def token_cmd(args):
         print(f"Token {out['name']} (shown only now):\n{out['token']}")
         return
     sys.exit("Usage: redstonepanel token list | create NAME --perms view,power [--servers a,b] [--days N] | revoke NAME")
+
+
+def doctor_cmd():
+    """One report to read or paste into a support request (core/doctor.py). Changes nothing."""
+    from core import doctor, host
+    print("\n".join(doctor.render(host.report())))
 
 
 def sleep_cmd(args):
@@ -882,6 +892,8 @@ if __name__ == "__main__":
         terminal_cmd(rest[0])
     elif cmd == "status" and not rest:
         status()
+    elif cmd == "doctor" and not rest:
+        doctor_cmd()
     elif cmd == "reset-password":
         reset_password(rest)
     elif cmd == "token":

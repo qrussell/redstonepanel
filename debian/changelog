@@ -1,3 +1,31 @@
+redstonepanel (1.38.2) noble; urgency=medium
+
+  * 1.38.1 was never published (its build failed two checks); this release
+    includes it: compressed and cached pages, a calmer console and Live Chat,
+    a steadier backup passphrase check and the Public pages wording.
+  * Dialogs that look like the panel: every question (Ban this player?,
+    Remove this file?) and every message now opens in the panel's own dialog
+    in the light or dark theme, instead of the browser's grey box. Esc cancels,
+    Enter accepts, Tab stays inside, and the focus goes back where it was.
+  * The panel's pop-up windows move the focus inside when they open, keep
+    Tab inside, close with Esc and return the focus afterwards.
+  * Backups are proven, not just written: once a week the panel opens each
+    server's newest backup and checks that a restore would work (it reads to
+    the end, holds the world, and has a readable level.dat). The result is on
+    the Backups tab, with a button to check now, and a backup that would not
+    restore is a Needs attention item.
+  * redstonepanel doctor prints one report of versions, disk, memory, services,
+    each server and what needs attention, for reading or pasting into a
+    support request. The maintenance guide now explains rolling back an update.
+  * Activity (Panel Settings, Advanced): who changed what and when, searchable
+    by person, server and word, kept for the last few MB. No passwords, tokens
+    or chat text are stored.
+  * Lists that fill in after a moment (players, whitelist, properties, boot
+    and sleep settings) say Loading instead of showing an empty box, and
+    animations stop for people who ask their system for less motion.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Fri, 04 Dec 2026 21:00:00 +0000
+
 redstonepanel (1.38.1) noble; urgency=medium
 
   * Faster pages: the panel's files are compressed (the main script is about a

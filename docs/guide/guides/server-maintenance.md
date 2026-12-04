@@ -102,7 +102,11 @@ corrupted chunk or a lost disk.
    storage** for an SSH server or S3-compatible storage. A backup on the same disk doesn't survive that
    disk.
 4. **Turn on the Backup failed alert** (**Panel Settings → Notifications**).
-5. **Test a restore** now and then, into a new test server. An untried backup is a hope.
+5. **Check that it restores.** Once a week the panel opens each server's newest backup and checks that a
+   restore would work: the file reads to the end, it holds the world, and the world's `level.dat` is
+   readable. The result is on the **Backups** tab (press **Check the newest backup now** for an
+   immediate check), and a failure appears under Needs attention. It doesn't replace trying a real
+   restore into a new test server now and then: that also proves the world loads.
 6. **Before risky changes** (a version update, a mod update, a world edit) press **Back up now**.
 
 Restore replaces the world and saves the old one first as **Before restore**, so you can undo it.
@@ -116,6 +120,15 @@ Restore replaces the world and saves the old one first as **Before restore**, so
 - **Minecraft**: **Maintenance → Update**. The panel backs up first. Players' clients must match the
   version, so announce it. A Java world made by a newer version can't be restored on an older server.
 - **Roll back** the last update from **Maintenance** if it broke something.
+- **Rolling back the panel itself:** the panel's own data and the servers are not touched by an
+  update, so rolling back means installing the older version again. On Linux, `sudo apt install
+  redstonepanel=<older version>` (see versions with `apt list -a redstonepanel`), or download the older `.deb`
+  from the [releases](https://github.com/qrussell/redstonepanel/releases) and `sudo apt install
+  ./redstonepanel_<version>_all.deb`. On Windows, run the older version's `.msi` over the new one.
+  Servers keep running during either. Run `redstonepanel doctor` afterwards to confirm the version and
+  that nothing needs attention.
+- **Asking for help:** run `redstonepanel doctor` and paste its output; it holds versions, disk,
+  services, each server's state and what needs attention, and no passwords or tokens.
 - **Bedrock**: choose **Update alerts and automatic Bedrock updates** if you want it to follow the newest
   version by itself (with a backup and a rollback). Bedrock clients update fast and refuse an old server.
 - **Mods and plugins**: **Mods / Plugins → Updates**. A backup is taken first (**Before mod changes**).

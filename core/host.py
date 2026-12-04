@@ -744,6 +744,8 @@ def _needs_attention(rep, failed, phantoms, listed=None):
         out.extend(updates.attention())
         from core import backup_targets
         out.extend(backup_targets.attention())
+        from core import restoretest
+        out.extend(restoretest.attention())
     except Exception:
         pass
     order = {"error": 0, "warn": 1, "info": 2}

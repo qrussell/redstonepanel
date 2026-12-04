@@ -268,19 +268,19 @@ Object.assign(ServerApp, {
 	},
 
 	async invRemake(lid, button) {
-		if (!confirm('Make a fresh Discord invite with the same settings? The old invite stops working; join pages show the new one.')) return;
+		if (!await rpConfirm('Make a fresh Discord invite with the same settings? The old invite stops working; join pages show the new one.')) return;
 		await this.invRequest('POST', `/api/settings/discord-access/links/${encodeURIComponent(lid)}/remake`, {}, button);
 	},
 
 	async invDelete(lid, button) {
 		const l = this.invData().links.find(x => x.id === lid) || {};
 		const pages = (l.pages || []).length ? ` It's on ${l.pages.length} join page${l.pages.length === 1 ? '' : 's'}, which then show no invite on that button.` : '';
-		if (!confirm(`Delete ${l.name || 'this link'}? The invite stops working in Discord too.${pages}`)) return;
+		if (!await rpConfirm(`Delete ${l.name || 'this link'}? The invite stops working in Discord too.${pages}`)) return;
 		await this.invRequest('DELETE', `/api/settings/discord-access/links/${encodeURIComponent(lid)}`, undefined, button);
 	},
 
 	async invMakeApplicantRole(button) {
-		const name = prompt('Name of the new Discord role:', 'Applicant');
+		const name = await rpPrompt('Name of the new Discord role:', 'Applicant');
 		if (!name) return;
 		button.disabled = true;
 		const res = await fetch('/api/settings/discord-access/role', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
@@ -314,19 +314,19 @@ Object.assign(ServerApp, {
 	async invAct(did, action, button) {
 		const body = { action };
 		if (action === 'deny') {
-			const reason = prompt('Deny: why? (only moderators see it; optional)', '');
+			const reason = await rpPrompt('Deny: why? (only moderators see it; optional)', '');
 			if (reason === null) return;
 			body.reason = reason;
 		} else if (action === 'forget_all') {
-			if (!confirm('Forget everything about them? If they were denied, they could apply again.')) return;
+			if (!await rpConfirm('Forget everything about them? If they were denied, they could apply again.')) return;
 		} else if (action === 'forget') {
-			if (!confirm('Delete their answers?')) return;
+			if (!await rpConfirm('Delete their answers?')) return;
 		} else if (action === 'same') {
-			const other = prompt('The other Discord account\'s ID (Developer Mode in Discord, right-click them, Copy User ID):', '');
+			const other = await rpPrompt('The other Discord account\'s ID (Developer Mode in Discord, right-click them, Copy User ID):', '');
 			if (!other) return;
 			body.other = other.trim();
 		} else if (action === 'undo') {
-			if (!confirm('Undo the approval? Their roles are taken back and they wait for a moderator again.')) return;
+			if (!await rpConfirm('Undo the approval? Their roles are taken back and they wait for a moderator again.')) return;
 		}
 		if (button && button.dataset.name) body.name = button.dataset.name;
 		const d = await this.invRequest('POST', `/api/settings/discord-access/people/${encodeURIComponent(did)}`, body, button);
@@ -398,11 +398,11 @@ Object.assign(ServerApp, {
 		</div>`;
 	},
 
-	joinDiscordPick(key, b) {
+	async joinDiscordPick(key, b) {
 		const id = this.joinId(key), sel = document.getElementById(`join-db-link-${b}-${id}`);
 		if (sel.value === 'make') {
 			sel.value = '';
-			if (confirm('Make the link under Panel Settings, Discord, Discord access (its role rows and Applicants), then pick it here. Go there now?')) this.openPanelSettings('discord-access');
+			if (await rpConfirm('Make the link under Panel Settings, Discord, Discord access (its role rows and Applicants), then pick it here. Go there now?')) this.openPanelSettings('discord-access');
 			return;
 		}
 		document.getElementById(`join-db-url-${b}-${id}`).classList.toggle('hidden', sel.value !== 'custom');

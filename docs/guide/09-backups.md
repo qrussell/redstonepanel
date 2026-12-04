@@ -74,6 +74,10 @@ A backup on the same disk doesn't survive losing the disk. In a cluster, open a 
 - Every member needs RedstonePanel 1.16.8 or later. Standalone panels don't have this; they
   can use off-site copies instead.
 
+## Checked weekly
+
+Once a week the panel opens each server's newest backup and checks that a restore would work: the file reads to the end, it holds the world, and the world's `level.dat` is readable. The result is shown on the **Backups** tab, **Check the newest backup now** runs it at once, and a backup that would not restore appears under Needs attention. The check reads the file only; it does not touch the server or write to disk, so it does not prove the world loads in the game. [Server maintenance](guides/server-maintenance.md#3-backups) explains trying a real restore.
+
 ## Off-site copies (SSH or S3 storage)
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/offsite-copies.png"><img src="images/offsite-copies.png" alt="Off-site copies on the Backups tab"></picture>

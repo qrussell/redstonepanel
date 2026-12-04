@@ -7,6 +7,7 @@ Everything below runs as root (`sudo`). `man redstonepanel` has the details.
 | Command | What it does |
 | --- | --- |
 | `redstonepanel status` | Address, HTTPS and sign-in mode, panel users. |
+| `redstonepanel doctor` | One report to read or paste into a support request: versions, disk, memory, services, each server and its latest restore check, and what needs attention. Changes nothing; no passwords or tokens. |
 | `redstonepanel add-user NAME [--role admin\|user]` | Create a panel account (asks for the password). |
 | `redstonepanel set-name "NAME"` | Set the panel name (`""` = host name). |
 | `redstonepanel reset-password NAME` | Set a panel account's new password (asks for it) and sign it out everywhere. |

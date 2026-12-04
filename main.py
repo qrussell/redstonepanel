@@ -27,6 +27,7 @@ import core.whitelist as whitelist
 import core.moderation as moderation
 import core.chatassist as chatassist
 import core.backups as backups
+import core.activity as activity
 import core.notify as notify
 import core.setup as setup_guide
 import core.restarts as restarts
@@ -105,7 +106,7 @@ def _page(name):
     if not hit or hit[0] != mtime:
         with open(path, encoding="utf-8") as f:
             html = f.read()
-        for asset in ("/static/js/app.js", "/static/js/invites.js", "/static/js/chat-commands.js", "/static/js/propfile.js",
+        for asset in ("/static/js/app.js", "/static/js/dialogs.js", "/static/js/invites.js", "/static/js/chat-commands.js", "/static/js/propfile.js",
                       "/static/css/tailwind.css"):
             # the version and the file's own content: a rebuild with the same version number (a test
             # build) still gets a new address, so no browser or Cloudflare cache keeps the old file
@@ -144,9 +145,9 @@ async def no_stale_static(request: Request, call_next):
 class _GzipStatic:
     """Compresses the page's own files (the 800 KB app.js shrinks to about a fifth). Only /static/:
     the API also sends downloads and live streams, which must not be compressed or buffered."""
-    def __init__(self, inner):
-        self.inner = inner
-        self.gzip = GZipMiddleware(inner, minimum_size=1024)
+    def __init__(self, app):        # the name Starlette's add_middleware passes in some versions (app=...)
+        self.inner = app
+        self.gzip = GZipMiddleware(app, minimum_size=1024)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["path"].startswith("/static/"):
@@ -263,11 +264,20 @@ async def access_control(request: Request, call_next):
             request.state.user = user
         # Files in a server's folder are touched with the rights of the account that server runs
         # as (system.game_files()): the game account, or root for a server that runs as root
-        server = _route_of(request.method, path)[1].get("server_name")
+        template, params = _route_of(request.method, path)
+        server = params.get("server_name")
         if server:
             run_as = await run_in_threadpool(manager.server_run_as, server)
             with manager.system.server_account(run_as):
-                return await call_next(request)
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
+        # 1.39.x: who changed what (core/activity.py): signed-in changes only, never the request body
+        user = getattr(request.state, "user", None)
+        if user and template and request.method in STATE_CHANGING:
+            activity.record(user, request.method, template, server, response.status_code,
+                            request.client.host if request.client else None)
+        return response
     return await call_next(request)
 
 # ---------------------------------------------------------------------------
@@ -2580,6 +2590,22 @@ def delete_removed_server(request: Request, server_name: str):
     grants.forget_server(server_name)
     return {"status": "success"}
     
+@app.post("/api/servers/{server_name}/backups/check")
+def check_backup(server_name: str):
+    """Opens the newest backup and checks that a restore would work (core/restoretest.py)."""
+    from core import restoretest
+    r = restoretest.test_server(server_name)
+    if r is None:
+        raise HTTPException(status_code=404, detail="This server has no backups yet.")
+    return r
+
+@app.get("/api/activity")
+def get_activity(user: str = "", server: str = "", text: str = "", failed: bool = False,
+                 before: int = 0, limit: int = 100):
+    """Admins: who changed what on this panel (core/activity.py), newest first."""
+    return {"entries": activity.entries(user or None, server or None, text or None, failed, before or None, limit),
+            **activity.names()}
+
 @app.get("/api/logs")
 def get_logs(request: Request):
     """Returns the most recent 100 lines of the live action console."""

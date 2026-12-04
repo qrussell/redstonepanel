@@ -54,6 +54,13 @@ class Pages(unittest.TestCase):
             r = asyncio.run(self.main.no_stale_static(req, call_next))
             self.assertEqual(r.headers.get("Cache-Control"), expected, path)
 
+    def test_middleware_takes_the_app_by_name(self):
+        # some Starlette versions build middleware with cls(app=app, **options)
+        async def inner(scope, receive, send):
+            pass
+        self.main._GzipStatic(app=inner)
+        self.main._GzipStatic(inner)
+
     def test_static_files_are_compressed_but_the_api_is_not(self):
         from fastapi.testclient import TestClient
         c = TestClient(self.main.app)
@@ -96,3 +103,25 @@ class Packaging(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Dialogs(unittest.TestCase):
+    """1.38.2: the panel's own dialogs replace the browser's confirm() and prompt()."""
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def read(self, name):
+        with open(os.path.join(self.ROOT, "static", "js", name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_no_browser_confirm_or_prompt(self):
+        import re
+        for name in ("app.js", "invites.js", "community.js"):
+            hits = re.findall(r"(?<![\w.$])(?:confirm|prompt)\(", self.read(name))
+            self.assertEqual(hits, [], f"{name} still calls the browser's confirm or prompt")
+
+    def test_dialogs_script_is_loaded_before_the_app_and_installed(self):
+        with open(os.path.join(self.ROOT, "static", "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertLess(page.index("/static/js/dialogs.js"), page.index("/static/js/app.js"))
+        with open(os.path.join(self.ROOT, "debian", "redstonepanel.install"), encoding="utf-8") as f:
+            self.assertIn("static/js/dialogs.js", f.read())

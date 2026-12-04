@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.38.2 | **Checked backups, doctor and Activity**: the newest backup of each server is checked weekly to restore; `redstonepanel doctor` makes a support report; Activity lists who changed what. Also the panel's own dialogs:  questions and messages open in the panel's own light or dark dialog (Esc cancels, Enter accepts); pop-up windows work from the keyboard; lists say Loading. | [The dashboard](03-the-dashboard.md) |
 | 1.38.1 | **Quicker, calmer panel**: compressed and cached pages, a console and Live Chat that pause in a hidden tab, and Public pages named the same everywhere. | [Public pages](03-the-dashboard.md#join-pages) |
 | 1.38.0 | **Community page**: a public front page for the community under **Public pages** (formerly Join pages): servers and status, Join our Discord, rules, questions, announcements from Discord; its own address through Cloudflare or HAProxy; a summary for a website of your own. | [The dashboard](03-the-dashboard.md#community-page) |
 | 1.37.0 | **Help links**: a small **? Help** link beside each section heading opens the matching manual page. The node cards on the master's Cluster page show **Check for updates** as a quiet link, like the dashboard. The manual is split into chapters, with guides for network setups, Discord, backups and deployment layouts. | [Panel Settings](17-panel-settings.md), [Clusters](18-clusters.md) |

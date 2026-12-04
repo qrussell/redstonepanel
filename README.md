@@ -110,7 +110,7 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.38
 
-**1.38.1** makes the panel quicker: its files are compressed and cached, and the console and Live Chat pause while the tab is hidden. **1.38.0** adds a **Community page**: a public front page for your whole community, served by the join site, with your servers and their status, a Join our Discord button, rules, questions and announcements from a Discord channel. **Join pages** is now **Public pages**. The page can have its own Cloudflare name or sit behind HAProxy, and a website of your own can read it as data. See the [1.38.0 release notes](release-notes/v1.38.0.md).
+**1.38.2** checks every week that each server's newest backup would restore, adds `redstonepanel doctor` for support reports and an Activity list of who changed what, and replaces the browser's grey question boxes with the panel's own dialogs (light and dark, keyboard friendly) and shows Loading in lists that fill in. **1.38.1** makes the panel quicker: its files are compressed and cached, and the console and Live Chat pause while the tab is hidden. **1.38.0** adds a **Community page**: a public front page for your whole community, served by the join site, with your servers and their status, a Join our Discord button, rules, questions and announcements from a Discord channel. **Join pages** is now **Public pages**. The page can have its own Cloudflare name or sit behind HAProxy, and a website of your own can read it as data. See the [1.38.0 release notes](release-notes/v1.38.0.md).
 
 ## What's new in 1.37
 
