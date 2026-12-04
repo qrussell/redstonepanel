@@ -22,6 +22,8 @@ import time
 from core import manager
 
 DATA_FILE = "community.json"
+LAYOUTS = {"auto": "Grid, as many columns as fit", "grid-1": "Grid, 1 column", "grid-2": "Grid, 2 columns",
+           "grid-3": "Grid, 3 columns", "grid-4": "Grid, 4 columns", "list": "List, one row per server"}
 TEMPLATES = {
     "redstone": "Redstone: dark, with a red glow",
     "clean": "Clean: light and plain (dark on phones set to dark)",
@@ -44,7 +46,7 @@ class CommunityError(Exception):
 DEFAULTS = {
     "enabled": False, "home": False, "template": "redstone", "accent": "red",
     "name": "", "tagline": "", "welcome": "",
-    "show_servers": True, "servers": [], "show_addresses": True,
+    "show_servers": True, "servers": [], "show_addresses": True, "servers_layout": "auto",
     "show_discord": True, "discord_url": "",
     "show_steps": True,
     "show_rules": True, "rules": [],
@@ -96,6 +98,10 @@ def clean(new, old=None):
         if new["accent"] not in ACCENTS:
             raise CommunityError("Pick one of the colours.")
         cfg["accent"] = new["accent"]
+    if "servers_layout" in new:
+        if new["servers_layout"] not in LAYOUTS:
+            raise CommunityError("Pick one of the server layouts.")
+        cfg["servers_layout"] = new["servers_layout"]
     if "name" in new:
         cfg["name"] = _text(new["name"], NAME_LEN, "The name")
     if "tagline" in new:
