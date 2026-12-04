@@ -10,6 +10,36 @@
 pfSense and OPNsense need two extra things for Bedrock; use [setup guide E](setup-guides.md#e-bedrock-behind-pfsense-or-opnsense)
 alongside this one.
 
+## The layout
+
+Diagrams are Mermaid, which GitHub and GitLab draw by themselves. An arrow points the way a connection is *started*; a dotted arrow is optional or outgoing. Addresses are examples.
+
+```mermaid
+flowchart LR
+  Pl["Friends on the internet"] -->|"203.0.113.7 plus the game port"| R
+  subgraph H["Your home"]
+    R["Router<br/>WAN address 203.0.113.7"]
+    subgraph M1["Machine 1, 192.168.1.20"]
+      J["Java 25565 (TCP)"]
+      B["Bedrock 19132 (TCP)<br/>and its UDP gameplay port"]
+      W["Join pages 8444 (TCP)"]
+    end
+    subgraph M2["Machine 2, 192.168.1.21 (a node)"]
+      J2["Java 25565 (TCP)"]
+    end
+    R -->|"forward 25565 to .20"| J
+    R -->|"forward 19132 + UDP to .20"| B
+    R -->|"forward 8444 to .20, optional"| W
+    R -->|"forward 25566 to .21:25565"| J2
+  end
+  M1 -.->|"UPnP, if you chose Open on router"| R
+  M2 -.->|"UPnP: each machine asks for its own"| R
+  L["You, at home"] -->|"192.168.1.20:25565<br/>(the LAN address)"| J
+```
+
+Each outside port can go to only one machine, so the second Java server is offered as outside port
+25566. The panel's own port (8080 or 8443) is not forwarded. People at home use the LAN address.
+
 ## Before you start
 
 - **Fixed LAN addresses.** In the router, give each machine that runs servers a DHCP reservation. A
@@ -52,6 +82,8 @@ if that doesn't answer, type the address or a dynamic DNS name.
    - Geyser (UDP) and Simple Voice Chat (UDP) appear in the list when they're set up.
 3. **How to set it up** on the same page writes the exact values for pfSense and for other routers.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/port-forwarding.png"><img src="../images/port-forwarding.png" width="620" alt="The Port forwarding page: what to forward, for every machine"></picture>
+
 #### With UPnP (Open on router)
 
 1. Turn on UPnP (or NAT-PMP) in the router. Many routers ship with it off.
@@ -64,6 +96,8 @@ if that doesn't answer, type the address or a dynamic DNS name.
 5. A Bedrock server gets your public address in `server-udp-ports` (`address:outside:inside`) and
    needs one restart from the panel each time that address changes.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/port-forwarding-router.png"><img src="../images/port-forwarding-router.png" width="620" alt="Open on router: a forward for each machine, one of them on another outside port"></picture>
+
 ### 3. Join pages for your friends (optional)
 
 A join page tells players the address, version and how to join. It has its own port, **8444**, so
@@ -73,6 +107,10 @@ you can forward just that and keep the panel off the internet.
    join page public** and **Save page**.
 2. Forward **TCP 8444** to the panel's machine.
 3. Copy the link and send it.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/join-pages.png"><img src="../images/join-pages.png" width="620" alt="The Join pages page in the panel"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/join-page-addresses.png"><img src="../images/join-page-addresses.png" width="620" alt="A join page's form: the link name and the Server address in Minecraft"></picture>
 
 Prefer a name on your own domain and no forwarded web port? Use a
 [Cloudflare Tunnel](network-cloudflare-tunnel.md) for this step.
@@ -93,6 +131,13 @@ dynamic DNS service and type its name under **Your internet address**. See
    inside, so "No answer" doesn't prove a forward is wrong. The phone test does.
 
 ## When forwarding can't work: CGNAT and double NAT
+
+```mermaid
+flowchart LR
+  Pl["Friends on the internet"] -->|"shared address 100.64.x.x"| C["Your provider's router<br/>(shares one address between homes)"]
+  C -->|"your router gets a private WAN address"| R["Your router, forwards stop here"]
+  R --> M["Machine"]
+```
 
 If your address starts with 100.64 to 100.127, or your router's WAN address is private, forwarding
 can't work whatever the router says. What does:

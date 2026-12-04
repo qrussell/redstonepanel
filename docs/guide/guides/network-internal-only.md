@@ -10,6 +10,32 @@ This is the simplest and safest setup. Players on your network join with the mac
 address**. People who are away join over a **VPN** (see the end), which treats them as if they were
 home.
 
+## The layout
+
+Diagrams are Mermaid, which GitHub and GitLab draw by themselves. An arrow points the way a connection is *started*; a dotted arrow is optional or outgoing. Addresses are examples.
+
+```mermaid
+flowchart LR
+  subgraph LAN["Your network, 192.168.1.0/24"]
+    D["Your PC or phone<br/>browser"]
+    C["Players<br/>PCs, phones, consoles"]
+    subgraph M["The machine, 192.168.1.20 (fixed address)"]
+      P["Panel 8080 or 8443"]
+      S["Game servers<br/>Java 25565, Bedrock 19132 and up"]
+    end
+    R["Router<br/>no forwards, UPnP off"]
+  end
+  D -->|"http://192.168.1.20:8080"| P
+  C -->|"192.168.1.20:25565"| S
+  P -->|"starts, stops, backs up"| S
+  M -.->|"outgoing only: downloads, Discord"| I["The internet"]
+  R ---|"no inbound forwards"| I
+  V["Trusted friends away from home"] -.->|"VPN (WireGuard, Tailscale)"| LAN
+```
+
+Nothing from the internet reaches the machine. The dotted lines are the only traffic that crosses
+the router, and all of it starts inside.
+
 ## Before you start
 
 - Give the machine a **fixed LAN address**: a DHCP reservation in the router. Everything below
@@ -31,11 +57,16 @@ home.
    private networks you list manage servers without signing in, as the *User* role, but everyone on
    those networks gets in, **including guests on your Wi-Fi**. Use it only on a network you
    control. Users, settings and uninstalling always need an admin sign-in.
+
+   <picture><source media="(prefers-color-scheme: light)" srcset="../images/light/panel-settings-1.png"><img src="../images/panel-settings-1.png" width="420" alt="Panel Settings: the Connection and Sign-in choices"></picture>
+
 4. **Give players the address.** Create a server, then give players
    `<LAN address>:<port>` (for example `192.168.1.20:25565`). A Bedrock server also needs its
    port. A **Join page** can show what to type: a visitor on the server's own network sees an
    **At home** line with the machine's LAN address and the server's port. With no internet
    address set anywhere, the page asks everyone else to get the address from you.
+
+   <picture><source media="(prefers-color-scheme: light)" srcset="../images/light/join-page.png"><img src="../images/join-page.png" width="420" alt="A server's join page, as a player sees it"></picture>
 5. **Bedrock on consoles and phones.** The panel opens UDP 7551 in the machine's firewall so
    Bedrock servers appear under **Friends → LAN Games**. A Bedrock server not on port 19132 can be
    given a **Phantom** (Add-ons → **Server tools**) so consoles still list it.

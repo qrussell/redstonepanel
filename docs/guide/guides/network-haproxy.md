@@ -15,6 +15,28 @@ proxy** below.
 If you don't run HAProxy, a [Cloudflare Tunnel](network-cloudflare-tunnel.md) does the same job
 without any forwarded port.
 
+## The layout
+
+Diagrams are Mermaid, which GitHub and GitLab draw by themselves. An arrow points the way a connection is *started*; a dotted arrow is optional or outgoing. Addresses are examples.
+
+```mermaid
+flowchart LR
+  V["Visitors"] -->|"https://play.example.com/join/survival"| H
+  subgraph FW["pfSense, 10.0.0.1"]
+    H["HAProxy, HTTPS 443<br/>your certificate"]
+  end
+  H -->|"path starts with /join<br/>backend redstonepanel_join"| J
+  H -->|"any other path"| W["Your website"]
+  subgraph M["The panel machine, 10.0.0.20"]
+    J["Join pages 8444<br/>(only from 10.0.0.1 with Only through the proxy)"]
+    P["Panel 8080 or 8443<br/>not reachable from outside"]
+  end
+  Pl["Players"] -->|"game ports, NOT through HAProxy"| G["Game servers"]
+```
+
+HAProxy passes `/join` pages to the panel's join port and nothing else. The panel itself and the game
+don't go through it.
+
 ## Before you start
 
 - HAProxy answers HTTPS for your domain (for example `play.example.com`) with a real certificate.
@@ -38,6 +60,8 @@ In **🔗 Join pages**, under **Through a proxy (HAProxy or Cloudflare, optional
 3. **HAProxy settings to copy** shows the lines to paste, already filled in with this panel's address
    and port.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/join-pages-proxy.png"><img src="../images/join-pages-proxy.png" width="620" alt="The Through a proxy section of Join pages, with the HAProxy settings to copy"></picture>
+
 ### 2. Configure HAProxy on pfSense (Services → HAProxy)
 
 1. **Backend → Add**: name it `redstonepanel_join`.
@@ -58,6 +82,14 @@ Tick **Only through the proxy** so the join port refuses everyone but HAProxy. T
 8444 on your router.
 
 ## Optional: HAProxy in front of the game itself
+
+```mermaid
+flowchart LR
+  P1["Java player types<br/>survival.example.org"] --> X["Proxy on 25565<br/>(HAProxy, mc-router or Velocity)"]
+  P2["Java player types<br/>creative.example.org"] --> X
+  X -->|"by the name typed"| S1["survival, port 25565"]
+  X -->|"by the name typed"| S2["creative, port 25566"]
+```
 
 If HAProxy, mc-router or Velocity listens on Java's port **25565** and sends each player to the
 right server by the name they typed, tell the panel:

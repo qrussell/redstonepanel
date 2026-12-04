@@ -11,6 +11,33 @@
 world map). It never carries the game: Java and Bedrock players still need a forwarded port (see
 [A basic home router](network-home-router.md)) or a VPN. SFTP stays a forwarded port too.
 
+## The layout
+
+Diagrams are Mermaid, which GitHub and GitLab draw by themselves. An arrow points the way a connection is *started*; a dotted arrow is optional or outgoing. Addresses are examples.
+
+```mermaid
+flowchart LR
+  V["You and visitors,<br/>anywhere"] -->|"https://panel.example.org<br/>https://play.example.org/join/survival"| CF["Cloudflare<br/>(certificate, optional Access)"]
+  CF -.->|"carried by a connection your machine opens outward (7844)"| CD
+  subgraph H["Your home"]
+    subgraph M["The master"]
+      CD["cloudflared"]
+      P["Panel 8443"]
+      J["Join pages 8444"]
+    end
+    G["Game servers"]
+    R["Router"]
+  end
+  CD --> P
+  CD --> J
+  Pl["Players"] -->|"minecraft.example.org:25565<br/>DNS-only name, NOT through the tunnel"| R
+  R -->|"port forward"| G
+```
+
+Two separate paths: the **web pages** go through Cloudflare and need no forwarded port, and the
+**game** goes straight to your router through a forwarded port, using a name that Cloudflare only
+points at your address (grey cloud).
+
 ## Before you start
 
 - A Cloudflare account with your domain on it.
@@ -46,6 +73,8 @@ The panel uses a **profile API token** with two policies: one on your **account*
    and adds the routes and DNS names.
 3. If `cloudflared`'s service doesn't start (usually because outgoing port 7844 is blocked), the
    panel says why and removes the half-made tunnel.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/cloudflare-tunnel.png"><img src="../images/cloudflare-tunnel.png" width="620" alt="The Cloudflare Tunnel card: a tunnel the panel set up, the panel's and join pages' names"></picture>
 
 **Already have a tunnel?** The panel finds one made with Cloudflare's own steps and adds its names
 to it with **Apply**. Managed in Cloudflare, managed by a `config.yml`, or on another machine: the
@@ -84,6 +113,8 @@ card says what it found.
    routes Java players by name**. Java names then get no SRV record.
 5. A name you made yourself in Cloudflare is used as it is and never deleted. A name the panel
    didn't make and that points elsewhere shows in red and is refused, not taken over.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/server-names.png"><img src="../images/server-names.png" width="620" alt="Server names: the machine's host name, and optional names for single servers"></picture>
 
 ## Test it
 

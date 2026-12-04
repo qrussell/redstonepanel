@@ -40,6 +40,8 @@ On the server's **Backups** tab:
 4. **Save schedule**. **Next backup** shows when it runs. The time is the **server's clock**, usually
    UTC.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/backups.png"><img src="../images/backups.png" width="620" alt="A Java server's Backups tab: schedule, Keep, Back up now and the list of backups"></picture>
+
 What to know: each schedule is a systemd timer, so backups happen while the panel is stopped; a
 machine that was off runs the backup at boot. A running Java server is paused saving over RCON while
 it's copied (open **Live Chat** once if RCON isn't set up); Bedrock uses `save hold` and `save
@@ -51,6 +53,8 @@ you delete them.
 **🛡️ Settings → Alerts & Discord → Notifications**: tick **Backup failed** and **Backup copy to another
 member or storage failed**, and send a test. See [Discord alerts](discord-alerts.md). The dashboard's
 **Needs attention** lists a failed backup too.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/notifications.png"><img src="../images/notifications.png" width="620" alt="Notification settings: tick Backup failed and the copy-failed alert"></picture>
 
 ### 3. Keep a copy off the machine
 
@@ -80,6 +84,8 @@ member or storage failed**, and send a test. See [Discord alerts](discord-alerts
 4. Leave **Copy every server's backups** on, or untick it and tick the storage on each server's
    **Backups** tab.
 5. In a cluster, add the storage on **each node's own panel**; the master can't change a node's settings.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/backup-storage.png"><img src="../images/backup-storage.png" width="620" alt="Backup storage settings: an SSH server and S3-compatible storage"></picture>
 
 Copies start in the background straight after each backup, even while the panel is stopped, and the
 panel checks every few minutes for anything missing. Each copy is checked with SHA-256 on arrival and

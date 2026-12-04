@@ -38,6 +38,8 @@ The same page also works with any service that takes a webhook (it receives a JS
 
 4. **Save notifications**, then **Send a test**.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/notifications.png"><img src="../images/notifications.png" width="620" alt="Notification settings: the webhook and the events to send"></picture>
+
 A server that keeps crashing sends one message every 5 minutes, not one per crash. Crash, start and
 stop messages come straight from the operating system, so they arrive even while the panel is
 stopped.

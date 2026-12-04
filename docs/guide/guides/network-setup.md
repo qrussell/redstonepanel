@@ -18,6 +18,36 @@ a network setup means choosing, for each kind, who may reach it:
 A web address can pass through a tunnel or a proxy. **The game itself never does**: Minecraft's
 own traffic needs a forwarded port (or a VPN). That one fact decides most setups.
 
+## The picture
+
+Diagrams are Mermaid, which GitHub and GitLab draw by themselves. An arrow points the way a connection is *started*; a dotted arrow is optional or outgoing. Addresses are examples.
+
+```mermaid
+flowchart LR
+  Pl["Players away from home"]
+  Fr["You and your helpers,<br/>away from home"]
+  subgraph H["Your home or office"]
+    R["Router<br/>(home router, pfSense, OPNsense)"]
+    subgraph M["The machine"]
+      G["Game servers<br/>Java TCP 25565<br/>Bedrock TCP + UDP"]
+      J["Join pages 8444"]
+      P["Panel 8080 or 8443"]
+    end
+    L["Players and you at home"]
+  end
+  L -->|"LAN address"| G
+  L --> P
+  Pl -->|"1. forwarded game ports"| R
+  R --> G
+  Pl -->|"2. a tunnel or proxy, web pages only"| T["Cloudflare Tunnel or HAProxy"]
+  T -.->|"join pages (and the panel, if you choose)"| J
+  Fr -->|"3. a VPN into your network"| P
+```
+
+Three ways in, for three jobs: **forwarded ports** carry the game, a **tunnel or proxy** carries
+web pages, and a **VPN** carries everything for people you trust. Most homes use the first for
+players and the second for the join pages.
+
 ## Pick your setup
 
 | My situation | Guide |
@@ -55,6 +85,8 @@ You can combine them. A common home setup is **a basic home router** for the gam
 ## Find out what your router allows
 
 Open **🔀 Port forwarding → Your internet address → Ask the router**, then read the address:
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/port-forwarding.png"><img src="../images/port-forwarding.png" width="620" alt="The Port forwarding page: your internet address, what to forward, and Port check"></picture>
 
 | The address you see | It means |
 | --- | --- |

@@ -82,6 +82,8 @@ permission**, row by row) lets the same roles see how to join and press **Start*
 Discord server** shows the **Discord invite link** you paste to visitors who aren't in it. This needs
 [Sign in with Discord](discord-sign-in.md) for the Discord rows.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/join-access.png"><img src="../images/join-access.png" width="620" alt="Who can see this page: signed in, by permission; anyone in our Discord server may see and start, the Moderators role may also stop"></picture>
+
 ## How players link their name
 
 - Press the **Link your Minecraft name** button, or type `/minecraft java:Steve` anywhere in your

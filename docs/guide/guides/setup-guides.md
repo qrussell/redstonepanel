@@ -145,6 +145,21 @@ NetherNet connection needs that port kept the same, or outside players get as fa
 prompt and then an error. Most home routers don't do this; if Java works from outside and Bedrock
 doesn't, treat yours like pfSense. Do this once per machine that runs Bedrock.
 
+```mermaid
+flowchart LR
+  Pl["Bedrock player on the internet"] -->|"TCP 19132 and UDP 19141"| R
+  subgraph FW["pfSense or OPNsense"]
+    R["Port forward<br/>outside 19141 = inside 19141"]
+    N["Outbound NAT, static port<br/>(a rule for this machine)"]
+  end
+  R --> B["Bedrock machine, 192.168.1.30<br/>server-udp-ports = 203.0.113.7:19141:19141"]
+  B -->|"replies leave from the same port"| N
+  N --> Pl
+```
+
+Without the static-port rule the firewall changes the reply's port, and players get as far as the
+trust prompt and then an error.
+
 1. **Forward or open the ports** ([guide D](#d-players-from-the-internet), path 2 or 3): TCP on the server port, UDP on
    `server-udp-ports`, outside and inside the same.
 2. **Outbound NAT with a static port.**
