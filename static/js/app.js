@@ -27,6 +27,54 @@ function api(path, opts = {}) {
     return fetch(apiUrl(path, node), init);
 }
 
+// Help links: a small "? Help" link beside a section heading opens the matching page of the user manual.
+// HELP_BASE is the one place that says where the manual lives: the repository's docs/guide/ folder on
+// GitHub (main), which renders the pictures and diagrams and is the same for Linux and Windows panels.
+// A panel with no internet still works; the link just doesn't open. HELP maps a key to a manual page,
+// optionally with a #heading anchor. Chapter files are docs/guide/NN-name.md; step-by-step guides are
+// docs/guide/guides/*.md.
+const HELP_BASE = 'https://github.com/qrussell/redstonepanel/blob/main/docs/guide/';
+const HELP = {
+    // Dashboard and pages
+    dashboard: '03-the-dashboard.md', ports: '03-the-dashboard.md#port-forwarding', join: '03-the-dashboard.md#join-pages',
+    terminal: '03-the-dashboard.md#terminal', cluster: '18-clusters.md', deploy: '04-create-or-import-a-server.md',
+    worldlib: '10-worlds-and-maps.md#the-world-library-page', worldmap: '10-worlds-and-maps.md#world-map-130',
+    // A server's tabs
+    overview: '05-overview.md', crash: '05-overview.md#last-crash', security: '05-overview.md#security-133',
+    performance: '05-overview.md#performance', chat: '06-live-chat.md', config: '07-configuration-and-whitelist.md',
+    players: '07-configuration-and-whitelist.md', maintenance: '08-maintenance.md',
+    boot: '08-maintenance.md#start-at-boot', sleep: '08-maintenance.md#sleep-mode',
+    restarts: '09-backups.md#scheduled-restarts', templates: '14-templates.md',
+    export: '08-maintenance.md#templates-export-update-and-uninstall', modpack: '08-maintenance.md#modpack',
+    update: '08-maintenance.md#templates-export-update-and-uninstall', servertype: '08-maintenance.md#changing-a-servers-type',
+    java: '08-maintenance.md#java-versions', memory: '08-maintenance.md#memory-and-limits',
+    remove: '08-maintenance.md#removing-redstonepanel', backups: '09-backups.md', world: '10-worlds-and-maps.md',
+    files: '11-files.md', mods: '12-mods-plugins-and-add-ons.md', console: '13-console.md',
+    // Panel Settings (a card's key is its id)
+    settings: '17-panel-settings.md', name: '17-panel-settings.md', connection: '17-panel-settings.md',
+    signin: '02-sign-in.md', setup: 'guides/quick-start.md', 'servers-folder': '17-panel-settings.md#servers-folder',
+    'api-tokens': '17-panel-settings.md#api-tokens', users: '16-users.md', password: '02-sign-in.md#two-factor-sign-in',
+    tunnel: 'guides/network-cloudflare-tunnel.md', 'server-names': 'guides/network-setup.md',
+    storage: '17-panel-settings.md#backup-storage', sftp: '11-files.md#sftp-filezilla-winscp',
+    notifications: '17-panel-settings.md#notifications', discord: '17-panel-settings.md#discord-start',
+    'discord-signin': '17-panel-settings.md#sign-in-with-discord-128',
+    'discord-whitelist': '17-panel-settings.md#whitelist-by-discord-128',
+    'discord-access': '17-panel-settings.md#discord-access-and-the-server-list-132',
+    'discord-list': '17-panel-settings.md#discord-access-and-the-server-list-132',
+    'discord-chat': '17-panel-settings.md#minecraft-chat-in-discord-134',
+    'discord-commands': '17-panel-settings.md#commands-from-discord-135',
+    troubleshooting: '20-troubleshooting.md',
+};
+function helpLink(key, label = 'Help') {
+    const page = HELP[key];
+    if (!page) return '';
+    return `<a href="${HELP_BASE}${page}" target="_blank" rel="noopener noreferrer" title="Open the manual page for this section (needs the internet)" class="ml-2 text-xs font-normal text-theme underline whitespace-nowrap">? ${label}</a>`;
+}
+// Fill the placeholders <span data-help="key"></span> of the static page
+function applyHelpLinks(root = document) {
+    root.querySelectorAll('[data-help]').forEach(el => { el.outerHTML = helpLink(el.dataset.help); });
+}
+
 const ServerApp = {
     activeServer: null,
     servers: [],
@@ -35,6 +83,7 @@ const ServerApp = {
     currentUser: null,
 
     async init() {
+        applyHelpLinks();
         this.loadPanelName();   // public, so it shows even while the sign-in check runs
         // Who is signed in? (a 401 here redirects to the login page)
         const me = await fetch('/api/auth/me');
@@ -591,7 +640,7 @@ const ServerApp = {
         return `
             <section class="p-4 rounded border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-sm text-gray-900 dark:text-gray-100">
                 <div class="flex items-start justify-between gap-2">
-                    <h3 class="font-bold text-base">💥 Last crash: ${esc(verb)} ${esc(this.fmtAgo(rec.at))}${rec.exit ? ` <span class="font-normal text-xs text-gray-500 dark:text-gray-400">(${esc(rec.exit)})</span>` : ''}</h3>
+                    <h3 class="font-bold text-base">💥 Last crash: ${esc(verb)} ${esc(this.fmtAgo(rec.at))}${rec.exit ? ` <span class="font-normal text-xs text-gray-500 dark:text-gray-400">(${esc(rec.exit)})</span>` : ''}${helpLink('crash')}</h3>
                     ${this.can('power') ? `<button onclick="ServerApp.dismissCrash()" class="text-xs underline text-gray-600 dark:text-gray-400 whitespace-nowrap">Dismiss</button>` : ''}
                 </div>
                 ${causes}${suspects}${undo}${none}${log}
@@ -671,7 +720,7 @@ const ServerApp = {
         return `
             <section class="p-4 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 class="font-bold text-base text-gray-900 dark:text-white">${head} Security${items.length ? '' : ': nothing found'}</h3>
+                    <h3 class="font-bold text-base text-gray-900 dark:text-white">${head} Security${items.length ? '' : ': nothing found'}${helpLink('security')}</h3>
                     <span class="text-xs text-gray-500 dark:text-gray-400" title="${esc(rep.exposure_why)}">${esc(reach[rep.exposure] || '')}: ${esc(rep.exposure_why)}</span>
                 </div>
                 ${rows ? `<div class="mt-3 space-y-2">${rows}</div>` : ''}${okLine}
@@ -1893,7 +1942,7 @@ const ServerApp = {
                 <p class="text-xs text-gray-500 mt-1">Ports are chosen on that server, a template is copied to it first, and a missing Java can be installed there.</p>
             </div>` : '';
         document.getElementById('modal-content').innerHTML = `
-            <h3 class="text-xl font-bold mb-4">Deploy or Import Server</h3>
+            <h3 class="text-xl font-bold mb-4">Deploy or Import Server${helpLink('deploy')}</h3>
             ${whereHtml}
 
             <div class="mb-4">
@@ -2544,7 +2593,7 @@ const ServerApp = {
 
         return `
             <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                <h3 class="text-lg font-bold text-theme">Performance</h3>
+                <h3 class="text-lg font-bold text-theme">Performance${helpLink('performance')}</h3>
                 <p class="${note}">${p.address ? `${esc(p.address)} · ` : ''}<span id="perf-updated" data-t="${p.updated}">updated just now</span></p>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">${tickTile}${memTile}${playersTile}${worldTile}</div>
@@ -6943,7 +6992,7 @@ const ServerApp = {
 				<header class="flex items-start gap-3 px-4 py-3 rounded-t-lg border-b ${extra.includes('danger') ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900' : 'rp-set-head'}">
 					<span class="text-lg leading-6 shrink-0" aria-hidden="true">${icon}</span>
 					<div class="min-w-0 flex-1">
-						<h4 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-gray-900 dark:text-white">${title}${id ? `<span id="set-badge-${id}" class="rp-set-badge hidden"></span>` : ''}</h4>
+						<h4 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-gray-900 dark:text-white">${title}${id ? `<span id="set-badge-${id}" class="rp-set-badge hidden"></span>` : ''}${id ? helpLink(id) : ''}</h4>
 						<p class="${note}">${lead}</p>
 						${hints ? hint(hints) : ''}
 					</div>
@@ -6977,7 +7026,7 @@ const ServerApp = {
 			<div class="sticky -top-4 sm:-top-6 z-10 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-4 sm:pt-6 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
 				<div class="flex justify-between items-start mb-2">
 					<div>
-						<h3 class="text-xl font-bold text-gray-900 dark:text-white">Panel Settings</h3>
+						<h3 class="text-xl font-bold text-gray-900 dark:text-white">Panel Settings${helpLink('settings')}</h3>
 						<p class="${note}">Currently serving: <b>${esc(now)}</b></p>
 					</div>
 					<button onclick="ServerApp.closePanelSettings()" class="text-gray-500 hover:text-gray-900 dark:hover:text-white text-xl leading-none" aria-label="Close">✕</button>
@@ -11050,7 +11099,7 @@ const ServerApp = {
 			<p id="pw-error" class="hidden text-sm text-red-500 mb-3"></p>
 			<button onclick="ServerApp.changeOwnPassword()" class="w-full px-4 py-2 bg-theme hover-bg-theme rounded text-white font-bold mb-6">Change Password</button></div>`
 			: (me.source === 'linux' && !this.accountForced ? `<div id="pw-section">
-			<h3 class="text-xl font-bold mb-2 text-gray-900 dark:text-white">Your Account</h3>
+			<h3 class="text-xl font-bold mb-2 text-gray-900 dark:text-white">Your Account${helpLink('password')}</h3>
 			<p class="text-sm text-gray-500 dark:text-gray-400 mb-6">${this.onWindows() ? 'This is a Windows account: change its password in Windows (Ctrl+Alt+Del, then <b>Change a password</b>).' : 'This is a Linux account: change its password on the server with <span class="font-mono">passwd</span>.'}</p></div>` : '');
 		const forcedIntro = this.accountForced ? `
 			<h3 class="text-xl font-bold mb-2 text-gray-900 dark:text-white">Set Up Two-Factor Sign-In</h3>
@@ -11061,7 +11110,7 @@ const ServerApp = {
 		if (me.source === 'discord') {
 			// 1.28: signed in with Discord on its roles: nothing to change here
 			document.getElementById('modal-content').innerHTML = `
-				<h3 class="text-xl font-bold mb-2 text-gray-900 dark:text-white">Your Account</h3>
+				<h3 class="text-xl font-bold mb-2 text-gray-900 dark:text-white">Your Account${helpLink('password')}</h3>
 				<p class="text-sm text-gray-600 dark:text-gray-300 mb-2">You signed in with Discord as <b>${this.escapeHtml(me.username.replace(/^discord:/, ''))}</b>. Your roles in the Discord server decide what you can do here.</p>
 				<p class="text-sm text-gray-500 dark:text-gray-400">There's no password or two-factor to set up on this panel: Discord's own two-factor protects the sign-in.</p>
 				${footer}`;
@@ -11471,7 +11520,7 @@ const ServerApp = {
 		}).join('') : '<p class="text-sm text-gray-500 dark:text-gray-400 mb-2">No panel users yet.</p>';
 
 		content.innerHTML = `
-			<h3 class="text-xl font-bold mb-1 text-gray-900 dark:text-white">Panel Users</h3>
+			<h3 class="text-xl font-bold mb-1 text-gray-900 dark:text-white">Panel Users${helpLink('users')}</h3>
 			${this.onWindows() ? `<p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Windows accounts in the <b>Administrators</b> group, or in a local group named <b>RedstonePanel</b>, can also sign in (as admins) with their Windows password, or with Windows Hello (face, fingerprint or PIN) once they add a passkey under 👤 Account; they are managed in Windows, not here (to reset their two-factor and passkeys: in an administrator prompt, <span class="font-mono">redstonepanel reset-2fa NAME</span>).</p>`
 			: `<p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Linux accounts in the ${data.linux_groups.map(g => `<b>${esc(g)}</b>`).join(' or ')} group can also sign in (as admins); they are managed on the server, not here (two-factor for them: <span class="font-mono">sudo redstonepanel reset-2fa NAME</span>).</p>`}
 			<div class="max-h-72 overflow-y-auto mb-4">${rows}</div>

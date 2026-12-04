@@ -148,7 +148,7 @@
 
         <div id="ws-body" class="flex-1 overflow-y-auto p-4 md:p-6 relative">
             <div id="tab-overview">
-                <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white">Quick Stats</h3>
+                <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white">Quick Stats <span data-help="overview"></span></h3>
                 <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4" id="overview-stats"></div>
                 <!-- 1.17.1: why the last crash or failed start happened, and the one-click fixes -->
                 <div class="mt-4" id="overview-crash"></div>
@@ -159,7 +159,7 @@
             </div>
 			<div id="tab-chat" class="hidden-tab flex flex-col h-full">
 				<div class="flex flex-wrap gap-2 justify-between items-center mb-4">
-					<h3 class="text-lg font-bold text-gray-900 dark:text-white">Server Chat</h3>
+					<h3 class="text-lg font-bold text-gray-900 dark:text-white">Server Chat <span data-help="chat"></span></h3>
 					<span class="text-xs font-bold bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-3 py-1 rounded border border-gray-300 dark:border-gray-700 shadow-sm">
 						RCON Port: <span id="chat-rcon-port" class="text-blue-600 dark:text-blue-400">Loading...</span>
 					</span>
@@ -195,7 +195,7 @@
                     <!-- Sticky bar: title, Save and search stay visible while the property list scrolls under it -->
                     <div class="sticky -top-4 md:-top-6 z-10 -mx-4 md:-mx-6 px-4 md:px-6 pt-3 pb-3 mb-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">server.properties</h3>
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">server.properties <span data-help="config"></span></h3>
                         <button onclick="ServerApp.saveProperties()" class="bg-theme hover-bg-theme text-white px-4 py-2 rounded font-bold">Save Changes</button>
                     </div>
                     <div class="flex items-center gap-3">
@@ -218,7 +218,7 @@
                 </div>
 
                 <div id="config-players" class="hidden-tab flex-1">
-                    <h3 class="text-lg font-bold mb-1 text-gray-900 dark:text-white">Players &amp; Roles</h3>
+                    <h3 class="text-lg font-bold mb-1 text-gray-900 dark:text-white">Players &amp; Roles <span data-help="players"></span></h3>
                     <p id="player-list-help" class="text-sm text-gray-500 dark:text-gray-400 mb-4">Players seen in the server logs, plus everyone with a role in the permissions file.</p>
                     <div id="player-list" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-4 space-y-3"></div>
                 </div>
@@ -295,21 +295,21 @@
             <div id="tab-maintenance" class="hidden-tab space-y-6">
                 <!-- Start at boot (1.25; filled by ServerApp.loadBoot, hidden on a node older than 1.25) -->
                 <div id="boot-card" class="hidden">
-                    <h3 class="text-lg font-bold mb-2 text-theme">Start at Boot</h3>
+                    <h3 class="text-lg font-bold mb-2 text-theme">Start at Boot <span data-help="boot"></span></h3>
                     <div id="boot-content"></div>
                 </div>
                 <!-- Sleep mode (1.26; filled by ServerApp.loadSleep, hidden on a node older than 1.26) -->
                 <div id="sleep-card" class="hidden">
-                    <h3 class="text-lg font-bold mb-2 text-theme">Sleep Mode</h3>
+                    <h3 class="text-lg font-bold mb-2 text-theme">Sleep Mode <span data-help="sleep"></span></h3>
                     <div id="sleep-content"></div>
                 </div>
                 <!-- Scheduled restarts (filled by ServerApp.loadRestarts) -->
                 <div>
-                    <h3 class="text-lg font-bold mb-2 text-theme">Scheduled Restarts</h3>
+                    <h3 class="text-lg font-bold mb-2 text-theme">Scheduled Restarts <span data-help="restarts"></span></h3>
                     <div id="restart-content"><p class="text-sm text-gray-500">Loading…</p></div>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold mb-2 text-theme">Template Engine</h3>
+                    <h3 class="text-lg font-bold mb-2 text-theme">Template Engine <span data-help="templates"></span></h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 shadow-sm">
                             <p class="text-sm font-bold text-gray-900 dark:text-white mb-2">Save as Template</p>
@@ -328,7 +328,7 @@
                     </div>
                 </div>
 				<div id="export-card">
-                    <h3 class="text-lg font-bold mb-2 text-theme">Export Server</h3>
+                    <h3 class="text-lg font-bold mb-2 text-theme">Export Server <span data-help="export"></span></h3>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center shadow-sm">
                         <p class="text-sm text-gray-600 dark:text-gray-300">Download a full .zip backup of this server to migrate or save.</p>
                         <button onclick="ServerApp.exportServer()" class="bg-theme hover-bg-theme text-white px-4 py-2 rounded font-bold">Download .zip</button>
@@ -336,13 +336,13 @@
                 </div>
                 <!-- A server made from a modpack (1.20; filled by ServerApp.loadModpack) -->
                 <div id="modpack-card" class="hidden">
-                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Modpack</h3>
+                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Modpack <span data-help="modpack"></span></h3>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl shadow-sm">
                         <div id="modpack-body"><p class="text-sm text-gray-500">Loading…</p></div>
                     </div>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Update Server</h3>
+                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Update Server <span data-help="update"></span></h3>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center shadow-sm">
                         <div class="pr-3">
                             <p id="update-text" class="text-sm text-gray-600 dark:text-gray-300">Download the latest binaries for this edition.</p>
@@ -359,19 +359,19 @@
                 </div>
                 <!-- Java: change Vanilla, Paper or Fabric in place (filled by ServerApp.loadConvert, 1.19) -->
                 <div id="convert-card" class="hidden">
-                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Server type</h3>
+                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Server type <span data-help="servertype"></span></h3>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl shadow-sm">
                         <div id="convert-body"><p class="text-sm text-gray-500">Loading…</p></div>
                     </div>
                 </div>
                 <div id="java-card" class="hidden">
-                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Java</h3>
+                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Java <span data-help="java"></span></h3>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl shadow-sm">
                         <div id="java-card-body"><p class="text-sm text-gray-500">Loading…</p></div>
                     </div>
                 </div>
                 <div id="resources-card" class="hidden">
-                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Memory and limits</h3>
+                    <h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Memory and limits <span data-help="memory"></span></h3>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl shadow-sm">
                         <div id="resources-body"><p class="text-sm text-gray-500">Loading…</p></div>
                     </div>
@@ -393,7 +393,7 @@
                 </div>
                 <!-- 1.23.2: where to remove the panel itself, so nobody reaches for a plain apt remove -->
                 <div class="admin-only">
-                    <h3 class="text-lg font-bold mb-2 text-theme">Removing RedstonePanel</h3>
+                    <h3 class="text-lg font-bold mb-2 text-theme">Removing RedstonePanel <span data-help="remove"></span></h3>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center shadow-sm">
                         <p class="text-sm text-gray-700 dark:text-gray-300">Removing the panel itself? Don't just uninstall the package or app: servers that are running or start on their own would stay with nothing to manage them. Use <b>Remove RedstonePanel</b> (or <span class="font-mono">sudo redstonepanel uninstall</span>): it backs up and asks what happens to each server first.</p>
                         <button onclick="ServerApp.openUninstall()" class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-4 py-2 rounded font-bold whitespace-nowrap">Remove RedstonePanel…</button>
@@ -402,25 +402,28 @@
             </div>
 			<!-- BACKUPS TAB (filled by ServerApp.renderBackups) -->
 			<div id="tab-backups" class="hidden-tab space-y-6">
+				<div class="text-right text-xs"><span data-help="backups"></span> <span class="text-gray-500 dark:text-gray-400">about this tab</span></div>
 				<div id="backups-content"><p class="text-sm text-gray-500">Loading…</p></div>
 			</div>
 			<!-- FILES TAB (admins and accounts with Files; filled by ServerApp.renderFiles / openFileEditor) -->
 			<div id="tab-files" class="hidden-tab space-y-4 rounded">
+				<div class="text-right text-xs"><span data-help="files"></span> <span class="text-gray-500 dark:text-gray-400">about this tab</span></div>
 				<div id="files-content"><p class="text-sm text-gray-500">Loading…</p></div>
 			</div>
 			<!-- MODS / PLUGINS / ADD-ONS TAB (admins and accounts with Mods & plugins; filled by ServerApp.renderAddons) -->
 			<div id="tab-addons" class="hidden-tab space-y-4 rounded">
+				<div class="text-right text-xs"><span data-help="mods"></span> <span class="text-gray-500 dark:text-gray-400">about this tab</span></div>
 				<div id="addons-content" class="space-y-4"><p class="text-sm text-gray-500">Loading…</p></div>
 			</div>
 			<!-- WORLD TAB -->
 			<div id="tab-world" class="hidden-tab space-y-6">
 				<!-- 1.30: the world map (core/worldmap.py), shown from the join site's own address; filled by ServerApp.renderMap -->
 				<div id="world-map-card">
-					<h3 class="text-lg font-bold mb-2 text-theme">World map</h3>
+					<h3 class="text-lg font-bold mb-2 text-theme">World map <span data-help="worldmap"></span></h3>
 					<div id="world-map-body" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-4 md:p-5 shadow-sm"><p class="text-sm text-gray-500">Loading…</p></div>
 				</div>
 				<div id="world-export-card">
-					<h3 class="text-lg font-bold mb-2 text-theme">Export Active World</h3>
+					<h3 class="text-lg font-bold mb-2 text-theme">Export Active World <span data-help="world"></span></h3>
 					<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center shadow-sm">
 						<p class="text-sm text-gray-600 dark:text-gray-300">Download the current world data as a compressed .zip file.</p>
 						<button onclick="ServerApp.exportWorld()" class="bg-theme hover-bg-theme text-white px-4 py-2 rounded font-bold">Download World</button>
@@ -429,12 +432,12 @@
 				
 				<!-- 1.31: the world library (admins): save this world, or switch to a saved one; filled by ServerApp.renderWorldLibraryCard -->
 				<div id="world-library-card" class="admin-only hidden">
-					<h3 class="text-lg font-bold mb-2 text-theme">World library</h3>
+					<h3 class="text-lg font-bold mb-2 text-theme">World library <span data-help="worldlib"></span></h3>
 					<div id="world-library-body" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl shadow-sm"><p class="text-sm text-gray-500">Loading…</p></div>
 				</div>
 
 				<div id="world-rename-card">
-					<h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Rename World</h3>
+					<h3 class="text-lg font-bold mb-2 text-gray-900 dark:text-white">Rename World <span data-help="world"></span></h3>
 					<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-xl shadow-sm">
 						<p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Change the display name of the world. This renames the physical folder and updates server.properties automatically. (Server will restart).</p>
 						<p class="text-sm text-gray-600 dark:text-gray-300 mb-2">Current world: <span id="current-world-name" class="font-mono font-bold text-gray-900 dark:text-white">Loading...</span></p>
@@ -453,7 +456,7 @@
         <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
                 <h2 id="dash-title" class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white truncate">Dashboard</h2>
-                <p id="dash-subtitle" class="text-sm text-gray-500 dark:text-gray-400 mt-1 truncate">Loading...</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 truncate"><span id="dash-subtitle">Loading...</span> <span data-help="dashboard"></span></p>
             </div>
             <div class="flex gap-2 shrink-0">
             <button id="btn-terminal" onclick="ServerApp.openTerminal()" aria-label="Terminal" title="A shell on this machine, as a Linux account" class="hidden bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded font-bold transition whitespace-nowrap shrink-0">⌨️<span class="max-sm:hidden"> Terminal</span></button>
@@ -468,7 +471,7 @@
         <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
                 <h2 id="cluster-title" class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Cluster</h2>
-                <p id="cluster-subtitle" class="text-sm text-gray-500 dark:text-gray-400 mt-1">Loading...</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><span id="cluster-subtitle">Loading...</span> <span data-help="cluster"></span></p>
             </div>
             <button onclick="ServerApp.loadCluster()" aria-label="Refresh" class="bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded font-bold transition whitespace-nowrap shrink-0">↻<span class="max-sm:hidden"> Refresh</span></button>
         </header>
@@ -479,7 +482,7 @@
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="ports-view">
         <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
-                <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Port forwarding</h2>
+                <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Port forwarding <span data-help="ports"></span></h2>
                 <p id="ports-subtitle" class="text-sm text-gray-500 dark:text-gray-400 mt-1">What to set up on your internet router so players outside your home can join.</p>
             </div>
             <button onclick="ServerApp.loadPorts()" aria-label="Refresh" class="bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded font-bold transition whitespace-nowrap shrink-0">↻<span class="max-sm:hidden"> Refresh</span></button>
@@ -491,7 +494,7 @@
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="worlds-view">
         <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
-                <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">World library</h2>
+                <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">World library <span data-help="worldlib"></span></h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Saved worlds, kept apart from any server and never pruned. Put one into a server, or start a new server with it.</p>
             </div>
             <button onclick="ServerApp.loadWorlds()" aria-label="Refresh" class="bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded font-bold transition whitespace-nowrap shrink-0">↻<span class="max-sm:hidden"> Refresh</span></button>
@@ -503,7 +506,7 @@
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="join-view">
         <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
-                <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Join pages</h2>
+                <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Join pages <span data-help="join"></span></h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">A public page per server that tells players how to join. Nothing is public until you turn it on.</p>
             </div>
             <button onclick="ServerApp.loadJoin()" aria-label="Refresh" class="bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded font-bold transition whitespace-nowrap shrink-0">↻<span class="max-sm:hidden"> Refresh</span></button>
@@ -526,7 +529,7 @@
          same room at the bottom (--console-space) -->
     <div id="console-dock" class="fixed bottom-0 right-0 bg-black border-t border-gray-700 transition-transform transform translate-y-full z-40 flex flex-col" style="height: min(300px, 35vh);">
         <div class="flex justify-between items-center bg-gray-900 px-4 py-2 border-b border-gray-700">
-            <h3 class="text-sm font-bold text-gray-300">Live Action Console <span id="console-node" class="font-normal text-gray-400"></span></h3>
+            <h3 class="text-sm font-bold text-gray-300">Live Action Console <span id="console-node" class="font-normal text-gray-400"></span> <span data-help="console"></span></h3>
             <button onclick="ServerApp.toggleConsole(false)" class="text-gray-400 hover:text-white font-bold px-2">❌ Close</button>
         </div>
         <div class="p-4 overflow-y-auto flex-1 font-mono text-xs text-green-400 whitespace-pre-wrap" id="console-output">
@@ -542,7 +545,7 @@
     <script src="/static/js/invites.js"></script>
 	<div id="template-workspace" class="fixed inset-0 bg-gray-50 dark:bg-gray-900 hidden z-50 flex flex-col">
         <header class="p-4 md:p-6 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
-            <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">📋 Template Manager</h2>
+            <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">📋 Template Manager <span data-help="templates"></span></h2>
             <button onclick="document.getElementById('template-workspace').classList.add('hidden')" class="px-4 py-2 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 text-gray-900 dark:text-white rounded font-bold transition">Close</button>
         </header>
         <div class="flex flex-col md:flex-row flex-1 overflow-hidden">
