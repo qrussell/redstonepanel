@@ -83,3 +83,6 @@
 .community .logo-img { max-height: 36px; max-width: 160px; width: auto; height: auto; object-fit: contain; flex: none; }
 .community .brand-text { font-size: 1.15rem; letter-spacing: 0.01em; }
 .community .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.community .skip { position: absolute; left: -999px; top: 0; background: var(--accent); color: #fff; padding: 0.5rem 1rem; z-index: 50; }
+.community .skip:focus { left: 0; }
+.community a:focus-visible, .community button:focus-visible, .community summary:focus-visible, .community input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

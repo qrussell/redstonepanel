@@ -164,14 +164,20 @@ def render(site, cfg, views, announcements):
     foot = (f'<footer>Community page by <a href="{WEBSITE}" rel="noopener noreferrer">RedstonePanel</a>, '
             'the free self-hosted Minecraft server panel.</footer>' if cfg["show_referral"] else "")
     v = quote(site._asset_version(), safe="")
+    desc = e((cfg["tagline"] or cfg["welcome"] or f"{name}: servers, rules and how to join.")[:200].replace("\n", " "))
+    icon = (f'<link rel="icon" href="/join/_community/logo?v={e(community.logo()[3])}">'
+            if cfg["logo_mode"] == "image" and community.logo() else "")
+    meta = (f'<meta name="description" content="{desc}"><meta property="og:type" content="website">'
+            f'<meta property="og:title" content="{e(name)}"><meta property="og:description" content="{desc}">'
+            f'<meta name="twitter:card" content="summary">{icon}')
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-            f"<title>{e(name)}</title>"
+            f"<title>{e(name)}</title>{meta}"
             f"<link rel=\"stylesheet\" href=\"/join/assets/join.css?v={v}\">"
             f"<link rel=\"stylesheet\" href=\"/join/assets/community.css?v={v}\">"
             f"<script src=\"/join/assets/join.js?v={v}\" defer></script>"
             f"<script src=\"/join/assets/community.js?v={v}\" defer></script></head>"
-            f"<body id=\"top\" class=\"community t-{e(cfg['template'])} a-{e(cfg['accent'])}\">{top}<main>{body}</main>{foot}</body></html>\n")
+            f"<body id=\"top\" class=\"community t-{e(cfg['template'])} a-{e(cfg['accent'])}\"><a class=\"skip\" href=\"#main\">Skip to the content</a>{top}<main id=\"main\">{body}</main>{foot}</body></html>\n")
 
 
 def summary(site, cfg, views, announcements=None, live=True, base=""):

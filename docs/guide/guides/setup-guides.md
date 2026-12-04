@@ -258,4 +258,4 @@ bot, roles, Onboarding, and who may play on which server. In short:
 
 **Related pages:** [User Manual](../README.md) ·
 [Troubleshooting](../20-troubleshooting.md#20-troubleshooting) · [Discord setup guide](discord-setup-guide.md) ·
-[Installation](installation.md) · [FAQ](../../wiki/FAQ.md)
+[Installation](installation.md) · [Backup community page](community-backup-site.md) · [Community JSON reference](community-json-reference.md) · [FAQ](../../wiki/FAQ.md)

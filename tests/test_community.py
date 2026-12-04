@@ -314,3 +314,14 @@ class LiveAddress(Base):
             from core import communitysync as CS
             text = CS.snapshot_text()[0]
         self.assertEqual(json.loads(text)["live_json"], "https://community.example.org/join/_community.json")
+
+
+class Polish(Base):
+    def test_meta_and_skip_link(self):
+        self.on()
+        C.save({"enabled": True, "name": "My <b>Home", "tagline": "Hi \"there\""}, "admin")
+        page = self.get("/join/_community").body.decode()
+        self.assertIn('property="og:title"', page)
+        self.assertIn('name="description" content="Hi &quot;there&quot;"', page)
+        self.assertIn('href="#main"', page)
+        self.assertNotIn("<b>Home", page)

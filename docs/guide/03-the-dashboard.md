@@ -280,6 +280,8 @@ summary first and the saved copy when the panel doesn't answer. It works with an
 (GitLab, GitHub, Gitea) and needs `git` on the panel's machine. The token is kept on that machine
 only, never shown again, and given to git through its environment, not a command line.
 
+Guides: [a backup community page](guides/community-backup-site.md) and the [community summary (JSON) reference](guides/community-json-reference.md) for building it into WordPress or another site.
+
 ## Join pages
 
 Telling a new player how to join usually means a message with the address, the version and,
