@@ -49,6 +49,7 @@ INTENT_MEMBERS = 2                  # GUILD_MEMBERS (privileged, 1.28): role cha
 INTENT_INVITES = 64                 # GUILD_INVITES (1.28): which invite a new member used
 INTENT_MESSAGES = 1 << 9            # GUILD_MESSAGES (1.34): messages in chat channels that go both ways
 INTENT_CONTENT = 1 << 15            # MESSAGE_CONTENT (privileged, 1.34): what those messages say
+APP_MEMBERS_FLAGS = (1 << 14) | (1 << 15)   # the application's Server Members intent is on (full or limited)
 APP_CONTENT_FLAGS = (1 << 18) | (1 << 19)   # the application's Message Content intent is on (full or limited)
 WL_PERMISSIONS = 1024 + 2048 + 32 + 268435456   # view and send in channels, Manage Server (invites), Manage Roles
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_.\-]{50,100}$")
@@ -809,7 +810,7 @@ class Gateway:
                     self.acked = False
                     next_beat = time.monotonic() + interval
         except Closed as e:
-            if e.code == 4014 and intents() & INTENT_CONTENT:
+            if e.code == 4014 and intents() & INTENT_CONTENT and _content_really_off(self.token):
                 # 1.34: chat both ways asked for message content the Developer Portal doesn't allow
                 _content_refused.set()
                 _set_status(warning=CONTENT_REFUSED)
@@ -925,18 +926,39 @@ def intents():
     return out | INTENT_INVITES | (INTENT_MEMBERS if wl["members_intent"] and not _members_refused.is_set() else 0)
 
 
+def _content_really_off(token):
+    """On a 4014 close with both privileged intents asked: blame Message Content only when the
+    application's flags say it's off (or can't be read and Members isn't asked)."""
+    try:
+        got = api("GET", "/applications/@me", token=token) or {}
+    except Exception:                            # noqa: BLE001
+        return not intents() & INTENT_MEMBERS
+    return not int(got.get("flags") or 0) & APP_CONTENT_FLAGS
+
+
 def check_app_flags(token):
     """1.34: Discord says in the application's flags whether the Message Content intent is on. When
     chat goes both ways and it's off, the bot connects without it (and says why) instead of being
-    refused. When Discord can't be asked, the 4014 close does the same."""
+    refused. When Discord can't be asked, the 4014 close does the same. 1.36: the same for the
+    Server Members Intent, which invite links ask for (so a missing one is never blamed on chat)."""
     try:
         from core import discordchat
-        if not discordchat.any_both():
+        wants_members = bool(intents() & INTENT_MEMBERS)
+        if not discordchat.any_both() and not wants_members:
             return
         got = api("GET", "/applications/@me", token=token) or {}
     except Exception:                            # noqa: BLE001
         return
-    if int(got.get("flags") or 0) & APP_CONTENT_FLAGS:
+    flags = int(got.get("flags") or 0)
+    if wants_members and not flags & APP_MEMBERS_FLAGS and not _members_refused.is_set():
+        _members_refused.set()
+        _set_status(warning=FATAL_CLOSE[4014] + " Running without it for now.")
+        _log("[DISCORD] The Server Members Intent is off in the Developer Portal; the bot runs without it "
+             "(invite links can't see who joins). Turn it on (Bot, Privileged Gateway Intents), then save the "
+             "Discord settings.")
+    if not discordchat.any_both():
+        return
+    if flags & APP_CONTENT_FLAGS:
         _content_refused.clear()
     elif not _content_refused.is_set():
         _content_refused.set()

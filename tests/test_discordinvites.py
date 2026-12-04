@@ -505,6 +505,17 @@ class Bot(Fresh):
         BW.event("GUILD_MEMBER_REMOVE", {"guild_id": GUILD, "user": {"id": OLD}}, "t")
         self.assertFalse(I.person(OLD)["member"])
 
+    def test_members_intent_off_is_noticed_before_connecting(self):
+        D._members_refused.clear()
+        self.addCleanup(D._members_refused.clear)
+        with mock.patch.object(I, "active", lambda cfg=None: True), \
+                mock.patch.object(D, "api", lambda *a, **k: {"flags": 0}), \
+                mock.patch("core.discordchat.any_both", lambda: False):
+            D.check_app_flags("t")
+            self.assertTrue(D._members_refused.is_set())
+            self.assertFalse(D.intents() & D.INTENT_MEMBERS)
+            self.assertFalse(D._content_refused.is_set())         # never blamed on chat
+
     def test_intents(self):
         with mock.patch.object(I, "active", lambda cfg=None: True):
             self.assertTrue(D.intents() & D.INTENT_MEMBERS)
