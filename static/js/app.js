@@ -6402,7 +6402,7 @@ const ServerApp = {
 			: `${u.source === 'linux' ? (this.onWindows() ? 'Windows account' : 'Linux account') : 'Panel account'} · ${u.role}`;
 		document.getElementById('current-user-name').title = document.getElementById('current-user-detail').innerText;
 		const signOut = document.getElementById('btn-sign-out');
-		signOut.innerHTML = `<span class="rp-ico rp-phone-hide">${trusted ? '🔑' : '🚪'}</span> ${trusted ? 'Sign in' : 'Sign out'}`;
+		signOut.innerHTML = `<span class="rp-ico">${trusted ? '🔑' : '🚪'}</span> ${trusted ? 'Sign in' : 'Sign out'}`;
 		signOut.title = trusted ? 'Sign in' : 'Sign out';
 		signOut.onclick = trusted ? () => window.location.assign('/static/login.html') : () => this.logout();
 		document.getElementById('btn-manage-users').classList.toggle('hidden', u.role !== 'admin');

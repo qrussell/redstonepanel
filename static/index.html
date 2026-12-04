@@ -87,7 +87,7 @@
                         <p id="current-user-name" class="text-sm font-bold text-gray-900 dark:text-white truncate">...</p>
                         <p id="current-user-detail" class="text-xs text-gray-500 dark:text-gray-400"></p>
                     </div>
-                    <button id="btn-sign-out" onclick="ServerApp.logout()" title="Sign out" class="rp-item text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-3 py-1.5 rounded font-bold transition"><span class="rp-ico rp-phone-hide">🚪</span> Sign out</button>
+                    <button id="btn-sign-out" onclick="ServerApp.logout()" title="Sign out" class="rp-item text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-3 py-1.5 rounded font-bold transition"><span class="rp-ico">🚪</span> Sign out</button>
                 </div>
                 <p class="rp-nav-head rp-phone-only mt-2 mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Panel</p>
                 <div class="rp-panel-btns flex gap-2">
@@ -115,7 +115,7 @@
             </div>
             <!-- Find a server (desktop) and sort the list -->
             <div class="rp-find px-5 pb-4 pt-2 bg-gray-50 dark:bg-gray-900">
-                <input id="server-search" type="search" oninput="ServerApp.setServerFilter(this.value)" placeholder="🔍 Find a server…" aria-label="Find a server" autocomplete="off" class="rp-search max-md:hidden bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-1.5 text-sm text-gray-700 dark:text-gray-300 outline-none">
+                <input id="server-search" type="search" oninput="ServerApp.setServerFilter(this.value)" placeholder="🔍 Find a server…" aria-label="Find a server" autocomplete="off" class="rp-search bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-1.5 text-sm text-gray-700 dark:text-gray-300 outline-none">
                 <div class="rp-sort flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
                     <span class="rp-sort-label">Sort by:</span>
                     <select id="server-sort" onchange="ServerApp.changeSortOrder(this.value)" aria-label="Sort servers" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-1 text-gray-700 dark:text-gray-300 outline-none cursor-pointer">
