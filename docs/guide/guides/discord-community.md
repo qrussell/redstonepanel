@@ -162,8 +162,6 @@ Set it up in **Panel Settings → Discord**; the steps are in the User Manual un
 
 From 1.28 your roles can do more than show channels:
 
-<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-signin-settings.png"><img src="../images/discord-signin-settings.png" width="620" alt="Sign in with Discord in Panel Settings: client ID, redirects, role rows and the accounts that signed in"></picture>
-
 - **Sign in with Discord** on the panel. Give someone the **Staff** role and a role row in
   **Panel Settings → Sign in with Discord** lets them, say, use the console and players tabs on
   your servers. A role never makes anyone a panel admin; admins link their own account.
@@ -171,6 +169,8 @@ From 1.28 your roles can do more than show channels:
   and to be in your Discord server, and show your invite link to those who aren't yet. Roles
   decide who sees the address, who may **Start** the server and who may **Stop** it, for example
   **Survival** may start it and **Staff** may also stop it.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-signin-settings.png"><img src="../images/discord-signin-settings.png" width="620" alt="Sign in with Discord in Panel Settings: client ID, redirects, role rows and the accounts that signed in"></picture>
 
 The steps are in the User Manual under
 [Sign in with Discord](../17-panel-settings.md#sign-in-with-discord-128) and
