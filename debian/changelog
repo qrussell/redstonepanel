@@ -1,3 +1,19 @@
+redstonepanel (1.37.0) noble; urgency=medium
+
+  * Help links: a small "? Help" link beside each section heading (the
+    server tabs, Maintenance, World, Backups, Files, Mods, Dashboard,
+    Cluster, Port forwarding, Join pages, Templates, the console, every
+    Panel Settings card, Users, Your Account and New server) opens the
+    matching page of the user manual in a new tab.
+  * Node cards on the master's Cluster page follow the dashboard: Update
+    now when a newer version is found, otherwise Check for updates as a
+    quiet text link instead of a button.
+  * The manual is split into chapters in the repository, with step-by-step
+    guides for network setups, Discord, backups and deployment layouts;
+    the wiki becomes a short overview that links to them.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Fri, 04 Dec 2026 05:00:00 +0000
+
 redstonepanel (1.36.0) noble; urgency=medium
 
   * Invite links: every way into your community's Discord is a link under

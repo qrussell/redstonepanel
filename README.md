@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.37
+
+**1.37.0** adds a small **? Help** link beside each section heading that opens the matching page of the manual, and shows **Check for updates** on the node cards as a quiet link like the dashboard's. The manual is now chapters and step-by-step guides in the repository. See the [1.37.0 release notes](release-notes/v1.37.0.md).
+
 ## What's new in 1.36
 
 **1.36.0** gives every Discord invite a type (Auto member, Approve by hand, Onboarding + approve, Join only), adds **Apply to join** with questions moderators approve or deny, Discord buttons on join pages, and **Send invite**. Turn on Server Members Intent and press **Add the bot again** after upgrading. See the [1.36.0 release notes](release-notes/v1.36.0.md).
