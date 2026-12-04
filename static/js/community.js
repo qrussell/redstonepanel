@@ -143,6 +143,7 @@ Object.assign(ServerApp, {
 		<div class="${card}">
 			<h3 class="${h}">Servers</h3>
 			${box('show-servers', c.show_servers, 'Show the servers with their status', 'Online, asleep or offline, and how many are playing. Each server links to its join page.')}
+			<label class="${note} block mb-2 max-w-xs">Layout<select id="cm-layout" class="${field} mt-1">${opts(d.layouts || {}, c.servers_layout)}</select></label>
 			${box('show-addresses', c.show_addresses, 'Show the addresses with a Copy button', 'The same addresses the join page shows.')}
 			<div class="mt-2">${servers}</div>
 			<p class="${note} mt-1">Only servers whose join page is on, listed and open to anyone can appear.</p>
@@ -228,7 +229,7 @@ Object.assign(ServerApp, {
 		const body = {
 			enabled: on('enabled'), home: on('home'), template: v('template').value, accent: v('accent').value,
 			name: v('name').value, tagline: v('tagline').value, welcome: v('welcome').value,
-			show_servers: on('show-servers'), show_addresses: on('show-addresses'),
+			show_servers: on('show-servers'), servers_layout: v('layout').value, show_addresses: on('show-addresses'),
 			servers: all ? [] : picked.filter(b => b.checked).map(b => b.value),
 			show_discord: on('show-discord'), show_steps: on('show-steps'), discord_url: v('discord').value.trim(),
 			show_announcements: on('show-announcements'), announce_channel: v('channel').value.trim(), announce_count: parseInt(v('count').value, 10) || 3,

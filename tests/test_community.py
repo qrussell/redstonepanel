@@ -28,6 +28,14 @@ class Settings(Base):
         self.assertEqual(C.clean({"announce_count": 99})["announce_count"], 10)
         self.assertEqual(C.clean({"discord_url": "https://discord.gg/abc123"})["discord_url"], "https://discord.gg/abc123")
 
+    def test_server_layouts(self):
+        self.assertEqual(C.clean({})["servers_layout"], "auto")
+        for ok in ("grid-1", "grid-4", "list"):
+            self.assertEqual(C.clean({"servers_layout": ok})["servers_layout"], ok)
+        for bad in ("grid-5", "grid-0", "table", "list; x"):
+            with self.assertRaises(C.CommunityError, msg=bad):
+                C.clean({"servers_layout": bad})
+
     def test_rules_and_faq(self):
         c = C.clean({"rules": "one\n\n two \n" + "\n".join(str(i) for i in range(40)),
                      "faq": [{"q": "Q?", "a": "A."}, {"q": "", "a": "x"}, "junk"]})
@@ -97,6 +105,12 @@ class Public(Base):
         self.assertIn("/join/survival", page)
         self.assertIn("redstonepanel.cielocloud.org", page)
         self.assertNotIn("style=", page)                  # the page's CSP allows no inline style
+
+    def test_layout_reaches_the_page_and_the_summary(self):
+        self.on()
+        self.turn_on(servers_layout="grid-3")
+        self.assertIn('class="servers l-grid-3"', self.get("/join/_community").body.decode())
+        self.assertEqual(json.loads(self.get("/join/_community.json").body)["servers_layout"], "grid-3")
 
     def test_sections_follow_their_switches(self):
         self.on()

@@ -5,6 +5,28 @@
 .community .tagline { font-size: 1.15rem; color: var(--muted); margin: 0.4rem 0 1rem; }
 .community .buttons { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .community .servers { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.community .servers { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+.community .servers.l-grid-1 { grid-template-columns: minmax(0, 1fr); }
+.community .servers.l-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.community .servers.l-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.community .servers.l-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 52rem) { .community .servers.l-grid-3, .community .servers.l-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 34rem) { .community .servers[class*="l-grid"] { grid-template-columns: minmax(0, 1fr); } }
+.community .server { min-width: 0; }
+/* narrow cards (3 and 4 columns): the address and its Copy button stack */
+.community .servers.l-grid-3 .copy, .community .servers.l-grid-4 .copy { flex-direction: column; align-items: stretch; gap: 0.4rem; }
+.community .servers.l-grid-3 .value, .community .servers.l-grid-4 .value { font-size: 0.85rem; overflow-wrap: anywhere; }
+/* a list: one row per server: name and status, the addresses, then the button */
+.community .servers.l-list { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.community .servers.l-list .server { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 2fr) auto;
+  grid-template-areas: "head addr act" "count addr act"; gap: 0 1rem; align-items: center; padding: 0.6rem 0.9rem; }
+.community .servers.l-list .server header { grid-area: head; }
+.community .servers.l-list .server .count { grid-area: count; }
+.community .servers.l-list .server .addr { grid-area: addr; display: grid; gap: 0.3rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.community .servers.l-list .server .act { grid-area: act; margin: 0; }
+.community .servers.l-list .server .copy { margin: 0; }
+@media (max-width: 40rem) { .community .servers.l-list .server { grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "count" "addr" "act"; } }
 .community .server { border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem; }
 .community .server header { display: flex; justify-content: space-between; gap: 0.6rem; align-items: flex-start; }
 .community .server h3 { margin: 0; font-size: 1.05rem; }

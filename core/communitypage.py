@@ -27,19 +27,20 @@ def _server_card(site, view, addresses):
     bits = " · ".join(x for x in (view["edition"], view["loader"] if view["needs"] == "mods" else "",
                                   view["minecraft"]) if x)
     pl = view.get("players")
-    count = f'<span class="muted">{e(pl["online"])}/{e(pl["max"])} online</span>' if pl and pl.get("max") else ""
-    out = (f'<article class="server"><header><div><h3>{e(view["title"])}</h3>'
-           f'<span class="muted">{e(bits)}</span></div>{_status(site, view)}</header>{count}')
+    count = f'<span class="muted count">{e(pl["online"])}/{e(pl["max"])} online</span>' if pl and pl.get("max") else ""
+    rows = ""
     if addresses:
         a = view["address"]
         if a.get("java"):
-            out += site._copy_row("Java address", a["java"], "the Java address")
+            rows += site._copy_row("Java address", a["java"], "the Java address")
         b = a.get("bedrock")
         if b:
-            out += site._copy_row("Bedrock address", b["host"], "the Bedrock address")
-            out += site._copy_row("Bedrock port", b["port"], "the Bedrock port")
-    out += f'<p><a class="btn" href="/join/{e(quote(view["path"], safe=""))}">How to join</a></p></article>'
-    return out
+            rows += site._copy_row("Bedrock address", b["host"], "the Bedrock address")
+            rows += site._copy_row("Bedrock port", b["port"], "the Bedrock port")
+    return (f'<article class="server"><header><div><h3>{e(view["title"])}</h3>'
+            f'<span class="muted">{e(bits)}</span></div>{_status(site, view)}</header>{count}'
+            f'<div class="addr">{rows}</div>'
+            f'<p class="act"><a class="btn" href="/join/{e(quote(view["path"], safe=""))}">How to join</a></p></article>')
 
 
 def pick_views(site, cfg):
@@ -90,7 +91,7 @@ def render(site, cfg, views, announcements):
     if cfg["show_servers"]:
         cards = "".join(_server_card(site, v, cfg["show_addresses"]) for v in views)
         body += (f'<section id="servers" class="card"><h2>Servers</h2>'
-                 + (f'<div class="servers">{cards}</div>' if cards else "<p>No servers are shown yet.</p>")
+                 + (f'<div class="servers l-{e(cfg["servers_layout"])}">{cards}</div>' if cards else "<p>No servers are shown yet.</p>")
                  + "</section>")
     if cfg["show_announcements"] and announcements:
         rows = "".join(f'<li><p>{e(a["text"])}</p><span class="muted">{e(a["author"])}'
@@ -134,6 +135,7 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
         servers.append(row)
     out = {"format": 1, "live": bool(live), "name": cfg["name"], "tagline": cfg["tagline"],
            "welcome": cfg["welcome"], "template": cfg["template"], "accent": cfg["accent"],
+           "servers_layout": cfg["servers_layout"],
            "discord_url": discord_url(cfg) if cfg["show_discord"] else "", "show_steps": cfg["show_steps"],
            "servers": servers, "join_base": base,
            "rules": cfg["rules"] if cfg["show_rules"] else [], "faq": cfg["faq"] if cfg["show_faq"] else [],

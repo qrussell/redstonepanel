@@ -3520,7 +3520,7 @@ def _community_view(request: Request):
                             "open": page.get("access", "anyone") == "anyone"})
         except joinpage.JoinError:
             continue
-    return {"settings": community.load(), "templates": community.TEMPLATES, "accents": community.ACCENTS,
+    return {"settings": community.load(), "templates": community.TEMPLATES, "layouts": community.LAYOUTS, "accents": community.ACCENTS,
             "servers": servers, "join_on": bool(st["enabled"]), "running": bool(st["running"]),
             "url": f"{base}/join/_community" if base else None,
             "home_url": f"{base}/" if base else None,
