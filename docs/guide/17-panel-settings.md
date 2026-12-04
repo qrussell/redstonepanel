@@ -365,7 +365,7 @@ Minecraft name; that's what the button is for.
    Discord's **Server Settings → Roles**, drag the bot's role above the roles it gives.
 5. Pick a channel new members see and press **Post the button**. Pin the message.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-whitelist.png"><img src="images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings: a choice per server, a moderator approves each new person, the moderators' channel, a trusted and a needs-approval invite, a request waiting and the linked accounts"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-whitelist.png"><img src="images/discord-whitelist.png" alt="Whitelist by Discord in Panel Settings: a choice per server, a moderator approves each new person, a note that moderators and invites live under Discord access, a request waiting and the linked accounts"></picture>
 
 **Linked accounts** lists everyone who linked a name, their servers and whether they're
 approved. **Exceptions for this person** can always allow them on a server, or keep them off one,
@@ -393,7 +393,7 @@ A server is open to every role that applies. Pick each role from the list, or pr
 **minecraft-java** straight away. The panel never knows anyone's age: you and your moderators give
 the roles, or the invites do.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-access.png"><img src="images/discord-access.png" alt="Discord access: the Member role with its invite, an Ages 10-16 group opening two servers, and each server's own role, list setting and the roles that open it"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/discord-access.png"><img src="images/discord-access.png" alt="Discord access: a new member waiting with their answers, the Member role with its invite link, an Ages 10-16 group, each server's own role, and the invite links with the Applicants settings"></picture>
 
 What follows from it:
 
