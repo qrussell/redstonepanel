@@ -302,3 +302,15 @@ class Logo(Base):
         page = self.get("/join/_community").body.decode()
         self.assertIn("brand-text", page)
         self.assertNotIn("<svg", page.split("</header>")[0] if "</header>" in page else page[:1500])
+
+
+class LiveAddress(Base):
+    def test_snapshot_carries_the_live_address(self):
+        import json
+        from core import cftunnel
+        self.on()
+        C.save({"enabled": True}, "admin")
+        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org"):
+            from core import communitysync as CS
+            text = CS.snapshot_text()[0]
+        self.assertEqual(json.loads(text)["live_json"], "https://community.example.org/join/_community.json")

@@ -199,6 +199,14 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
            "rules": cfg["rules"] if cfg["show_rules"] else [], "faq": cfg["faq"] if cfg["show_faq"] else [],
            "referral": cfg["show_referral"]}
     out.update(nav(site))
+    # where the live summary is: the site reads the saved copy first, learns this address from it
+    # and then asks here, so a renamed community address only needs a change in the panel
+    try:
+        from core import cftunnel
+        root = (cftunnel.community_url() or "").rstrip("/") or (base or "").rstrip("/")
+    except Exception:
+        root = (base or "").rstrip("/")
+    out["live_json"] = f"{root}/join/_community.json" if root else ""
     got = community.logo() if cfg["logo_mode"] == "image" else None
     out["logo_show_name"] = cfg["logo_show_name"]
     out["logo_mode"] = cfg["logo_mode"] if (cfg["logo_mode"] != "image" or got) else "default"
