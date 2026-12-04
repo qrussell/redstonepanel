@@ -3116,6 +3116,23 @@ privileged intent that's off, and stops after 30 logins in an hour so Discord ne
 token (found when the first test build looped on captain). Tested: unit tests (39 new), and live on
 captain by Quentin.
 
+### 1.38: community page *(Dec 2026, in progress)*
+
+Quentin, 4 Dec 2026: the community's website is built into the panel and served by the master
+instead of a separate site, with page styles, switchable sections, a Discord button, announcements
+from a Discord channel, a "Powered by RedstonePanel" link, and its own tab in the page that was
+**Join pages** (renamed **Panel pages**; the name is one constant, `PAGES_NAME` in app.js).
+
+As built: `core/community.py` (settings in `community.json`, announcements read by the Discord
+bot, cached two minutes), `core/communitypage.py` (the HTML, all text escaped, no inline style),
+`static/join/community.css` (three styles, five colours), route `GET /join/_community` on the join
+site and `/` when **Make it the home page** is on, admin routes `GET/PUT /api/community`,
+`static/js/community.js` (the tab). The address: the join pages' own address, its own name in
+Cloudflare (`community_host` in `core/cftunnel.py`, refused when it is the game address because a
+proxied record would stop the game ports), or HAProxy on 443 with a DNS-only record. Only
+join pages open to anyone are shown. A fallback copy for when the servers are down is the separate
+`lab/redstonepanel-minecraft` static site (GitHub Pages).
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

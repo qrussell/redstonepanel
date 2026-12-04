@@ -217,6 +217,52 @@ the panel doesn't know opening a port, and a server set to the panel's own port.
 - `sudo redstonepanel ports` prints the same list on the command line, also while the panel is
   stopped (for example when another program took the panel's own port).
 
+## Community page
+
+**Panel pages** (called **Join pages** before 1.38) has two tabs. **Community page** is the front page
+for the whole community, served by the same public port as the join pages: a welcome, the servers with
+their status and Copy buttons, a **Join our Discord** button, the rules, questions and answers, and
+(optionally) the latest announcements from a channel of your Discord. Nothing is public until you
+turn it on.
+
+- **Style and colour**: Redstone (dark), Clean (light) or Compact; five colours. Every text you type
+  is shown as plain text.
+- **Sections**: servers, addresses, Discord button, get-started steps, rules, questions and the
+  small "Community page by RedstonePanel" link can each be turned off.
+- **Servers** shown are the ones whose join page is on, listed and open to anyone.
+- **Announcements**: pick a channel; the panel's Discord bot reads the newest messages (read-only,
+  it needs View Channel and Read Message History) and refreshes them every two minutes. Mentions are
+  shown as plain words and never ping anyone.
+- **Address**: (1) the join pages' own address, with **Make it the home page** so the bare name opens
+  the page; (2) its own name in Cloudflare, which the panel adds to your tunnel and DNS; (3) through
+  HAProxy on port 443 for the name players type in Minecraft, keeping that name's DNS record
+  **DNS only**. A Cloudflare Tunnel name must never be the game address: it would stop the game ports.
+
+**Which way for which name?** The name players type in Minecraft (for example `minecraft.example.org`)
+stays a **DNS-only** record that points at your public address, so the game ports keep working. To
+show the Community page on that same name, let HAProxy choose by host name on port 443 and send web
+visits to the join site (the panel shows these lines with your values, under *Show the HAProxy
+lines*):
+
+```
+frontend https_in
+    bind :443 ssl crt /etc/haproxy/certs/
+    mode http
+    option forwardfor
+    acl redstonepanel_host hdr(host) -i minecraft.example.org
+    acl redstonepanel_path path /
+    acl redstonepanel_path path /join
+    acl redstonepanel_path path_beg /join/
+    use_backend redstonepanel_join if redstonepanel_host redstonepanel_path
+
+backend redstonepanel_join
+    mode http
+    server panel 10.0.0.36:8444 check ssl verify none
+```
+
+A **separate sub-domain** such as `community.example.org` needs none of this: enter it in the
+Address box and the panel adds the route to your Cloudflare Tunnel and creates the DNS record.
+
 ## Join pages
 
 Telling a new player how to join usually means a message with the address, the version and,

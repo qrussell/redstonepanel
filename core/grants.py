@@ -453,6 +453,8 @@ admin    GET     /api/panel/update
 admin    POST    /api/panel/update/check
 admin    POST    /api/panel/update
 admin    GET     /api/join-pages
+admin    GET     /api/community
+admin    PUT     /api/community
 admin    PUT     /api/join-pages/page
 admin    GET     {_S}/join-info
 admin    GET     /api/port-forwarding

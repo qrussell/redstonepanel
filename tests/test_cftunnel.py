@@ -848,6 +848,36 @@ class Discord(Base):
         self.assertEqual(D.load()["panel_url"], "https://panel.example.org")
 
 
+class CommunityName(Base):
+    """1.38: the Community page's own name on the tunnel."""
+
+    def test_a_route_like_the_join_pages(self):
+        self.configure(community_host="community")
+        self.assertEqual(T.load()["community_host"], "community.example.org")
+        rules = {r["what"]: r for r in T.desired()}
+        self.assertEqual(rules["community"]["hostname"], "community.example.org")
+        self.assertEqual(rules["community"]["path"], T.JOIN_PATH)
+        self.assertEqual(rules["community"]["service"], rules["join"]["service"])
+        self.configure(community_host="")
+        self.assertNotIn("community", {r["what"] for r in T.desired()})
+
+    def test_not_a_name_that_is_already_used(self):
+        for name in ("play", "panel"):
+            with self.assertRaises(T.TunnelError):
+                self.configure(community_host=name)
+
+    def test_not_the_game_address(self):
+        with mock.patch.object(T, "game_host", lambda: "play.example.org"):
+            with self.assertRaises(T.TunnelError) as c:
+                self.configure(join_host="join", community_host="play")
+        self.assertIn("HAProxy", str(c.exception))
+
+    def test_off_when_the_join_site_is_off(self):
+        self.configure(community_host="community")
+        P.save(P.validate(dict(P.load(), join_enabled=False)))
+        self.assertNotIn("community", {r["what"] for r in T.desired()})
+
+
 class ThePlan(Base):
     def test_preview_says_what_apply_would_do(self):
         self.remote_service()

@@ -14,6 +14,7 @@ import core.selfupdate as selfupdate
 import core.phantom as phantom
 import core.host as host
 import core.cftunnel as cftunnel
+import core.community as community
 import core.cfnames as cfnames
 import core.publicip as publicip
 import urllib.parse
@@ -932,7 +933,7 @@ def tunnel_api():
 
 @app.put("/api/settings/tunnel")
 def set_tunnel_api(request: Request, body: dict = Body(...)):
-    keys = ("token", "forget_token", "zone_id", "panel_host", "join_host", "panel_public", "where",
+    keys = ("token", "forget_token", "zone_id", "panel_host", "join_host", "community_host", "panel_public", "where",
             "cloudflared_ip", "origin_host", "tunnel_id", "access", "access_emails", "node_hosts")
     new = {k: body[k] for k in keys if k in body}
     if "access" in new:
@@ -3443,6 +3444,55 @@ def set_join_page_api(request: Request, body: dict = Body(...)):
             raise HTTPException(status_code=404, detail=f"No Minecraft server called '{server}'.")
     cfg = _join_call(joinpage.save_page, member, server, body, request.state.user["username"])
     return {"status": "success", "page": {k: v for k, v in cfg.items() if k != "token"}, "path": joinpage.path_of(cfg)}
+
+# --- 1.38: the Community page (core/community.py, core/communitypage.py): the community's front page
+# on the join site. Admin side only; the public side is GET /join/_community.
+def _community_address(request: Request, st):
+    """Where the page can be reached: the join pages' own address (Make it the home page), its own
+    Cloudflare name, or a reverse proxy (HAProxy) in front of the join site."""
+    t = cftunnel.load()
+    host = t["community_host"]
+    game = cftunnel.game_host()
+    machine = (request.url.hostname or "this-machine") if request else "this-machine"
+    return {"tunnel": {"ready": bool(t["token"] and t["zone_id"]), "zone": t["zone"], "host": host,
+                       "join_host": t["join_host"], "panel_host": t["panel_host"],
+                       "url": cftunnel.community_url(), "applied": bool(cftunnel.community_url())},
+            "game_host": game,
+            "main_url": panel_settings.load().get("join_url") or cftunnel.join_url() or "",
+            "haproxy": joinsite.haproxy_community_config(game or "play.example.org", machine, panel_settings.load())}
+
+
+def _community_view(request: Request):
+    st = joinsite.status(panel_settings.load())
+    base = _join_base(request, st)
+    servers = []
+    for key, page in joinpage.listed():
+        try:
+            servers.append({"key": key, "title": joinpage.public_view(page, joinpage.summary(key), key=key)["title"],
+                            "open": page.get("access", "anyone") == "anyone"})
+        except joinpage.JoinError:
+            continue
+    return {"settings": community.load(), "templates": community.TEMPLATES, "accents": community.ACCENTS,
+            "servers": servers, "join_on": bool(st["enabled"]), "running": bool(st["running"]),
+            "url": f"{base}/join/_community" if base else None,
+            "home_url": f"{base}/" if base else None,
+            "bot": bool(discordbot.load().get("token")), "channels": community.channels(),
+            "address": _community_address(request, st),
+            "announce_error": community.announce_error()}
+
+@app.get("/api/community")
+def community_api(request: Request):
+    _require_admin(request, "see the community page settings")
+    return _community_view(request)
+
+@app.put("/api/community")
+def set_community_api(request: Request, body: dict = Body(...)):
+    _require_admin(request, "change the community page")
+    try:
+        community.save(body, request.state.user["username"])
+    except community.CommunityError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _community_view(request)
 
 @app.get("/api/servers/{server_name}/join-info")
 def join_info_api(request: Request, server_name: str):
