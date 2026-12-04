@@ -303,6 +303,8 @@ signed   POST    /api/auth/ssh-keys
 signed   DELETE  /api/auth/ssh-keys/{{fingerprint}}
 user     GET     /api/sftp
 user     GET     /api/terminal
+admin    GET     /api/activity
+admin    POST    {_S}/backups/check
 admin    POST    /api/terminal/ticket
 admin    GET     /api/terminal/sessions
 admin    DELETE  /api/terminal/sessions/{{sid}}

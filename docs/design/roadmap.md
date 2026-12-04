@@ -3128,14 +3128,21 @@ checks every key has a target. The node cards' **Check for updates** became the 
 link, and the check shows only when no update is found, as on the dashboard. Docs: the manual is
 chapters in `docs/guide/`, guides in `docs/guide/guides/`, the wiki an overview.
 
-### 1.38.2: look and feel *(released 4 Dec 2026)*
+### 1.38.2: trust, support and look and feel *(released 4 Dec 2026)*
 
 Second polish release. As built: `static/js/dialogs.js` (`rpConfirm`, `rpPrompt`, `rpAlert`; `alert` is
 replaced by the non-blocking themed one). All 102 `confirm`/`prompt` calls in app.js and invites.js now
 `await` them, and the functions around them became `async` where needed (`tests/test_static.py` fails if a
 native call comes back). A MutationObserver on `#modal-overlay` gives the pop-up window dialog semantics,
 focus in and out, a Tab trap and Esc. `:empty::before` shows Loading... in lists filled by a fetch.
-`login.html` still uses the browser's `alert` once. Next: 1.38.3 trust and support.
+`login.html` still uses the browser's `alert` once.
+
+Polish C went into the same release (Quentin, 4 Dec): `core/restoretest.py` (weekly check of each
+server's newest backup, streaming, no disk writes: readable archive, world folder, `level.dat`;
+result in `restore-tests.json`, error-level Needs attention, `POST .../backups/check`),
+`core/doctor.py` and `redstonepanel doctor` (text from `host.report()` plus the restore checks), rollback
+steps in the maintenance guide, and `core/activity.py` (JSON lines of every signed-in change, 2 MB
+rotation, `GET /api/activity`, Panel Settings card). Sign-ins are not in Activity.
 
 ### 1.38.1: quick wins *(tagged 4 Dec 2026, never published: its build failed, shipped in 1.38.2)*
 

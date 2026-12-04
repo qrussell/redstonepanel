@@ -9,8 +9,11 @@ the dashboard.
 
 ---
 
-## 1.38.2: Look and feel *(December 2026)*
+## 1.38.2: Trust, support and look and feel *(December 2026)*
 
+- **Backups are checked** weekly: the newest backup of each server must open, hold its world and a readable `level.dat`; a failure is a Needs attention item.
+- **`redstonepanel doctor`** prints one report to read or paste into a support request, and the maintenance guide explains rolling back an update.
+- **Activity** lists who changed what, searchable, under Panel Settings (Advanced).
 - **The panel's own dialogs** replace the browser's grey boxes, in the light or dark theme: Esc cancels, Enter accepts, Tab stays inside.
 - **Pop-up windows** move the focus inside, keep Tab inside and close with Esc.
 - **Loading states** instead of blank boxes, and less motion when your system asks for it.

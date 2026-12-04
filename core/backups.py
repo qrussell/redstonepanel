@@ -786,6 +786,10 @@ def next_run(server):
         return None
     return services.next_run(_timer_name(server))
 
+def _restore_test(server):
+    from core import restoretest
+    return restoretest.last(server)
+
 def overview(server):
     """Everything the Backups tab shows."""
     backups = list_backups(server)
@@ -795,6 +799,7 @@ def overview(server):
         "next_run": next_run(server),
         "timezone": time.strftime("%Z"),
         "last": read_status(server),
+        "restore_test": _restore_test(server),
         "backups": backups,
         "total_size": sum(b["size"] for b in backups),
         "directory": server_backup_dir(server),

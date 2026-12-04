@@ -126,6 +126,9 @@ package. Its host key is
 .B status
 Show whether the service is running, its address, the HTTPS and sign\-in mode, and the panel accounts.
 .TP
+.B doctor
+Print one report of the versions, disk, memory, services, each server's state and the result of its latest restore check, and what needs attention, for reading or for pasting into a support request. It changes nothing and holds no passwords or tokens.
+.TP
 .BI "add-user " NAME " \fR[\fB\-\-role admin\fR|\fBuser\fR]"
 Create a panel account (default role: admin). The password is asked for interactively,
 or read from the first line of standard input when it is not a terminal.

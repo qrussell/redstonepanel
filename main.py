@@ -27,6 +27,7 @@ import core.whitelist as whitelist
 import core.moderation as moderation
 import core.chatassist as chatassist
 import core.backups as backups
+import core.activity as activity
 import core.notify as notify
 import core.setup as setup_guide
 import core.restarts as restarts
@@ -263,11 +264,20 @@ async def access_control(request: Request, call_next):
             request.state.user = user
         # Files in a server's folder are touched with the rights of the account that server runs
         # as (system.game_files()): the game account, or root for a server that runs as root
-        server = _route_of(request.method, path)[1].get("server_name")
+        template, params = _route_of(request.method, path)
+        server = params.get("server_name")
         if server:
             run_as = await run_in_threadpool(manager.server_run_as, server)
             with manager.system.server_account(run_as):
-                return await call_next(request)
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
+        # 1.39.x: who changed what (core/activity.py): signed-in changes only, never the request body
+        user = getattr(request.state, "user", None)
+        if user and template and request.method in STATE_CHANGING:
+            activity.record(user, request.method, template, server, response.status_code,
+                            request.client.host if request.client else None)
+        return response
     return await call_next(request)
 
 # ---------------------------------------------------------------------------
@@ -2580,6 +2590,22 @@ def delete_removed_server(request: Request, server_name: str):
     grants.forget_server(server_name)
     return {"status": "success"}
     
+@app.post("/api/servers/{server_name}/backups/check")
+def check_backup(server_name: str):
+    """Opens the newest backup and checks that a restore would work (core/restoretest.py)."""
+    from core import restoretest
+    r = restoretest.test_server(server_name)
+    if r is None:
+        raise HTTPException(status_code=404, detail="This server has no backups yet.")
+    return r
+
+@app.get("/api/activity")
+def get_activity(user: str = "", server: str = "", text: str = "", failed: bool = False,
+                 before: int = 0, limit: int = 100):
+    """Admins: who changed what on this panel (core/activity.py), newest first."""
+    return {"entries": activity.entries(user or None, server or None, text or None, failed, before or None, limit),
+            **activity.names()}
+
 @app.get("/api/logs")
 def get_logs(request: Request):
     """Returns the most recent 100 lines of the live action console."""

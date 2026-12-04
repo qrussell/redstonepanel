@@ -53,7 +53,7 @@ const HELP = {
     // Panel Settings (a card's key is its id)
     settings: '17-panel-settings.md', name: '17-panel-settings.md', connection: '17-panel-settings.md',
     signin: '02-sign-in.md', setup: 'guides/quick-start.md', 'servers-folder': '17-panel-settings.md#servers-folder',
-    'api-tokens': '17-panel-settings.md#api-tokens', users: '16-users.md', password: '02-sign-in.md#two-factor-sign-in',
+    'api-tokens': '17-panel-settings.md#api-tokens', activity: '17-panel-settings.md#activity', users: '16-users.md', password: '02-sign-in.md#two-factor-sign-in',
     tunnel: 'guides/network-cloudflare-tunnel.md', 'server-names': 'guides/network-setup.md',
     storage: '17-panel-settings.md#backup-storage', sftp: '11-files.md#sftp-filezilla-winscp',
     notifications: '17-panel-settings.md#notifications', discord: '17-panel-settings.md#discord-start',
@@ -4725,6 +4725,14 @@ const ServerApp = {
         else await this.loadFiles(this.filesPath);
     },
 
+    async checkRestore(button) {
+        button.disabled = true;
+        button.innerText = 'Checking…';
+        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}/backups/check`, { method: 'POST' });
+        if (!res.ok) { button.disabled = false; button.innerText = 'Check the newest backup now'; return alert(await this.apiError(res)); }
+        this.loadBackups();
+    },
+
     renderBackups() {
         const info = this.backupInfo;
         const esc = t => this.escapeHtml(String(t ?? ''));
@@ -4744,6 +4752,14 @@ const ServerApp = {
                     ? ' <span class="text-yellow-600 dark:text-yellow-500">(copied while the server was writing: see the console)</span>' : ''}</p>`
                 : `<p class="text-xs text-red-500">Last backup failed (${esc(when)}): ${esc(info.last.error)}</p>`;
         }
+        // 1.38.2: does the newest backup really restore? (checked weekly, core/restoretest.py)
+        const rt = info.restore_test;
+        const rtLine = info.backups.length ? (rt
+            ? (rt.ok
+                ? `<p class="text-xs text-green-600 dark:text-green-400">✓ Restore check passed ${esc(new Date(rt.t * 1000).toLocaleString())}: ${esc(rt.file)} opens, has its world (${esc((rt.worlds || []).join(', '))}) and a readable level.dat.</p>`
+                : `<p class="text-xs text-red-500">✗ Restore check failed ${esc(new Date(rt.t * 1000).toLocaleString())}: ${esc(rt.file)}. ${esc(rt.error)} Make a new backup.</p>`)
+            : '<p class="text-xs text-gray-500 dark:text-gray-400">The newest backup is checked once a week to make sure it restores. Not checked yet.</p>')
+            + (isAdmin ? ' <button onclick="ServerApp.checkRestore(this)" class="text-xs underline text-theme">Check the newest backup now</button>' : '') : '';
         const javaNoRcon = this.activeServer.edition === 'Java' && !/^\d+$/.test(String(this.activeServer.rcon_port || ''));
 
         const rows = info.backups.map(b => `
@@ -4778,6 +4794,7 @@ const ServerApp = {
                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">The time is the server's clock${info.timezone ? ` (${esc(info.timezone)})` : ''}, not your browser's. Runs as a systemd timer, so backups happen even while the panel is stopped. Only scheduled backups are pruned to the number (and age) kept, and the newest one always stays; manual ones stay until you delete them.</p>
                 ${info.next_run && s.enabled ? `<p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Next backup: ${esc(info.next_run)}</p>` : ''}
                 ${last}
+                ${rtLine}
                 <div class="flex flex-wrap gap-2 mt-3">
                     <button onclick="ServerApp.saveBackupSchedule(this)" class="bg-theme hover-bg-theme text-white px-4 py-2 rounded font-bold text-sm">Save schedule</button>
                     <button onclick="ServerApp.backupNow(this)" class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-4 py-2 rounded font-bold text-sm">Back up now</button>
@@ -7124,6 +7141,9 @@ const ServerApp = {
 				${card('users', '👥', 'Users and permissions', 'Add people and choose what they may do on each server. On the Users page.',
 					`<p>Admins can do everything. Everyone else gets permissions per server, like starting it, using the console or editing files. ${this.onWindows() ? 'Windows' : 'Linux'} accounts can sign in too, and Discord roles can give permissions (Discord tab).</p>`,
 					go('👥 Open Users', 'ServerApp.openUsersModal()'), 'link')}
+				${card('activity', '🕘', 'Activity', 'Who changed what on this panel, with the time. Searchable.',
+					`<p>Every change made while signed in (starting a server, a backup, a setting, a user) is listed with the account, the server and whether it worked. The request's contents, like passwords and chat text, are never kept. About the last 4 MB are kept.</p>`,
+					go('🕘 Open Activity', 'ServerApp.openActivity()'), 'link')}
 				${card('password', '👤', 'Your password, two-factor and passkeys', 'Your own account. In 👤 Account at the bottom of the sidebar.',
 					`<p>Each person sets their own two-factor and passkeys there, and links their Discord account. The switch to require two-factor for every admin is in <b>Sign-in</b>, above.</p>`,
 					go('👤 Open Account', 'ServerApp.openChangePasswordModal()'), 'link')}
@@ -11491,6 +11511,55 @@ const ServerApp = {
 		if (!res.ok) return show(await this.apiError(res));
 		this.closeModal();
 		alert('Password changed. Other signed-in sessions for this account were signed out.');
+	},
+
+	// 1.38.2: who changed what (core/activity.py)
+	async openActivity(before) {
+		const content = document.getElementById('modal-content');
+		const esc = t => this.escapeHtml(String(t ?? ''));
+		const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
+		const q = new URLSearchParams();
+		const f = this.activityFilter || (this.activityFilter = { user: '', server: '', text: '', failed: false });
+		if (before === undefined && document.getElementById('act-text')) {
+			f.user = document.getElementById('act-user').value;
+			f.server = document.getElementById('act-server').value;
+			f.text = document.getElementById('act-text').value.trim();
+			f.failed = document.getElementById('act-failed').checked;
+		}
+		for (const k of ['user', 'server', 'text']) if (f[k]) q.set(k, f[k]);
+		if (f.failed) q.set('failed', 'true');
+		if (before) q.set('before', before);
+		q.set('limit', '100');
+		if (!before) { content.innerHTML = '<p class="text-gray-500">Loading activity...</p>'; document.getElementById('modal-overlay').classList.remove('hidden'); }
+		const res = await api('/api/activity?' + q.toString());
+		if (!res.ok) { content.innerHTML = `<p class="text-red-500">${esc(await this.apiError(res))}</p>`; return; }
+		const d = await res.json();
+		const opt = (list, cur) => ['', ...list].map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${v ? esc(v) : 'Everyone / every server'}</option>`).join('');
+		const rows = d.entries.map(e => `<tr class="border-t border-gray-200 dark:border-gray-700 align-top">
+			<td class="py-1 pr-2 whitespace-nowrap">${esc(new Date(e.t * 1000).toLocaleString())}</td>
+			<td class="py-1 pr-2">${esc(e.user)}${e.via === 'token' ? ' <span class="text-gray-500">(token)</span>' : ''}</td>
+			<td class="py-1 pr-2">${esc(e.server)}</td>
+			<td class="py-1 pr-2 break-words">${esc(e.what)}</td>
+			<td class="py-1 ${e.status >= 400 ? 'text-red-500' : 'text-green-600 dark:text-green-400'}" title="${esc(e.route)} from ${esc(e.ip)}">${e.status >= 400 ? 'refused or failed (' + e.status + ')' : 'ok'}</td></tr>`).join('');
+		const more = d.entries.length >= 100 ? `<button onclick="ServerApp.openActivity(${d.entries[d.entries.length - 1].t})" class="mt-2 px-3 py-1 rounded bg-gray-200 dark:bg-gray-700 text-sm">Older…</button>` : '';
+		if (before) {
+			document.getElementById('act-more').remove();
+			document.getElementById('act-rows').insertAdjacentHTML('beforeend', rows);
+			document.getElementById('act-table').insertAdjacentHTML('afterend', `<div id="act-more">${more}</div>`);
+			return;
+		}
+		content.innerHTML = `
+			<h3 class="text-xl font-bold mb-3 text-gray-900 dark:text-white">Activity <span data-help="activity"></span></h3>
+			<div class="flex flex-wrap gap-2 mb-3 text-sm">
+				<select id="act-user" aria-label="Who" class="${field}">${opt(d.users, f.user)}</select>
+				<select id="act-server" aria-label="Server" class="${field}">${opt(d.servers, f.server)}</select>
+				<input id="act-text" aria-label="Search" value="${esc(f.text)}" placeholder="Search" class="${field}">
+				<label class="flex items-center gap-1"><input type="checkbox" id="act-failed" ${f.failed ? 'checked' : ''}> Only refused or failed</label>
+				<button onclick="ServerApp.openActivity()" class="px-3 py-1 rounded bg-theme hover-bg-theme text-white font-bold">Show</button>
+			</div>
+			${d.entries.length ? `<div class="overflow-x-auto max-h-[60vh] overflow-y-auto text-xs text-gray-800 dark:text-gray-200"><table id="act-table" class="w-full text-left"><thead><tr class="text-gray-500"><th>When</th><th>Who</th><th>Server</th><th>What</th><th>Result</th></tr></thead><tbody id="act-rows">${rows}</tbody></table></div><div id="act-more">${more}</div>`
+				: '<p class="text-gray-500 dark:text-gray-400">Nothing recorded for this filter yet. Changes made from now on are listed here.</p>'}
+			<button onclick="document.getElementById('modal-overlay').classList.add('hidden')" class="mt-4 w-full px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white">Close</button>`;
 	},
 
 	async openUsersModal() {
