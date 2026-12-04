@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.38.0 | **Community page**: a public front page for the community under **Public pages** (formerly Join pages): servers and status, Join our Discord, rules, questions, announcements from Discord; its own address through Cloudflare or HAProxy; a summary for a website of your own. | [The dashboard](03-the-dashboard.md#community-page) |
 | 1.37.0 | **Help links**: a small **? Help** link beside each section heading opens the matching manual page. The node cards on the master's Cluster page show **Check for updates** as a quiet link, like the dashboard. The manual is split into chapters, with guides for network setups, Discord, backups and deployment layouts. | [Panel Settings](17-panel-settings.md), [Clusters](18-clusters.md) |
 | 1.36.0 | **Invite links**: each Discord invite has a type (Auto member, Approve by hand, Onboarding + approve, Join only); **Apply to join** with questions moderators approve or deny; Discord buttons on join pages; **Send invite** by email app, Discord message or copy. | [Invite links](17-panel-settings.md#invite-links-136) |
 | 1.35.2 | **Updates from the master**: each node's card on the master's dashboard shows whether a newer version is available, with **Check for updates** and **Update now**. | [Clusters](18-clusters.md#18-clusters) |

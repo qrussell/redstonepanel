@@ -378,6 +378,40 @@ class Shooter:
                 public.close()
         step("join pages", join_pages)
 
+        # Community page (1.38): the admin's tab in Public pages, and the page as a visitor sees it
+        def community_page():
+            code = page.evaluate("""async (body) => (await fetch('/api/community', {method: 'PUT',
+                     headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).status""",
+                {"enabled": True, "home": False, "template": "redstone", "accent": "red",
+                 "name": "Survival Box", "tagline": "A friendly community, run from home.",
+                 "welcome": "Welcome! We play most evenings on Java and Bedrock. Everyone is welcome.",
+                 "discord_url": "https://discord.gg/example",
+                 "rules": "Be kind and respectful.\nNo griefing or stealing.\nNo cheating or unfair exploits.",
+                 "faq": [{"q": "I can't join: not whitelisted",
+                          "a": "Link your exact Minecraft name in Discord and wait for approval."}],
+                 "site_origins": "https://rp-minecraft.example.org"})
+            if code != 200:
+                raise RuntimeError(f"/api/community answered {code}")
+            page.evaluate("ServerApp.openJoin()")
+            page.wait_for_selector("text=The public port", timeout=30000)
+            page.evaluate("ServerApp.setJoinTab('community')")
+            page.wait_for_selector("text=Where it lives", timeout=30000)
+            page.wait_for_timeout(1000)
+            shot("community-page")
+            page.evaluate("document.querySelector('#join-body').scrollTo(0, 900)")
+            shot("community-address")
+            page.evaluate("ServerApp.setJoinTab('pages')")
+            public = self.ctx.new_page()
+            try:
+                public.goto(JOIN_BASE + "/join/_community")
+                public.wait_for_selector("text=Get started", timeout=30000)
+                public.wait_for_timeout(1500)
+                public.screenshot(path=f"{self.out}/community-public.png", full_page=True)
+                taken.append(f"{self.theme}/community-public")
+            finally:
+                public.close()
+        step("community page", community_page)
+
         def master_java():
             self.open_server("minecraft-java")
             shot("overview")

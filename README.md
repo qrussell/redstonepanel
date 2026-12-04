@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.38
+
+**1.38.0** adds a **Community page**: a public front page for your whole community, served by the join site, with your servers and their status, a Join our Discord button, rules, questions and announcements from a Discord channel. **Join pages** is now **Public pages**. The page can have its own Cloudflare name or sit behind HAProxy, and a website of your own can read it as data. See the [1.38.0 release notes](release-notes/v1.38.0.md).
+
 ## What's new in 1.37
 
 **1.37.0** adds a small **? Help** link beside each section heading that opens the matching page of the manual, and shows **Check for updates** on the node cards as a quiet link like the dashboard's. The manual is now chapters and step-by-step guides in the repository. See the [1.37.0 release notes](release-notes/v1.37.0.md).

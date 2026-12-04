@@ -1,3 +1,22 @@
+redstonepanel (1.38.0) noble; urgency=medium
+
+  * Community page: a public front page for the whole community, served by
+    the join site: a welcome, the servers with their status and addresses,
+    a Join our Discord button, rules, questions and answers, and the latest
+    announcements from a Discord channel. Three styles, five colours, every
+    section can be turned off, and it can be the home page of the join
+    address.
+  * Join pages is now called Public pages, with a Community page tab. Its
+    address can be the join address, its own Cloudflare Tunnel name (the
+    panel adds the route and the DNS record), or HAProxy by host name on
+    port 443 for the name players type in Minecraft.
+  * A website of your own can read the page as data (/join/_community.json,
+    for the sites you list) and the panel can keep a saved copy in any git
+    repository, so the site still shows your community when the servers
+    are down.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Fri, 04 Dec 2026 16:00:00 +0000
+
 redstonepanel (1.37.0) noble; urgency=medium
 
   * Help links: a small "? Help" link beside each section heading (the

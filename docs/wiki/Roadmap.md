@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.37.0**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.38.0**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -21,6 +21,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.38.0 | 4 Dec | **Community page**: a public front page for your community (servers, Discord, rules, announcements), under **Public pages**; its own address through Cloudflare or HAProxy; a summary for a website of your own. |
 | 1.37.0 | 4 Dec | **Help links**: a **? Help** link beside each section heading opens the matching manual page; the node cards show **Check for updates** as a quiet link. |
 | 1.36.0 | 4 Dec | **Invite links**: each Discord invite has a type (Auto member, Approve by hand, Onboarding + approve, Join only), **Apply to join** with questions moderators approve or deny, Discord buttons on join pages, and **Send invite**. |
 | 1.35.2 | 3 Dec | **Updates from the master**: each node's card shows whether a newer version is available, with **Check for updates** and **Update now**. |
