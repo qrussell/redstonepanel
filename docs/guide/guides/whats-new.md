@@ -9,6 +9,16 @@ the dashboard.
 
 ---
 
+## 1.38.2: Look and feel *(December 2026)*
+
+- **The panel's own dialogs** replace the browser's grey boxes, in the light or dark theme: Esc cancels, Enter accepts, Tab stays inside.
+- **Pop-up windows** move the focus inside, keep Tab inside and close with Esc.
+- **Loading states** instead of blank boxes, and less motion when your system asks for it.
+
+[Release notes](../../../release-notes/v1.38.2.md)
+
+---
+
 ## 1.38.1: Quick wins *(December 2026)*
 
 - **Faster pages:** the panel's files are compressed and kept by the browser until an update changes them.
