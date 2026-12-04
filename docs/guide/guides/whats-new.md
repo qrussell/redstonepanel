@@ -9,6 +9,17 @@ the dashboard.
 
 ---
 
+## 1.38.1: Quick wins *(December 2026)*
+
+- **Faster pages:** the panel's files are compressed and kept by the browser until an update changes them.
+- **Calmer console and Live Chat:** they pause while the tab is hidden and don't redraw when nothing changed.
+- **Cluster backups:** a wrong passphrase is always reported as one.
+- **Public pages** is now the name everywhere, including the player pack note and the world map help.
+
+[Release notes](../../../release-notes/v1.38.1.md)
+
+---
+
 ## 1.38.0: Community page *(December 2026)*
 
 - **A Community page** under **Public pages** (the new name of Join pages): your community's front

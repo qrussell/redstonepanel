@@ -4,6 +4,15 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.38.1 (2026-12-04)
+
+Release notes: release-notes/v1.38.1.md
+
+- Faster pages: the panel's files are compressed (the main script is about a fifth of its size) and kept by the browser until a new version changes them, so reloads and slow connections feel quicker.
+- Calmer console and Live Chat: they no longer update while the browser tab is hidden, and leave the page alone when nothing new has arrived, so text you selected stays selected.
+- A wrong passphrase on a cluster backup is always reported as a wrong passphrase, not occasionally as a damaged backup.
+- The last places that still said Join pages now say Public pages.
+
 ## 1.38.0 (2026-12-04)
 
 Release notes: release-notes/v1.38.0.md
