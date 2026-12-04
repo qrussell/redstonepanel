@@ -509,6 +509,142 @@ class Shooter:
             shot("mods-details", element="#addon-detail")
         step("catalog", catalog)
 
+        # Pictures of states the demo can't be put in (a crash, an update, a modpack, a Discord
+        # bot, players online) take canned answers in the panel's own pages.
+        def canned(answers, fn):
+            def answer(body):
+                return lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+            for route, body in answers.items():
+                page.route(route, answer(body))
+            try:
+                fn()
+            finally:
+                for route in answers:
+                    page.unroute(route)
+
+        def crash_card():
+            now = int(time.time())
+            lines = [{"text": f"[12:00:{i:02d}] [main/INFO]: Loading", "hl": False} for i in range(15)]
+            lines += [{"text": "[12:00:16] [main/ERROR]: Incompatible mods found!", "hl": True}] * 6
+            rec = {"server": "minecraft-java", "at": now - 420, "source": "logs/latest.log", "exit": "exited 1",
+                   "causes": [{"id": "dependency", "title": "Missing or wrong dependency",
+                               "text": "Ledger requires Fabric API and Fabric Language Kotlin, which aren't installed.",
+                               "fix": "Install Fabric API and Fabric Language Kotlin on the Mods tab, or turn Ledger off."}],
+                   "suspects": [{"file": "ledger-1.3.7-fix.jar", "name": "Ledger", "enabled": True, "present": True}],
+                   "undo": {"at": now - 3 * 3600, "files": ["ledger-1.3.7-fix.jar"]}, "noun": "mod",
+                   "lines": lines, "dismissed": False}
+
+            def take():
+                self.open_server("minecraft-java", node=True)
+                page.wait_for_selector("#overview-crash section", timeout=15000)
+                shot("overview-crash")
+            canned({"**/proxy/api/servers/minecraft-java/crash": {"crash": rec}}, take)
+        step("crash card", crash_card)
+
+        def mod_updates():
+            names = ["lithium-fabric-0.15.3+mc1.21.4.jar", "ferritecore-7.1.3-fabric.jar"]
+            items = {n: {"source": "modrinth", "project": n.split("-")[0], "slug": n.split("-")[0],
+                         "update": {"version": v, "channel": "release"} if v else None}
+                     for n, v in zip(names, ("0.15.4+mc1.21.4", None))}
+
+            def take():
+                self.open_server("minecraft-java", node=True, tab="addons")
+                page.wait_for_selector("button:has-text('Update to')", timeout=30000)
+                shot("mods-updates")
+            canned({"**/addons/updates*": {"items": items, "unknown": []}}, take)
+        step("mod updates", mod_updates)
+
+        def modpack_card():
+            pack = {"name": "Adrenaserver", "version": "1.7.0+1.21.1.fabric", "loader": "fabric",
+                    "minecraft": "1.21.1", "files": 11, "kind": "mrpack", "can_check": True,
+                    "url": "https://modrinth.com/modpack/adrenaserver"}
+
+            def take():
+                self.open_server("minecraft-java", tab="maintenance")
+                page.wait_for_selector("#modpack-card:not(.hidden)", timeout=15000)
+                shot("modpack-card", element="#modpack-card")
+            canned({"**/api/servers/minecraft-java/modpack": {"pack": pack}}, take)
+        step("modpack card", modpack_card)
+
+        def file_visual():
+            self.open_server("minecraft-java", tab="files")
+            page.evaluate("ServerApp.openFileEditor('server.properties')")
+            page.wait_for_selector("#file-editor-modes:not(.hidden)", timeout=15000)
+            page.evaluate("ServerApp.setFileEditorMode('visual', true)")
+            shot("file-visual")
+            page.evaluate("ServerApp.fileEditor = null")
+        step("file visual", file_visual)
+
+        def quick_commands():
+            chat = {"messages": ["<Alex> hi", "<Sam> anyone up for the nether?"], "chat_pack": None}
+            assist = {"online": ["Sam", "Steve"], "known": ["Stella"], "commands": [], "gamerules": []}
+
+            def take():
+                self.open_server("minecraft-java", tab="chat")
+                page.wait_for_selector("#chat-cmd-select", timeout=15000)
+                page.click("#chat-input")
+                page.wait_for_timeout(1000)
+                page.fill("#chat-input", "/gamemode creative s")
+                page.wait_for_selector("#chat-suggest:not(.hidden)")
+                shot("quick-commands")
+                page.fill("#chat-input", "")
+                page.evaluate("ServerApp.hideChatSuggest(true)")
+                page.evaluate("""() => { const s = document.getElementById('chat-cmd-select');
+                    s.value = [...s.options].find(o => o.text.includes('(/tp)')).value;
+                    s.dispatchEvent(new Event('change')); }""")
+                page.wait_for_selector("#chat-builder:not(.hidden)")
+                selects = page.locator("#chat-builder select:visible")
+                selects.nth(0).select_option("Steve")
+                selects.nth(1).select_option(label="To a place (x y z)")
+                boxes = page.locator("#chat-builder input:visible")
+                for i, value in enumerate(("100", "64", "-20")):
+                    boxes.nth(i).fill(value)
+                shot("quick-commands-form")
+            canned({"**/api/servers/minecraft-java/chat": chat,
+                    "**/api/servers/minecraft-java/chat/assist": assist}, take)
+        step("quick commands", quick_commands)
+
+        def bedrock_chat():
+            def take():
+                self.open_server("minecraft-bedrock", tab="chat")
+                page.wait_for_selector("#chat-pack:not(.hidden)", timeout=15000)
+                shot("live-chat-bedrock", element="#tab-chat")
+            canned({"**/api/servers/minecraft-bedrock/chat":
+                    {"messages": ["[Server] Welcome to Bedrock level"], "chat_pack": "missing"}}, take)
+        step("bedrock chat", bedrock_chat)
+
+        def discord_whitelist():
+            roles = [{"id": str(333333333333333333 + i), "name": n} for i, n in enumerate(
+                ("Member", "Ages 10-16", "minecraft-java", "minecraft-bedrock", "Moderators", "Applicant"))]
+            who = lambda did, name, **more: {"id": did, "name": name, "java": None, "bedrock": None, "approved": True,
+                                             "approved_by": "steve", "member": True, "servers": [], "requests": [],
+                                             "exceptions": {}, **more}
+            data = {"enabled": True, "bot_on": True, "guild": "111111111111111111", "guild_used": "111111111111111111",
+                    "bot": {"state": "online", "guilds": [{"id": "111111111111111111", "name": "Basement Crew",
+                                                           "roles": roles}]},
+                    "servers": {"*": {"mode": "roles", "roles": [roles[0]["id"]], "skip": []},
+                                "minecraft-bedrock": {"mode": "approval", "roles": [], "skip": [roles[4]["id"]]}},
+                    "trust": "approve", "members_intent": True, "link_channel": "555555555555555551",
+                    "channels": [{"id": "555555555555555551", "name": "welcome"}], "invites": {}, "invite_list": [],
+                    "mode_labels": {"off": "Off", "anyone": "Anyone in our Discord", "roles": "These roles",
+                                    "approval": "Moderator approval"},
+                    "waiting": 1,
+                    "accounts": [who("222222222222222221", "alex_builds", java="AlexBuilds", servers=["minecraft-java"]),
+                                 who("222222222222222222", "samcrafts", bedrock="SamCrafts",
+                                     requests=["minecraft-bedrock"])]}
+
+            def take():
+                page.evaluate("ServerApp.openPanelSettings('discord-whitelist')")
+                page.wait_for_selector("#set-discord-whitelist #dwl-servers b", timeout=20000)
+                page.wait_for_timeout(1500)
+                page.evaluate("document.querySelector('#set-discord-whitelist details').open = false")
+                page.evaluate("document.querySelectorAll('body *').forEach(e => { if (getComputedStyle(e)"
+                              ".position === 'sticky') e.style.position = 'static' })")
+                self.tall_shot("discord-whitelist", "#set-section-discord-whitelist")
+                self.close_modals()
+            canned({"**/api/settings/discord-whitelist": data}, take)
+        step("discord whitelist", discord_whitelist)
+
         def new_server():
             page.evaluate("ServerApp.openDeployModal()")
             page.wait_for_timeout(2500)
