@@ -273,8 +273,8 @@ Once the bot is connected and Discord access is set:
 
 **A. Family and friends only (small, private).**
 No public invite. Roles: `Member`, `Family`. Discord access: `Family` opens every server. Whitelist
-by Discord: **These roles**. Hand out roles yourself, or make a **trusted invite** that gives
-`Family`. Skip Onboarding questions about access; people don't need to choose.
+by Discord: **These roles**. Hand out roles yourself, or make an **Auto member** invite link
+that gives `Family`. Skip Onboarding questions about access; people don't need to choose.
 
 **B. A public community with open and gated servers.**
 `Member` opens `creative` and `survival`. A moderator-approved `Adults` role opens `anarchy`.

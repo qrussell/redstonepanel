@@ -337,12 +337,13 @@ then appears in your moderators' channel with **Approve** and **Deny** buttons (
 Settings), and after approval their roles decide as above. **Approving someone also gives them** a
 role (for example **Member**) and can take one away (for example **Applicant**).
 
-**Invites.** The panel tells which invite each new member used. Mark the invite you give friends
-**Trusted** and the people who join through it don't need approving; an invite can also give a
-role. Anyone else, or anyone whose invite can't be told apart, needs approving.
-**Trusted invites only count for Discord accounts at least this many days old** stops brand-new
-throwaway accounts. Discord's own **Onboarding** questions can still hand out roles, but they
-can't ask for a Minecraft name; that's what the button is for.
+**Invites.** The panel tells which [invite link](#invite-links-136) each new member used. People who
+join through an **Auto member** link (the one you give friends) don't need approving, because the link
+gives them their roles straight away. People who join through an **Approve by hand** link, or whose
+link can't be told apart, wait as **Applicants** until a moderator approves them. Approval links
+take only Discord accounts of a minimum age (30 days by default), which stops brand-new throwaway
+accounts. Discord's own **Onboarding** questions can still hand out roles, but they can't ask for a
+Minecraft name; that's what the button is for.
 
 **Set it up:**
 
@@ -352,8 +353,9 @@ can't ask for a Minecraft name; that's what the button is for.
    under **Bot**, turn on **Server Members Intent**, and tick **Server Members Intent is on** in
    the panel. The panel then hears role changes, joins and leaves at once; without it, it reads
    linked people's roles every 5 minutes.
-3. In **Panel Settings → Whitelist by Discord**, choose who may play on each server, whether a
-   role is enough, your moderators and their channel, tick **Turn on Whitelist by Discord** and
+3. In **Panel Settings → Whitelist by Discord**, choose who may play on each server and whether a
+   role is enough. Since 1.36 your moderators, their channel and what **Approve** gives are set once
+   under **Discord access → Applicants**. Tick **Turn on Whitelist by Discord** and
    **Save whitelist settings**. Since 1.32.1 the panel turns on the whitelist (Bedrock: allowlist)
    of each server it covers, once, with the server's ops and everyone who played in the last 7
    days added first, so nobody you know is locked out. If you turn a list off again by hand, it
