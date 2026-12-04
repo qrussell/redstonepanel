@@ -182,8 +182,8 @@ From 1.28 players can link their Minecraft name in your Discord (a **Link your M
 button or `/minecraft`) and the panel puts it on the whitelist of each server their roles allow,
 and takes it off when they lose the role or leave. Each server can be open to anyone in your
 Discord, to chosen roles (a **Peaceful** role for one server, **Anarchy** for another), or need a
-moderator's **Approve**. Friends who join through a trusted invite can play straight away while
-people from a public invite wait for a moderator. The steps are in the User Manual under
+moderator's **Approve**. Friends who join through an **Auto member** invite link can play straight away while
+people from a public **Approve by hand** link wait for a moderator. The steps are in the User Manual under
 [Whitelist by Discord](../17-panel-settings.md#whitelist-by-discord-128).
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../images/light/discord-whitelist.png"><img src="../images/discord-whitelist.png" width="620" alt="Whitelist by Discord: a choice per server, moderator approval, trusted invites and linked accounts"></picture>
