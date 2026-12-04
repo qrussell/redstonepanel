@@ -73,14 +73,17 @@ class PhoneMenu(unittest.TestCase):
         for path in (("packaging", "tailwind", "input.css"), ("static", "css", "tailwind.css")):
             css = self._phone_css(path)
             self.assertIn(".rp-sidebar{overflow-y:auto;", css, path)
-            self.assertIn(".rp-sidebar>#server-list{flex:00auto;overflow:visible", css, path)
-            self.assertIn(".rp-sidebar>.rp-sidebar-footer{margin-top:auto;", css, path)
+            self.assertIn(".rp-sidebar#server-list{flex:00auto;overflow:visible", css, path)
+            self.assertIn(".rp-sidebar.rp-sidebar-footer{margin-top:auto;", css, path)
+            # 1.39: the desktop's rail and panel become one menu, with the footer ordered last
+            for part in ("display:contents", "#server-list{order:4", ".rp-rail-bottom{order:6"):
+                self.assertIn(part, css, path)
 
     def test_footer_is_marked(self):
         with open(os.path.join(ROOT, "static", "index.html")) as f:
             html = f.read()
         self.assertIn('class="rp-sidebar-footer ', html)
-        self.assertLess(html.index('id="server-list"'), html.index("rp-sidebar-footer"))
+        # it comes after the list on a phone by CSS order (the desktop rail holds it), see test_menu_scrolls_as_one
 
 
 if __name__ == "__main__":

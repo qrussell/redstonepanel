@@ -22,7 +22,7 @@ Object.assign(ServerApp, {
 		const t = document.getElementById('join-title');
 		if (t && t.firstChild) t.firstChild.textContent = name + ' ';
 		const b = document.getElementById('btn-join');
-		if (b) b.textContent = '🔗 ' + name;
+		if (b) b.innerHTML = `<span class="rp-ico">🔗</span> <span class="rp-s">${this.escapeHtml(name.split(' ').pop().replace(/^./, c => c.toUpperCase()))}</span><span class="rp-l">${this.escapeHtml(name)}</span>`;
 	},
 
 	async loadCommunity() {

@@ -132,7 +132,7 @@ body.h-screen { height: 100vh; height: 100dvh; }
 #mobile-bar { min-height: 3.5rem; padding-top: env(safe-area-inset-top); }
 #console-dock { left: 0; padding-bottom: env(safe-area-inset-bottom); }
 @media (min-width: 768px) {
-    #console-dock { left: 18rem; }
+    #console-dock { left: 20rem; }
 }
 
 @media (max-width: 767.98px) {
@@ -151,8 +151,19 @@ body.h-screen { height: 100vh; height: 100dvh; }
        the last server instead of being pinned over the server list (which left room for only a
        server or two, with the last ones hidden behind the footer). */
     .rp-sidebar { overflow-y: auto; overscroll-behavior: contain; }
-    .rp-sidebar > #server-list { flex: 0 0 auto; overflow: visible; }
-    .rp-sidebar > .rp-sidebar-footer { margin-top: auto; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    .rp-sidebar #server-list { flex: 0 0 auto; overflow: visible; }
+    .rp-sidebar .rp-sidebar-footer { margin-top: auto; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    /* The rail and the panel beside it are one menu on a phone: their pieces line up in the old order */
+    .rp-rail, .rp-panel { display: contents; }
+    .rp-rail-logo, .rp-rule, .rp-s, .rp-phone-hide { display: none; }
+    .rp-head { order: 0; }
+    .rp-rail-top { order: 1; padding: 1rem 1.25rem 0; background-color: #f7f6f5; }
+    .dark .rp-rail-top { background-color: #1b1a19; }
+    .rp-find { order: 2; padding-top: 1rem; padding-bottom: 1.25rem; }
+    .rp-signal { order: 3; }
+    #server-list { order: 4; }
+    #removed-hint { order: 5; }
+    .rp-rail-bottom { order: 6; }
     body.rp-nav-open { overscroll-behavior: contain; }
 
     /* Dialogs fill the screen */
@@ -254,3 +265,46 @@ body.h-screen { height: 100vh; height: 100dvh; }
 .dark .rp-set-badge-ok   { background: rgb(22 101 52 / 0.45); color: #bbf7d0; }
 .dark .rp-set-badge-warn { background: rgb(133 77 14 / 0.45); color: #fef08a; }
 .dark .rp-set-badge-off  { background: #374151; color: #d1d5db; }
+
+/* ---------------------------------------------------------------------------------------------
+   Desktop sidebar (1.39): a rail of buttons (icon over a short name) beside the server panel.
+   The server list gets the full height; the buttons never scroll away.
+   --------------------------------------------------------------------------------------------- */
+@media (min-width: 768px) {
+    .rp-rail { display: flex; flex-direction: column; flex: none; width: 76px; padding: 10px 0; overflow-y: auto; }
+    .rp-rail-logo { display: flex; justify-content: center; margin-bottom: 8px; }
+    .rp-rail-top { display: flex; flex-direction: column; gap: 2px; padding: 0 6px; }
+    .rp-pair { display: contents; }
+    .rp-panel { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .rp-l, .rp-phone-only { display: none; }
+    .rp-rule { height: 1px; background: rgba(127, 127, 127, 0.3); margin: 6px 8px; }
+    .rp-head { padding: 14px 14px 0; }
+    .rp-head-icon { display: none; }
+    .rp-head h1 { font-size: 1.125rem; }
+    .rp-find { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .rp-search { width: 100%; }
+    .rp-sort-label { display: none; }
+    .rp-sort { justify-content: flex-start; }
+    .rp-sort select { width: 100%; }
+    /* the rail's buttons: icon over name */
+    html .rp-rail .rp-item {
+        display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin: 0;
+        padding: 6px 2px; border-radius: 8px; background-color: transparent; box-shadow: none;
+        font-size: 10.5px; line-height: 1.2; font-weight: 600; text-align: center;
+    }
+    html .rp-rail .rp-item:not(.bg-theme):hover { background-color: rgba(127, 127, 127, 0.18); }
+    html .rp-rail .rp-item.bg-theme { background-color: var(--accent-base); margin-bottom: 6px; }
+    html .rp-rail .rp-item.bg-theme:hover { background-color: var(--accent-hover); }
+    .rp-ico { font-size: 19px; line-height: 24px; }
+    /* the signed-in user and the panel's own buttons sit at the bottom of the rail */
+    .rp-rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding: 6px; border-top: 1px solid rgba(127, 127, 127, 0.3); background: transparent; }
+    .rp-user, .rp-panel-btns { display: contents; }
+    .rp-user-name { order: -1; text-align: center; margin-bottom: 4px; }
+    #btn-sign-out { order: 99; }
+    #current-user-name { font-size: 10.5px; font-weight: 700; }
+    #current-user-detail { display: none; }
+    /* tighter server rows: about twice as many fit */
+    #server-list [onclick*="openWorkspace"] { padding: 6px 10px; gap: 10px; }
+    #server-list [onclick*="openWorkspace"] .font-bold { font-size: 13.5px; line-height: 18px; }
+    #server-list [onclick*="openWorkspace"] .text-xs { font-size: 11px; line-height: 14px; }
+}
