@@ -9,6 +9,21 @@ the dashboard.
 
 ---
 
+## 1.36.0: invite links *(December 2026)*
+
+- **Invite links under Discord access:** each invite has a type: **Auto member**, **Approve by hand**
+  (an **Applicant** role until a moderator approves), **Onboarding + approve**, or **Join only**.
+- **Apply to join:** approval links can ask up to five questions, answered in Discord or on a join
+  page. Moderators get **Approve**, **Deny** and **Talk to them** in their channel and in the panel.
+- **Discord buttons on join pages** and **Send invite** (email app, Discord message or copy) for
+  each server.
+- **Upgrading:** turn on **Server Members Intent** in the Developer Portal and press **Add the bot
+  again** on the Discord bot card.
+
+[Release notes](../../release-notes/v1.36.0.md)
+
+---
+
 ## 1.35.2: update nodes from the master *(December 2026)*
 
 - **Each node's card on the master's dashboard** shows whether a newer RedstonePanel is available,
