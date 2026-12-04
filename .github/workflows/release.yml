@@ -34,10 +34,14 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" ubuntu:24.04 bash /src/packaging/build-deb.sh | tee build.log
           # lintian runs inside the build; fail on errors or warnings
           if grep -E '^[EW]: ' build.log; then echo "::error::lintian reported problems"; exit 1; fi
+      - name: Build the WordPress plugin zip
+        run: python3 packaging/build-wordpress.py dist
       - uses: actions/upload-artifact@v7
         with:
           name: deb
-          path: dist/*.deb
+          path: |
+            dist/*.deb
+            dist/*.zip
           if-no-files-found: error
 
   test:
@@ -135,7 +139,7 @@ jobs:
             echo "::warning::No release-notes/$GITHUB_REF_NAME.md; using GitHub's generated notes."
             NOTES=(--generate-notes)
           fi
-          gh release create "$GITHUB_REF_NAME" dist/*.deb \
+          gh release create "$GITHUB_REF_NAME" dist/*.deb dist/*.zip \
             --repo "$GITHUB_REPOSITORY" --title "RedstonePanel ${GITHUB_REF_NAME#v}" "${NOTES[@]}"
       # qrussell-repo (apt) lists this project in its sources.json and picks up new
       # releases on its own within 4 hours. With a QRUSSELL_REPO_DISPATCH_TOKEN secret

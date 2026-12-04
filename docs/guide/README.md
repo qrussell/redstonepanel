@@ -86,6 +86,7 @@ it, and what to do when it doesn't work.
 | **Getting started** | [Installation](guides/installation.md) · [Quick start](guides/quick-start.md) · [Setup guides](guides/setup-guides.md) (one Linux machine, Windows, Pi, router, cluster) |
 | **Network** | [Which setup is mine?](guides/network-setup.md) · [Internal network only](guides/network-internal-only.md) · [A basic home router](guides/network-home-router.md) · [Cloudflare Tunnel](guides/network-cloudflare-tunnel.md) · [HAProxy](guides/network-haproxy.md) |
 | **Discord** | [Which guide?](guides/discord-guides.md) · [Alerts](guides/discord-alerts.md) · [The bot and /start](guides/discord-bot-and-start.md) · [Sign in with Discord](guides/discord-sign-in.md) · [Whitelist and access](guides/discord-whitelist-and-access.md) · [Server list, chat, commands](guides/discord-chat-and-commands.md) · [Community layout](guides/discord-community.md) · [Full setup guide](guides/discord-setup-guide.md) |
+| **Website** | [Community page on WordPress](guides/wordpress-plugin.md) |
 | **Backups** | [Backups and restore](guides/backups-and-restore.md) |
 | **Servers** | [Modded servers](guides/modded-servers.md) · [Server maintenance](guides/server-maintenance.md) · [Adding nodes](guides/adding-nodes.md) |
 

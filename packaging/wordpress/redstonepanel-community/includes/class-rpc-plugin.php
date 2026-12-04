@@ -1,0 +1,178 @@
+<?php
+/** Wires everything into WordPress: settings page, shortcode, block, live-refresh route. */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class RPC_Plugin {
+	public static function init() {
+		add_shortcode( 'redstonepanel_community', array( __CLASS__, 'shortcode' ) );
+		add_action( 'init', array( __CLASS__, 'register_block' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_rest' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+		add_action( 'admin_post_rpc_refresh', array( __CLASS__, 'handle_refresh' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( RPC_FILE ), array( __CLASS__, 'links' ) );
+		RPC_Updater::init();
+	}
+
+	public static function register_assets() {
+		wp_register_style( 'rpc-community', RPC_URL . 'assets/community.css', array(), RPC_VERSION );
+		wp_register_script( 'rpc-community', RPC_URL . 'assets/community.js', array(), RPC_VERSION, true );
+	}
+
+	private static function enqueue() {
+		wp_enqueue_style( 'rpc-community' );
+		wp_enqueue_script( 'rpc-community' );
+		wp_localize_script( 'rpc-community', 'rpcLive', array( 'url' => esc_url_raw( rest_url( 'redstonepanel/v1/community' ) ), 'every' => 30 ) );
+	}
+
+	public static function shortcode( $atts ) {
+		self::enqueue();
+		$atts = shortcode_atts( RPC_Render::defaults(), $atts, 'redstonepanel_community' );
+		return RPC_Render::page( RPC_Source::get(), $atts );
+	}
+
+	public static function register_block() {
+		register_block_type( RPC_DIR . 'block', array( 'render_callback' => array( __CLASS__, 'render_block' ) ) );
+	}
+
+	public static function render_block( $attrs ) {
+		self::enqueue();
+		$map = array();
+		foreach ( array( 'layout', 'style', 'servers' ) as $k ) {
+			if ( isset( $attrs[ $k ] ) ) {
+				$map[ $k ] = $attrs[ $k ];
+			}
+		}
+		foreach ( array( 'header', 'steps', 'announcements', 'rules', 'faq' ) as $k ) {
+			if ( isset( $attrs[ $k ] ) ) {
+				$map[ $k ] = $attrs[ $k ] ? 'yes' : 'no';
+			}
+		}
+		return RPC_Render::page( RPC_Source::get(), $map );
+	}
+
+	public static function register_rest() {
+		register_rest_route( 'redstonepanel/v1', '/community', array(
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => function () {
+				$r = new WP_REST_Response( RPC_Render::live( RPC_Source::get() ) );
+				$r->header( 'Cache-Control', 'public, max-age=15' );
+				return $r;
+			},
+		) );
+	}
+
+	// ---- admin ------------------------------------------------------------------------------
+	public static function links( $l ) {
+		array_unshift( $l, '<a href="' . esc_url( admin_url( 'options-general.php?page=rpc-community' ) ) . '">Settings</a>' );
+		return $l;
+	}
+
+	public static function menu() {
+		add_options_page( 'RedstonePanel Community', 'RedstonePanel Community', 'manage_options', 'rpc-community', array( __CLASS__, 'settings_page' ) );
+	}
+
+	public static function register_settings() {
+		register_setting( 'rpc', 'rpc_settings', array( 'type' => 'array', 'sanitize_callback' => array( __CLASS__, 'sanitize' ), 'default' => array() ) );
+	}
+
+	public static function sanitize( $in ) {
+		$in    = is_array( $in ) ? $in : array();
+		$panel = isset( $in['panel_url'] ) ? trim( wp_unslash( $in['panel_url'] ) ) : '';
+		$back  = isset( $in['backup_url'] ) ? trim( wp_unslash( $in['backup_url'] ) ) : '';
+		$pn    = RPC_Data::normalize_panel_url( $panel );
+		$bn    = RPC_Data::normalize_backup_url( $back );
+		if ( '' !== $panel && '' === $pn ) {
+			add_settings_error( 'rpc_settings', 'panel', 'The panel address must be a web address that starts with https:// (for example minecraft.example.org).' );
+		}
+		if ( '' !== $back && '' === $bn ) {
+			add_settings_error( 'rpc_settings', 'backup', 'The backup address must start with https://.' );
+		}
+		delete_option( 'rpc_status' );
+		return array(
+			'panel_url'     => $pn,
+			'backup_url'    => $bn,
+			'ttl'           => max( 10, min( 3600, (int) ( isset( $in['ttl'] ) ? $in['ttl'] : 30 ) ) ),
+			'style'         => ( isset( $in['style'] ) && 'theme' === $in['style'] ) ? 'theme' : 'panel',
+			'check_updates' => empty( $in['check_updates'] ) ? 0 : 1,
+		);
+	}
+
+	public static function handle_refresh() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.' );
+		}
+		check_admin_referer( 'rpc_refresh' );
+		RPC_Source::get( true );
+		wp_safe_redirect( admin_url( 'options-general.php?page=rpc-community&tested=1' ) );
+		exit;
+	}
+
+	private static function ago( $t ) {
+		if ( ! $t ) {
+			return 'never';
+		}
+		return human_time_diff( $t, time() ) . ' ago (' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $t ) . ')';
+	}
+
+	public static function status_box() {
+		$st  = RPC_Source::status();
+		$s   = RPC_Source::settings();
+		if ( '' === $s['panel_url'] && '' === $s['backup_url'] ) {
+			return '<div class="notice notice-warning inline"><p><strong>Not set up yet.</strong> Enter your panel address below.</p></div>';
+		}
+		$age  = $st['last_success'] ? time() - $st['last_success'] : PHP_INT_MAX;
+		$serv = $st['serving'];
+		if ( 'live' === $serv && $age < max( 300, 5 * (int) $s['ttl'] ) ) {
+			$cls = 'notice-success'; $head = 'Working: the page is showing live data.';
+		} elseif ( in_array( $serv, array( 'backup', 'backup-cache' ), true ) ) {
+			$cls = 'notice-warning'; $head = 'The panel can\'t be reached: the page is showing the backup copy.';
+		} elseif ( 'cache' === $serv ) {
+			$cls = 'notice-warning'; $head = 'The panel can\'t be reached: the page is showing the last saved copy.';
+		} elseif ( 'nothing' === $serv ) {
+			$cls = 'notice-error'; $head = 'Not working: the page has no data to show.';
+		} else {
+			$cls = 'notice-info'; $head = 'Waiting for the first visit. Press "Check now" to test.';
+		}
+		$h  = '<div class="notice ' . esc_attr( $cls ) . ' inline" style="padding:12px 16px"><p style="font-size:15px"><strong>' . esc_html( $head ) . '</strong></p><table class="widefat striped" style="max-width:640px"><tbody>';
+		$h .= '<tr><td>Last successful update</td><td><strong>' . esc_html( self::ago( $st['last_success'] ) ) . '</strong></td></tr>';
+		$h .= '<tr><td>Last attempt</td><td>' . esc_html( self::ago( $st['last_attempt'] ) ) . '</td></tr>';
+		$h .= '<tr><td>Showing</td><td>' . esc_html( array( 'live' => 'Live panel', 'backup' => 'Backup copy (fresh)', 'cache' => 'Saved copy of the panel (stale)', 'backup-cache' => 'Saved backup copy (stale)', 'nothing' => 'Nothing', '' => 'Not checked yet' )[ $serv ] ) . '</td></tr>';
+		$h .= '<tr><td>Servers on the page</td><td>' . (int) $st['servers'] . '</td></tr>';
+		if ( $st['error'] ) {
+			$h .= '<tr><td>Last problem</td><td>' . esc_html( $st['error'] ) . '</td></tr>';
+		}
+		return $h . '</tbody></table></div>';
+	}
+
+	public static function settings_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$s = RPC_Source::settings();
+		echo '<div class="wrap"><h1>RedstonePanel Community</h1>';
+		settings_errors();
+		echo self::status_box();
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:12px 0"><input type="hidden" name="action" value="rpc_refresh">';
+		wp_nonce_field( 'rpc_refresh' );
+		submit_button( 'Check now', 'secondary', 'submit', false );
+		echo '</form><form method="post" action="options.php">';
+		settings_fields( 'rpc' );
+		echo '<table class="form-table" role="presentation">';
+		echo '<tr><th><label for="rpc_panel">Panel address</label></th><td><input id="rpc_panel" class="regular-text" name="rpc_settings[panel_url]" value="' . esc_attr( $s['panel_url'] ) . '" placeholder="minecraft.example.org">'
+			. '<p class="description">The address of your panel\'s join site. A domain is enough; the plugin adds <code>/join/_community.json</code>. Turn the Community page on in the panel first (Public pages).</p></td></tr>';
+		echo '<tr><th><label for="rpc_backup">Backup address (optional)</label></th><td><input id="rpc_backup" class="regular-text" name="rpc_settings[backup_url]" value="' . esc_attr( $s['backup_url'] ) . '" placeholder="https://github.com/you/site/blob/main/community.json">'
+			. '<p class="description">Where the panel saves its summary in GitHub or GitLab. Used when the panel can\'t be reached. Without it, the plugin shows its own last saved copy.</p></td></tr>';
+		echo '<tr><th><label for="rpc_ttl">Refresh every (seconds)</label></th><td><input id="rpc_ttl" type="number" min="10" max="3600" name="rpc_settings[ttl]" value="' . (int) $s['ttl'] . '"></td></tr>';
+		echo '<tr><th>Look</th><td><label><input type="radio" name="rpc_settings[style]" value="panel"' . checked( 'theme' !== $s['style'], true, false ) . '> Use the panel\'s style and colour</label><br>'
+			. '<label><input type="radio" name="rpc_settings[style]" value="theme"' . checked( 'theme' === $s['style'], true, false ) . '> Match my theme</label></td></tr>';
+		echo '<tr><th>Plugin updates</th><td><label><input type="checkbox" name="rpc_settings[check_updates]" value="1"' . checked( ! empty( $s['check_updates'] ), true, false ) . '> Check GitHub for new versions of this plugin (shows in Dashboard &gt; Updates)</label></td></tr>';
+		echo '</table>';
+		submit_button();
+		echo '</form><h2>Use it</h2><p>Add the shortcode <code>[redstonepanel_community]</code> to a page, or the block "RedstonePanel Community". Options: <code>layout="grid-3"</code> (auto, grid-1 to grid-4, list), <code>servers="Survival,Creative"</code>, <code>style="theme"</code>, and <code>header</code>, <code>steps</code>, <code>discord</code>, <code>announcements</code>, <code>rules</code>, <code>faq</code> set to <code>no</code> to hide a section.</p></div>';
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "redstonepanel/community",
+	"title": "RedstonePanel Community",
+	"category": "widgets",
+	"icon": "groups",
+	"description": "Your RedstonePanel community page: servers, status, Discord, rules and questions.",
+	"attributes": {
+		"layout": { "type": "string", "default": "auto" },
+		"style": { "type": "string", "default": "" },
+		"servers": { "type": "string", "default": "" },
+		"header": { "type": "boolean", "default": true },
+		"steps": { "type": "boolean", "default": true },
+		"announcements": { "type": "boolean", "default": true },
+		"rules": { "type": "boolean", "default": true },
+		"faq": { "type": "boolean", "default": true }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ] },
+	"editorScript": "file:./editor.js"
+}

@@ -199,7 +199,9 @@ release:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script:
-    - python3 packaging/gitlab-release.py "$CI_COMMIT_TAG" "dist/redstonepanel_${CI_COMMIT_TAG#v}_all.deb"
+    # the WordPress plugin zip (packaging/wordpress) rides along with every release
+    - python3 packaging/build-wordpress.py dist
+    - python3 packaging/gitlab-release.py "$CI_COMMIT_TAG" "dist/redstonepanel_${CI_COMMIT_TAG#v}_all.deb" dist/redstonepanel-community-*.zip
 
 # Posts the release to the RedstonePanel Discord's #announcements channel once the GitLab
 # release exists (packaging/discord_announce.py). Needs the masked, protected variable
