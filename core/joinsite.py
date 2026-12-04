@@ -56,7 +56,7 @@ from core import settings as panel_settings
 
 ASSET_DIR = os.path.join(panel_settings.APP_DIR, "static", "join")
 ASSETS = {"join.css": "text/css; charset=utf-8", "join.js": "text/javascript; charset=utf-8",
-          "community.css": "text/css; charset=utf-8"}
+          "community.css": "text/css; charset=utf-8", "community.js": "text/javascript; charset=utf-8"}
 RATE_WINDOW = 60                # seconds
 RATE_MAX = 240                  # requests per address in that window (a page load is five)
 RATE_TRACKED = 5000
@@ -910,6 +910,13 @@ def _community(method, parts, origin=None):
     page as data for a website of the admin's own (core/community.py)."""
     from core import community, communitypage
     cfg = community.load()
+    if method in ("GET", "HEAD") and parts == ["_community", "logo"] and cfg["enabled"]:
+        got = community.logo() if cfg["logo_mode"] == "image" else None
+        if not got:
+            return not_found()
+        # the fallback website of the admin's own shows this image from another address
+        return Answer(got[0], content_type=got[1], cache="public, max-age=300",
+                      extra={"Cross-Origin-Resource-Policy": "cross-origin"})
     if method not in ("GET", "HEAD") or len(parts) != 1 or not cfg["enabled"]:
         return not_found()
     me = sys.modules[__name__]
@@ -971,7 +978,7 @@ def handle(method, path, ip, forwarded=None, s=None, cf_ip=None, start_header=No
         return redirect(_next(_form(body).get("next"))).cookie(VISITOR_COOKIE, "", max_age=0, secure=_secure())
     if parts and parts[0] == "_discord":
         return _discord(method, parts, ip or "?", query, cookies, host)
-    if parts and parts[0] in ("_community", "_community.json"):
+    if parts and parts[0] in ("_community", "_community.json"):   # 1.38; /_community/logo (1.38.3)
         return _community(method, parts, origin)
     if not parts:
         if method not in ("GET", "HEAD"):

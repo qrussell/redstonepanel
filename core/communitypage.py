@@ -20,14 +20,14 @@ def _paragraphs(text):
 
 def _status(site, view):
     cls, label = site.STATES.get(view["status"], site.STATES["offline"])
-    return f'<span class="pill {cls}">{e(label)}</span>'
+    return f'<span class="pill status {cls}">{e(label)}</span>'
 
 
 def _server_card(site, view, addresses):
     bits = " · ".join(x for x in (view["edition"], view["loader"] if view["needs"] == "mods" else "",
                                   view["minecraft"]) if x)
     pl = view.get("players")
-    count = f'<span class="muted count">{e(pl["online"])}/{e(pl["max"])} online</span>' if pl and pl.get("max") else ""
+    count = f'<span class="muted count">{e(pl["online"])}/{e(pl["max"])} online</span>' if pl and pl.get("max") else '<span class="muted count"></span>'
     rows = ""
     if addresses:
         a = view["address"]
@@ -37,7 +37,8 @@ def _server_card(site, view, addresses):
         if b:
             rows += site._copy_row("Bedrock address", b["host"], "the Bedrock address")
             rows += site._copy_row("Bedrock port", b["port"], "the Bedrock port")
-    return (f'<article class="server"><header><div><h3>{e(view["title"])}</h3>'
+    return (f'<article class="server" data-path="{e(view["path"])}" data-edition="{e(view["edition"].lower())}" '
+            f'data-title="{e(view["title"].lower())}"><header><div><h3>{e(view["title"])}</h3>'
             f'<span class="muted">{e(bits)}</span></div>{_status(site, view)}</header>{count}'
             f'<div class="addr">{rows}</div>'
             f'<p class="act"><a class="btn" href="/join/{e(quote(view["path"], safe=""))}">How to join</a></p></article>')
@@ -57,6 +58,53 @@ def pick_views(site, cfg):
     return views
 
 
+def nav(site):
+    """1.38.3: what the header menu links to, from the panel's own configuration: the list of join
+    pages when it is on, and every join page that is on and listed (an unlisted one stays unlisted)."""
+    from core import settings as panel_settings
+    pages = []
+    for key, page in joinpage.listed():
+        try:
+            pages.append({"title": site._view(key, page)["title"], "path": "/join/" + quote(joinpage.path_of(page), safe="")})
+        except joinpage.JoinError:
+            continue
+    return {"join_index": bool(panel_settings.load().get("join_index")), "pages": pages}
+
+
+LOGO = ('<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="3" width="26" '
+        'height="26" rx="6" fill="currentColor" opacity=".18"/><rect x="9" y="9" width="14" height="14" rx="3" '
+        'fill="currentColor"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="#fff" opacity=".85"/></svg>')
+
+
+def _brand(cfg, name):
+    """The header's left side: the redstone mark, the admin's own logo, or the name as styled text."""
+    mode = cfg["logo_mode"]
+    got = community.logo() if mode == "image" else None
+    if mode == "image" and got:
+        mark = f'<img class="logo-img" src="/join/_community/logo?v={e(got[3])}" alt="" height="32">'
+        return (f'<a class="brand" href="#top">{mark}<span>{e(name)}</span></a>' if cfg["logo_show_name"]
+                else f'<a class="brand" href="#top">{mark}<span class="sr">{e(name)}</span></a>')
+    if mode == "text":
+        return f'<a class="brand brand-text" href="#top"><span>{e(name)}</span></a>'
+    return f'<a class="brand" href="#top">{LOGO}<span>{e(name)}</span></a>'
+
+
+def _topbar(cfg, name, url, menu, has):
+    items = ""
+    if menu["pages"]:
+        links = "".join(f'<a href="{e(p["path"])}">{e(p["title"])}</a>' for p in menu["pages"])
+        items += f'<details class="dd"><summary>Server join pages</summary><div class="dd-list">{links}</div></details>'
+    if menu["join_index"]:
+        items += '<a href="/join">All join pages</a>'
+    for anchor, label in has:
+        items += f'<a href="#{anchor}">{e(label)}</a>'
+    if url:
+        items += f'<a class="btn primary small-btn" href="{e(url)}" rel="noopener noreferrer">Discord</a>'
+    return (f'<header class="topbar"><div class="bar">{_brand(cfg, name)}'
+            f'<button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu">&#9776;</button>'
+            f'<nav id="menu">{items}</nav></div></header>')
+
+
 def discord_url(cfg):
     if cfg["discord_url"]:
         return cfg["discord_url"]
@@ -72,6 +120,7 @@ def discord_url(cfg):
 
 
 def render(site, cfg, views, announcements):
+    menu = nav(site)
     name = cfg["name"] or "Our Minecraft community"
     url = discord_url(cfg) if cfg["show_discord"] else ""
     discord = f'<a class="btn primary" href="{e(url)}" rel="noopener noreferrer">Join our Discord</a>' if url else ""
@@ -90,20 +139,28 @@ def render(site, cfg, views, announcements):
                  "<li>Pick a server below and add its address in Minecraft.</li></ol></section>")
     if cfg["show_servers"]:
         cards = "".join(_server_card(site, v, cfg["show_addresses"]) for v in views)
-        body += (f'<section id="servers" class="card"><h2>Servers</h2>'
+        filt = ('<div class="filters" hidden><input type="search" class="find" placeholder="Find a server" aria-label="Find a server">'
+                '<button type="button" class="chip on" data-ed="">All</button><button type="button" class="chip" data-ed="java">Java</button>'
+                '<button type="button" class="chip" data-ed="bedrock">Bedrock</button></div>') if len(views) > 3 else ""
+        body += (f'<section id="servers" class="card"><h2>Servers</h2>{filt}'
                  + (f'<div class="servers l-{e(cfg["servers_layout"])}">{cards}</div>' if cards else "<p>No servers are shown yet.</p>")
                  + "</section>")
     if cfg["show_announcements"] and announcements:
         rows = "".join(f'<li><p>{e(a["text"])}</p><span class="muted">{e(a["author"])}'
                        f'{" · " + e(a["at"]) if a["at"] else ""}</span></li>' for a in announcements)
-        body += f'<section class="card"><h2>Announcements</h2><ul class="news">{rows}</ul></section>'
+        body += f'<section id="news" class="card"><h2>Announcements</h2><ul class="news">{rows}</ul></section>'
     if cfg["show_rules"] and cfg["rules"]:
-        body += ('<section class="card"><h2>Rules</h2><ol class="rules">'
+        body += ('<section id="rules" class="card"><h2>Rules</h2><ol class="rules">'
                  + "".join(f"<li>{e(r)}</li>" for r in cfg["rules"]) + "</ol></section>")
     if cfg["show_faq"] and cfg["faq"]:
-        body += ('<section class="card"><h2>Questions</h2>'
+        body += ('<section id="faq" class="card"><h2>Questions</h2>'
                  + "".join(f'<details><summary>{e(q["q"])}</summary>{_paragraphs(q["a"])}</details>'
                            for q in cfg["faq"]) + "</section>")
+    has = ([("servers", "Servers")] if cfg["show_servers"] and views else []) \
+        + ([("news", "Announcements")] if cfg["show_announcements"] and announcements else []) \
+        + ([("rules", "Rules")] if cfg["show_rules"] and cfg["rules"] else []) \
+        + ([("faq", "Questions")] if cfg["show_faq"] and cfg["faq"] else [])
+    top = _topbar(cfg, name, url, menu, has)
     foot = (f'<footer>Community page by <a href="{WEBSITE}" rel="noopener noreferrer">RedstonePanel</a>, '
             'the free self-hosted Minecraft server panel.</footer>' if cfg["show_referral"] else "")
     v = quote(site._asset_version(), safe="")
@@ -112,8 +169,9 @@ def render(site, cfg, views, announcements):
             f"<title>{e(name)}</title>"
             f"<link rel=\"stylesheet\" href=\"/join/assets/join.css?v={v}\">"
             f"<link rel=\"stylesheet\" href=\"/join/assets/community.css?v={v}\">"
-            f"<script src=\"/join/assets/join.js?v={v}\" defer></script></head>"
-            f"<body class=\"community t-{e(cfg['template'])} a-{e(cfg['accent'])}\"><main>{body}</main>{foot}</body></html>\n")
+            f"<script src=\"/join/assets/join.js?v={v}\" defer></script>"
+            f"<script src=\"/join/assets/community.js?v={v}\" defer></script></head>"
+            f"<body id=\"top\" class=\"community t-{e(cfg['template'])} a-{e(cfg['accent'])}\">{top}<main>{body}</main>{foot}</body></html>\n")
 
 
 def summary(site, cfg, views, announcements=None, live=True, base=""):
@@ -140,6 +198,14 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
            "servers": servers, "join_base": base,
            "rules": cfg["rules"] if cfg["show_rules"] else [], "faq": cfg["faq"] if cfg["show_faq"] else [],
            "referral": cfg["show_referral"]}
+    out.update(nav(site))
+    got = community.logo() if cfg["logo_mode"] == "image" else None
+    out["logo_show_name"] = cfg["logo_show_name"]
+    out["logo_mode"] = cfg["logo_mode"] if (cfg["logo_mode"] != "image" or got) else "default"
+    if got:
+        # live: the panel's own address (the image is served to any site); snapshot: the file the
+        # panel commits next to community.json
+        out["logo_url"] = (f"{base}/join/_community/logo?v={got[3]}" if base else "") if live else f"community-logo.{got[2]}"
     if live:
         out["announcements"] = list(announcements or []) if cfg["show_announcements"] else []
     return out

@@ -90,8 +90,15 @@ def status():
             "at": st.get("at"), "error": st.get("error") or "", "commit": st.get("commit") or ""}
 
 
+def snapshot_files(cfg=None):
+    """Files saved beside the JSON: the logo, when the admin uploaded one (1.38.3)."""
+    cfg = cfg or community.load()
+    got = community.logo() if cfg["logo_mode"] == "image" else None
+    return {f"community-logo.{got[2]}": got[0]} if got else {}
+
+
 def snapshot_text(cfg=None):
-    """The JSON that would be saved, and its fingerprint."""
+    """The JSON that would be saved, and its fingerprint (the logo counts too)."""
     from core import communitypage, joinsite
     import sys
     site = sys.modules[joinsite.__name__]
@@ -99,7 +106,11 @@ def snapshot_text(cfg=None):
     views = communitypage.pick_views(site, cfg)
     data = communitypage.summary(site, cfg, views, live=False, base=joinsite.public_base() or "")
     text = json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
-    return text, hashlib.sha256(text.encode()).hexdigest()
+    h = hashlib.sha256(text.encode())
+    for name, blob in sorted(snapshot_files(cfg).items()):
+        h.update(name.encode())
+        h.update(blob)
+    return text, h.hexdigest()
 
 
 def _clean_error(text, secret):
@@ -138,7 +149,7 @@ def _git(args, cwd, env, secret):
     return r.stdout
 
 
-def push(cfg, text, secret):
+def push(cfg, text, secret, files=None):
     """Clone, write, commit, push. Returns the commit id, or '' when the file was already the same."""
     auth = base64.b64encode(f"{cfg['snapshot_user']}:{secret}".encode()).decode()
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="http.extraHeader",
@@ -154,7 +165,14 @@ def push(cfg, text, secret):
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-        _git(["add", "--", cfg["snapshot_path"]], repo, env, secret)
+        folder = os.path.dirname(target)
+        for name, blob in (files or {}).items():
+            with open(os.path.join(folder, name), "wb") as f:
+                f.write(blob)
+        # an old logo (another type, or removed) goes
+        for old in [n for n in os.listdir(folder) if n.startswith("community-logo.") and n not in (files or {})]:
+            os.remove(os.path.join(folder, old))
+        _git(["add", "-A", "--", os.path.relpath(folder, repo) if folder != repo else "."], repo, env, secret)
         if not _git(["status", "--porcelain"], repo, env, secret).strip():
             return ""
         _git(["-c", "user.name=RedstonePanel", "-c", "user.email=redstonepanel@localhost", "commit", "--quiet", "-m",
@@ -182,7 +200,7 @@ def sync(force=False, actor="the panel"):
             return {"ok": True, "pushed": False, "error": ""}
         _save_state(tried=time.time())
         try:
-            commit = push(cfg, text, secret)
+            commit = push(cfg, text, secret, snapshot_files(cfg))
         except community.CommunityError as e:
             _save_state(error=str(e))
             manager.write_log(f"[COMMUNITY] The summary couldn't be saved to the repository: {e}")

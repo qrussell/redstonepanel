@@ -73,6 +73,18 @@ Object.assign(ServerApp, {
 				<label class="${note}">Community name<input id="cm-name" class="${field} mt-1" maxlength="60" value="${esc(c.name)}" placeholder="RedstonePanel Minecraft"></label>
 				<label class="${note}">Tagline<input id="cm-tagline" class="${field} mt-1" maxlength="160" value="${esc(c.tagline)}" placeholder="A friendly community, run from home."></label>
 			</div>
+			<div class="mt-3 rounded border border-gray-200 dark:border-gray-700 p-3">
+				<b class="text-sm text-gray-900 dark:text-white">Logo</b>
+				<div class="grid sm:grid-cols-2 gap-3 mt-1">
+					<label class="${note}">Show<select id="cm-logo-mode" class="${field} mt-1">${opts(d.logo_modes || {}, c.logo_mode)}</select></label>
+					<div class="${note}">Your picture (PNG, JPEG, GIF or WebP, up to 400 KB)
+						<input id="cm-logo-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" onchange="ServerApp.uploadCommunityLogo(this)" class="${field} mt-1">
+						${d.logo && d.logo.has ? `<div class="flex items-center gap-3 mt-2">${d.json_url ? `<img src="${esc(d.json_url.replace('_community.json', '_community/logo'))}?v=${esc(d.logo.version)}" alt="" style="max-height:48px;max-width:160px">` : '<span class="text-xs">Uploaded.</span>'}<button onclick="ServerApp.removeCommunityLogo(this)" class="text-xs text-red-500 underline">Remove it</button></div>` : ''}
+					</div>
+				</div>
+				${box('logo-show-name', c.logo_show_name, 'Show the community name next to the logo')}
+				${this.communityLogoNote ? `<p class="text-sm mt-1 ${this.communityLogoNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(this.communityLogoNote.text)}</p>` : ''}
+			</div>
 			<label class="${note} block mt-3">Welcome text (a blank line starts a new paragraph)<textarea id="cm-welcome" rows="4" maxlength="1200" class="${field} mt-1">${esc(c.welcome)}</textarea></label>
 			${link}
 		</div>
@@ -189,6 +201,29 @@ Object.assign(ServerApp, {
 		});
 	},
 
+	async uploadCommunityLogo(input) {
+		const f = input.files[0];
+		if (!f) return;
+		this.communityLogoNote = null;
+		if (f.size > 400 * 1024) { this.communityLogoNote = { ok: false, text: 'That picture is over 400 KB.' }; this.renderCommunity(); return; }
+		const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(f); });
+		const mode = document.getElementById('cm-logo-mode').value;
+		const res = await fetch('/api/community/logo', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) });
+		if (!res.ok) { this.communityLogoNote = { ok: false, text: await this.apiError(res) }; this.renderCommunity(); return; }
+		this.communityData = await res.json();
+		this.communityLogoNote = { ok: true, text: 'Uploaded. Choose "My own logo" and press Save to show it.' };
+		this.renderCommunity();
+		if (mode === 'image') document.getElementById('cm-logo-mode').value = 'image';
+	},
+
+	async removeCommunityLogo(button) {
+		button.disabled = true;
+		const res = await fetch('/api/community/logo', { method: 'DELETE' });
+		this.communityLogoNote = res.ok ? { ok: true, text: 'The logo was removed.' } : { ok: false, text: await this.apiError(res) };
+		if (res.ok) this.communityData = await res.json();
+		this.renderCommunity();
+	},
+
 	async pushCommunitySnapshot(button) {
 		button.disabled = true;
 		this.communityPushNote = null;
@@ -228,6 +263,7 @@ Object.assign(ServerApp, {
 		const all = picked.every(b => b.checked || b.disabled);
 		const body = {
 			enabled: on('enabled'), home: on('home'), template: v('template').value, accent: v('accent').value,
+			logo_mode: v('logo-mode').value, logo_show_name: on('logo-show-name'),
 			name: v('name').value, tagline: v('tagline').value, welcome: v('welcome').value,
 			show_servers: on('show-servers'), servers_layout: v('layout').value, show_addresses: on('show-addresses'),
 			servers: all ? [] : picked.filter(b => b.checked).map(b => b.value),

@@ -3528,7 +3528,9 @@ def _community_view(request: Request):
             "address": _community_address(request, st),
             "announce_error": community.announce_error(),
             "json_url": f"{base}/join/_community.json" if base else None,
-            "sync": communitysync.status()}
+            "sync": communitysync.status(), "logo_modes": community.LOGO_MODES,
+            "logo": {"has": bool(community.logo()), "version": (community.logo() or (0, 0, 0, ""))[3],
+                     "size": len((community.logo() or (b"",))[0])}}
 
 @app.get("/api/community")
 def community_api(request: Request):
@@ -3542,6 +3544,27 @@ def set_community_api(request: Request, body: dict = Body(...)):
         community.save(body, request.state.user["username"])
     except community.CommunityError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    return _community_view(request)
+
+@app.put("/api/community/logo")
+def community_logo_api(request: Request, body: dict = Body(...)):
+    """The community's logo, sent as base64 in {"data": ...}: PNG, JPEG, GIF or WebP, up to 400 KB."""
+    _require_admin(request, "change the community logo")
+    import base64, binascii
+    try:
+        raw = base64.b64decode(str(body.get("data") or ""), validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="The picture couldn't be read.")
+    try:
+        community.save_logo(raw, request.state.user["username"])
+    except community.CommunityError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _community_view(request)
+
+@app.delete("/api/community/logo")
+def community_logo_remove_api(request: Request):
+    _require_admin(request, "remove the community logo")
+    community.remove_logo(request.state.user["username"])
     return _community_view(request)
 
 @app.post("/api/community/snapshot/push")
