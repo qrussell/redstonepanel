@@ -1,6 +1,5 @@
 (function () {
 	'use strict';
-	var cfg = window.rpcLive || {};
 	document.addEventListener('click', function (e) {
 		var b = e.target.closest && e.target.closest('[data-rpc-copy]');
 		if (!b || !navigator.clipboard) { return; }
@@ -30,14 +29,16 @@
 		var src = root.querySelector('[data-rpc-source]');
 		if (src && how[d.source]) { src.textContent = how[d.source]; }
 	}
-	function tick() {
-		if (document.hidden || !cfg.url) { return; }
-		fetch(cfg.url, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (d) {
-			document.querySelectorAll('[data-rpc-root]').forEach(function (r) { apply(r, d); });
-		}).catch(function () {});
+	function tick(root) {
+		var url = root.getAttribute('data-rpc-url');
+		if (document.hidden || !url) { return; }
+		fetch(url, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (d) { apply(root, d); }).catch(function () {});
 	}
 	document.querySelectorAll('[data-rpc-updated]').forEach(function (t) {
 		var n = parseInt(t.getAttribute('data-rpc-updated'), 10); if (n) { t.textContent = new Date(n * 1000).toLocaleString(); }
 	});
-	if (cfg.url) { setInterval(tick, (cfg.every || 30) * 1000); }
+	document.querySelectorAll('[data-rpc-root]').forEach(function (root) {
+		var every = parseInt(root.getAttribute('data-rpc-every'), 10) || 30;
+		setInterval(function () { tick(root); }, every * 1000);
+	});
 }());

@@ -76,11 +76,18 @@ class RPC_Render {
 			return '<div class="rpc-community rpc-theme"><p class="rpc-note">The community page is unavailable right now. Please try again in a few minutes.</p></div>';
 		}
 		$d      = $res['data'];
+		if ( 'live' !== $res['source'] ) { // a saved or backup copy: its status would be old news
+			foreach ( $d['servers'] as $i => $sv ) {
+				$d['servers'][ $i ]['status']  = '';
+				$d['servers'][ $i ]['players'] = null;
+			}
+		}
 		$style  = '' !== $a['style'] ? $a['style'] : RPC_Source::settings()['style'];
 		$panel  = 'theme' !== $style;
 		$layout = in_array( $a['layout'], array( 'grid-1', 'grid-2', 'grid-3', 'grid-4', 'list', 'auto' ), true ) ? $a['layout'] : 'auto';
 		$cls    = 'rpc-community ' . ( $panel ? 'rpc-t-' . $d['template'] . ' rpc-a-' . $d['accent'] : 'rpc-theme' ) . ' rpc-l-' . $layout;
-		$h      = '<div class="' . esc_attr( $cls ) . '" data-rpc-root>';
+		$live   = function_exists( 'rest_url' ) ? ' data-rpc-url="' . esc_url( rest_url( 'redstonepanel/v1/community' ), array( 'https', 'http' ) ) . '" data-rpc-every="30"' : '';
+		$h      = '<div class="' . esc_attr( $cls ) . '" data-rpc-root' . $live . '>';
 		$url    = self::on( $a['discord'] ) ? $d['discord_url'] : '';
 
 		if ( self::on( $a['header'] ) ) {

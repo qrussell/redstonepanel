@@ -76,6 +76,8 @@ $html2 = RPC_Render::page( array( 'data' => $d, 'at' => 1700000000, 'source' => 
 ok( strpos( $html2, 'could not be reached' ) !== false, 'updated line cache' );
 ok( strpos( $html2, 'Be kind' ) === false && strpos( $html2, 'rpc-l-list' ) !== false, 'attrs: rules off, layout' );
 ok( strpos( $html2, 'x</script>' ) === false && strpos( $html2, 'data-rpc-title="Survival"' ) !== false, 'server filter' );
+ok( strpos( $html2, 'rpc-pill' ) === false && strpos( $html2, '3/20' ) === false, 'saved copy hides status and players' );
+ok( strpos( $html, 'rpc-pill' ) !== false && strpos( $html, '2/20 online' ) !== false, 'live shows status and players' );
 ok( strpos( RPC_Render::page( null ), 'unavailable' ) !== false, 'null -> message' );
 
 // --- source: fetch, files, fallbacks

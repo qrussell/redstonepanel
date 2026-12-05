@@ -25,7 +25,6 @@ class RPC_Plugin {
 	private static function enqueue() {
 		wp_enqueue_style( 'rpc-community' );
 		wp_enqueue_script( 'rpc-community' );
-		wp_localize_script( 'rpc-community', 'rpcLive', array( 'url' => esc_url_raw( rest_url( 'redstonepanel/v1/community' ) ), 'every' => 30 ) );
 	}
 
 	public static function shortcode( $atts ) {
