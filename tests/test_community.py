@@ -310,7 +310,7 @@ class LiveAddress(Base):
         from core import cftunnel
         self.on()
         C.save({"enabled": True}, "admin")
-        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org"):
+        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org/join/_community"):
             from core import communitysync as CS
             text = CS.snapshot_text()[0]
         self.assertEqual(json.loads(text)["live_json"], "https://community.example.org/join/_community.json")
