@@ -9676,7 +9676,9 @@ const ServerApp = {
 		const res = await fetch('/api/settings/join', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ enabled: document.getElementById('join-on').checked,
 			                       port: parseInt(document.getElementById('join-port').value, 10) || 0,
-			                       index: document.getElementById('join-index').checked }) });
+			                       index: document.getElementById('join-index').checked,
+			                       header: document.getElementById('join-header').checked,
+			                       newtab: document.getElementById('join-newtab').checked }) });
 		if (!res.ok) {
 			this.joinNote = { key: '', text: await this.apiError(res), ok: false };
 			return this.loadJoin();
@@ -9883,6 +9885,14 @@ const ServerApp = {
 			<label class="flex items-start gap-2 mb-3 text-sm cursor-pointer">
 				<input type="checkbox" id="join-index" ${l.index ? 'checked' : ''} class="mt-1">
 				<span><b class="text-gray-900 dark:text-white">Also list the public pages at /join</b><br><span class="${note}">Off: a page is found only by its own link.</span></span>
+			</label>
+			<label class="flex items-start gap-2 mb-3 text-sm cursor-pointer">
+				<input type="checkbox" id="join-header" ${l.header ? 'checked' : ''} class="mt-1">
+				<span><b class="text-gray-900 dark:text-white">Show the site menu on each server's page</b><br><span class="${note}">The list at /join and the Community page always have it, so they read as one website. Off: a server's page stands alone, which suits a link given to one person.</span></span>
+			</label>
+			<label class="flex items-start gap-2 mb-3 text-sm cursor-pointer">
+				<input type="checkbox" id="join-newtab" ${l.newtab ? 'checked' : ''} class="mt-1">
+				<span><b class="text-gray-900 dark:text-white">Open a server's page in a new tab</b><br><span class="${note}">For links from the list, the menu and the Community page.</span></span>
 			</label>
 			<div class="flex flex-wrap items-end gap-2">
 				<label class="${note}">Port<br><input id="join-port" type="number" min="1" max="65535" value="${esc(l.port)}" class="${field} w-28 mt-1"></label>

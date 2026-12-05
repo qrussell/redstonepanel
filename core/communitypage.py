@@ -24,6 +24,7 @@ def _status(site, view):
 
 
 def _server_card(site, view, addresses):
+    tab = ' target="_blank" rel="noopener"' if newtab() else ""
     bits = " · ".join(x for x in (view["edition"], view["loader"] if view["needs"] == "mods" else "",
                                   view["minecraft"]) if x)
     pl = view.get("players")
@@ -41,7 +42,7 @@ def _server_card(site, view, addresses):
             f'data-title="{e(view["title"].lower())}"><header><div><h3>{e(view["title"])}</h3>'
             f'<span class="muted">{e(bits)}</span></div>{_status(site, view)}</header>{count}'
             f'<div class="addr">{rows}</div>'
-            f'<p class="act"><a class="btn" href="/join/{e(quote(view["path"], safe=""))}">How to join</a></p></article>')
+            f'<p class="act"><a class="btn" href="/join/{e(quote(view["path"], safe=""))}"{tab}>How to join</a></p></article>')
 
 
 def pick_views(site, cfg):
@@ -76,23 +77,24 @@ LOGO = ('<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidde
         'fill="currentColor"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="#fff" opacity=".85"/></svg>')
 
 
-def _brand(cfg, name):
+def _brand(cfg, name, href="{e(href)}"):
     """The header's left side: the redstone mark, the admin's own logo, or the name as styled text."""
     mode = cfg["logo_mode"]
     got = community.logo() if mode == "image" else None
     if mode == "image" and got:
         mark = f'<img class="logo-img" src="/join/_community/logo?v={e(got[3])}" alt="" height="32">'
-        return (f'<a class="brand" href="#top">{mark}<span>{e(name)}</span></a>' if cfg["logo_show_name"]
-                else f'<a class="brand" href="#top">{mark}<span class="sr">{e(name)}</span></a>')
+        return (f'<a class="brand" href="{e(href)}">{mark}<span>{e(name)}</span></a>' if cfg["logo_show_name"]
+                else f'<a class="brand" href="{e(href)}">{mark}<span class="sr">{e(name)}</span></a>')
     if mode == "text":
-        return f'<a class="brand brand-text" href="#top"><span>{e(name)}</span></a>'
-    return f'<a class="brand" href="#top">{LOGO}<span>{e(name)}</span></a>'
+        return f'<a class="brand brand-text" href="{e(href)}"><span>{e(name)}</span></a>'
+    return f'<a class="brand" href="{e(href)}">{LOGO}<span>{e(name)}</span></a>'
 
 
-def _topbar(cfg, name, url, menu, has):
-    items = ""
+def _topbar(cfg, name, url, menu, has, href="#top", before="", blank=False):
+    items = before
     if menu["pages"]:
-        links = "".join(f'<a href="{e(p["path"])}">{e(p["title"])}</a>' for p in menu["pages"])
+        tab = ' target="_blank" rel="noopener"' if blank else ""
+        links = "".join(f'<a href="{e(p["path"])}"{tab}>{e(p["title"])}</a>' for p in menu["pages"])
         items += f'<details class="dd"><summary>Server join pages</summary><div class="dd-list">{links}</div></details>'
     if menu["join_index"]:
         items += '<a href="/join">All join pages</a>'
@@ -100,9 +102,44 @@ def _topbar(cfg, name, url, menu, has):
         items += f'<a href="#{anchor}">{e(label)}</a>'
     if url:
         items += f'<a class="btn primary small-btn" href="{e(url)}" rel="noopener noreferrer">Discord</a>'
-    return (f'<header class="topbar"><div class="bar">{_brand(cfg, name)}'
+    return (f'<header class="topbar"><div class="bar">{_brand(cfg, name, href)}'
             f'<button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu">&#9776;</button>'
             f'<nav id="menu">{items}</nav></div></header>')
+
+
+def newtab():
+    """Setting: do links to a server's join page open in a new tab (default yes)."""
+    try:
+        from core import settings as panel_settings
+        return bool(panel_settings.load().get("join_newtab", True))
+    except Exception:
+        return True
+
+
+def site_header(site):
+    """1.38.4: the Community page's header over the join pages (the list and every page), so the
+    menu is the same everywhere. It follows the Community page's logo, name, colours and Discord
+    button while that page is on; when it is off, a plain header with the redstone mark and the
+    list of join pages. Any failure gives no header: the page itself still works."""
+    try:
+        cfg = community.load()
+        on = bool(cfg["enabled"])
+        if not on:
+            cfg = dict(community.DEFAULTS)
+        name = (cfg["name"] if on else "") or ("Our Minecraft community" if on else "Minecraft servers")
+        menu = nav(site)
+        if not on and not menu["join_index"]:      # list off and no Community page: don't name servers the owner didn't list
+            menu["pages"] = []
+        before = '<a href="/join/_community">Community</a>' if on else ""
+        url = discord_url(cfg) if on and cfg["show_discord"] else ""
+        if not (on or menu["pages"] or menu["join_index"]):
+            return ""
+        href = "/join/_community" if on else ("/join" if menu["join_index"] else "#top")
+        top = _topbar(cfg, name, url, menu, [], href, before, blank=newtab())
+        return (f'<div class="community sitehead t-{e(cfg["template"])} a-{e(cfg["accent"])}">'
+                f'<a class="skip" href="#main">Skip to the content</a>{top}</div>')
+    except Exception:
+        return ""
 
 
 def discord_url(cfg):
@@ -160,7 +197,7 @@ def render(site, cfg, views, announcements):
         + ([("news", "Announcements")] if cfg["show_announcements"] and announcements else []) \
         + ([("rules", "Rules")] if cfg["show_rules"] and cfg["rules"] else []) \
         + ([("faq", "Questions")] if cfg["show_faq"] and cfg["faq"] else [])
-    top = _topbar(cfg, name, url, menu, has)
+    top = _topbar(cfg, name, url, menu, has, blank=newtab())
     foot = (f'<footer>Community page by <a href="{WEBSITE}" rel="noopener noreferrer">RedstonePanel</a>, '
             'the free self-hosted Minecraft server panel.</footer>' if cfg["show_referral"] else "")
     v = quote(site._asset_version(), safe="")

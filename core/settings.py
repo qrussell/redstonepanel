@@ -60,6 +60,10 @@ DEFAULTS = {
     "join_enabled": False,
     "join_port": 8444,
     "join_index": False,
+    # 1.38.4: the Community page's header over the list of join pages is always on; over each server's
+    # own page it is a choice (off: standalone). Links to a server's page open in a new tab (a choice).
+    "join_header": False,
+    "join_newtab": True,
     # 1.21.9: join pages behind a reverse proxy such as HAProxy (on pfSense or anywhere else).
     # join_proxies: the proxy's own addresses (IPs or networks); requests from them may say who
     # the player is in X-Forwarded-For. join_proxy_only: answer nobody else on the join port.
@@ -194,7 +198,7 @@ def validate(new):
     if s["sftp_port"] in (s["http_port"], s["https_port"]) or s["sftp_port"] == 22:
         raise SettingsError("Choose an SFTP port that isn't the panel's own port or 22 (this machine's SSH).")
 
-    for key in ("join_enabled", "join_index"):
+    for key in ("join_enabled", "join_index", "join_header", "join_newtab"):
         if not isinstance(s[key], bool):
             raise SettingsError("Public pages must be on or off.")
     try:

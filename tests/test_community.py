@@ -325,3 +325,74 @@ class Polish(Base):
         self.assertIn('name="description" content="Hi &quot;there&quot;"', page)
         self.assertIn('href="#main"', page)
         self.assertNotIn("<b>Home", page)
+
+
+class JoinHeader(Base):
+    """1.38.4: the Community page's header over the join pages."""
+    def test_page_and_list_have_the_header_with_community_settings(self):
+        self.on()
+        self.settings["join_index"] = True
+        C.save({"enabled": True, "name": "Our <b>home", "accent": "blue", "logo_mode": "text",
+                "discord_url": "https://discord.gg/abc123"}, "admin")
+        for path in ("/join",):
+            page = self.get(path).body.decode()
+            self.assertIn('class="topbar"', page, path)
+            self.assertIn("Our &lt;b&gt;home", page)
+            self.assertNotIn("<b>home", page)
+            self.assertIn("brand-text", page)                       # logo mode follows the Community page
+            self.assertIn("a-blue", page)
+            self.assertIn('href="/join/_community">Community', page)
+            self.assertIn('href="/join">All join pages', page)
+            self.assertIn('<summary>Server join pages</summary>', page)
+            self.assertIn("https://discord.gg/abc123", page)
+            self.assertIn("community.js", page)
+            self.assertNotIn("style=", page)                       # the CSP allows no inline style
+
+    def test_community_off_gives_a_plain_header(self):
+        self.on()
+        self.settings["join_index"] = True
+        page = self.get("/join").body.decode()
+        self.assertIn('class="topbar"', page)
+        self.assertIn("Minecraft servers", page)
+        self.assertNotIn('href="/join/_community"', page)           # nothing to link to
+        self.assertIn('href="/join">All join pages', page)
+        self.assertNotIn("discord.gg", page)
+
+    def test_list_off_and_community_off_names_no_server(self):
+        self.on()
+        self.settings["join_index"] = False
+        C.save({"enabled": False}, "admin")
+        self.assertNotIn("Server join pages", self.get("/join").body.decode())   # the owner didn't list them anywhere
+
+    def test_a_server_page_stays_standalone(self):
+        self.on()
+        self.settings["join_index"] = True
+        C.save({"enabled": True}, "admin")
+        page = self.get("/join/survival")
+        self.assertEqual(page.status, 200)
+        self.assertNotIn('class="topbar"', page.body.decode())
+
+    def test_header_on_server_pages_is_a_setting(self):
+        self.on()
+        self.settings["join_index"] = True
+        self.settings["join_header"] = True
+        C.save({"enabled": True}, "admin")
+        self.assertIn('class="topbar"', self.get("/join/survival").body.decode())
+
+    def test_new_tab_is_a_setting(self):
+        self.on()
+        self.settings["join_index"] = True
+        self.settings["join_newtab"] = False
+        C.save({"enabled": True}, "admin")
+        for path in ("/join", "/join/_community"):
+            body = self.get(path).body.decode()
+            self.assertIn('href="/join/survival"', body, path)
+            self.assertNotIn("_blank", body, path)
+
+    def test_links_to_join_pages_open_in_a_new_tab(self):
+        self.on()
+        self.settings["join_index"] = True
+        C.save({"enabled": True}, "admin")
+        for path in ("/join", "/join/_community"):
+            body = self.get(path).body.decode()
+            self.assertIn('href="/join/survival" target="_blank" rel="noopener"', body, path)
