@@ -19,6 +19,12 @@ redstonepanel (1.38.3) noble; urgency=medium
     a skip link and clearer focus outlines. Uploading a logo keeps what you
     typed, and the accent colours are easier to read in the light style.
   * The saved copy's live address no longer has its path twice.
+  * A WordPress plugin for the Community page (RedstonePanel Community): a
+    shortcode, a block and native Divi modules show your servers on your own
+    WordPress site, with a cached copy and a Last updated time. It is a zip
+    attached to the release, not part of the package.
+  * The sign-in page uses the panel's own dialog, and a link in the router
+    tip points to the right guide.
 
  -- Quentin Russell <quentin.russell@cielocloud.org>  Sat, 05 Dec 2026 00:00:00 +0000
 

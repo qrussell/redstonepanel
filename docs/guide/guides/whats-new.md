@@ -13,6 +13,7 @@ the dashboard.
 
 - **Desktop:** a rail of buttons (icon over a short name) beside a server list that has the whole height; about 20 servers fit on a 1080p screen instead of 5.
 - **Find a server:** a box above the list filters it as you type (desktop and phone).
+- **WordPress plugin:** a zip attached to the release shows your Community page on your own WordPress site (shortcode, block, Divi modules).
 - **Phone:** the servers come first; the tools are one row of icons with names, and the account buttons at the end of the menu have names too.
 - **Community page:** a Save button in each section, a layout choice for the servers (grid or list), a header with your logo and a menu, and an easier setup for a website of your own.
 
