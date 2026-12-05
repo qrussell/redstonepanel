@@ -2571,6 +2571,8 @@ def send_chat_message(server_name, message):
                   else f"[WARNING] {server_name} didn't confirm the save from Live Chat.")
         return ""
     # The text and a real carriage return go to the console as one item: nothing parses quotes or escapes.
+    log_file = os.path.join(d, "server.log")
+    offset = _log_size(log_file)
     result = console.send(server_name, command)
     if result is None:
         write_log("[ERROR] screen executable not found. Please install it.")
@@ -2580,7 +2582,48 @@ def send_chat_message(server_name, message):
         return "error"
     if not is_command:
         _record_sent(server_name, message)
-    return ""   # bedrock gives no command output to show
+        return ""
+    return _bedrock_command_output(log_file, offset)
+
+def _log_size(path):
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return 0
+
+def bedrock_output_lines(text):
+    """What a Bedrock command printed: the console lines after it, minus the time stamp and
+    minus the chat and join lines the chat window already shows."""
+    out = []
+    for line in ANSI_RE.sub('', text).replace('\r', '\n').splitlines():
+        line = line.strip()
+        m = BEDROCK_RE.search(line)
+        msg = (m.group(2) if m else line).strip()
+        if not msg or _classify(msg) is not None:
+            continue
+        out.append(msg)
+    return "\n".join(out)
+
+def _bedrock_command_output(log_file, offset, wait=3.0):
+    """Bedrock has no RCON, so a command's answer is only in server.log, which the screen log
+    flushes about once a second. Waits for it to appear and settle, then returns it."""
+    deadline = time.time() + wait
+    last, last_change, text = offset, time.time(), ""
+    while time.time() < deadline:
+        time.sleep(0.25)
+        size = _log_size(log_file)
+        if size != last:
+            last, last_change = size, time.time()
+        elif size > offset and time.time() - last_change >= 0.6:
+            break
+    if last > offset:
+        try:
+            with system.game_files(), open(log_file, "r", encoding="utf-8", errors="replace") as f:
+                f.seek(offset)
+                text = f.read()
+        except OSError:
+            return ""
+    return bedrock_output_lines(text)
 
 # ---------------------------------------------------------------------------
 # Bedrock: relay in-game chat into the console log (vanilla BDS never prints it)

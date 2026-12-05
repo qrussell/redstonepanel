@@ -260,3 +260,12 @@ class BedrockSaveButton(unittest.TestCase):
     def test_resumes_even_when_the_server_never_answers(self):
         out, hold, screen = self._run(None)
         screen.assert_called_once_with("b", "save resume")
+
+
+class BedrockCommandOutput(unittest.TestCase):
+    def test_list_answer_comes_back(self):
+        from core import manager
+        text = ("[2026-12-05 10:00:00:123 INFO] There are 1/10 players online:\n"
+                "Steve\n"
+                "[2026-12-05 10:00:01:000 INFO] Player connected: Alex, xuid: 1\n")
+        self.assertEqual(manager.bedrock_output_lines(text), "There are 1/10 players online:\nSteve")
