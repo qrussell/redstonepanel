@@ -94,6 +94,7 @@
         </div>
     </form>
 
+    <script src="/static/js/dialogs.js"></script>
     <script src="/static/js/passkey.js"></script>
     <script>
         (function () {
@@ -289,7 +290,7 @@
                         return;
                     }
                     if (typeof data.recovery_left === 'number') {
-                        alert(data.recovery_left
+                        await rpAlert(data.recovery_left
                             ? `Signed in with a recovery code. ${data.recovery_left} left. If you lost your phone, set up two-factor again under 🔑 Password.`
                             : 'That was your last recovery code. Make new ones under 🔑 Password now.');
                     }
