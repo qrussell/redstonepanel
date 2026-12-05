@@ -110,7 +110,7 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.38
 
-**1.38.4** adds List players and Save world to Bedrock Live Chat, gives the join pages list the Community page's header, lets the Update now box be closed while the update runs in the background, and makes the panel easier to use with a screen reader and in low contrast (named fields, readable colours, Retry on failed loads).
+**1.38.4** adds List players and Save world to Bedrock Live Chat, gives the join pages list the Community page's header, makes the Community page and join pages light or dark, lets the Update now box be closed while the update runs in the background, and makes the panel easier to use with a screen reader and in low contrast (named fields, readable colours, Retry on failed loads).
 
 **1.38.3** gives the desktop panel a rail of buttons beside a server list that has the whole height (about 20 servers fit on a 1080p screen), adds **Find a server**, puts the servers first on the phone menu, and adds a layout choice, a header and logo, and easier setup to the Community page.
 

@@ -3134,7 +3134,7 @@ As built: Bedrock's Live Chat row gained List players and Save world (`save hold
 `save resume`, the backup path). The join list at `/join` renders the Community page's header; two Public pages
 switches choose the site menu on server pages (off) and new tabs (on). Accessibility: one polite live region
 `#rp-live`, names for unlabelled fields, contrast fixes found with axe-core in both themes, and an inline
-message with Retry where a load fails. Update now (panel and node cards) can be hidden while the update runs; a corner note reopens it (!332). The Community card shows a server's address on one line.
+message with Retry where a load fails. The Community page and join pages follow light or dark with an Auto / Light / Dark button (!333). Update now (panel and node cards) can be hidden while the update runs; a corner note reopens it (!332). The Community card shows a server's address on one line.
 
 ### 1.38.3: roomier sidebar and Community page *(5 Dec 2026)*
 
