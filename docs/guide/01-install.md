@@ -45,6 +45,9 @@ restarts, and the page reloads by itself, usually within a minute. Game servers 
 The progress box has a **Hide** button (or ✕): the update carries on in the background, with a small
 progress note in the corner of the page that reopens the box with **Details**, and the panel stays
 usable. The same goes for **Update now** on a node's card.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/update-progress.png"><img src="images/update-progress.png" alt="The dashboard with Update now's box hidden: a progress note in the bottom right corner"></picture>
+
 **Check for updates** on the Host card asks apt straight away instead of waiting for the daily
 check. From a terminal, `sudo redstonepanel upgrade` does the same, or use
 `sudo apt update && sudo apt upgrade`.
