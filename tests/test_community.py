@@ -396,3 +396,25 @@ class JoinHeader(Base):
         for path in ("/join", "/join/_community"):
             body = self.get(path).body.decode()
             self.assertIn('href="/join/survival" target="_blank" rel="noopener"', body, path)
+
+
+class LightDark(Base):
+    """1.38.5: light and dark on the Community page and the list."""
+    def test_pages_load_theme_script_and_have_the_button(self):
+        self.on()
+        self.settings["join_index"] = True
+        C.save({"enabled": True}, "admin")
+        for path in ("/join/_community", "/join"):
+            body = self.get(path).body.decode()
+            self.assertIn('/join/assets/theme.js', body, path)
+            self.assertIn('class="theme-btn"', body, path)
+        self.assertIn('/join/assets/theme.js', self.get("/join/survival").body.decode())
+        r = self.get("/join/assets/theme.js")
+        self.assertEqual(r.status, 200)
+        self.assertIn(b"rp-join-theme", r.body)
+
+    def test_css_has_both_looks_for_every_style(self):
+        css = open(os.path.join(S.ASSET_DIR, "community.css")).read() + open(os.path.join(S.ASSET_DIR, "join.css")).read()
+        self.assertIn('html[data-theme="light"]', css)
+        self.assertIn('html[data-theme="dark"]', css)
+        self.assertIn("prefers-color-scheme: dark", css)

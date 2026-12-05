@@ -11,7 +11,7 @@ static/img/redstonepanel-icon.svg static/img/redstonepanel-logo.svg static/img/r
 static/css/tailwind.css usr/share/redstonepanel/static/css/
 static/js/dialogs.js static/js/app.js static/js/invites.js static/js/community.js static/js/chat-commands.js static/js/propfile.js static/js/terminal.js static/js/passkey.js usr/share/redstonepanel/static/js/
 static/vendor/xterm/xterm.js static/vendor/xterm/xterm.css static/vendor/xterm/addon-fit.js static/vendor/xterm/LICENSE usr/share/redstonepanel/static/vendor/xterm/
-static/join/join.css static/join/join.js static/join/community.css static/join/community.js usr/share/redstonepanel/static/join/
+static/join/join.css static/join/join.js static/join/community.css static/join/community.js static/join/theme.js usr/share/redstonepanel/static/join/
 packaging/redstonepanel usr/sbin/
 packaging/minecraft-.service.d/redstonepanel.conf usr/lib/systemd/system/minecraft-.service.d/
 packaging/needrestart/redstonepanel.conf etc/needrestart/conf.d/
