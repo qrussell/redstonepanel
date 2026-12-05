@@ -632,7 +632,7 @@
                             REDSTONE<span class="redstone-glow-text">PANEL</span>
                         </span>
                         <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-pixel bg-redstone/20 text-redstone-bright border border-redstone/50 rounded w-fit">
-                            v1.38.3
+                            v1.38.4
                         </span>
                     </div>
                 </a>
@@ -747,7 +747,7 @@
             <!-- Status Pill -->
             <div class="inline-flex items-center gap-2.5 mc-slot rounded-full px-4 py-1.5 mb-7">
                 <span class="w-2.5 h-2.5 rounded-sm redstone-lamp"></span>
-                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.38.3</span>
+                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.38.4</span>
             </div>
 
             <!-- Main Headline -->
@@ -1189,18 +1189,34 @@
                     <!-- Vertical Redstone Wire Rail -->
                     <div class="absolute left-3 sm:left-5 top-2 bottom-2 w-1.5 rounded-full redstone-rail transition-all duration-300"></div>
 
-                    <!-- v1.38.3 -->
+                    <!-- v1.38.4 -->
                     <div class="relative">
                         <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] redstone-lamp"></div>
 
                         <div class="mc-panel redstone-wire-border rounded-xl p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.38.3 &mdash; A roomier sidebar, WordPress and Community page</h3>
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.38.4 &mdash; Bedrock chat buttons, matching join pages, light and dark, accessibility</h3>
                                 <span class="px-2.5 py-1 text-[10px] font-pixel bg-emerald-500/20 text-emerald-400 border-emerald-500/40 border rounded">
                                     SHIPPING NOW
                                 </span>
                             </div>
                             <ul class="space-y-2 text-sm text-gray-300">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Bedrock Live Chat (1.38.4):</strong> List players and Save world buttons, as on Java servers, with the answer shown in the chat.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Join pages match the Community page (1.38.4):</strong> the list at /join has the Community header, the Community page and join pages are light or dark with an Auto / Light / Dark button, a server's address sits on one line, and a Ports and how to connect box tells visitors how to join.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Update now in the background (1.38.4):</strong> close the update box and the update carries on, with a progress note in the corner.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Easier to use (1.38.4):</strong> screen readers read out messages, fields have names, colours are easier to read, and a list that fails to load shows a Retry button.</span>
+                                </li>
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
                                     <span><strong>A roomier sidebar (1.38.3):</strong> on a computer, a rail of buttons sits beside a server list with the whole height (about 20 servers fit on a 1080p screen), with a Find a server box. On a phone the servers come first, the tools are a row of icons with names, and the account buttons at the end have names too.</span>
@@ -2138,7 +2154,7 @@
             syncSlidersToSelectedServer();
             renderServers();
             updateNodeGauges();
-            appendConsoleLog('RedstonePanel v1.38.3 Web Console initialized.', 'success');
+            appendConsoleLog('RedstonePanel v1.38.4 Web Console initialized.', 'success');
             appendConsoleLog('Connected to <strong>ubuntu-prod-01</strong> &bull; Type <strong>help</strong> or click a quick command.', 'info');
 
             setInterval(updateNodeGauges, 2800);
