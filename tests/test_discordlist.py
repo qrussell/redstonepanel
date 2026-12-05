@@ -120,6 +120,11 @@ class Fresh(unittest.TestCase):
         self.servers = [JAVA, BEDROCK, CREATIVE, ANARCHY]
         self.status = {s["key"]: summary(s["name"], s["edition"]) for s in self.servers}
         self.log, self.lists = [], {}
+        # Start/Stop timers are module state; a button test leaving one behind changed how a later test's
+        # message rendered (an extra edit), so every test starts with none
+        for timers in (L._stops, D._starts, D._starts_by_user,
+                       J._starts, J._starts_by_ip, J._stops):
+            timers.clear()
 
         def change(s, action, name):
             names = self.lists.setdefault(s["key"], [])
