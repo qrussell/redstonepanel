@@ -13,9 +13,23 @@ class RPC_Render {
 		'offline'  => array( 'off', 'Offline' ),
 	);
 
+	/** The page sections, in order. Each can also be used alone (shortcode, block, Divi element). */
+	const SECTIONS = array(
+		'header'        => 'Header (name, tagline, logo, Discord button)',
+		'welcome'       => 'Welcome text',
+		'discord'       => 'Discord button',
+		'steps'         => 'Get started steps',
+		'servers'       => 'Servers',
+		'announcements' => 'Announcements',
+		'rules'         => 'Rules',
+		'faq'           => 'Questions',
+		'updated'       => 'Last updated line',
+	);
+
 	public static function defaults() {
 		return array( 'layout' => 'auto', 'servers' => '', 'header' => 'yes', 'steps' => 'yes', 'discord' => 'yes',
-			'announcements' => 'yes', 'rules' => 'yes', 'faq' => 'yes', 'style' => '' );
+			'announcements' => 'yes', 'rules' => 'yes', 'faq' => 'yes', 'welcome' => 'yes', 'updated' => 'yes', 'credit' => 'yes', 'style' => '',
+			'heading' => 'yes', 'addresses' => 'yes', 'copy' => 'yes', 'status' => 'yes', 'join' => 'yes', 'limit' => '0' );
 	}
 
 	private static function on( $v ) {
@@ -32,9 +46,9 @@ class RPC_Render {
 		return $o;
 	}
 
-	private static function copy_row( $label, $value ) {
+	private static function copy_row( $label, $value, $copy ) {
 		return '<div class="rpc-row"><span class="rpc-label">' . esc_html( $label ) . '</span><code>' . esc_html( $value ) . '</code>'
-			. '<button type="button" class="rpc-copy" data-rpc-copy="' . esc_attr( $value ) . '" aria-label="' . esc_attr( 'Copy ' . $label ) . '">Copy</button></div>';
+			. ( $copy ? '<button type="button" class="rpc-copy" data-rpc-copy="' . esc_attr( $value ) . '" aria-label="' . esc_attr( 'Copy ' . $label ) . '">Copy</button>' : '' ) . '</div>';
 	}
 
 	private static function pill( $status ) {
@@ -45,109 +59,175 @@ class RPC_Render {
 		return '<span class="rpc-pill rpc-' . esc_attr( $cls ) . '" data-rpc-pill>' . esc_html( $label ) . '</span>';
 	}
 
-	public static function server_card( $s, $d ) {
+	public static function server_card( $s, $d, $a = array() ) {
+		$a    = array_merge( self::defaults(), $a );
 		$bits = array_filter( array( $s['edition'], $s['loader'], $s['version'] ) );
 		$html = '<article class="rpc-server" data-rpc-title="' . esc_attr( $s['title'] ) . '"><header><div><h3>' . esc_html( $s['title'] ) . '</h3>'
-			. '<span class="rpc-muted">' . esc_html( implode( ' · ', $bits ) ) . '</span></div>' . self::pill( $s['status'] ) . '</header>';
-		if ( $s['players'] && $s['players']['max'] > 0 ) {
-			$html .= '<span class="rpc-muted" data-rpc-players>' . (int) $s['players']['online'] . '/' . (int) $s['players']['max'] . ' online</span>';
-		} else {
-			$html .= '<span class="rpc-muted" data-rpc-players></span>';
+			. '<span class="rpc-muted">' . esc_html( implode( ' · ', $bits ) ) . '</span></div>' . ( self::on( $a['status'] ) ? self::pill( $s['status'] ) : '' ) . '</header>';
+		if ( self::on( $a['status'] ) ) {
+			$html .= '<span class="rpc-muted" data-rpc-players>' . ( $s['players'] && $s['players']['max'] > 0 ? (int) $s['players']['online'] . '/' . (int) $s['players']['max'] . ' online' : '' ) . '</span>';
 		}
-		if ( $s['java'] ) {
-			$html .= self::copy_row( 'Java address', $s['java'] );
-		}
-		if ( $s['bedrock'] ) {
-			$html .= self::copy_row( 'Bedrock address', $s['bedrock']['host'] );
-			if ( '' !== $s['bedrock']['port'] ) {
-				$html .= self::copy_row( 'Bedrock port', $s['bedrock']['port'] );
+		$copy = self::on( $a['copy'] );
+		if ( self::on( $a['addresses'] ) ) {
+			if ( $s['java'] ) {
+				$html .= self::copy_row( 'Java address', $s['java'], $copy );
+			}
+			if ( $s['bedrock'] ) {
+				$html .= self::copy_row( 'Bedrock address', $s['bedrock']['host'], $copy );
+				if ( '' !== $s['bedrock']['port'] ) {
+					$html .= self::copy_row( 'Bedrock port', $s['bedrock']['port'], $copy );
+				}
 			}
 		}
-		if ( $s['join_path'] && $d['join_base'] ) {
+		if ( self::on( $a['join'] ) && $s['join_path'] && $d['join_base'] ) {
 			$html .= '<p><a class="rpc-btn" href="' . esc_url( $d['join_base'] . $s['join_path'], array( 'https' ) ) . '" rel="noopener">How to join</a></p>';
 		}
 		return $html . '</article>';
 	}
 
-	/** $res = RPC_Source::get() result (or null). */
+	private static function title( $text, $a ) {
+		return self::on( $a['heading'] ) ? '<h3>' . esc_html( $text ) . '</h3>' : '';
+	}
+
+	private static function discord_button( $d, $primary = true ) {
+		return $d['discord_url'] ? '<a class="rpc-btn' . ( $primary ? ' rpc-primary' : '' ) . '" href="' . esc_url( $d['discord_url'], array( 'https' ) ) . '" rel="noopener noreferrer">Join our Discord</a>' : '';
+	}
+
+	/** One section's HTML (no outer wrapper); '' when it has nothing to show. */
+	public static function section( $name, $res, $a ) {
+		$a = array_merge( self::defaults(), array_map( 'strval', (array) $a ) );
+		$d = $res['data'];
+		switch ( $name ) {
+			case 'header':
+				$h = '<header class="rpc-hero">';
+				if ( $d['logo'] ) {
+					$h .= '<img class="rpc-logo" src="' . esc_url( $d['logo'], array( 'https' ) ) . '" alt="" loading="lazy">';
+				}
+				$h .= '<h2>' . esc_html( $d['name'] ? $d['name'] : 'Our Minecraft community' ) . '</h2>';
+				if ( $d['tagline'] ) {
+					$h .= '<p class="rpc-tagline">' . esc_html( $d['tagline'] ) . '</p>';
+				}
+				if ( self::on( $a['discord'] ) && $d['discord_url'] ) {
+					$h .= '<p>' . self::discord_button( $d ) . '</p>';
+				}
+				return $h . '</header>';
+			case 'welcome':
+				return $d['welcome'] ? '<section class="rpc-card">' . self::paragraphs( $d['welcome'] ) . '</section>' : '';
+			case 'discord':
+				return $d['discord_url'] ? '<p class="rpc-discord">' . self::discord_button( $d ) . '</p>' : '';
+			case 'steps':
+				if ( ! $d['discord_url'] || ! $d['show_steps'] ) {
+					return '';
+				}
+				return '<section class="rpc-card">' . self::title( 'Get started', $a ) . '<ol><li>Join the Discord with the button above.</li>'
+					. '<li>Link your Minecraft name there when the bot asks (or type <code>/minecraft</code>).</li>'
+					. '<li>Wait for approval if the Discord says you need it; you are whitelisted automatically.</li>'
+					. '<li>Pick a server below and add its address in Minecraft.</li></ol></section>';
+			case 'servers':
+				$want  = array_filter( array_map( 'trim', explode( ',', strtolower( $a['servers'] ) ) ) );
+				$limit = max( 0, (int) $a['limit'] );
+				$cards = '';
+				$n     = 0;
+				foreach ( $d['servers'] as $sv ) {
+					if ( $want && ! in_array( strtolower( $sv['title'] ), $want, true ) ) {
+						continue;
+					}
+					if ( $limit && ++$n > $limit ) {
+						break;
+					}
+					$cards .= self::server_card( $sv, $d, $a );
+				}
+				return '<section class="rpc-card rpc-servers">' . self::title( 'Servers', $a ) . ( $cards ? '<div class="rpc-grid">' . $cards . '</div>' : '<p>No servers are shown yet.</p>' ) . '</section>';
+			case 'announcements':
+				if ( ! $d['announcements'] ) {
+					return '';
+				}
+				$limit = max( 0, (int) $a['limit'] );
+				$h     = '<section class="rpc-card">' . self::title( 'Announcements', $a ) . '<ul class="rpc-news">';
+				foreach ( $limit ? array_slice( $d['announcements'], 0, $limit ) : $d['announcements'] as $n ) {
+					$h .= '<li><p>' . esc_html( $n['text'] ) . '</p><span class="rpc-muted">' . esc_html( trim( $n['author'] . ( $n['at'] ? ' · ' . $n['at'] : '' ), ' ·' ) ) . '</span></li>';
+				}
+				return $h . '</ul></section>';
+			case 'rules':
+				if ( ! $d['rules'] ) {
+					return '';
+				}
+				$h = '<section class="rpc-card">' . self::title( 'Rules', $a ) . '<ol class="rpc-rules">';
+				foreach ( $d['rules'] as $r ) {
+					$h .= '<li>' . esc_html( $r ) . '</li>';
+				}
+				return $h . '</ol></section>';
+			case 'faq':
+				if ( ! $d['faq'] ) {
+					return '';
+				}
+				$h = '<section class="rpc-card">' . self::title( 'Questions', $a );
+				foreach ( $d['faq'] as $f ) {
+					$h .= '<details><summary>' . esc_html( $f['q'] ) . '</summary>' . self::paragraphs( $f['a'] ) . '</details>';
+				}
+				return $h . '</section>';
+			case 'updated':
+				return self::updated_line( $res );
+		}
+		return '';
+	}
+
+	/** The outer element: look classes + the data the live-refresh script reads. */
+	public static function wrap( $inner, $res, $a, $extra = '' ) {
+		$a      = array_merge( self::defaults(), array_map( 'strval', (array) $a ) );
+		$d      = $res['data'];
+		$style  = '' !== $a['style'] ? $a['style'] : RPC_Source::settings()['style'];
+		$layout = in_array( $a['layout'], array( 'grid-1', 'grid-2', 'grid-3', 'grid-4', 'list', 'auto' ), true ) ? $a['layout'] : 'auto';
+		$look   = 'theme' !== $style ? 'rpc-t-' . $d['template'] . ' rpc-a-' . $d['accent'] : 'rpc-theme';
+		$live   = function_exists( 'rest_url' ) ? ' data-rpc-url="' . esc_url( rest_url( 'redstonepanel/v1/community' ), array( 'https', 'http' ) ) . '" data-rpc-every="30"' : '';
+		return '<div class="' . esc_attr( trim( 'rpc-community ' . $look . ' rpc-l-' . $layout . ' ' . $extra ) ) . '" data-rpc-root' . $live . '>' . $inner . '</div>';
+	}
+
+	private static function unavailable() {
+		return '<div class="rpc-community rpc-theme"><p class="rpc-note">The community page is unavailable right now. Please try again in a few minutes.</p></div>';
+	}
+
+	/** Old saved copies and backups have no live status: hide it. */
+	private static function prepare( $res ) {
+		if ( 'live' !== $res['source'] ) {
+			foreach ( $res['data']['servers'] as $i => $sv ) {
+				$res['data']['servers'][ $i ]['status']  = '';
+				$res['data']['servers'][ $i ]['players'] = null;
+			}
+		}
+		return $res;
+	}
+
+	/** One section on its own (shortcode / block / Divi element). */
+	public static function single( $name, $res, $atts = array() ) {
+		if ( ! $res || ! isset( self::SECTIONS[ $name ] ) ) {
+			return self::unavailable();
+		}
+		$res = self::prepare( $res );
+		$in  = self::section( $name, $res, $atts );
+		return '' === $in ? '' : self::wrap( $in, $res, $atts, 'rpc-single rpc-sec-' . $name );
+	}
+
+	/** $res = RPC_Source::get() result (or null). The whole page. */
 	public static function page( $res, $atts = array() ) {
 		$a = array_merge( self::defaults(), array_map( 'strval', (array) $atts ) );
 		if ( ! $res ) {
-			return '<div class="rpc-community rpc-theme"><p class="rpc-note">The community page is unavailable right now. Please try again in a few minutes.</p></div>';
+			return self::unavailable();
 		}
-		$d      = $res['data'];
-		if ( 'live' !== $res['source'] ) { // a saved or backup copy: its status would be old news
-			foreach ( $d['servers'] as $i => $sv ) {
-				$d['servers'][ $i ]['status']  = '';
-				$d['servers'][ $i ]['players'] = null;
+		$res = self::prepare( $res );
+		$in  = '';
+		foreach ( array( 'header' => 'header', 'welcome' => 'welcome', 'steps' => 'steps', 'servers' => '', 'announcements' => 'announcements', 'rules' => 'rules', 'faq' => 'faq' ) as $name => $switch ) {
+			if ( '' === $switch || self::on( $a[ $switch ] ) ) {
+				$in .= self::section( $name, $res, $a );
 			}
 		}
-		$style  = '' !== $a['style'] ? $a['style'] : RPC_Source::settings()['style'];
-		$panel  = 'theme' !== $style;
-		$layout = in_array( $a['layout'], array( 'grid-1', 'grid-2', 'grid-3', 'grid-4', 'list', 'auto' ), true ) ? $a['layout'] : 'auto';
-		$cls    = 'rpc-community ' . ( $panel ? 'rpc-t-' . $d['template'] . ' rpc-a-' . $d['accent'] : 'rpc-theme' ) . ' rpc-l-' . $layout;
-		$live   = function_exists( 'rest_url' ) ? ' data-rpc-url="' . esc_url( rest_url( 'redstonepanel/v1/community' ), array( 'https', 'http' ) ) . '" data-rpc-every="30"' : '';
-		$h      = '<div class="' . esc_attr( $cls ) . '" data-rpc-root' . $live . '>';
-		$url    = self::on( $a['discord'] ) ? $d['discord_url'] : '';
-
-		if ( self::on( $a['header'] ) ) {
-			$h .= '<header class="rpc-hero">';
-			if ( $d['logo'] ) {
-				$h .= '<img class="rpc-logo" src="' . esc_url( $d['logo'], array( 'https' ) ) . '" alt="" loading="lazy">';
-			}
-			$h .= '<h2>' . esc_html( $d['name'] ? $d['name'] : 'Our Minecraft community' ) . '</h2>';
-			if ( $d['tagline'] ) {
-				$h .= '<p class="rpc-tagline">' . esc_html( $d['tagline'] ) . '</p>';
-			}
-			if ( $url ) {
-				$h .= '<p><a class="rpc-btn rpc-primary" href="' . esc_url( $url, array( 'https' ) ) . '" rel="noopener noreferrer">Join our Discord</a></p>';
-			}
-			$h .= '</header>';
+		if ( self::on( $a['updated'] ) ) {
+			$in .= self::updated_line( $res );
 		}
-		if ( $d['welcome'] ) {
-			$h .= '<section class="rpc-card">' . self::paragraphs( $d['welcome'] ) . '</section>';
+		if ( $res['data']['referral'] && self::on( $a['credit'] ) ) {
+			$in .= '<footer class="rpc-foot">Community page by <a href="https://redstonepanel.cielocloud.org" rel="noopener noreferrer">RedstonePanel</a>.</footer>';
 		}
-		if ( $url && $d['show_steps'] && self::on( $a['steps'] ) ) {
-			$h .= '<section class="rpc-card"><h3>Get started</h3><ol><li>Join the Discord with the button above.</li>'
-				. '<li>Link your Minecraft name there when the bot asks (or type <code>/minecraft</code>).</li>'
-				. '<li>Wait for approval if the Discord says you need it; you are whitelisted automatically.</li>'
-				. '<li>Pick a server below and add its address in Minecraft.</li></ol></section>';
-		}
-		$want = array_filter( array_map( 'trim', explode( ',', strtolower( $a['servers'] ) ) ) );
-		$cards = '';
-		foreach ( $d['servers'] as $s ) {
-			if ( $want && ! in_array( strtolower( $s['title'] ), $want, true ) ) {
-				continue;
-			}
-			$cards .= self::server_card( $s, $d );
-		}
-		$h .= '<section class="rpc-card rpc-servers"><h3>Servers</h3>' . ( $cards ? '<div class="rpc-grid">' . $cards . '</div>' : '<p>No servers are shown yet.</p>' ) . '</section>';
-		if ( self::on( $a['announcements'] ) && $d['announcements'] ) {
-			$h .= '<section class="rpc-card"><h3>Announcements</h3><ul class="rpc-news">';
-			foreach ( $d['announcements'] as $n ) {
-				$h .= '<li><p>' . esc_html( $n['text'] ) . '</p><span class="rpc-muted">' . esc_html( trim( $n['author'] . ( $n['at'] ? ' · ' . $n['at'] : '' ), ' ·' ) ) . '</span></li>';
-			}
-			$h .= '</ul></section>';
-		}
-		if ( self::on( $a['rules'] ) && $d['rules'] ) {
-			$h .= '<section class="rpc-card"><h3>Rules</h3><ol class="rpc-rules">';
-			foreach ( $d['rules'] as $r ) {
-				$h .= '<li>' . esc_html( $r ) . '</li>';
-			}
-			$h .= '</ol></section>';
-		}
-		if ( self::on( $a['faq'] ) && $d['faq'] ) {
-			$h .= '<section class="rpc-card"><h3>Questions</h3>';
-			foreach ( $d['faq'] as $f ) {
-				$h .= '<details><summary>' . esc_html( $f['q'] ) . '</summary>' . self::paragraphs( $f['a'] ) . '</details>';
-			}
-			$h .= '</section>';
-		}
-		$h .= self::updated_line( $res );
-		if ( $d['referral'] ) {
-			$h .= '<footer class="rpc-foot">Community page by <a href="https://redstonepanel.cielocloud.org" rel="noopener noreferrer">RedstonePanel</a>.</footer>';
-		}
-		return $h . '</div>';
+		return self::wrap( $in, $res, $a );
 	}
 
 	public static function updated_line( $res ) {

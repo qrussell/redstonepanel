@@ -80,6 +80,20 @@ ok( strpos( $html2, 'rpc-pill' ) === false && strpos( $html2, '3/20' ) === false
 ok( strpos( $html, 'rpc-pill' ) !== false && strpos( $html, '2/20 online' ) !== false, 'live shows status and players' );
 ok( strpos( RPC_Render::page( null ), 'unavailable' ) !== false, 'null -> message' );
 
+
+// --- single sections (blocks, shortcodes, Divi elements)
+$res = array( 'data' => $d, 'at' => 1700000000, 'source' => 'live' );
+$one = RPC_Render::single( 'servers', $res, array( 'status' => 'no', 'limit' => '1', 'heading' => 'no', 'copy' => 'no' ) );
+ok( strpos( $one, 'rpc-sec-servers' ) !== false && strpos( $one, 'rpc-pill' ) === false, 'servers alone, status off' );
+ok( substr_count( $one, 'class="rpc-server"' ) === 1, 'limit 1 server' );
+ok( strpos( $one, '<h3>Servers' ) === false && strpos( $one, 'rpc-copy' ) === false, 'heading and copy buttons off' );
+ok( strpos( RPC_Render::single( 'rules', $res, array() ), 'Be kind' ) !== false, 'rules alone' );
+ok( strpos( RPC_Render::single( 'discord', $res, array() ), 'https://discord.gg/abc123' ) !== false, 'discord button alone' );
+ok( RPC_Render::single( 'rules', array( 'data' => array_merge( $d, array( 'rules' => array() ) ), 'at' => 1, 'source' => 'live' ), array() ) === '', 'empty section prints nothing' );
+ok( strpos( RPC_Render::single( 'nope', $res, array() ), 'unavailable' ) !== false, 'unknown section is refused' );
+ok( strpos( RPC_Render::single( 'servers', array( 'data' => $d, 'at' => 1, 'source' => 'cache' ), array() ), 'rpc-pill' ) === false, 'section from saved copy hides status' );
+ok( strpos( RPC_Render::single( 'updated', $res, array() ), 'Last updated' ) !== false, 'updated line alone' );
+
 // --- source: fetch, files, fallbacks
 $calls = array(); $mode = array( 'live' => 'ok', 'bak' => 'ok' ); $t = 1000000;
 RPC_Source::$now  = function () use ( &$t ) { return $t; };

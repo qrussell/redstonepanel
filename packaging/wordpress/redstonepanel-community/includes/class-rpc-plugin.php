@@ -7,9 +7,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 class RPC_Plugin {
 	public static function init() {
 		add_shortcode( 'redstonepanel_community', array( __CLASS__, 'shortcode' ) );
+		foreach ( array_keys( RPC_Render::SECTIONS ) as $name ) {
+			add_shortcode( 'redstonepanel_community_' . $name, function ( $atts ) use ( $name ) {
+				return self::section_output( $name, (array) $atts );
+			} );
+		}
 		add_action( 'init', array( __CLASS__, 'register_block' ) );
+		// Divi's builder (4, and 5 in compatibility mode): the elements load only when it does
+		add_action( 'et_builder_ready', function () {
+			if ( class_exists( 'ET_Builder_Module' ) ) {
+				require_once RPC_DIR . 'includes/divi/class-rpc-divi.php';
+			}
+		} );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_rest' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
+		// the Divi visual builder shows server-rendered previews: it needs the styles too
+		add_action( 'wp_enqueue_scripts', function () {
+			if ( function_exists( 'et_core_is_fb_enabled' ) && et_core_is_fb_enabled() ) {
+				self::enqueue();
+			}
+		}, 20 );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'admin_post_rpc_refresh', array( __CLASS__, 'handle_refresh' ) );
@@ -20,6 +37,10 @@ class RPC_Plugin {
 	public static function register_assets() {
 		wp_register_style( 'rpc-community', RPC_URL . 'assets/community.css', array(), RPC_VERSION );
 		wp_register_script( 'rpc-community', RPC_URL . 'assets/community.js', array(), RPC_VERSION, true );
+	}
+
+	public static function enqueue_assets() {
+		self::enqueue();
 	}
 
 	private static function enqueue() {
@@ -35,6 +56,35 @@ class RPC_Plugin {
 
 	public static function register_block() {
 		register_block_type( RPC_DIR . 'block', array( 'render_callback' => array( __CLASS__, 'render_block' ) ) );
+		// one block per section: add, hide and style the parts on their own
+		$asset = include RPC_DIR . 'block/sections.asset.php';
+		wp_register_script( 'rpc-sections-editor', RPC_URL . 'block/sections.js', $asset['dependencies'], $asset['version'], true );
+		wp_add_inline_script( 'rpc-sections-editor', 'window.rpcSections=' . wp_json_encode( array( 'sections' => RPC_Render::SECTIONS ) ) . ';', 'before' );
+		foreach ( array_keys( RPC_Render::SECTIONS ) as $name ) {
+			register_block_type( 'redstonepanel/' . $name, array(
+				'api_version'     => 3,
+				'editor_script'   => 'rpc-sections-editor',
+				'attributes'      => array(
+					'style' => array( 'type' => 'string', 'default' => '' ), 'layout' => array( 'type' => 'string', 'default' => 'auto' ),
+					'servers' => array( 'type' => 'string', 'default' => '' ), 'limit' => array( 'type' => 'number', 'default' => 0 ),
+					'heading' => array( 'type' => 'boolean', 'default' => true ), 'discord' => array( 'type' => 'boolean', 'default' => true ),
+					'addresses' => array( 'type' => 'boolean', 'default' => true ), 'copy' => array( 'type' => 'boolean', 'default' => true ),
+					'status' => array( 'type' => 'boolean', 'default' => true ), 'join' => array( 'type' => 'boolean', 'default' => true ),
+				),
+				'render_callback' => function ( $attrs ) use ( $name ) {
+					$map = array();
+					foreach ( (array) $attrs as $k => $v ) {
+						$map[ $k ] = is_bool( $v ) ? ( $v ? 'yes' : 'no' ) : $v;
+					}
+					return self::section_output( $name, $map );
+				},
+			) );
+		}
+	}
+
+	public static function section_output( $name, $atts ) {
+		self::enqueue();
+		return RPC_Render::single( $name, RPC_Source::get(), array_merge( RPC_Render::defaults(), $atts ) );
 	}
 
 	public static function render_block( $attrs ) {

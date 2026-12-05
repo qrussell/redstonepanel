@@ -18,7 +18,17 @@
 
 The plugin's server reads the panel, so you don't have to add your website to the panel's "Sites allowed to read it" list.
 
-**Divi:** works on a normal page and inside a Divi Text or Code module (paste the shortcode). Tested with Divi 4.27.6 and Divi 5.0.1.
+## Build your own layout (blocks and Divi)
+
+Every part of the community page is its own element, so you can place, order, hide and style them yourself: **Header**, **Welcome text**, **Discord button**, **Get started steps**, **Servers**, **Announcements**, **Rules**, **Questions** and **Last updated line**.
+
+- **Block editor:** add blocks named **Community: ...** (search "Community"). Each has switches in the sidebar (heading, addresses, Copy buttons, status and players, "How to join" buttons, layout, only these servers, show at most).
+- **Divi (4 and 5):** the plugin notices Divi and adds the same elements as Divi modules, called **Community: ...**. Use the module's **Content** tab for the switches and Divi's **Design** and **Advanced** tabs for fonts, background, borders, spacing and shadow. Choose **Look: Plain (style it with Divi)** if you want Divi's styling to be the only styling. Divi 5 shows a note that these are Divi 4 modules running in its compatibility mode; they work the same.
+- **Shortcodes:** `[redstonepanel_community_servers]`, `..._header`, `..._welcome`, `..._discord`, `..._steps`, `..._announcements`, `..._rules`, `..._faq`, `..._updated`, with the same options (for example `heading="no"`, `status="no"`, `limit="2"`).
+
+The single `[redstonepanel_community]` shortcode and the one **RedstonePanel Community** block still show the whole page.
+
+Tested with Divi 4.27.6 and Divi 5.0.1, on a normal page and in the visual builder.
 
 ## Options
 
