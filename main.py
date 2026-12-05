@@ -1112,6 +1112,7 @@ def update_settings_api(request: Request, new: dict = Body(...)):
                servers_folder=old["servers_folder"], servers_folders_used=old["servers_folders_used"],
                # ... or the join pages (PUT /api/settings/join)
                join_enabled=old["join_enabled"], join_port=old["join_port"], join_index=old["join_index"],
+               join_header=old["join_header"], join_newtab=old["join_newtab"],
                # ... or the terminal (PUT /api/settings/terminal)
                **{k: old[k] for k in panel_settings.TERMINAL_KEYS},
                # ... or whether the master's admins may sign in here (PUT /api/settings/master-sign-in)
@@ -3449,6 +3450,9 @@ class JoinSettings(BaseModel):
     enabled: bool
     port: int
     index: bool = False
+    # 1.38.4: Community header over each server page; links to server pages in a new tab. Left out = unchanged.
+    header: Optional[bool] = None
+    newtab: Optional[bool] = None
     # 1.21.9: a reverse proxy in front of the pages. Left out = unchanged.
     proxies: Optional[Union[List[str], str]] = None
     proxy_only: Optional[bool] = None
@@ -3460,6 +3464,10 @@ def set_join_settings_api(req: JoinSettings, request: Request):
     old = panel_settings.load()
     try:
         new = dict(old, join_enabled=req.enabled, join_port=req.port, join_index=req.index)
+        if req.header is not None:
+            new["join_header"] = req.header
+        if req.newtab is not None:
+            new["join_newtab"] = req.newtab
         if req.proxies is not None:
             new["join_proxies"] = req.proxies
         if req.proxy_only is not None:

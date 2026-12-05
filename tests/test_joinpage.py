@@ -268,7 +268,7 @@ class PublicPort(Base):
         # no inline script or style, nothing loaded from the panel or anywhere else
         self.assertNotIn("<style", body)
         self.assertNotIn("onclick", body)
-        self.assertEqual(body.count("<script"), 1)
+        self.assertEqual(body.count("<script"), body.count('<script src="/join/assets/'))   # only the site's own files
         self.assertIn('<script src="/join/assets/join.js', body)
         self.assertNotIn("/static/", body)
         self.assertNotIn("/api/", body)

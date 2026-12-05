@@ -152,16 +152,22 @@ def e(text):
     return html.escape(str(text if text is not None else ""), quote=True)
 
 
-def _shell(title, body, refresh_path=None):
+def _shell(title, body, refresh_path=None, header=False):
     v = quote(_asset_version(), safe="")
     data = f' data-status="{e(refresh_path)}"' if refresh_path else ""
+    from core import communitypage
+    # 1.38.4: the list of join pages wears the Community page's header, so it and the Community page
+    # read as one website. A server's own page stays standalone (it may be the only page someone can reach).
+    head = communitypage.site_header(sys.modules[__name__]) if header else ""
+    extra = (f"<link rel=\"stylesheet\" href=\"/join/assets/community.css?v={v}\">"
+             f"<script src=\"/join/assets/community.js?v={v}\" defer></script>") if head else ""
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             "<meta name=\"robots\" content=\"noindex\">"
             f"<title>{e(title)}</title>"
             f"<link rel=\"stylesheet\" href=\"/join/assets/join.css?v={v}\">"
-            f"<script src=\"/join/assets/join.js?v={v}\" defer></script></head>"
-            f"<body{data}><main>{body}</main>"
+            f"<script src=\"/join/assets/join.js?v={v}\" defer></script>{extra}</head>"
+            f"<body{data}>{head}<main id=\"main\">{body}</main>"
             f"<footer>Hosted with <a href=\"{WEBSITE}\" rel=\"noopener noreferrer\">RedstonePanel</a></footer>"
             "</body></html>\n")
 
@@ -512,7 +518,7 @@ def render_page(view, ctx=None, discord=None):
         body += f'<p class="warn">{e(ctx["error"])}</p>'
     if not see:
         return _shell(view["title"], body + _gate_block(view, ctx or {}),
-                      refresh_path=f'/join/{quote(view["path"], safe="")}/status.json')
+                      refresh_path=f'/join/{quote(view["path"], safe="")}/status.json', header=_join_header())
     if ctx and not ctx.get("visitor") and (ctx.get("panel") or ctx.get("discord")):
         # 1.28: a page by permission that visitors may see without signing in; signing in adds more
         body += ('<section class="card"><details class="signin-more"><summary>Sign in</summary>'
@@ -553,18 +559,29 @@ def render_page(view, ctx=None, discord=None):
                  f'<div class="mapbox"><iframe src="{src}" title="World map" loading="lazy" '
                  f'referrerpolicy="same-origin" allow="fullscreen"></iframe></div>'
                  f'<p class="small"><a href="{src}" target="_blank" rel="noopener">Open the map full screen</a></p></section>')
-    return _shell(view["title"], body, refresh_path=f'/join/{quote(view["path"], safe="")}/status.json')
+    return _shell(view["title"], body, refresh_path=f'/join/{quote(view["path"], safe="")}/status.json',
+                  header=_join_header())
+
+
+def _join_header():
+    """Setting (1.38.4): the Community page's header over a server's own page. Off: standalone."""
+    try:
+        return bool(panel_settings.load().get("join_header"))
+    except Exception:
+        return False
 
 
 def render_index(views):
+    from core import communitypage
+    tab = ' target="_blank" rel="noopener"' if communitypage.newtab() else ""
     rows = "".join(
-        f'<a class="row" href="/join/{e(quote(v["path"], safe=""))}"><span><b>{e(v["title"])}</b>'
+        f'<a class="row" href="/join/{e(quote(v["path"], safe=""))}"{tab}><span><b>{e(v["title"])}</b>'
         f'<span class="muted">{e(" · ".join(x for x in (v["edition"], v["loader"] if v["needs"] == "mods" else "", v["minecraft"]) if x))}</span></span>'
         f'<span class="pill {STATES.get(v["status"], STATES["offline"])[0]}">{STATES.get(v["status"], STATES["offline"])[1]}</span></a>'
         for v in views)
     body = ('<header class="top"><div><h1>Minecraft servers</h1><p class="sub">Pick a server to see how to join.</p>'
             '</div></header><section class="card list">' + (rows or "<p>No servers are listed yet.</p>") + "</section>")
-    return _shell("Minecraft servers", body)
+    return _shell("Minecraft servers", body, header=True)
 
 
 def render_no_index():
@@ -1290,7 +1307,7 @@ def status(s=None):
     with _state_lock:
         running = bool(_state["thread"] and _state["thread"].is_alive() and _state["server"]
                        and getattr(_state["server"], "started", False))
-        return {"enabled": s["join_enabled"], "port": s["join_port"], "index": s["join_index"],
+        return {"enabled": s["join_enabled"], "port": s["join_port"], "index": s["join_index"], "header": s["join_header"], "newtab": s["join_newtab"],
                 "running": running, "serving_port": _state["port"] if running else None,
                 "scheme": _state["scheme"] or (panel_settings.RUNTIME.get("scheme") or "http"),
                 "error": _state["error"],
