@@ -18,6 +18,10 @@ the dashboard.
 - **Update now:** close the box and the update carries on in the background, with a progress note at the bottom right.
 - **Accessibility:** screen readers read out messages, fields have names, colours are easier to read, and a list that fails to load shows a Retry button.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/join-list.png"><img src="../images/join-list.png" alt="The list of join pages with the Community page's header" width="640"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/update-progress.png"><img src="../images/update-progress.png" alt="Update now's progress note in the bottom right corner" width="640"></picture>
+
 [Release notes](../../../release-notes/v1.38.4.md)
 
 ## 1.38.3: A roomier sidebar and more Community page *(December 2026)*
