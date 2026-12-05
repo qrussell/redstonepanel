@@ -13,16 +13,22 @@
 @media (max-width: 52rem) { .community .servers.l-grid-3, .community .servers.l-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 34rem) { .community .servers[class*="l-grid"] { grid-template-columns: minmax(0, 1fr); } }
 .community .server { min-width: 0; }
-/* narrow cards (3 and 4 columns): the address and its Copy button stack */
-.community .servers.l-grid-3 .copy, .community .servers.l-grid-4 .copy { flex-direction: column; align-items: stretch; gap: 0.4rem; }
-.community .servers.l-grid-3 .value, .community .servers.l-grid-4 .value { font-size: 0.85rem; overflow-wrap: anywhere; }
+.community .servers:not(.l-list) .server { container-type: inline-size; }
+/* cards: the label, the address on ONE line across the card's width, and Copy under it */
+.community .servers:not(.l-list) .copy { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0.45rem; padding: 0.6rem 0.75rem; }
+.community .servers .value { display: block; font-size: 0.85rem; line-height: 1.5; white-space: nowrap; overflow-x: auto; overflow-wrap: normal; scrollbar-width: thin; }
+.community .servers:not(.l-list) .value { font-size: clamp(0.7rem, 4.8cqw, 0.9rem); }
+.community .servers:not(.l-list) .copy .btn { align-self: flex-start; padding: 0.2rem 0.75rem; min-height: 0; font-size: 0.85rem; }
 /* a list: one row per server: name and status, the addresses, then the button */
 .community .servers.l-list { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .community .servers.l-list .server { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 2fr) auto;
   grid-template-areas: "head addr act" "count addr act"; gap: 0 1rem; align-items: center; padding: 0.6rem 0.9rem; }
 .community .servers.l-list .server header { grid-area: head; }
 .community .servers.l-list .server .count { grid-area: count; }
-.community .servers.l-list .server .addr { grid-area: addr; display: grid; gap: 0.3rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.community .servers.l-list .server .addr { grid-area: addr; display: flex; flex-wrap: wrap; gap: 0.3rem; min-width: 0; }
+.community .servers.l-list .server .addr .copy { flex: 1 1 15rem; min-width: 0; padding: 0.4rem 0.7rem; }
+.community .servers.l-list .server .addr .copy:nth-child(n+2) { flex: 0 1 9rem; }
+.community .servers.l-list .copy .btn { padding: 0.2rem 0.75rem; min-height: 0; font-size: 0.85rem; }
 .community .servers.l-list .server .act { grid-area: act; margin: 0; }
 .community .servers.l-list .server .copy { margin: 0; }
 @media (max-width: 40rem) { .community .servers.l-list .server { grid-template-columns: minmax(0, 1fr);
