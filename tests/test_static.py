@@ -137,3 +137,14 @@ class Dialogs(unittest.TestCase):
         self.assertLess(page.index("/static/js/dialogs.js"), page.index("/static/js/app.js"))
         with open(os.path.join(self.ROOT, "debian", "redstonepanel.install"), encoding="utf-8") as f:
             self.assertIn("static/js/dialogs.js", f.read())
+
+
+class LoginPage(unittest.TestCase):
+    """1.38.3: the sign-in page uses the panel's dialog, not the browser's alert."""
+    def test_no_browser_alert(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "static", "login.html"), encoding="utf-8") as f:
+            page = f.read()
+        import re
+        self.assertEqual(re.findall(r"(?<![\w.$])alert\(", page), [])
+        self.assertIn("/static/js/dialogs.js", page)

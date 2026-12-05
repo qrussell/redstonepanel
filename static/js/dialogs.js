@@ -5,6 +5,25 @@
 // They follow the light and dark theme, move focus into the dialog and back out, close with Esc,
 // accept with Enter and keep Tab inside. Messages are plain text (a line break is kept).
 (function () {
+    // The dialog's look lives here so every page that loads this file (the panel, the sign-in page) has it
+    const style = document.createElement('style');
+    style.textContent = `
+        /* Themed dialogs (static/js/dialogs.js) */
+        .rp-dlg-back { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+        .rp-dlg { box-sizing: border-box; width: 100%; max-width: 28rem; max-height: 90vh; overflow: auto; padding: 20px; border-radius: 10px; background: #fff; color: #1f2937; border: 1px solid #d1d5db; box-shadow: 0 20px 40px rgba(0, 0, 0, .35); }
+        .dark .rp-dlg { background: #1f2937; color: #e5e7eb; border-color: #4b5563; }
+        .rp-dlg-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+        .rp-dlg-input { box-sizing: border-box; width: 100%; margin-top: 12px; padding: 8px; border-radius: 6px; font-size: 16px; font-family: inherit; background: #f9fafb; color: inherit; border: 1px solid #9ca3af; }
+        .dark .rp-dlg-input { background: #111827; border-color: #4b5563; }
+        textarea.rp-dlg-input { min-height: 6rem; }
+        .rp-dlg-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .rp-dlg-btn { min-height: 40px; padding: 0 16px; border-radius: 6px; font-weight: 700; font-size: 14px; cursor: pointer; background: #e5e7eb; color: #111827; border: 1px solid #9ca3af; }
+        .dark .rp-dlg-btn { background: #374151; color: #f3f4f6; border-color: #4b5563; }
+        .rp-dlg-btn.rp-dlg-ok { background: var(--accent-base, #dc2626); color: #fff; border-color: transparent; }
+        .rp-dlg-btn.rp-dlg-danger { background: #b91c1c; }
+        .rp-dlg-btn:focus-visible, .rp-dlg-input:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+`;
+    document.head.appendChild(style);
     const queue = [];
     let open = false;
 
@@ -87,9 +106,9 @@
 
     window.rpConfirm = (message, opts) => show('confirm', message, opts);
     window.rpPrompt = (message, initial, opts) => show('prompt', message, opts, initial);
-    window.rpAlert = message => { show('alert', message); };
+    window.rpAlert = message => show('alert', message);          // a promise that resolves when it is closed
     // The 130 places that said alert(...) keep working: the message appears in the panel's dialog.
-    window.alert = window.rpAlert;
+    window.alert = message => { window.rpAlert(message); };
 
     // The panel's own pop-up window (#modal-overlay, opened and closed by taking "hidden" on and off):
     // focus moves into it, Tab stays inside, Esc closes it and the focus goes back where it was.
