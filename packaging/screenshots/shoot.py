@@ -366,6 +366,39 @@ class Shooter:
             page.locator(box).first.scroll_into_view_if_needed()
             shot("join-access", element=box)
             page.evaluate("ServerApp.loadJoin()")        # back to what the panel has
+            page.wait_for_timeout(1500)
+            # 1.38.4: the public port card, with the site menu and new tab switches
+            self.tall_shot("join-public-port", "div:has(> h3:text-is('The public port'))")
+            # The Paper page's link name and address, as with a Cloudflare Tunnel set up (laid over
+            # the panel's own answer, like the sign-in rows above)
+            page.evaluate("""() => {
+                const d = ServerApp.joinData, m = d.members.find(m => m.local) || d.members[0];
+                m.servers.find(s => s.name === 'minecraft-java').page.address = '';
+                d.public_url = 'https://join.example.org/join';
+                d.public_address = 'minecraft.example.org';
+                d.proxy = Object.assign({}, d.proxy, {tunnel: 'https://join.example.org'});
+                ServerApp.renderJoin();
+            }""")
+            top = page.locator("label:has(> #join-enabled-local_minecraft-java)")
+            grid = page.locator("div.grid:has(> label > #join-slug-local_minecraft-java)")
+            grid.evaluate("e => e.scrollIntoView({block: 'center'})")
+            page.wait_for_timeout(700)
+            a, b = top.bounding_box(), grid.bounding_box()
+            page.screenshot(path=f"{self.out}/join-page-addresses.png",
+                            clip={"x": b["x"] - 12, "y": a["y"] - 14, "width": b["width"] + 24,
+                                  "height": b["y"] + b["height"] - a["y"] + 28})
+            taken.append(f"{self.theme}/join-page-addresses")
+            page.evaluate("ServerApp.loadJoin()")
+            page.wait_for_timeout(1500)
+            # Through a proxy, filled in for a HAProxy on 10.0.0.1, with its settings open
+            page.evaluate("""() => {
+                const d = ServerApp.joinData;
+                d.proxy = Object.assign({}, d.proxy, {addresses: ['10.0.0.1'], url: 'https://play.example.org', tunnel: ''});
+                ServerApp.renderJoin();
+                document.getElementById('join-haproxy').closest('details').open = true;
+            }""")
+            self.tall_shot("join-pages-proxy", "div:has(> h3:text-is('Through a proxy (HAProxy or Cloudflare, optional)'))")
+            page.evaluate("ServerApp.loadJoin()")
             self.make_land()                             # the map's land, when the world map step didn't run
             public = self.ctx.new_page()
             try:
@@ -406,7 +439,8 @@ class Shooter:
                  "rules": "Be kind and respectful.\nNo griefing or stealing.\nNo cheating or unfair exploits.",
                  "faq": [{"q": "I can't join: not whitelisted",
                           "a": "Link your exact Minecraft name in Discord and wait for approval."}],
-                 "site_origins": "https://rp-minecraft.example.org"})
+                 "site_origins": "https://rp-minecraft.example.org",
+                 "connect_note": "Java uses port 25565. Bedrock uses 19132. At home, use the LAN address."})
             if code != 200:
                 raise RuntimeError(f"/api/community answered {code}")
             page.evaluate("ServerApp.openJoin()")
@@ -430,6 +464,21 @@ class Shooter:
                 public.wait_for_timeout(1500)
                 public.screenshot(path=f"{self.out}/community-public.png", full_page=True)
                 taken.append(f"{self.theme}/community-public")
+                # 1.38.4: the list at /join wears the Community page's header
+                index = """async (on) => (await fetch('/api/settings/join', {method: 'PUT',
+                           headers: {'Content-Type': 'application/json'},
+                           body: JSON.stringify({enabled: true, port: 8444, index: on})})).status"""
+                if page.evaluate(index, True) != 200:
+                    raise RuntimeError("couldn't turn the /join list on")
+                try:
+                    public.wait_for_timeout(3000)
+                    public.goto(JOIN_BASE + "/join")
+                    public.wait_for_selector("text=Pick a server", timeout=30000)
+                    public.wait_for_timeout(1500)
+                    public.screenshot(path=f"{self.out}/join-list.png")
+                    taken.append(f"{self.theme}/join-list")
+                finally:
+                    page.evaluate(index, False)
             finally:
                 public.close()
         step("community page", community_page)
@@ -1244,6 +1293,17 @@ class Shooter:
             shot("sidebar-find")
             page.fill("#server-search", "")
         step("sidebar find", sidebar_find)
+
+        # 1.38.4: Update now's progress note, once its box is hidden (nothing is updated)
+        def update_note():
+            page.evaluate("ServerApp.showDashboard()")
+            page.wait_for_timeout(2500)
+            page.evaluate("ServerApp.panelUpdateBox('self', 'Updating to 1.38.5…', [], false, {open: false})")
+            try:
+                shot("update-progress")
+            finally:
+                page.evaluate("ServerApp.dismissPanelUpdate('self')")
+        step("update note", update_note)
 
         # Remove RedstonePanel (1.23): only opened and filled in, nothing is carried out
         def remove_panel():

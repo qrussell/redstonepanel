@@ -18,7 +18,7 @@ API, so the panel also turns on the world's **Beta APIs** experiment (while the 
 during that restart) and keeps the pack matched to the Bedrock version after each update. Beta
 APIs only add scripting features; they don't change gameplay. *(1.33.3)*
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/live-chat-bedrock.png"><img src="images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: the note with Set up chat"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/live-chat-bedrock.png"><img src="images/live-chat-bedrock.png" alt="Live Chat on a Bedrock server: Set up chat, and the quick buttons including List players and Save world"></picture>
 
 ## Quick commands
 
@@ -56,9 +56,9 @@ Things to know:
   are offered as that Minecraft version names them (they were renamed in 1.21.11). Paper and
   Purpur don't answer that question, so plugin commands aren't suggested.
 - A Bedrock gamertag with a space is put in quotes for you: `/kick "Sam Carter"`.
-- Bedrock servers don't send a reply back to the panel, so **List players** and **Save
-  world** are offered on Java servers only. Who is online on a Bedrock server comes from its
-  log and can be up to 30 seconds behind.
+- On a Bedrock server, **Save world** holds writes, saves and then resumes them (Bedrock has
+  no `save-all`), and the answer to each command shows in the chat. Who is online comes from
+  the server's log and can be up to 30 seconds behind.
 - Suggestions and the form are for anyone with **Console & chat** on the server, the same
   permission as the chat itself.
 

@@ -241,6 +241,8 @@ turn it on.
 - **Sections**: servers, addresses, Discord button, get-started steps, rules, questions and the
   small "Community page by RedstonePanel" link can each be turned off.
 - **Servers** shown are the ones whose join page is on, listed and open to anyone. **Layout** picks a grid with as many columns as fit, a grid of 1 to 4 columns, or a list with one row per server (phones always use one column).
+- **Ports and how to connect** (optional, under the servers): a few lines of your own, such as "Java uses 25565, Bedrock 19132, at home use the LAN address". Ports themselves come from each server and its join page address; this text is for anything players need to know about them. It is also in the JSON as `connect_note` and shown on a backup site.
+- **Link previews**: with your own logo uploaded and an https join address, links to the page show the logo in Discord and other chat apps.
 - **Announcements**: pick a channel; the panel's Discord bot reads the newest messages (read-only,
   it needs View Channel and Read Message History) and refreshes them every two minutes. Mentions are
   shown as plain words and never ping anyone.
@@ -317,6 +319,11 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
   Off (the default), a server's page stands alone, which suits a link given to one person.
 - **Open a server's page in a new tab** (on by default) applies to links from the list, the menu and the
   Community page.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-public-port.png"><img src="images/join-public-port.png" alt="The public port card in Public pages, with the site menu and new tab switches"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/join-list.png"><img src="images/join-list.png" alt="The list of join pages at /join, with the Community page's header"></picture>
+
 - **Servers**: press **Set up** next to a server, tick **Make this server's join page
   public** and **Save page**. The link appears under the server, with **Copy link** to send
   to your players.
