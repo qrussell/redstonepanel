@@ -57,6 +57,8 @@ addresses, versions, certificates or settings.
 
 The sidebar on the left holds everything that isn't about one server:
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/sidebar-find.png"><img src="images/sidebar-find.png" alt="The sidebar: the rail of buttons, and Find a server filtering the list"></picture>
+
 | Item | What it does |
 | --- | --- |
 | **RedstonePanel** logo, version and name | The redstone "R" logo, the panel's version (for example `v1.16.4`) and its name, such as **Survival Box**, so you can tell several panels apart. |
@@ -228,6 +230,10 @@ turn it on.
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-page.png"><img src="images/community-page.png" alt="The Community page tab of Public pages in the panel"></picture>
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-public.png"><img src="images/community-public.png" alt="The Community page, as a visitor sees it"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-header.png"><img src="images/community-header.png" alt="The Community tab: name, style, logo and welcome text, with its Save button"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-servers.png"><img src="images/community-servers.png" alt="The Community tab: the server list layout"></picture>
 
 - **Style and colour**: Redstone (dark), Clean (light) or Compact; five colours. Every text you type
   is shown as plain text.
