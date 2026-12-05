@@ -139,6 +139,34 @@ class Dialogs(unittest.TestCase):
             self.assertIn("static/js/dialogs.js", f.read())
 
 
+class Accessibility(Dialogs):
+    """1.38.4: spoken status messages, named fields, Retry on failed loads, readable colours."""
+
+    def test_status_region_and_field_names(self):
+        js = self.read("dialogs.js")
+        self.assertIn("aria-live", js)
+        self.assertIn("rp-live", js)
+        self.assertIn("aria-label", js)
+
+    def test_failed_loads_offer_retry(self):
+        js = self.read("app.js")
+        self.assertIn("loadFailed(what, e, retry", js)
+        for method in ("loadChat", "loadPlayers", "loadAccess", "loadPerf", "loadDashboard", "loadWorlds", "loadJoin", "loadPorts"):
+            self.assertRegex(js, r"loadFailed\([^\n]*'%s'" % method)
+            self.assertRegex(js, r"\n\s+async %s\(" % method)
+        self.assertNotIn('console.error("Log fetch failed")', js)
+
+    def test_table_action_columns_have_a_name(self):
+        js = self.read("app.js")
+        self.assertNotIn("<th></th>", js)
+
+    def test_contrast_overrides_are_built_into_the_stylesheet(self):
+        with open(os.path.join(self.ROOT, "static", "css", "tailwind.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertIn("#15803d", css)
+        self.assertIn("#a39e99", css)
+
+
 class LoginPage(unittest.TestCase):
     """1.38.3: the sign-in page uses the panel's dialog, not the browser's alert."""
     def test_no_browser_alert(self):

@@ -895,7 +895,7 @@ const ServerApp = {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             data = await res.json();
         } catch (e) {
-            box.innerHTML = `<p class="text-red-500 italic">Could not load chat history (${this.escapeHtml(e.message)}).</p>`;
+            box.innerHTML = this.loadFailed('chat history', e, 'loadChat');
             return;
         }
         // The user may have switched servers while this request was in flight
@@ -1472,7 +1472,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			data = await res.json();
 		} catch (e) {
-			list.innerHTML = `<p class='text-red-500'>Could not load players (${this.escapeHtml(e.message)}).</p>`;
+			list.innerHTML = this.loadFailed('players', e, 'loadPlayers');
 			return;
 		}
 		if (!this.activeServer || this.activeServer.name !== serverName) return;
@@ -1506,7 +1506,7 @@ const ServerApp = {
 					<div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-gray-900 dark:text-white">${esc(p.name)}</span>${badges}</div>
 					${idLine}
 				</div>
-				<select data-player="${esc(p.name)}" data-player-id="${esc(p.id || '')}" data-prev="${esc(p.role)}" ${disabled}
+				<select aria-label="Role for ${esc(p.name)}" data-player="${esc(p.name)}" data-player-id="${esc(p.id || '')}" data-prev="${esc(p.role)}" ${disabled}
 					onchange="ServerApp.setPlayerRole(this)" class="bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 p-1 rounded text-sm text-gray-800 dark:text-gray-300">
 					${options}
 				</select>
@@ -1534,7 +1534,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			d = await res.json();
 		} catch (e) {
-			list.innerHTML = `<p class="p-3 text-red-500">Could not load the whitelist (${esc(e.message)}).</p>`;
+			list.innerHTML = this.loadFailed('the whitelist', e, 'loadAccess', 'p-3');
 			return;
 		}
 		if (!this.activeServer || this.activeServer.name !== server) return;
@@ -1617,7 +1617,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			d = await res.json();
 		} catch (e) {
-			rows.innerHTML = `<tr><td colspan="4" class="p-2 text-red-500">Could not load the access log (${esc(e.message)}).</td></tr>`;
+			rows.innerHTML = `<tr><td colspan="4">${this.loadFailed('the access log', e, 'loadAccessLog', 'p-2')}</td></tr>`;
 			return;
 		}
 		if (!this.activeServer || this.activeServer.name !== server) return;
@@ -1648,7 +1648,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			m = await res.json();
 		} catch (e) {
-			document.getElementById('mod-online').innerHTML = `<p class="p-3 text-red-500">Could not load who's online (${esc(e.message)}).</p>`;
+			document.getElementById('mod-online').innerHTML = this.loadFailed("who's online", e, 'loadModeration', 'p-3');
 			return;
 		}
 		if (!this.activeServer || this.activeServer.name !== server) return;
@@ -2523,7 +2523,7 @@ const ServerApp = {
             p = await res.json();
         } catch (e) {
             if (!this.perfData || this.perfData.server !== srv.name) {
-                box.innerHTML = `<p class="text-sm text-red-500">Couldn't load performance: ${this.escapeHtml(e.message)}</p>`;
+                box.innerHTML = this.loadFailed('performance', e, 'loadPerf', 'text-sm');
             }
             this.tickPerfUpdated();
             return;
@@ -3440,7 +3440,7 @@ const ServerApp = {
             <a href="/api/cluster/backup-copies/file/${this.copyPath(c)}" class="${btn}" title="Download">⬇</a>
             ${isAdmin ? `<button onclick="ServerApp.putCopyInto(${this.jsArg(c.holder)}, ${this.jsArg(c.panel)}, ${this.jsArg(c.server)}, ${this.jsArg(c.file)})" class="px-2 py-1 rounded bg-yellow-600 hover:bg-yellow-700 text-white" title="Copy it into this server's backups, to restore from there">Put back</button>
             <button onclick="ServerApp.deleteCopy(${this.jsArg(c.holder)}, ${this.jsArg(c.panel)}, ${this.jsArg(c.server)}, ${this.jsArg(c.file)})" class="${btn} hover:bg-red-700 hover:text-white" title="Delete this copy">🗑</button>` : ''}`;
-        const head = `<thead><tr class="text-left text-xs text-gray-500 dark:text-gray-400"><th class="pb-1">Taken</th><th class="pb-1">Type</th><th class="pb-1">Server</th><th class="pb-1">Kept on</th><th class="pb-1 text-right">Size</th><th></th></tr></thead>`;
+        const head = `<thead><tr class="text-left text-xs text-gray-500 dark:text-gray-400"><th class="pb-1">Taken</th><th class="pb-1">Type</th><th class="pb-1">Server</th><th class="pb-1">Kept on</th><th class="pb-1 text-right">Size</th><th><span class="sr-only">Actions</span></th></tr></thead>`;
         const table = list => `<div class="overflow-x-auto -mx-3 sm:mx-0"><table class="rp-cards w-full text-sm text-gray-700 dark:text-gray-300">${head}<tbody>${this.copyRows(list, actions)}</tbody></table></div>`;
         const missing = (v.unreachable || []).length
             ? `<p class="text-xs text-yellow-600 dark:text-yellow-500 mt-2">Not answering, so their copies aren't listed: ${v.unreachable.map(m => esc(m.name)).join(', ')}.</p>` : '';
@@ -4795,8 +4795,8 @@ const ServerApp = {
                     </label>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-                    <select id="backup-frequency" class="${field}">${freqOptions}</select>
-                    <input type="time" id="backup-time" value="${esc(s.time)}" class="${field}" title="Time of day on the server${info.timezone ? ` (${esc(info.timezone)})` : ''}">
+                    <select id="backup-frequency" aria-label="How often to back up" class="${field}">${freqOptions}</select>
+                    <input type="time" id="backup-time" aria-label="Time of day to back up" value="${esc(s.time)}" class="${field}" title="Time of day on the server${info.timezone ? ` (${esc(info.timezone)})` : ''}">
                     <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">Keep
                         <input type="number" id="backup-keep" min="1" max="365" value="${esc(s.keep)}" class="${field} w-20"></label>
                 </div>
@@ -4819,7 +4819,7 @@ const ServerApp = {
                 </div>
                 ${info.backups.length ? `
                 <div class="overflow-x-auto -mx-3 sm:mx-0"><table class="rp-cards w-full text-sm text-gray-700 dark:text-gray-300">
-                    <thead><tr class="text-left text-xs text-gray-500 dark:text-gray-400"><th class="pb-1">Taken</th><th class="pb-1">Type</th><th class="pb-1">Made by</th><th class="pb-1 text-right">Size</th><th></th></tr></thead>
+                    <thead><tr class="text-left text-xs text-gray-500 dark:text-gray-400"><th class="pb-1">Taken</th><th class="pb-1">Type</th><th class="pb-1">Made by</th><th class="pb-1 text-right">Size</th><th><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table></div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">Restore replaces the current world with the backup's. The server is stopped while that happens, and the world it replaces is saved first as a "Before restore" backup. A world made by a newer Minecraft version than the server runs isn't restored, because the older version would damage it.</p>`
@@ -5133,7 +5133,7 @@ const ServerApp = {
                 ${state}
                 ${t.error ? `<p class="text-xs text-red-500">Couldn't list the copies: ${esc(t.error)}</p>` : ''}
                 ${t.copies.length ? `<div class="overflow-x-auto -mx-3 sm:mx-0 mt-2"><table class="rp-cards w-full text-sm text-gray-700 dark:text-gray-300">
-                    <thead><tr class="text-left text-xs text-gray-500 dark:text-gray-400"><th class="pb-1">Taken</th><th class="pb-1">Type</th><th class="pb-1 text-right">Size</th><th></th></tr></thead>
+                    <thead><tr class="text-left text-xs text-gray-500 dark:text-gray-400"><th class="pb-1">Taken</th><th class="pb-1">Type</th><th class="pb-1 text-right">Size</th><th><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>${rows}</tbody></table></div>` : t.enabled && !t.error ? `<p class="${note} mt-1">No copies there yet.</p>` : ''}
             </div>`;
         }).join('');
@@ -5993,6 +5993,14 @@ const ServerApp = {
         this.logInterval = null;
     },
 
+    // An inline "could not load" message with a Retry button (read out as an alert by screen readers).
+    // `retry` is the name of a ServerApp method that loads the same thing again.
+    loadFailed(what, e, retry, pad = '') {
+        const msg = this.escapeHtml((e && e.message) || 'unknown error');
+        return `<div role="alert" class="${pad} text-red-700 dark:text-red-400 flex items-center gap-3 flex-wrap"><span>Couldn't load ${this.escapeHtml(what)} (${msg}).</span>`
+            + `<button type="button" onclick="ServerApp.${retry}()" class="px-3 py-1 rounded text-sm bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-gray-600">Retry</button></div>`;
+    },
+
     async fetchLogs() {
         try {
             const res = await api('/api/logs', { node: this.logNode });
@@ -6008,7 +6016,9 @@ const ServerApp = {
                 out.scrollTop = out.scrollHeight;
             }
         } catch (e) {
-            console.error("Log fetch failed");
+            const out = document.getElementById('console-output');
+            if (out && !this.lastLogText) out.textContent = "Couldn't load the console log. Trying again...";
+            this.lastLogText = null;   // the next good answer replaces this message
         }
     },
 
@@ -8636,7 +8646,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(await this.apiError(res));
 			this.dashData = await res.json();
 		} catch (e) {
-			if (!this.dashData) body.innerHTML = `<p class="text-red-500">Couldn't load the dashboard: ${this.escapeHtml(e.message)}</p>`;
+			if (!this.dashData) body.innerHTML = this.loadFailed('the dashboard', e, 'loadDashboard');
 			return;
 		}
 		// 1.24.1: these four ask at the same time, and the cluster's hosts (the slowest, since
@@ -9258,7 +9268,7 @@ const ServerApp = {
 		try {
 			local = await this.fetchLibrary(null);
 		} catch (e) {
-			body.innerHTML = `<p class="text-red-500">Couldn't load the world library: ${this.escapeHtml(e.message)}</p>`;
+			body.innerHTML = this.loadFailed('the world library', e, 'loadWorlds');
 			return;
 		}
 		const members = [{ id: 'local', name: local.panel, data: local }];
@@ -9665,7 +9675,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(await this.apiError(res));
 			this.joinData = await res.json();
 		} catch (e) {
-			body.innerHTML = `<p class="text-red-500">Couldn't load the public pages: ${this.escapeHtml(e.message)}</p>`;
+			body.innerHTML = this.loadFailed('the public pages', e, 'loadJoin');
 			return;
 		}
 		this.renderJoin();
@@ -10037,7 +10047,7 @@ const ServerApp = {
 			if (!res.ok) throw new Error(await this.apiError(res));
 			this.portsData = await res.json();
 		} catch (e) {
-			body.innerHTML = `<p class="text-red-500">Couldn't load port forwarding: ${this.escapeHtml(e.message)}</p>`;
+			body.innerHTML = this.loadFailed('port forwarding', e, 'loadPorts');
 			return;
 		}
 		this.renderPorts();

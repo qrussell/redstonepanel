@@ -148,4 +148,78 @@
         });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchModal); else watchModal();
+
+    // Screen readers and keyboards (1.38.4) -------------------------------------------------------
+    // 1) Status lines: when the text of a message box (an id ending in "msg" or "status", or a
+    //    role="status"/"alert" element) changes, the new text is spoken through one polite live region.
+    // 2) Fields without a name get one from the label or text beside them, or their placeholder/title.
+    // 3) Scrolling tables can be reached and scrolled with the keyboard.
+    // The scans only add attributes, so they never trigger themselves.
+    function setupAccessibility() {
+        const live = el('div', 'rp-live');
+        live.id = 'rp-live';
+        live.setAttribute('role', 'status');
+        live.setAttribute('aria-live', 'polite');
+        live.setAttribute('aria-atomic', 'true');
+        live.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0';
+        document.body.appendChild(live);
+
+        let lastText = '', lastAt = 0, speakTimer = null, scanTimer = null, uid = 0;
+        const statusBox = node => {
+            const e = node && node.nodeType === 1 ? node : node && node.parentElement;
+            if (!e || e.closest('#rp-live')) return null;
+            return e.closest('[role="status"], [role="alert"], [id$="msg"], [id$="-status"], [id="https-error-banner"]');
+        };
+        const speak = box => {
+            if (!box || !box.isConnected || box.offsetParent === null) return;
+            const text = (box.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+            if (!text || (text === lastText && Date.now() - lastAt < 2000)) return;
+            lastText = text; lastAt = Date.now();
+            live.textContent = '';
+            setTimeout(() => { live.textContent = text; }, 30);
+        };
+        const nameOf = f => {
+            const clean = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+            const prev = f.previousElementSibling;
+            if (prev && prev.tagName === 'LABEL' && !prev.htmlFor && !prev.contains(f)) {
+                if (!f.id) f.id = 'rp-field-' + (++uid);
+                prev.htmlFor = f.id;
+                return null;                       // linked, nothing more to set
+            }
+            const cell = f.closest('td[data-label]');
+            const wrap = f.closest('label');
+            const row = f.closest('tr');
+            const first = row && row.firstElementChild && row.firstElementChild !== cell ? clean(row.firstElementChild.textContent) : '';
+            return clean(f.getAttribute('title')) || clean(f.getAttribute('placeholder'))
+                || (cell ? clean(cell.getAttribute('data-label')) + (first ? ' for ' + first : '') : '')
+                || (prev && clean(prev.textContent).length ? clean(prev.textContent) : '')
+                || (wrap ? clean(wrap.textContent) : '');
+        };
+        const scan = () => {
+            document.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]), select, textarea').forEach(f => {
+                if (f.hasAttribute('aria-label') || f.hasAttribute('aria-labelledby') || (f.labels && f.labels.length)) return;
+                const name = nameOf(f);
+                if (name) f.setAttribute('aria-label', name);
+            });
+            document.querySelectorAll('.overflow-x-auto, .overflow-auto, .overflow-y-auto').forEach(b => {
+                if (!b.hasAttribute('tabindex') && b.scrollWidth > b.clientWidth + 1 && b.clientWidth > 0) {
+                    b.setAttribute('tabindex', '0');
+                    if (!b.hasAttribute('role')) b.setAttribute('role', 'region');
+                    if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', 'Scrollable content');
+                }
+            });
+        };
+        new MutationObserver(muts => {
+            let box = null;
+            for (const m of muts) {
+                if (m.target.id === 'rp-live') continue;
+                const b = statusBox(m.target);
+                if (b) box = b;
+            }
+            if (box) { clearTimeout(speakTimer); speakTimer = setTimeout(() => speak(box), 150); }
+            clearTimeout(scanTimer); scanTimer = setTimeout(scan, 200);
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        scan();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupAccessibility); else setupAccessibility();
 })();

@@ -339,3 +339,14 @@ body.h-screen { height: 100vh; height: 100dvh; }
     #server-list [onclick*="openWorkspace"] .font-bold { font-size: 13.5px; line-height: 18px; }
     #server-list [onclick*="openWorkspace"] .text-xs { font-size: 11px; line-height: 14px; }
 }
+
+/* Readable text (1.38.4): contrast fixes found by an accessibility scan (WCAG AA, 4.5:1) in both themes.
+   Plain secondary text and status colours were a little too faint on the stone backgrounds. */
+.dark .text-gray-500:not(:hover) { color: #a39e99; }
+.rp-active .text-gray-500 { color: #57534f; }
+.dark .rp-active .text-gray-500 { color: #c0bcb8; }
+html:not(.dark) .text-gray-400:not(:hover) { color: #6f6a65; }
+html:not(.dark) .text-green-500:not(:hover) { color: #15803d; }
+html:not(.dark) .text-red-500:not(:hover) { color: #c81e1e; }
+.bg-green-600 { background-color: #15803d; }
+.bg-yellow-600 { background-color: #a16207; }
