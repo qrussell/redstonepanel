@@ -235,8 +235,9 @@ turn it on.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-servers.png"><img src="images/community-servers.png" alt="The Community tab: the server list layout"></picture>
 
-- **Style and colour**: Redstone (dark), Clean (light) or Compact; five colours. Every text you type
-  is shown as plain text.
+- **Style and colour**: Redstone, Clean or Compact; five colours. All three follow the visitor's light or dark
+  setting, and an **Auto / Light / Dark** button in the header lets a visitor pick (kept in their browser only).
+  Every text you type is shown as plain text.
 - **Sections**: servers, addresses, Discord button, get-started steps, rules, questions and the
   small "Community page by RedstonePanel" link can each be turned off.
 - **Servers** shown are the ones whose join page is on, listed and open to anyone. **Layout** picks a grid with as many columns as fit, a grid of 1 to 4 columns, or a list with one row per server (phones always use one column).
@@ -309,7 +310,13 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
   this machine's firewall; for players outside your home, forward TCP 8444 on your router too
   (see [Port forwarding](#port-forwarding)).
 - **Also list the public pages at /join** adds a page that lists them. Off, a page is found
-  only by its own link.
+  only by its own link. The list wears the Community page's header (your logo, name, colours and
+  Discord button, with a **Server join pages** menu), so the list and the Community page read as one website.
+  With the Community page off it gets a plain header.
+- **Show the site menu on each server's page** puts that same header on every server's join page.
+  Off (the default), a server's page stands alone, which suits a link given to one person.
+- **Open a server's page in a new tab** (on by default) applies to links from the list, the menu and the
+  Community page.
 - **Servers**: press **Set up** next to a server, tick **Make this server's join page
   public** and **Save page**. The link appears under the server, with **Copy link** to send
   to your players.
