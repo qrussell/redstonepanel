@@ -16,6 +16,11 @@ redstonepanel (1.38.4) noble; urgency=medium
     text and the green and yellow buttons are easier to read, and a list that
     fails to load shows a message with a Retry button instead of staying
     empty.
+  * Update now: the box can be closed at any time (the X or Hide) and the
+    update carries on in the background. A small progress note in the
+    bottom-right corner shows the state and reopens the box with Details; a
+    failure reopens it, and an update already running is picked up when the
+    page loads. The same on the master's node cards.
   * Steadier tests: the Discord server list test no longer fails now and
     then.
 

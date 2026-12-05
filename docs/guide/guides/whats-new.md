@@ -14,6 +14,7 @@ the dashboard.
 - **Bedrock Live Chat:** List players and Save world buttons, as on Java servers.
 - **Join pages:** the list at `/join` has the Community page's header, and two Public pages settings choose the site menu on server pages and new tabs.
 - **Community page:** a server's address on one line, with Copy under it.
+- **Update now:** close the box and the update carries on in the background, with a progress note at the bottom right.
 - **Accessibility:** screen readers read out messages, fields have names, colours are easier to read, and a list that fails to load shows a Retry button.
 
 [Release notes](../../../release-notes/v1.38.4.md)
