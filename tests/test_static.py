@@ -101,6 +101,18 @@ class Packaging(unittest.TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(self.ROOT, href.lstrip("/"))), href)
 
 
+class CommunityTabs(unittest.TestCase):
+    """The Community tab is drawn by hooks that community.js puts on Public pages' renderJoin and
+    loadJoin. A save-button change once deleted them and the tab vanished, so keep them checked."""
+    def test_tabs_are_hooked_onto_public_pages(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "static", "js", "community.js"), encoding="utf-8") as f:
+            js = f.read()
+        for part in ("ServerApp.renderJoin = function", "ServerApp.loadJoin = function",
+                     "this.renderJoinTabs();", "ServerApp.renderJoinTabs()"):
+            self.assertIn(part, js)
+
+
 if __name__ == "__main__":
     unittest.main()
 

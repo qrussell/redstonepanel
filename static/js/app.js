@@ -516,8 +516,8 @@ const ServerApp = {
         let html;
         if (this.clusterNodes.length && this.clusterLocal) {
             const key = 'node:local';
-            html = heading(key, `🌐 ${esc(this.clusterLocal.name)} <span class="normal-case tracking-normal font-normal text-gray-500">(master)</span>`, own, 'node');
-            if (!own.length) html += '<div class="text-xs text-yellow-600 dark:text-yellow-500 px-3 mb-1">No servers yet.</div>';
+            html = (q && !own.length) ? '' : heading(key, `🌐 ${esc(this.clusterLocal.name)} <span class="normal-case tracking-normal font-normal text-gray-500">(master)</span>`, own, 'node');
+            if (!own.length && !q) html += '<div class="text-xs text-yellow-600 dark:text-yellow-500 px-3 mb-1">No servers yet.</div>';
             if (q || !this.collapsedGroups.has(key)) html += editionGroups(own, `${key}:`, true);
         } else {
             html = editionGroups(own, '', false);
@@ -525,6 +525,7 @@ const ServerApp = {
         // A cluster master: each node's servers under the node's name, split by edition like this machine's
         this.clusterNodes.forEach(n => {
             const servers = shown.filter(s => s.node === n.id);
+            if (q && !servers.length) return;   // searching: a machine with no match is left out, not "No servers yet"
             const key = `node:${n.id}`;
             const note = n.state !== 'ok' ? `⚠️ ${esc(this.clusterStates[n.state] || n.state)}`
                 : (n.cluster_api || 1) < 2 ? 'Update RedstonePanel on this node to manage its servers here.'

@@ -16,7 +16,8 @@ redstonepanel (1.38.3) noble; urgency=medium
   * Community page: the copy for a website of your own carries the panel's
     live address, so that site needs no hard-coded address; the setup help
     for GitLab and GitHub, a guide to the JSON, page titles and descriptions,
-    a skip link and clearer focus outlines.
+    a skip link and clearer focus outlines. Uploading a logo keeps what you
+    typed, and the accent colours are easier to read in the light style.
 
  -- Quentin Russell <quentin.russell@cielocloud.org>  Sat, 05 Dec 2026 00:00:00 +0000
 
