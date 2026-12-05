@@ -71,72 +71,88 @@
     <div id="theme-corner" class="theme-controls max-md:hidden fixed top-8 right-6 z-20 flex items-center gap-1"></div>
     <div id="nav-backdrop" onclick="ServerApp.closeNav()" class="md:hidden fixed inset-0 bg-black/50 z-30 hidden"></div>
 
-    <aside id="sidebar" class="rp-sidebar w-72 max-w-[85vw] bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col h-full shadow-xl z-40 md:z-10">
-        <div class="p-5 bg-gray-50 dark:bg-gray-900">
-            <!-- The logo and name open the project website -->
-            <h1 class="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-                <a href="https://redstonepanel.cielocloud.org" target="_blank" rel="noopener" title="RedstonePanel website (opens in a new tab)" class="flex items-center gap-2.5 rounded hover:opacity-80 transition">
-                    <img src="/static/img/redstonepanel-icon.svg" alt="" class="w-9 h-9 shrink-0">
-                    <span><span class="text-redstone-600 dark:text-redstone-400">Redstone</span><span class="text-gray-900 dark:text-gray-100">Panel</span></span>
-                </a>
-                <span id="panel-version" class="text-xs font-normal tracking-normal text-gray-500 dark:text-gray-400"></span>
-            </h1>
-            <!-- Which server this panel runs on (Panel Settings > Panel name; default: host name) -->
-            <p id="panel-name" class="text-sm font-bold text-gray-700 dark:text-gray-300 truncate mt-1"></p>
-            <!-- On a cluster node: which cluster and master manage it -->
-            <p id="cluster-badge" class="hidden text-xs text-gray-500 dark:text-gray-400 truncate mt-1"></p>
-            <p id="https-error-banner" class="hidden mt-2 text-xs p-2 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700"></p>
-            <button id="btn-new-server" onclick="ServerApp.openDeployModal()" class="admin-only mt-4 w-full bg-theme hover-bg-theme text-white py-2 rounded text-sm font-bold transition mb-2">➕ New Server</button>
-            <!-- 1.29: the sidebar's buttons in three groups, so a new admin knows where to look:
-                 Servers (day to day), Players (how players reach them), and Panel (in the footer) -->
-            <p class="rp-nav-head mt-3 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Servers</p>
-            <!-- This machine: resources, services, what needs attention (also shown when no server is selected) -->
-            <button id="btn-dashboard" onclick="ServerApp.showDashboard()" class="w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">📊 Dashboard</button>
-            <!-- On a cluster master: every node's servers on one page -->
-            <button id="btn-cluster" onclick="ServerApp.openCluster()" class="hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">🌐 Cluster</button>
-            <div class="flex gap-2 mb-2">
-                <button onclick="ServerApp.toggleConsole(true)" class="flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">🖥️ Console</button>
-                <button onclick="ServerApp.openTemplateManager()" class="admin-only flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">📋 Templates</button>
-            </div>
-            <!-- Admins: worlds kept apart from any server, to reuse and switch (1.31) -->
-            <button id="btn-worlds" onclick="ServerApp.openWorlds()" class="admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">🌍 World library</button>
-            <!-- Admins: how players outside reach the servers -->
-            <p class="rp-nav-head admin-only hidden mt-3 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Players</p>
-            <!-- Admins: what to forward on the internet router so players outside can join (1.16.14) -->
-            <button id="btn-ports" onclick="ServerApp.openPorts()" class="admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">🔀 Port forwarding</button>
-            <!-- Admins: a public page per server that tells players how to join (1.21.5) -->
-            <button id="btn-join" onclick="ServerApp.openJoin()" class="admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2">🔗 Public pages</button>
-            <!-- Desktop only: a QR code that opens this panel on a phone -->
-            <button id="btn-phone" onclick="ServerApp.openPhoneQr()" class="max-md:hidden mt-3 w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition">📱 Open on your phone</button>
-            
-            <div class="flex items-center justify-between mt-4 text-xs text-gray-500 dark:text-gray-400">
-                <span>Sort by:</span>
-                <select id="server-sort" onchange="ServerApp.changeSortOrder(this.value)" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-1 text-gray-700 dark:text-gray-300 outline-none cursor-pointer">
-                    <option value="name-asc">Name (A-Z)</option>
-                    <option value="name-desc">Name (Z-A)</option>
-                    <option value="status-online">Status (Online First)</option>
-                </select>
-            </div>
-        </div>
-        <div class="rp-signal" aria-hidden="true"></div>
-        <div class="flex-1 overflow-y-auto p-3 space-y-1" id="server-list"></div>
-        <!-- Servers uninstalled with "Keep World": their files are still in /opt -->
-        <div id="removed-hint" class="hidden px-3 pb-3"></div>
-        <!-- Signed-in user (on phones it follows the server list instead of covering it) -->
-        <div class="rp-sidebar-footer p-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">
-            <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <p id="current-user-name" class="text-sm font-bold text-gray-900 dark:text-white truncate">...</p>
-                    <p id="current-user-detail" class="text-xs text-gray-500 dark:text-gray-400"></p>
+    <!-- 1.39: on desktop the sidebar is two columns, a narrow rail of buttons (icon and short name)
+         and the panel beside it with the server list, so the list gets the full height. On phones
+         both wrappers vanish (display: contents) and the pieces are ordered like the old single menu,
+         with the long names. -->
+    <aside id="sidebar" class="rp-sidebar w-72 md:w-80 max-w-[85vw] bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col md:flex-row h-full shadow-xl z-40 md:z-10">
+        <nav class="rp-rail bg-gray-50 dark:bg-gray-900 md:border-r border-gray-200 dark:border-gray-800" aria-label="Panel">
+            <!-- The logo opens the project website (desktop; phones have it beside the name) -->
+            <a href="https://redstonepanel.cielocloud.org" target="_blank" rel="noopener" title="RedstonePanel website (opens in a new tab)" class="rp-rail-logo hover:opacity-80 transition"><img src="/static/img/redstonepanel-icon.svg" alt="RedstonePanel" class="w-9 h-9"></a>
+            <div class="rp-rail-top">
+                <button id="btn-new-server" onclick="ServerApp.openDeployModal()" title="New Server" class="rp-item admin-only w-full bg-theme hover-bg-theme text-white py-2 rounded text-sm font-bold transition mb-2"><span class="rp-ico">➕</span> New <span class="rp-l">Server</span></button>
+                <!-- 1.29: the buttons in three groups, so a new admin knows where to look:
+                     Servers (day to day), Players (how players reach them), and Panel (at the bottom) -->
+                <p class="rp-nav-head rp-phone-only mt-3 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Servers</p>
+                <!-- This machine: resources, services, what needs attention (also shown when no server is selected) -->
+                <button id="btn-dashboard" onclick="ServerApp.showDashboard()" title="Dashboard" class="rp-item w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2"><span class="rp-ico">📊</span> Dashboard</button>
+                <!-- On a cluster master: every node's servers on one page -->
+                <button id="btn-cluster" onclick="ServerApp.openCluster()" title="Cluster: every node's servers on one page" class="rp-item hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2"><span class="rp-ico">🌐</span> Cluster</button>
+                <div class="rp-pair flex gap-2 mb-2">
+                    <button onclick="ServerApp.toggleConsole(true)" title="Console" class="rp-item flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition"><span class="rp-ico">🖥️</span> Console</button>
+                    <button onclick="ServerApp.openTemplateManager()" title="Templates" class="rp-item admin-only flex-1 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition"><span class="rp-ico">📋</span> Templates</button>
                 </div>
-                <button id="btn-sign-out" onclick="ServerApp.logout()" class="text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-3 py-1.5 rounded font-bold transition">Sign out</button>
+                <!-- Admins: worlds kept apart from any server, to reuse and switch (1.31) -->
+                <button id="btn-worlds" onclick="ServerApp.openWorlds()" title="World library" class="rp-item admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2"><span class="rp-ico">🌍</span> <span class="rp-s">Worlds</span><span class="rp-l">World library</span></button>
+                <!-- Admins: how players outside reach the servers -->
+                <p class="rp-nav-head rp-phone-only admin-only hidden mt-3 mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Players</p>
+                <div class="rp-rule admin-only hidden" aria-hidden="true"></div>
+                <!-- Admins: what to forward on the internet router so players outside can join (1.16.14) -->
+                <button id="btn-ports" onclick="ServerApp.openPorts()" title="Port forwarding" class="rp-item admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2"><span class="rp-ico">🔀</span> <span class="rp-s">Ports</span><span class="rp-l">Port forwarding</span></button>
+                <!-- Admins: a public page per server that tells players how to join (1.21.5) -->
+                <button id="btn-join" onclick="ServerApp.openJoin()" title="Public pages" class="rp-item admin-only hidden w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition mb-2"><span class="rp-ico">🔗</span> <span class="rp-s">Pages</span><span class="rp-l">Public pages</span></button>
+                <!-- Desktop only: a QR code that opens this panel on a phone -->
+                <button id="btn-phone" onclick="ServerApp.openPhoneQr()" title="Open on your phone" class="rp-item max-md:hidden mt-3 w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-2 rounded text-sm font-bold transition"><span class="rp-ico">📱</span> <span class="rp-s">Phone</span><span class="rp-l">Open on your phone</span></button>
             </div>
-            <p class="rp-nav-head mt-2 mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Panel</p>
-            <div class="flex gap-2">
-                <button id="btn-manage-users" onclick="ServerApp.openUsersModal()" class="hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition">👥 Users</button>
-                <button id="btn-panel-settings" onclick="ServerApp.openPanelSettings()" class="hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition">🛡️ Settings</button>
-                <button id="btn-change-password" onclick="ServerApp.openChangePasswordModal()" class="hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition">👤 Account</button>
+            <!-- Signed-in user (on phones it follows the server list instead of covering it) -->
+            <div class="rp-sidebar-footer rp-rail-bottom p-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">
+                <div class="rp-user flex items-center justify-between gap-2">
+                    <div class="rp-user-name min-w-0">
+                        <p id="current-user-name" class="text-sm font-bold text-gray-900 dark:text-white truncate">...</p>
+                        <p id="current-user-detail" class="text-xs text-gray-500 dark:text-gray-400"></p>
+                    </div>
+                    <button id="btn-sign-out" onclick="ServerApp.logout()" title="Sign out" class="rp-item text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white px-3 py-1.5 rounded font-bold transition"><span class="rp-ico">🚪</span> Sign out</button>
+                </div>
+                <p class="rp-nav-head rp-phone-only mt-2 mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Panel</p>
+                <div class="rp-panel-btns flex gap-2">
+                    <button id="btn-manage-users" onclick="ServerApp.openUsersModal()" title="Users" class="rp-item hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition"><span class="rp-ico">👥</span> Users</button>
+                    <button id="btn-panel-settings" onclick="ServerApp.openPanelSettings()" title="Panel settings" class="rp-item hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition"><span class="rp-ico">🛡️</span> Settings</button>
+                    <button id="btn-change-password" onclick="ServerApp.openChangePasswordModal()" title="Your account" class="rp-item hidden flex-1 text-xs bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-800 dark:text-white py-1.5 rounded font-bold transition"><span class="rp-ico">👤</span> Account</button>
+                </div>
             </div>
+        </nav>
+        <div class="rp-panel bg-white dark:bg-gray-900">
+            <div class="rp-head p-5 pb-0 bg-gray-50 dark:bg-gray-900">
+                <!-- The logo and name open the project website -->
+                <h1 class="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+                    <a href="https://redstonepanel.cielocloud.org" target="_blank" rel="noopener" title="RedstonePanel website (opens in a new tab)" class="flex items-center gap-2.5 rounded hover:opacity-80 transition">
+                        <img src="/static/img/redstonepanel-icon.svg" alt="" class="rp-head-icon w-9 h-9 shrink-0">
+                        <span><span class="text-redstone-600 dark:text-redstone-400">Redstone</span><span class="text-gray-900 dark:text-gray-100">Panel</span></span>
+                    </a>
+                    <span id="panel-version" class="text-xs font-normal tracking-normal text-gray-500 dark:text-gray-400"></span>
+                </h1>
+                <!-- Which server this panel runs on (Panel Settings > Panel name; default: host name) -->
+                <p id="panel-name" class="text-sm font-bold text-gray-700 dark:text-gray-300 truncate mt-1"></p>
+                <!-- On a cluster node: which cluster and master manage it -->
+                <p id="cluster-badge" class="hidden text-xs text-gray-500 dark:text-gray-400 truncate mt-1"></p>
+                <p id="https-error-banner" class="hidden mt-2 text-xs p-2 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700"></p>
+            </div>
+            <!-- Find a server (desktop) and sort the list -->
+            <div class="rp-find px-5 pb-4 pt-2 bg-gray-50 dark:bg-gray-900">
+                <input id="server-search" type="search" oninput="ServerApp.setServerFilter(this.value)" placeholder="🔍 Find a server…" aria-label="Find a server" autocomplete="off" class="rp-search bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-1.5 text-sm text-gray-700 dark:text-gray-300 outline-none">
+                <div class="rp-sort flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                    <span class="rp-sort-label">Sort by:</span>
+                    <select id="server-sort" onchange="ServerApp.changeSortOrder(this.value)" aria-label="Sort servers" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-1 text-gray-700 dark:text-gray-300 outline-none cursor-pointer">
+                        <option value="name-asc">Name (A-Z)</option>
+                        <option value="name-desc">Name (Z-A)</option>
+                        <option value="status-online">Status (Online First)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="rp-signal" aria-hidden="true"></div>
+            <div class="flex-1 overflow-y-auto p-3 space-y-1" id="server-list"></div>
+            <!-- Servers uninstalled with "Keep World": their files are still in /opt -->
+            <div id="removed-hint" class="hidden px-3 pb-3"></div>
         </div>
     </aside>
 

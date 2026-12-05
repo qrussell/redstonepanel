@@ -22,6 +22,11 @@ import time
 from core import manager
 
 DATA_FILE = "community.json"
+LOGO_MODES = {"default": "The redstone mark", "image": "My own logo (upload it below)", "text": "Text only: the name, styled"}
+LOGO_MAX = 400 * 1024
+LOGO_FILE = "community-logo"
+LAYOUTS = {"auto": "Grid, as many columns as fit", "grid-1": "Grid, 1 column", "grid-2": "Grid, 2 columns",
+           "grid-3": "Grid, 3 columns", "grid-4": "Grid, 4 columns", "list": "List, one row per server"}
 TEMPLATES = {
     "redstone": "Redstone: dark, with a red glow",
     "clean": "Clean: light and plain (dark on phones set to dark)",
@@ -44,13 +49,13 @@ class CommunityError(Exception):
 DEFAULTS = {
     "enabled": False, "home": False, "template": "redstone", "accent": "red",
     "name": "", "tagline": "", "welcome": "",
-    "show_servers": True, "servers": [], "show_addresses": True,
+    "show_servers": True, "servers": [], "show_addresses": True, "servers_layout": "auto",
     "show_discord": True, "discord_url": "",
     "show_steps": True,
     "show_rules": True, "rules": [],
     "show_faq": True, "faq": [],
     "show_announcements": False, "announce_channel": "", "announce_count": 3,
-    "show_referral": True,
+    "show_referral": True, "logo_mode": "default", "logo_show_name": True,
     # 1.38: a website of your own (GitHub Pages, any static host) that reads the page's summary
     "site_origins": [],
     "snapshot_on": False, "snapshot_url": "", "snapshot_branch": "main", "snapshot_path": "community.json",
@@ -85,7 +90,7 @@ def clean(new, old=None):
     cfg.update({k: v for k, v in (old or {}).items() if k in DEFAULTS})
     new = new if isinstance(new, dict) else {}
     for k in ("enabled", "home", "show_servers", "show_addresses", "show_discord", "show_steps",
-              "show_rules", "show_faq", "show_announcements", "show_referral"):
+              "show_rules", "show_faq", "show_announcements", "show_referral", "logo_show_name"):
         if k in new:
             cfg[k] = bool(new[k])
     if "template" in new:
@@ -96,6 +101,16 @@ def clean(new, old=None):
         if new["accent"] not in ACCENTS:
             raise CommunityError("Pick one of the colours.")
         cfg["accent"] = new["accent"]
+    if "logo_mode" in new:
+        if new["logo_mode"] not in LOGO_MODES:
+            raise CommunityError("Pick one of the logo choices.")
+        cfg["logo_mode"] = new["logo_mode"]
+    if cfg["logo_mode"] == "image" and not logo():
+        raise CommunityError("Upload a logo first, or choose another logo style.")
+    if "servers_layout" in new:
+        if new["servers_layout"] not in LAYOUTS:
+            raise CommunityError("Pick one of the server layouts.")
+        cfg["servers_layout"] = new["servers_layout"]
     if "name" in new:
         cfg["name"] = _text(new["name"], NAME_LEN, "The name")
     if "tagline" in new:
@@ -313,3 +328,70 @@ def channels():
                 for c in sorted(rows, key=lambda c: int(c.get("position") or 0))]
     except Exception:
         return []
+
+
+# ---------------------------------------------------------------------------
+# The logo (1.38.3): one image the admin uploads, served by the join site
+# ---------------------------------------------------------------------------
+def _logo_kind(data):
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png", "png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg", "jpg"
+    if data[:4] == b"GIF8":
+        return "image/gif", "gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp", "webp"
+    return None
+
+
+def logo():
+    """The uploaded logo: (bytes, mime type, file extension, short fingerprint) or None."""
+    try:
+        with open(os.path.join(manager.DATA_DIR, LOGO_FILE), "rb") as f:
+            data = f.read(LOGO_MAX + 1)
+    except OSError:
+        return None
+    kind = _logo_kind(data) if 0 < len(data) <= LOGO_MAX else None
+    if not kind:
+        return None
+    import hashlib
+    return data, kind[0], kind[1], hashlib.sha256(data).hexdigest()[:10]
+
+
+def save_logo(data, actor="?"):
+    """Keeps an uploaded image (PNG, JPEG, GIF or WebP, up to 400 KB) as the logo. Never SVG: an
+    image can't carry a script."""
+    if not isinstance(data, bytes) or not data:
+        raise CommunityError("No image was sent.")
+    if len(data) > LOGO_MAX:
+        raise CommunityError("The logo is too big (up to 400 KB). Save it smaller, about 256 pixels high is plenty.")
+    if not _logo_kind(data):
+        raise CommunityError("The logo must be a PNG, JPEG, GIF or WebP picture.")
+    os.makedirs(manager.DATA_DIR, exist_ok=True)
+    path = os.path.join(manager.DATA_DIR, LOGO_FILE)
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+    manager.write_log(f"[COMMUNITY] {actor} uploaded the community logo")
+    try:
+        from core import communitysync
+        communitysync.sync_soon()
+    except Exception:
+        pass
+
+
+def remove_logo(actor="?"):
+    try:
+        os.remove(os.path.join(manager.DATA_DIR, LOGO_FILE))
+    except OSError:
+        pass
+    cfg = load()
+    if cfg["logo_mode"] == "image":
+        cfg["logo_mode"] = "default"
+        tmp = _path() + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(cfg, f, indent=1)
+        os.replace(tmp, _path())
+    manager.write_log(f"[COMMUNITY] {actor} removed the community logo")

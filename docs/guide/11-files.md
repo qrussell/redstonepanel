@@ -25,6 +25,8 @@ things the other tabs don't cover: plugin and mod settings, `ops.json`, `bukkit.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/file-editor.png"><img src="images/file-editor.png" alt="Editing a plugin&#x27;s config.yml"></picture>
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/dialog-prompt.png"><img src="images/dialog-prompt.png" alt="Naming a new folder in the panel's own dialog"></picture>
+
 - A file that is a list of `name=value` settings (`server.properties`, `eula.txt`, most `.cfg`,
   `.conf` and `.ini` files, any `.properties` file) opens in a **Visual Editor** like the one
   on [Configuration](07-configuration-and-whitelist.md#7-configuration-player-roles-and-the-whitelist): one card per setting, with **True**/**False** lists,

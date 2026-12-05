@@ -22,7 +22,7 @@ Object.assign(ServerApp, {
 		const t = document.getElementById('join-title');
 		if (t && t.firstChild) t.firstChild.textContent = name + ' ';
 		const b = document.getElementById('btn-join');
-		if (b) b.textContent = '🔗 ' + name;
+		if (b) b.innerHTML = `<span class="rp-ico">🔗</span> <span class="rp-s">${this.escapeHtml(name.split(' ').pop().replace(/^./, c => c.toUpperCase()))}</span><span class="rp-l">${this.escapeHtml(name)}</span>`;
 	},
 
 	async loadCommunity() {
@@ -48,7 +48,7 @@ Object.assign(ServerApp, {
 		const box = (id, on, title, hint) => `<label class="flex items-start gap-2 mb-2 text-sm cursor-pointer min-h-[44px] md:min-h-0"><input type="checkbox" id="cm-${id}" ${on ? 'checked' : ''} class="mt-1"><span><b class="text-gray-900 dark:text-white">${title}</b>${hint ? `<br><span class="${note}">${hint}</span>` : ''}</span></label>`;
 		const opts = (map, cur) => Object.entries(map).map(([k, v]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
 		const warn = t => `<p class="text-sm p-3 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-300 dark:border-yellow-700">${t}</p>`;
-		const msg = this.communityNote ? `<p class="text-sm ${this.communityNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mt-2">${esc(this.communityNote.text)}</p>` : '';
+		const msg = this.communityNote ? `<p class="text-sm ${this.communityNote.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'} mt-2">${esc(this.communityNote.text)}</p>` : '';
 		const tun = d.address.tunnel, game = d.address.game_host, sy = d.sync;
 		const clash = game && [tun.join_host, tun.panel_host, tun.host].includes(game);
 		const gameWarn = clash ? warn(`<b>${esc(game)}</b> is the name players type in Minecraft, and a Cloudflare Tunnel name has a proxied record that would stop the game ports working. Use another name for the tunnel, or serve this page on 443 through HAProxy (option 3).`) : '';
@@ -73,6 +73,17 @@ Object.assign(ServerApp, {
 				<label class="${note}">Community name<input id="cm-name" class="${field} mt-1" maxlength="60" value="${esc(c.name)}" placeholder="RedstonePanel Minecraft"></label>
 				<label class="${note}">Tagline<input id="cm-tagline" class="${field} mt-1" maxlength="160" value="${esc(c.tagline)}" placeholder="A friendly community, run from home."></label>
 			</div>
+			<div class="mt-3 rounded border border-gray-200 dark:border-gray-700 p-3">
+				<b class="text-sm text-gray-900 dark:text-white">Logo</b>
+				<div class="grid sm:grid-cols-2 gap-3 mt-1">
+					<label class="${note}">Show<select id="cm-logo-mode" class="${field} mt-1">${opts(d.logo_modes || {}, c.logo_mode)}</select></label>
+					<div class="${note}">Your picture (PNG, JPEG, GIF or WebP, up to 400 KB)
+						<input id="cm-logo-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" onchange="ServerApp.uploadCommunityLogo(this)" class="${field} mt-1">
+						<div id="cm-logo-extra">${this.communityLogoExtra()}</div>
+					</div>
+				</div>
+				${box('logo-show-name', c.logo_show_name, 'Show the community name next to the logo')}
+			</div>
 			<label class="${note} block mt-3">Welcome text (a blank line starts a new paragraph)<textarea id="cm-welcome" rows="4" maxlength="1200" class="${field} mt-1">${esc(c.welcome)}</textarea></label>
 			${link}
 		</div>
@@ -87,7 +98,7 @@ Object.assign(ServerApp, {
 				<div class="flex flex-wrap items-end gap-2 mt-1"><label class="${note} grow">Name<input id="cm-host" class="${field} mt-1" value="${esc(tun.host)}" placeholder="community.${esc(tun.zone)}"></label>
 				<button onclick="ServerApp.saveCommunityHost(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save and apply to Cloudflare</button></div>
 				${tun.applied ? `<p class="${note} mt-1">In place: <a class="underline" href="${esc(tun.url)}" target="_blank" rel="noopener">${esc(tun.url)}</a></p>` : ''}
-				${this.communityHostNote ? `<p class="text-sm mt-1 ${this.communityHostNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(this.communityHostNote.text)}</p>` : ''}`
+				${this.communityHostNote ? `<p class="text-sm mt-1 ${this.communityHostNote.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(this.communityHostNote.text)}</p>` : ''}`
 				: `<p class="${note}">Needs Cloudflare Tunnel: add your API token and domain in Panel Settings, then come back. Leave a name empty to remove it.</p>`}</div>
 			<div><b class="text-sm text-gray-900 dark:text-white">3. Through HAProxy or another proxy on port 443</b>
 				<p class="${note}">Use this for the name players type in Minecraft${d.address.game_host ? ` (<span class="font-mono">${esc(d.address.game_host)}</span>)` : ''}: keep its DNS record <b>DNS only</b>, pointing at your public address, so game ports still work, and let the proxy send web visits to the join site.</p>
@@ -137,12 +148,13 @@ Object.assign(ServerApp, {
 				<div class="flex flex-wrap items-center gap-3 mt-2"><button onclick="ServerApp.saveCommunity(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button><button onclick="ServerApp.pushCommunitySnapshot(this)" class="px-3 py-2 rounded text-sm bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Save the copy now</button>
 				<span class="${note}">${sy.at ? 'Last saved ' + esc(new Date(sy.at * 1000).toLocaleString()) + (sy.commit ? ' (' + esc(sy.commit) + ')' : '') + '.' : 'Not saved yet.'}</span></div>
 				${sy.error ? `<p class="text-sm text-red-500 mt-1">${esc(sy.error)}</p>` : ''}
-				${this.communityPushNote ? `<p class="text-sm mt-1 ${this.communityPushNote.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}">${esc(this.communityPushNote.text)}</p>` : ''}
+				${this.communityPushNote ? `<p class="text-sm mt-1 ${this.communityPushNote.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(this.communityPushNote.text)}</p>` : ''}
 			</div>
 		</div>
 		<div class="${card}">
 			<h3 class="${h}">Servers</h3>
 			${box('show-servers', c.show_servers, 'Show the servers with their status', 'Online, asleep or offline, and how many are playing. Each server links to its join page.')}
+			<label class="${note} block mb-2 max-w-xs">Layout<select id="cm-layout" class="${field} mt-1">${opts(d.layouts || {}, c.servers_layout)}</select></label>
 			${box('show-addresses', c.show_addresses, 'Show the addresses with a Copy button', 'The same addresses the join page shows.')}
 			<div class="mt-2">${servers}</div>
 			<p class="${note} mt-1">Only servers whose join page is on, listed and open to anyone can appear.</p>
@@ -183,9 +195,50 @@ Object.assign(ServerApp, {
 		// snapshot section and the Cloudflare name have theirs next to their action buttons)
 		const cards = [...document.querySelectorAll('#join-body > div.' + card.split(' ')[0])];
 		cards.forEach(el => {
-			if (el.querySelector('[data-save-row]') || el.textContent.includes('A website of your own')) return;
+			if (el.classList.contains('sticky') || el.querySelector('[data-save-row]') || el.textContent.includes('A website of your own')) return;
 			el.insertAdjacentHTML('beforeend', `<div data-save-row class="flex items-center gap-3 mt-3"><button onclick="ServerApp.saveCommunity(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button></div>`);
 		});
+	},
+
+	// The picture and its answer. Only this part is redrawn after an upload or removal, so
+	// whatever was typed elsewhere in the tab stays as it is.
+	communityLogoExtra() {
+		const d = this.communityData, esc = t => this.escapeHtml(String(t ?? ''));
+		const n = this.communityLogoNote;
+		return `${d.logo && d.logo.has ? `<div class="flex items-center gap-3 mt-2">${d.json_url ? `<img src="${esc(d.json_url.replace('_community.json', '_community/logo'))}?v=${esc(d.logo.version)}" alt="" style="max-height:48px;max-width:160px">` : '<span class="text-xs">Uploaded.</span>'}<button onclick="ServerApp.removeCommunityLogo(this)" class="text-xs text-red-500 underline">Remove it</button></div>` : ''}
+			${n ? `<p class="text-sm mt-1 ${n.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(n.text)}</p>` : ''}`;
+	},
+
+	communityLogoRefresh() {
+		const box = document.getElementById('cm-logo-extra');
+		if (box) box.innerHTML = this.communityLogoExtra();
+	},
+
+	async uploadCommunityLogo(input) {
+		const f = input.files[0];
+		if (!f) return;
+		this.communityLogoNote = null;
+		if (f.size > 400 * 1024) { this.communityLogoNote = { ok: false, text: 'That picture is over 400 KB.' }; this.communityLogoRefresh(); return; }
+		const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(f); });
+		const res = await fetch('/api/community/logo', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) });
+		if (!res.ok) { this.communityLogoNote = { ok: false, text: await this.apiError(res) }; this.communityLogoRefresh(); return; }
+		this.communityData = await res.json();
+		const sel = document.getElementById('cm-logo-mode');
+		if (sel) sel.value = 'image';
+		this.communityLogoNote = { ok: true, text: 'Uploaded. "My own logo" is chosen; press Save to show it.' };
+		this.communityLogoRefresh();
+	},
+
+	async removeCommunityLogo(button) {
+		button.disabled = true;
+		const res = await fetch('/api/community/logo', { method: 'DELETE' });
+		this.communityLogoNote = res.ok ? { ok: true, text: 'The logo was removed.' } : { ok: false, text: await this.apiError(res) };
+		if (res.ok) {
+			this.communityData = await res.json();
+			const sel = document.getElementById('cm-logo-mode');
+			if (sel && sel.value === 'image') sel.value = 'default';
+		}
+		this.communityLogoRefresh();
 	},
 
 	async pushCommunitySnapshot(button) {
@@ -227,8 +280,9 @@ Object.assign(ServerApp, {
 		const all = picked.every(b => b.checked || b.disabled);
 		const body = {
 			enabled: on('enabled'), home: on('home'), template: v('template').value, accent: v('accent').value,
+			logo_mode: v('logo-mode').value, logo_show_name: on('logo-show-name'),
 			name: v('name').value, tagline: v('tagline').value, welcome: v('welcome').value,
-			show_servers: on('show-servers'), show_addresses: on('show-addresses'),
+			show_servers: on('show-servers'), servers_layout: v('layout').value, show_addresses: on('show-addresses'),
 			servers: all ? [] : picked.filter(b => b.checked).map(b => b.value),
 			show_discord: on('show-discord'), show_steps: on('show-steps'), discord_url: v('discord').value.trim(),
 			show_announcements: on('show-announcements'), announce_channel: v('channel').value.trim(), announce_count: parseInt(v('count').value, 10) || 3,
@@ -265,3 +319,19 @@ Object.assign(ServerApp, {
 		await this.communitySave(button);
 	},
 });
+
+// The tabs sit on top of Join pages' own drawing: its renderJoin runs for the first tab.
+(() => {
+	const drawPages = ServerApp.renderJoin;
+	ServerApp.renderJoin = function () {
+		this.renderJoinTabs();
+		if (this.joinTab === 'community') return this.communityData ? this.renderCommunity() : this.loadCommunity();
+		return drawPages.call(this);
+	};
+	const loadPages = ServerApp.loadJoin;
+	ServerApp.loadJoin = function () {
+		if (this.joinTab === 'community') { this.renderJoinTabs(); return this.loadCommunity(); }
+		return loadPages.call(this);
+	};
+	if (document.readyState !== 'loading') ServerApp.renderJoinTabs(); else document.addEventListener('DOMContentLoaded', () => ServerApp.renderJoinTabs());
+})();

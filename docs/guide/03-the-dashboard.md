@@ -57,6 +57,8 @@ addresses, versions, certificates or settings.
 
 The sidebar on the left holds everything that isn't about one server:
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/sidebar-find.png"><img src="images/sidebar-find.png" alt="The sidebar: the rail of buttons, and Find a server filtering the list"></picture>
+
 | Item | What it does |
 | --- | --- |
 | **RedstonePanel** logo, version and name | The redstone "R" logo, the panel's version (for example `v1.16.4`) and its name, such as **Survival Box**, so you can tell several panels apart. |
@@ -229,11 +231,15 @@ turn it on.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-public.png"><img src="images/community-public.png" alt="The Community page, as a visitor sees it"></picture>
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-header.png"><img src="images/community-header.png" alt="The Community tab: name, style, logo and welcome text, with its Save button"></picture>
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-servers.png"><img src="images/community-servers.png" alt="The Community tab: the server list layout"></picture>
+
 - **Style and colour**: Redstone (dark), Clean (light) or Compact; five colours. Every text you type
   is shown as plain text.
 - **Sections**: servers, addresses, Discord button, get-started steps, rules, questions and the
   small "Community page by RedstonePanel" link can each be turned off.
-- **Servers** shown are the ones whose join page is on, listed and open to anyone.
+- **Servers** shown are the ones whose join page is on, listed and open to anyone. **Layout** picks a grid with as many columns as fit, a grid of 1 to 4 columns, or a list with one row per server (phones always use one column).
 - **Announcements**: pick a channel; the panel's Discord bot reads the newest messages (read-only,
   it needs View Channel and Read Message History) and refreshes them every two minutes. Mentions are
   shown as plain words and never ping anyone.
@@ -279,6 +285,8 @@ announcements left out, so it changes only when you change something). The site 
 summary first and the saved copy when the panel doesn't answer. It works with any git host
 (GitLab, GitHub, Gitea) and needs `git` on the panel's machine. The token is kept on that machine
 only, never shown again, and given to git through its environment, not a command line.
+
+Guides: [a backup community page](guides/community-backup-site.md) and the [community summary (JSON) reference](guides/community-json-reference.md) for building it into WordPress or another site.
 
 ## Join pages
 
