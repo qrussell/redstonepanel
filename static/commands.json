@@ -5,12 +5,12 @@
   {
    "label": "List players",
    "command": "list",
-   "editions": ["java"]
+   "editions": ["java", "bedrock"]
   },
   {
    "label": "Save world",
    "command": "save-all",
-   "editions": ["java"]
+   "editions": ["java", "bedrock"]
   },
   {
    "label": "Day",
@@ -647,7 +647,7 @@
    "label": "Save the world",
    "group": "Server",
    "about": "Write the world to disk now",
-   "editions": ["java"],
+   "editions": ["java", "bedrock"],
    "args": []
   },
   {
