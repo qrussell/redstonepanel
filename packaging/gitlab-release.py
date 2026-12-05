@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Publishes a RedstonePanel .deb as a GitLab release. Run by GitLab CI (.gitlab-ci.yml).
 
-    python3 packaging/gitlab-release.py vX.Y.Z [path/to/redstonepanel_X.Y.Z_all.deb]
+    python3 packaging/gitlab-release.py vX.Y.Z [path/to/redstonepanel_X.Y.Z_all.deb [extra file ...]]
 
 1. Uploads the .deb to the project's generic package registry
    (packages/generic/redstonepanel/X.Y.Z/), unless that version already has it.
 2. Creates the GitLab release for the tag, or updates it if it exists, with
    release-notes/vX.Y.Z.md as its description and the .deb attached as a package link.
+
+Extra files (the WordPress plugin zip, 1.39) are uploaded to the same package version and linked on
+the release too.
 
 Without a .deb path it downloads the one attached to the GitHub release of the same tag
 (GITHUB_REPO, default qrussell/redstonepanel); that is how older releases are backfilled.
@@ -75,7 +78,7 @@ def download(url, dest):
 
 
 def main():
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) < 2:
         sys.exit(__doc__)
     tag = sys.argv[1]
     m = TAG_RE.fullmatch(tag)
@@ -85,7 +88,8 @@ def main():
     filename = f"{PACKAGE}_{version}_all.deb"
 
     gh_release = None
-    if len(sys.argv) == 3:
+    extras = sys.argv[3:]
+    if len(sys.argv) >= 3:
         deb = sys.argv[2]
     else:
         gh_release = github(f"releases/tags/{tag}")
@@ -108,6 +112,17 @@ def main():
             gitlab("PUT", pkg_path, data=f.read())
         print(f"Uploaded {filename} to the package registry ({PACKAGE} {version})")
     package_url = f"{API}/projects/{PROJECT}/{pkg_path}"
+    links = [{"name": filename, "url": package_url, "link_type": "package", "direct_asset_path": f"/{filename}"}]
+    for extra in extras:
+        name = os.path.basename(extra)
+        path = f"packages/generic/{PACKAGE}/{version}/{name}"
+        status, _ = gitlab("GET", path, ok=(200, 404))
+        if status != 200:
+            with open(extra, "rb") as f:
+                gitlab("PUT", path, data=f.read())
+            print(f"Uploaded {name} to the package registry ({PACKAGE} {version})")
+        links.append({"name": name, "url": f"{API}/projects/{PROJECT}/{path}", "link_type": "package",
+                      "direct_asset_path": f"/{name}"})
 
     # 2. The release
     notes_file = os.path.join("release-notes", f"{tag}.md")
@@ -123,21 +138,21 @@ def main():
         notes = (gh_release.get("body") or "").strip() or f"RedstonePanel {version}"
         print(f"No {notes_file}; using the GitHub release's description.")
 
-    link = {"name": filename, "url": package_url, "link_type": "package",
-            "direct_asset_path": f"/{filename}"}
     q_tag = urllib.parse.quote(tag, safe="")
     status, release = gitlab("GET", f"releases/{q_tag}", ok=(200, 403, 404))
     if status != 200:
         gitlab("POST", "releases", {"tag_name": tag, "name": f"RedstonePanel {version}", "description": notes,
-                                    "assets": {"links": [link]}})
+                                    "assets": {"links": links}})
         print(f"Created the GitLab release {tag}")
     else:
         gitlab("PUT", f"releases/{q_tag}", {"name": f"RedstonePanel {version}", "description": notes})
-        if any(l.get("name") == filename for l in release.get("assets", {}).get("links", [])):
-            print(f"Updated the GitLab release {tag} (it already links {filename})")
-        else:
-            gitlab("POST", f"releases/{q_tag}/assets/links", link)
-            print(f"Updated the GitLab release {tag} and attached {filename}")
+        have = {l.get("name") for l in release.get("assets", {}).get("links", [])}
+        for link in links:
+            if link["name"] not in have:
+                gitlab("POST", f"releases/{q_tag}/assets/links", link)
+                print(f"Updated the GitLab release {tag} and attached {link['name']}")
+            else:
+                print(f"Updated the GitLab release {tag} (it already links {link['name']})")
     print(f"{os.environ.get('CI_PROJECT_URL', '')}/-/releases/{tag}")
 
 

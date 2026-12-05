@@ -1,0 +1,11 @@
+{
+ "options": {
+  "innerContent": {
+   "desktop": {
+    "value": {
+     "look": "panel"
+    }
+   }
+  }
+ }
+}

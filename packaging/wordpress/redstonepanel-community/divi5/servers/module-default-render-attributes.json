@@ -1,0 +1,19 @@
+{
+ "options": {
+  "innerContent": {
+   "desktop": {
+    "value": {
+     "look": "panel",
+     "heading": "on",
+     "addresses": "on",
+     "copy": "on",
+     "status": "on",
+     "join": "on",
+     "layout": "auto",
+     "servers": "",
+     "limit": "0"
+    }
+   }
+  }
+ }
+}
