@@ -56,7 +56,8 @@ from core import settings as panel_settings
 
 ASSET_DIR = os.path.join(panel_settings.APP_DIR, "static", "join")
 ASSETS = {"join.css": "text/css; charset=utf-8", "join.js": "text/javascript; charset=utf-8",
-          "community.css": "text/css; charset=utf-8", "community.js": "text/javascript; charset=utf-8"}
+          "community.css": "text/css; charset=utf-8", "community.js": "text/javascript; charset=utf-8",
+          "theme.js": "text/javascript; charset=utf-8"}
 RATE_WINDOW = 60                # seconds
 RATE_MAX = 240                  # requests per address in that window (a page load is five)
 RATE_TRACKED = 5000
@@ -166,6 +167,7 @@ def _shell(title, body, refresh_path=None, header=False):
             "<meta name=\"robots\" content=\"noindex\">"
             f"<title>{e(title)}</title>"
             f"<link rel=\"stylesheet\" href=\"/join/assets/join.css?v={v}\">"
+            f"<script src=\"/join/assets/theme.js?v={v}\"></script>"
             f"<script src=\"/join/assets/join.js?v={v}\" defer></script>{extra}</head>"
             f"<body{data}>{head}<main id=\"main\">{body}</main>"
             f"<footer>Hosted with <a href=\"{WEBSITE}\" rel=\"noopener noreferrer\">RedstonePanel</a></footer>"

@@ -104,7 +104,7 @@ def _topbar(cfg, name, url, menu, has, href="#top", before="", blank=False):
         items += f'<a class="btn primary small-btn" href="{e(url)}" rel="noopener noreferrer">Discord</a>'
     return (f'<header class="topbar"><div class="bar">{_brand(cfg, name, href)}'
             f'<button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu">&#9776;</button>'
-            f'<nav id="menu">{items}</nav></div></header>')
+            f'<nav id="menu">{items}<button type="button" class="theme-btn" aria-label="Colours: Auto" title="Colours: Auto, Light or Dark">Auto</button></nav></div></header>')
 
 
 def newtab():
@@ -212,6 +212,7 @@ def render(site, cfg, views, announcements):
             f"<title>{e(name)}</title>{meta}"
             f"<link rel=\"stylesheet\" href=\"/join/assets/join.css?v={v}\">"
             f"<link rel=\"stylesheet\" href=\"/join/assets/community.css?v={v}\">"
+            f"<script src=\"/join/assets/theme.js?v={v}\"></script>"
             f"<script src=\"/join/assets/join.js?v={v}\" defer></script>"
             f"<script src=\"/join/assets/community.js?v={v}\" defer></script></head>"
             f"<body id=\"top\" class=\"community t-{e(cfg['template'])} a-{e(cfg['accent'])}\"><a class=\"skip\" href=\"#main\">Skip to the content</a>{top}<main id=\"main\">{body}</main>{foot}</body></html>\n")

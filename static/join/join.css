@@ -87,3 +87,16 @@ form.signin button { justify-self: start; }
 button.linkish { background: none; border: 0; padding: 0 0.25rem; min-height: 32px; color: var(--accent); font: inherit;
                  text-decoration: underline; cursor: pointer; }
 .stop-row { margin: 0.5rem 0 0; }
+/* 1.38.5: a visitor's own choice (theme.js) beats the device's setting */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111113; --card: #1c1c1f; --text: #f4f4f5; --muted: #a1a1aa; --line: #2e2e33;
+  --accent: #ef4444; --accent-text: #ffffff; --code: #111113; --on: #86efac; --on-bg: #14532d;
+  --off: #d4d4d8; --off-bg: #3f3f46; --warn: #fde68a; --warn-bg: #422006; --sleep: #93c5fd; --sleep-bg: #1e3a8a;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f4f5; --card: #ffffff; --text: #18181b; --muted: #6b7280; --line: #e4e4e7;
+  --accent: #dc2626; --accent-text: #ffffff; --code: #f4f4f5; --on: #15803d; --on-bg: #dcfce7;
+  --off: #52525b; --off-bg: #e4e4e7; --warn: #854d0e; --warn-bg: #fef9c3; --sleep: #1d4ed8; --sleep-bg: #dbeafe;
+}

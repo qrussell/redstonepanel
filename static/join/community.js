@@ -14,6 +14,20 @@
       if (e.target.tagName === 'A') { menu.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
     });
   }
+  // Auto / Light / Dark, kept in this browser only (theme.js applies it before the page is drawn)
+  var tbtn = doc.querySelector('.theme-btn');
+  if (tbtn) {
+    var order = ['auto', 'light', 'dark'], names = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+    var show = function (m) { tbtn.textContent = names[m]; tbtn.setAttribute('aria-label', 'Colours: ' + names[m]); };
+    var cur = doc.documentElement.getAttribute('data-theme') || 'auto';
+    show(cur);
+    tbtn.addEventListener('click', function () {
+      cur = order[(order.indexOf(cur) + 1) % 3];
+      if (cur === 'auto') doc.documentElement.removeAttribute('data-theme'); else doc.documentElement.setAttribute('data-theme', cur);
+      try { if (cur === 'auto') localStorage.removeItem('rp-join-theme'); else localStorage.setItem('rp-join-theme', cur); } catch (e) { /* kept for this visit only */ }
+      show(cur);
+    });
+  }
   // the dropdown closes when the visitor clicks elsewhere or presses Escape
   function closeDropdowns(except) {
     doc.querySelectorAll('details.dd[open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); });

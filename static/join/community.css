@@ -45,14 +45,25 @@
 /* colours */
 .a-green { --accent: #15803d; } .a-blue { --accent: #2563eb; } .a-gold { --accent: #a16207; } .a-purple { --accent: #7e22ce; }
 /* every accent keeps 4.5:1 with white text and as a link on a light page; on the dark page links use a lighter tint */
-.t-redstone { --accent-link: #f87171; }
-.t-redstone.a-green { --accent-link: #4ade80; } .t-redstone.a-blue { --accent-link: #60a5fa; } .t-redstone.a-gold { --accent-link: #facc15; } .t-redstone.a-purple { --accent-link: #c084fc; }
 .community a:not(.btn):not(.skip) { color: var(--accent-link, var(--accent)); }
 /* page styles */
-.t-redstone { --bg: #14161a; --card: #1d2026; --text: #e8eaee; --muted: #9aa3b2; --line: #343a45; --code: #0f1114;
+/* The Redstone style has a light and a dark look. It follows the device; the Auto / Light / Dark button in
+   the header (theme.js) lets a visitor choose. On the dark look, links use a lighter tint of the colour. */
+.t-redstone { background: radial-gradient(900px 380px at 80% -10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent), var(--bg); }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .t-redstone {
+  --bg: #14161a; --card: #1d2026; --text: #e8eaee; --muted: #9aa3b2; --line: #343a45; --code: #0f1114;
   --on: #86efac; --on-bg: #14532d; --off: #d4d4d8; --off-bg: #3f3f46; --warn: #fde68a; --warn-bg: #422006;
-  --sleep: #93c5fd; --sleep-bg: #1e3a8a; --accent-text: #fff;
-  background: radial-gradient(900px 380px at 80% -10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent), var(--bg); }
+  --sleep: #93c5fd; --sleep-bg: #1e3a8a; --accent-text: #fff; --accent-link: #f87171; color-scheme: dark;
+  }
+  html:not([data-theme="light"]) .t-redstone.a-green { --accent-link: #4ade80; } html:not([data-theme="light"]) .t-redstone.a-blue { --accent-link: #60a5fa; } html:not([data-theme="light"]) .t-redstone.a-gold { --accent-link: #facc15; } html:not([data-theme="light"]) .t-redstone.a-purple { --accent-link: #c084fc; } 
+}
+html[data-theme="dark"] .t-redstone {
+  --bg: #14161a; --card: #1d2026; --text: #e8eaee; --muted: #9aa3b2; --line: #343a45; --code: #0f1114;
+  --on: #86efac; --on-bg: #14532d; --off: #d4d4d8; --off-bg: #3f3f46; --warn: #fde68a; --warn-bg: #422006;
+  --sleep: #93c5fd; --sleep-bg: #1e3a8a; --accent-text: #fff; --accent-link: #f87171; color-scheme: dark;
+}
+html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[data-theme="dark"] .t-redstone.a-blue { --accent-link: #60a5fa; } html[data-theme="dark"] .t-redstone.a-gold { --accent-link: #facc15; } html[data-theme="dark"] .t-redstone.a-purple { --accent-link: #c084fc; } 
 .t-clean .hero { text-align: center; }
 .t-clean .buttons { justify-content: center; }
 .t-compact main { max-width: 38rem; }
@@ -99,3 +110,5 @@
    nothing itself; it only carries the Community page's colours down to the header. */
 .sitehead { display: contents; }
 .sitehead .bar { max-width: 56rem; }
+.community .theme-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 0.25rem 0.8rem; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.community .theme-btn:hover { color: var(--text); border-color: var(--muted); }
