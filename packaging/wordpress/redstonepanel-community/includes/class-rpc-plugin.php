@@ -19,6 +19,12 @@ class RPC_Plugin {
 				require_once RPC_DIR . 'includes/divi/class-rpc-divi.php';
 			}
 		} );
+		// native Divi 5 modules: these hooks only fire when Divi 5 is there
+		add_action( 'divi_module_library_modules_dependency_tree', function ( $tree ) {
+			require_once RPC_DIR . 'includes/divi5/class-rpc-divi5.php';
+			\RPC\Divi5\register( $tree );
+		} );
+		add_action( 'divi_visual_builder_assets_before_enqueue_scripts', array( __CLASS__, 'divi5_builder_assets' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_rest' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
 		// the Divi visual builder shows server-rendered previews: it needs the styles too
@@ -104,6 +110,7 @@ class RPC_Plugin {
 	}
 
 	public static function register_rest() {
+		self::register_preview_route();
 		register_rest_route( 'redstonepanel/v1', '/community', array(
 			'methods'             => 'GET',
 			'permission_callback' => '__return_true',
@@ -111,6 +118,39 @@ class RPC_Plugin {
 				$r = new WP_REST_Response( RPC_Render::live( RPC_Source::get() ) );
 				$r->header( 'Cache-Control', 'public, max-age=15' );
 				return $r;
+			},
+		) );
+	}
+
+	public static function divi5_builder_assets() {
+		$meta = array();
+		foreach ( array_keys( RPC_Render::SECTIONS ) as $section ) {
+			$dir = RPC_DIR . 'divi5/' . $section . '/';
+			$m   = json_decode( (string) file_get_contents( $dir . 'module.json' ), true );
+			$d   = json_decode( (string) file_get_contents( $dir . 'module-default-render-attributes.json' ), true );
+			$meta[ $section ] = array( 'metadata' => $m, 'defaultAttrs' => $d ? $d : new stdClass() );
+		}
+		wp_register_script( 'rpc-divi5', RPC_URL . 'divi5/rpc-divi5.js', array( 'divi-module', 'divi-module-utils', 'divi-module-library', 'divi-vendor-react', 'divi-vendor-wp-hooks', 'wp-api-fetch' ), RPC_VERSION, true );
+		wp_add_inline_script( 'rpc-divi5', 'window.rpcDivi5=' . wp_json_encode( array( 'modules' => $meta ) ) . ';', 'before' );
+		wp_enqueue_script( 'rpc-divi5' );
+		wp_enqueue_style( 'rpc-community' );
+	}
+
+	public static function register_preview_route() {
+		register_rest_route( 'redstonepanel/v1', '/preview', array(
+			'methods'             => 'GET',
+			'permission_callback' => function () {
+				return current_user_can( 'edit_posts' );
+			},
+			'callback'            => function ( $req ) {
+				$section = (string) $req->get_param( 'section' );
+				$raw     = json_decode( (string) $req->get_param( 'atts' ), true );
+				$atts    = array();
+				foreach ( is_array( $raw ) ? $raw : array() as $k => $v ) {
+					$k = preg_replace( '/[^a-z_]/', '', (string) $k );
+					$atts[ 'look' === $k ? 'style' : $k ] = ( 'on' === $v ) ? 'yes' : ( 'off' === $v ? 'no' : (string) $v );
+				}
+				return array( 'html' => RPC_Render::single( $section, RPC_Source::get(), array_merge( RPC_Render::defaults(), $atts ) ) );
 			},
 		) );
 	}
