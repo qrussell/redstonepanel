@@ -604,9 +604,9 @@
     <!-- ========================================================= -->
     <!-- STICKY NAVBAR                                             -->
     <!-- ========================================================= -->
-    <nav class="sticky top-0 z-50 bg-obsidian/95 backdrop-blur-md border-b-2 border-[#2a2e3b]">
+    <nav class="md:sticky md:top-0 z-50 bg-obsidian/95 backdrop-blur-md border-b-2 border-[#2a2e3b]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between gap-4 xl:gap-8 h-16 sm:h-20">
+            <div class="flex flex-nowrap md:flex-wrap items-center justify-between gap-x-4 xl:gap-x-8 py-2 min-h-16 sm:min-h-20 xl:flex-nowrap">
                 <!-- Brand Logo + version badge -->
                 <a href="#" class="flex items-center gap-3 group shrink-0">
                     <!-- Custom Pixel-Art SVG Redstone Lamp Icon -->
@@ -638,7 +638,7 @@
                 </a>
 
                 <!-- Desktop Navigation Links -->
-                <div class="hidden xl:flex items-center gap-5 text-sm font-medium text-gray-300 whitespace-nowrap">
+                <div id="rpNavLinks" class="hidden md:flex md:order-last md:basis-full md:justify-center md:gap-8 md:border-t md:border-[#2a2e3b] md:pt-2 md:mt-1 xl:order-none xl:basis-auto xl:border-0 xl:pt-0 xl:mt-0 xl:gap-5 items-center gap-5 text-sm font-medium text-gray-300 whitespace-nowrap">
                     <a href="#features" class="hover:text-white transition-colors">Features</a>
                     <a href="#simulator" class="hover:text-white transition-colors">Live Preview</a>
                     <a href="#install" class="hover:text-white transition-colors">Install</a>
@@ -650,7 +650,7 @@
                 <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                     <!-- Theme switch: Light / Dark / Auto (hidden when a host page sets the scheme) -->
                     <div id="themeSwitch" role="group" aria-label="Colour theme"
-                        class="mc-slot rounded-md p-0.5 hidden xl:flex items-center text-[10px] font-pixel tracking-wide">
+                        class="mc-slot rounded-md p-0.5 hidden md:flex items-center text-[10px] font-pixel tracking-wide">
                         <button type="button" data-scheme-btn="light" aria-pressed="false" title="Light theme" class="rp-scheme-btn rounded px-2 py-1.5 text-gray-400 hover:text-white">
                             <svg class="w-3.5 h-3.5 2xl:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
                             <span class="hidden 2xl:inline">Light</span>
@@ -704,7 +704,7 @@
 
                     <!-- Mobile Menu Toggle -->
                     <button id="mobileMenuBtn" type="button" aria-label="Toggle Menu"
-                        class="xl:hidden mc-btn mc-btn-stone rounded-md p-2 text-gray-200">
+                        class="md:hidden mc-btn mc-btn-stone rounded-md p-2 text-gray-200">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
@@ -714,14 +714,14 @@
         </div>
 
         <!-- Mobile Dropdown Nav -->
-        <div id="mobileMenu" class="hidden xl:hidden bg-deepslate border-t-2 border-[#090a0d] px-4 pt-3 pb-4 space-y-2">
+        <div id="mobileMenu" class="hidden md:hidden bg-deepslate border-t-2 border-[#090a0d] px-4 pt-3 pb-4 space-y-2">
             <a href="#features" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Features</a>
             <a href="#simulator" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Live Preview</a>
             <a href="#install" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Install</a>
             <a href="#roadmap" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Roadmap</a>
             <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/README.md" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Docs</a>
             <a href="https://discord.gg/B5YkQm3zaX" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Join our Discord</a>
-            <div class="xl:hidden flex items-center justify-between px-3 py-2 text-sm font-medium text-gray-200">
+            <div class="md:hidden flex items-center justify-between px-3 py-2 text-sm font-medium text-gray-200">
                 <span>Theme</span>
                 <div role="group" aria-label="Colour theme" class="mc-slot rounded-md p-0.5 flex items-center text-[10px] font-pixel tracking-wide">
                     <button type="button" data-scheme-btn="light" aria-pressed="false" class="rp-scheme-btn rounded px-2.5 py-1.5 text-gray-400">Light</button>
