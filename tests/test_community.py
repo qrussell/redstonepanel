@@ -418,3 +418,29 @@ class LightDark(Base):
         self.assertIn('html[data-theme="light"]', css)
         self.assertIn('html[data-theme="dark"]', css)
         self.assertIn("prefers-color-scheme: dark", css)
+
+
+class ConnectNote(Base):
+    def test_note_shown_escaped_and_in_json(self):
+        import json
+        self.on()
+        C.save({"enabled": True, "connect_note": "Java 25565 <b>x</b>\n\nBedrock 19132"}, "admin")
+        page = self.get("/join/_community").body.decode()
+        self.assertIn("Ports and how to connect", page)
+        self.assertNotIn("<b>x</b>", page)
+        self.assertIn("<p>Bedrock 19132</p>", page)
+        self.assertIn("19132", json.loads(self.get("/join/_community.json").body)["connect_note"])
+        C.save({"connect_note": ""}, "admin")
+        self.assertNotIn("Ports and how to connect", self.get("/join/_community").body.decode())
+
+
+class PreviewImage(Base):
+    def test_og_image_is_the_logo_on_an_https_address(self):
+        self.on()
+        C.save_logo(b"\x89PNG\r\n\x1a\n" + b"\x00" * 40, "admin")
+        C.save({"enabled": True, "logo_mode": "image"}, "admin")
+        with mock.patch.object(S, "public_base", return_value="https://join.example.org"):
+            page = self.get("/join/_community").body.decode()
+        self.assertIn('property="og:image" content="https://join.example.org/join/_community/logo?v=', page)
+        with mock.patch.object(S, "public_base", return_value="http://10.0.0.5:8444"):
+            self.assertNotIn("og:image", self.get("/join/_community").body.decode())

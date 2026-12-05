@@ -158,6 +158,7 @@ Object.assign(ServerApp, {
 			${box('show-addresses', c.show_addresses, 'Show the addresses with a Copy button', 'The same addresses the join page shows.')}
 			<div class="mt-2">${servers}</div>
 			<p class="${note} mt-1">Only servers whose join page is on, listed and open to anyone can appear.</p>
+			<label class="${note} block mt-3">Ports and how to connect (optional, shown under the servers; a blank line starts a new paragraph)<textarea id="cm-connect" rows="3" maxlength="600" class="${field} mt-1" placeholder="Java uses port 25565. Bedrock uses 19132. Players at home: use the LAN address.">${esc(c.connect_note)}</textarea></label>
 		</div>
 		<div class="${card}">
 			<h3 class="${h}">Discord</h3>
@@ -281,7 +282,7 @@ Object.assign(ServerApp, {
 		const body = {
 			enabled: on('enabled'), home: on('home'), template: v('template').value, accent: v('accent').value,
 			logo_mode: v('logo-mode').value, logo_show_name: on('logo-show-name'),
-			name: v('name').value, tagline: v('tagline').value, welcome: v('welcome').value,
+			name: v('name').value, connect_note: v('connect').value, tagline: v('tagline').value, welcome: v('welcome').value,
 			show_servers: on('show-servers'), servers_layout: v('layout').value, show_addresses: on('show-addresses'),
 			servers: all ? [] : picked.filter(b => b.checked).map(b => b.value),
 			show_discord: on('show-discord'), show_steps: on('show-steps'), discord_url: v('discord').value.trim(),
