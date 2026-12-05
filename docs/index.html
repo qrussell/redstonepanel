@@ -67,6 +67,9 @@
                 var light = root.classList.contains('light') || root.getAttribute('data-theme') === 'light';
                 if (meta) meta.setAttribute('content', light ? '#eef0f4' : '#111216');
             }
+            var hostScheme = null; // scheme a host (WordPress plugin) asks for, if any
+            if (root.classList.contains('light') || root.getAttribute('data-theme') === 'light') hostScheme = 'light';
+            else if (root.getAttribute('data-theme') === 'dark') hostScheme = 'dark';
             var m = /[?&](?:igp_scheme|theme)=(light|dark|auto|toggle)(?:&|$)/.exec(window.location.search);
             if (m) {
                 var mode = m[1];
@@ -76,17 +79,52 @@
                 if (mode === 'auto' || mode === 'toggle') {
                     mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
                 }
-                setScheme(mode);
+                hostScheme = mode;
+            }
+            // Visitor switch (Light / Dark / Auto in the top bar). Light and Dark are the
+            // visitor's own pick and win over everything. Auto follows the host page's scheme
+            // when embedded (Integrate GitHub Pages: class / data-theme / ?igp_scheme= /
+            // igp:scheme message), else the device. A fresh visitor stays on Dark, unless a
+            // host sets a scheme, then Auto. The pick is remembered in localStorage ("rp-scheme").
+            var KEY = 'rp-scheme';
+            var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+            function getChoice() {
+                try { var c = window.localStorage.getItem(KEY); if (c === 'light' || c === 'dark' || c === 'auto') return c; } catch (e) {}
+                return (hostScheme || window.parent !== window) ? 'auto' : 'dark';
+            }
+            function apply() {
+                var choice = getChoice(), scheme = choice;
+                if (choice === 'auto') scheme = hostScheme || (mq && !mq.matches ? 'light' : 'dark');
+                setScheme(scheme);
+                root.setAttribute('data-scheme-choice', choice);
+            }
+            window.rpScheme = {
+                get: getChoice,
+                set: function (choice) {
+                    try { window.localStorage.setItem(KEY, choice); } catch (e) {}
+                    apply();
+                }
+            };
+            if (mq) {
+                var onChange = function () { if (getChoice() === 'auto') apply(); };
+                if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
             }
             window.addEventListener('message', function (e) {
                 if (window.parent === window || e.source !== window.parent || !e.data || e.data.type !== 'igp:scheme') return;
-                setScheme(e.data.scheme);
+                if (e.data.scheme === 'light' || e.data.scheme === 'dark') hostScheme = e.data.scheme;
+                apply();
             });
-            window.addEventListener('igp:scheme', syncMeta);
-            document.addEventListener('DOMContentLoaded', syncMeta);
+            apply();
         })();
     </script>
 
+    <style>
+        /* Theme switch (Light / Dark / Auto) */
+        .rp-scheme-btn { cursor: pointer; line-height: 1; transition: color .15s, background-color .15s; }
+        .rp-scheme-btn[aria-pressed="true"] { background: #e52521; color: #fff !important; }
+        html.light .rp-scheme-btn[aria-pressed="true"],
+        html[data-theme="light"] .rp-scheme-btn[aria-pressed="true"] { background: #c81e1a; color: #fff !important; }
+    </style>
     <style>
         /* Base Theme Variables */
         :root {
@@ -600,7 +638,7 @@
                 </a>
 
                 <!-- Desktop Navigation Links -->
-                <div class="hidden lg:flex items-center gap-6 text-sm font-medium text-gray-300">
+                <div class="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium text-gray-300 whitespace-nowrap">
                     <a href="#features" class="hover:text-white transition-colors">Features</a>
                     <a href="#simulator" class="hover:text-white transition-colors">Live Preview</a>
                     <a href="#install" class="hover:text-white transition-colors">Install</a>
@@ -610,6 +648,23 @@
 
                 <!-- Right Actions: Redstone Power Lever + GitHub + Mobile Menu -->
                 <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Theme switch: Light / Dark / Auto (hidden when a host page sets the scheme) -->
+                    <div id="themeSwitch" role="group" aria-label="Colour theme"
+                        class="mc-slot rounded-md p-0.5 hidden lg:flex items-center text-[10px] font-pixel tracking-wide">
+                        <button type="button" data-scheme-btn="light" aria-pressed="false" title="Light theme" class="rp-scheme-btn rounded px-2 py-1.5 text-gray-400 hover:text-white">
+                            <svg class="w-3.5 h-3.5 2xl:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                            <span class="hidden 2xl:inline">Light</span>
+                        </button>
+                        <button type="button" data-scheme-btn="dark" aria-pressed="false" title="Dark theme" class="rp-scheme-btn rounded px-2 py-1.5 text-gray-400 hover:text-white">
+                            <svg class="w-3.5 h-3.5 2xl:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                            <span class="hidden 2xl:inline">Dark</span>
+                        </button>
+                        <button type="button" data-scheme-btn="auto" aria-pressed="false" title="Follow the device (or the page this site is embedded in)" class="rp-scheme-btn rounded px-2 py-1.5 text-gray-400 hover:text-white">
+                            <svg class="w-3.5 h-3.5 2xl:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg>
+                            <span class="hidden 2xl:inline">Auto</span>
+                        </button>
+                    </div>
+
                     <!-- Interactive Redstone Power Lever Toggle -->
                     <button id="redstoneToggle" type="button" aria-pressed="true" title="Toggle Redstone Power"
                         class="mc-slot rounded-md px-2.5 py-1.5 flex items-center gap-2 hover:border-redstone/60 transition-colors cursor-pointer">
@@ -624,7 +679,7 @@
                                 <rect x="8" y="2" width="4" height="4" id="leverTip" fill="#ff3b30"/>
                             </g>
                         </svg>
-                        <div class="hidden sm:flex flex-col text-left leading-none">
+                        <div class="hidden xl:flex flex-col text-left leading-none">
                             <span class="text-[9px] font-mono uppercase tracking-wider text-gray-400">Redstone</span>
                             <span id="powerStateText" class="text-[11px] font-pixel text-redstone-bright">POWER: ON</span>
                         </div>
@@ -635,16 +690,16 @@
                     <a href="https://discord.gg/B5YkQm3zaX" target="_blank" rel="noopener noreferrer" aria-label="Join the RedstonePanel Discord"
                         class="hidden sm:inline-flex mc-btn mc-btn-stone rounded-md px-3.5 py-2 text-xs font-pixel tracking-wide">
                         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
-                        Discord
+                        <span class="hidden xl:inline">Discord</span>
                     </a>
 
                     <!-- GitHub CTA Button -->
-                    <a href="https://github.com/qrussell/redstonepanel" target="_blank" rel="noopener noreferrer"
+                    <a href="https://github.com/qrussell/redstonepanel" target="_blank" rel="noopener noreferrer" aria-label="RedstonePanel on GitHub"
                         class="hidden sm:inline-flex mc-btn mc-btn-stone rounded-md px-3.5 py-2 text-xs font-pixel tracking-wide">
                         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
                         </svg>
-                        GitHub
+                        <span class="hidden xl:inline">GitHub</span>
                     </a>
 
                     <!-- Mobile Menu Toggle -->
@@ -666,6 +721,14 @@
             <a href="#roadmap" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Roadmap</a>
             <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/README.md" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Docs</a>
             <a href="https://discord.gg/B5YkQm3zaX" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Join our Discord</a>
+            <div class="lg:hidden flex items-center justify-between px-3 py-2 text-sm font-medium text-gray-200">
+                <span>Theme</span>
+                <div role="group" aria-label="Colour theme" class="mc-slot rounded-md p-0.5 flex items-center text-[10px] font-pixel tracking-wide">
+                    <button type="button" data-scheme-btn="light" aria-pressed="false" class="rp-scheme-btn rounded px-2.5 py-1.5 text-gray-400">Light</button>
+                    <button type="button" data-scheme-btn="dark" aria-pressed="false" class="rp-scheme-btn rounded px-2.5 py-1.5 text-gray-400">Dark</button>
+                    <button type="button" data-scheme-btn="auto" aria-pressed="false" class="rp-scheme-btn rounded px-2.5 py-1.5 text-gray-400">Auto</button>
+                </div>
+            </div>
             <a href="https://github.com/qrussell/redstonepanel" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-pixel text-redstone-bright hover:bg-stoneblock">View on GitHub &rarr;</a>
         </div>
     </nav>
@@ -2067,6 +2130,28 @@
             appendConsoleLog('Connected to <strong>ubuntu-prod-01</strong> &bull; Type <strong>help</strong> or click a quick command.', 'info');
 
             setInterval(updateNodeGauges, 2800);
+        })();
+    </script>
+    <script>
+        // Theme switch wiring
+        (function () {
+            var api = window.rpScheme;
+            if (!api) return;
+            var btns = document.querySelectorAll('[data-scheme-btn]');
+            function refresh() {
+                var c = api.get();
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-scheme-btn') === c ? 'true' : 'false');
+                }
+            }
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].addEventListener('click', function () {
+                    api.set(this.getAttribute('data-scheme-btn'));
+                    refresh();
+                });
+            }
+            window.addEventListener('rp:scheme', refresh);
+            refresh();
         })();
     </script>
 </body>
