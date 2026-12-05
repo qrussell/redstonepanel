@@ -4,6 +4,16 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.38.4 (2026-12-05)
+
+Release notes: release-notes/v1.38.4.md
+
+- Live Chat for Bedrock servers has List players and Save world buttons like Java servers do. Save world holds, saves and always resumes writes, and the command's answer shows in the chat.
+- Join pages: the list at /join wears the Community page's header (logo, name, colours, Discord button, a dropdown of the servers' join pages, a Community link), so the list and the Community page read as one website. Two new settings under Public pages: show the site menu on each server's page (off by default) and open a server's page in a new tab (on by default).
+- Community page: a server's address sits on one line, with Copy under it in a grid and to the right in the list.
+- Accessibility: messages and results are read out by screen readers, unnamed fields get names, scrolling tables work from the keyboard, grey text and the green and yellow buttons are easier to read, and a list that fails to load shows a message with a Retry button instead of staying empty.
+- Steadier tests: the Discord server list test no longer fails now and then.
+
 ## 1.38.3 (2026-12-05)
 
 Release notes: release-notes/v1.38.3.md

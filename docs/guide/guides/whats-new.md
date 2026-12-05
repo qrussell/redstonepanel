@@ -9,6 +9,15 @@ the dashboard.
 
 ---
 
+## 1.38.4: Bedrock chat buttons, matching join pages, accessibility *(December 2026)*
+
+- **Bedrock Live Chat:** List players and Save world buttons, as on Java servers.
+- **Join pages:** the list at `/join` has the Community page's header, and two Public pages settings choose the site menu on server pages and new tabs.
+- **Community page:** a server's address on one line, with Copy under it.
+- **Accessibility:** screen readers read out messages, fields have names, colours are easier to read, and a list that fails to load shows a Retry button.
+
+[Release notes](../../../release-notes/v1.38.4.md)
+
 ## 1.38.3: A roomier sidebar and more Community page *(December 2026)*
 
 - **Desktop:** a rail of buttons (icon over a short name) beside a server list that has the whole height; about 20 servers fit on a 1080p screen instead of 5.
