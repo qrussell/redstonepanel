@@ -42,6 +42,9 @@ server uses, with the command to close it.
 **Updating.** When a new version is out, the dashboard's **Needs attention** says so and the
 **Host** card shows **Update now** (admins). Click it: the panel updates its package with apt,
 restarts, and the page reloads by itself, usually within a minute. Game servers keep running.
+The progress box has a **Hide** button (or ✕): the update carries on in the background, with a small
+progress note in the corner of the page that reopens the box with **Details**, and the panel stays
+usable. The same goes for **Update now** on a node's card.
 **Check for updates** on the Host card asks apt straight away instead of waiting for the daily
 check. From a terminal, `sudo redstonepanel upgrade` does the same, or use
 `sudo apt update && sudo apt upgrade`.

@@ -8649,6 +8649,7 @@ const ServerApp = {
 			if (!this.dashData) body.innerHTML = this.loadFailed('the dashboard', e, 'loadDashboard');
 			return;
 		}
+		this.resumePanelUpdate();
 		// 1.24.1: these four ask at the same time, and the cluster's hosts (the slowest, since
 		// each member answers for itself) are drawn when they come, not before anything else
 		const shown = () => { if (!document.getElementById('dashboard').classList.contains('hidden')) this.renderDashboard(); };
@@ -8988,32 +8989,105 @@ const ServerApp = {
 		await this.watchPanelUpdate((st.upgrade && st.upgrade.to) || h.update, nodeId);
 	},
 
-	// A box over the page with the update's progress and apt's last lines
-	panelUpdateBox(message, lines, closable) {
-		let el = document.getElementById('panel-update-overlay');
-		if (!el) {
-			el = document.createElement('div');
-			el.id = 'panel-update-overlay';
-			el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4';
-			document.body.appendChild(el);
-		}
-		const esc = t => this.escapeHtml(String(t));
-		el.innerHTML = `
-			<div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full p-5 text-sm text-gray-800 dark:text-gray-200">
-				<h3 class="font-bold text-lg mb-2 text-gray-900 dark:text-white">Updating RedstonePanel</h3>
-				<p class="mb-3">${closable ? '' : '⏳ '}${esc(message)}</p>
-				${lines && lines.length ? `<pre class="text-xs bg-gray-100 dark:bg-gray-900 rounded p-2 max-h-64 overflow-auto whitespace-pre-wrap break-all">${lines.map(esc).join('\n')}</pre>` : ''}
-				${closable ? `<div class="mt-3 text-right"><button onclick="document.getElementById('panel-update-overlay').remove()" class="bg-theme hover-bg-theme text-white px-4 py-2 rounded font-bold">Close</button></div>` : ''}
-			</div>`;
+	// The update's progress (1.38.4): one entry per panel being updated (this one, or a node by id).
+	// It shows as a box over the page with apt's last lines; Hide (or the ✕) closes the box and the
+	// update goes on in the background as a small chip in the corner, which reopens it. Nothing
+	// here blocks the panel: the watcher is a timer, and the update itself runs in its own unit.
+	panelUpdateBox(key, message, lines, closable, patch) {
+		const all = this.panelUpdates = this.panelUpdates || {};
+		const u = all[key] = Object.assign(all[key] || { open: true }, patch || {}, { message, lines: lines || [], closable: !!closable });
+		this.renderPanelUpdates();
+		return u;
 	},
 
-	async watchPanelUpdate(target, nodeId) {
+	renderPanelUpdates() {
+		const all = this.panelUpdates || {};
+		const esc = t => this.escapeHtml(String(t));
+		const keys = Object.keys(all);
+		let el = document.getElementById('panel-update-overlay');
+		const shown = keys.find(k => all[k].open);
+		if (!shown) { if (el) el.remove(); } else {
+			const u = all[shown];
+			if (!el) {
+				el = document.createElement('div');
+				el.id = 'panel-update-overlay';
+				el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4';
+				document.body.appendChild(el);
+			}
+			const k = JSON.stringify(shown).replace(/"/g, '&quot;');
+			el.innerHTML = `
+				<div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full p-5 text-sm text-gray-800 dark:text-gray-200">
+					<div class="flex items-start justify-between gap-3 mb-2">
+						<h3 class="font-bold text-lg text-gray-900 dark:text-white">Updating RedstonePanel${u.name ? ' on ' + esc(u.name) : ''}</h3>
+						<button onclick="ServerApp.hidePanelUpdate(${k})" aria-label="Close" title="Close: the update carries on in the background" class="text-gray-500 hover:text-gray-900 dark:hover:text-white text-xl leading-none px-1">✕</button>
+					</div>
+					<p class="mb-3">${u.closable ? '' : '⏳ '}${esc(u.message)}</p>
+					${u.lines.length ? `<pre class="text-xs bg-gray-100 dark:bg-gray-900 rounded p-2 max-h-64 overflow-auto whitespace-pre-wrap break-all">${u.lines.map(esc).join('\n')}</pre>` : ''}
+					<div class="mt-3 flex items-center justify-between gap-3">
+						<span class="text-xs text-gray-500 dark:text-gray-400">${u.closable ? '' : 'You can close this: the update carries on in the background.'}</span>
+						<button onclick="ServerApp.hidePanelUpdate(${k})" class="bg-theme hover-bg-theme text-white px-4 py-2 rounded font-bold">${u.closable ? 'Close' : 'Hide'}</button>
+					</div>
+				</div>`;
+		}
+		let chips = document.getElementById('panel-update-chips');
+		const hidden = keys.filter(k => !all[k].open);
+		if (!hidden.length) { if (chips) chips.remove(); return; }
+		if (!chips) {
+			chips = document.createElement('div');
+			chips.id = 'panel-update-chips';
+			chips.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end;max-width:calc(100vw - 32px)';
+			chips.setAttribute('role', 'status');
+			document.body.appendChild(chips);
+		}
+		chips.innerHTML = hidden.map(k => {
+			const u = all[k];
+			const kk = JSON.stringify(k).replace(/"/g, '&quot;');
+			return `<div class="flex items-center gap-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg px-3 py-2 text-xs text-gray-800 dark:text-gray-200">
+				<span>${u.closable ? '' : '⏳ '}${esc(u.name ? u.name + ': ' : '')}${esc(u.message)}</span>
+				<button onclick="ServerApp.showPanelUpdate(${kk})" class="underline text-theme whitespace-nowrap">Details</button>
+				${u.closable ? `<button onclick="ServerApp.dismissPanelUpdate(${kk})" aria-label="Dismiss" class="text-gray-500 hover:text-gray-900 dark:hover:text-white px-1">✕</button>` : ''}
+			</div>`;
+		}).join('');
+	},
+
+	hidePanelUpdate(key) {
+		const u = (this.panelUpdates || {})[key];
+		if (!u) return;
+		if (u.closable) delete this.panelUpdates[key]; else u.open = false;
+		this.renderPanelUpdates();
+	},
+	showPanelUpdate(key) {
+		for (const k of Object.keys(this.panelUpdates || {})) this.panelUpdates[k].open = (k === key);
+		this.renderPanelUpdates();
+	},
+	dismissPanelUpdate(key) {
+		if (this.panelUpdates) delete this.panelUpdates[key];
+		this.renderPanelUpdates();
+	},
+
+	// Is an update of this panel already running (started from another tab, or before a reload)?
+	// Picks up watching it so its progress shows in the corner. Called once per page load.
+	async resumePanelUpdate() {
+		if (this.updateResumeChecked || !this.isAdmin()) return;
+		this.updateResumeChecked = true;
+		try {
+			const r = await fetch(this.panelUpdateUrl(null), { cache: 'no-store' });
+			if (!r.ok) return;
+			const st = await r.json();
+			const u = st.upgrade || {};
+			if (u.state === 'running' && !(this.panelUpdates || {}).self) await this.watchPanelUpdate(u.to, null, true);
+		} catch (e) { /* not an admin, or restarting: nothing to resume */ }
+	},
+
+	async watchPanelUpdate(target, nodeId, background) {
 		const node = nodeId && this.dashHosts ? this.dashHosts.nodes.find(n => n.id === nodeId) : null;
+		const key = nodeId || 'self';
 		const of = node ? ` on ${node.name}` : '';
 		const started = Date.now();
 		let lines = [];
 		let wentAway = false;
-		this.panelUpdateBox(`Updating${of} to ${target || 'the newest version'}…`, lines);
+		const box = (msg, closable) => this.panelUpdateBox(key, msg, lines, closable);
+		this.panelUpdateBox(key, `Updating${of} to ${target || 'the newest version'}…`, lines, false, { open: !background, name: node ? node.name : '' });
 		while (Date.now() - started < 15 * 60 * 1000) {
 			await new Promise(r => setTimeout(r, 2000));
 			let st = null;
@@ -9023,28 +9097,29 @@ const ServerApp = {
 			} catch (e) { /* restarting */ }
 			if (!st) {
 				wentAway = true;
-				this.panelUpdateBox(`The panel${of} is restarting with the new version…`, lines);
+				box(`The panel${of} is restarting with the new version…`);
 				continue;
 			}
 			const u = st.upgrade || {};
 			lines = u.lines || lines;
 			if (u.state === 'failed') {
-				this.panelUpdateBox(`The update${of} failed: ${u.error || 'see the log below'}. RedstonePanel ${st.version} is still running.`, lines, true);
+				box(`The update${of} failed: ${u.error || 'see the log below'}. RedstonePanel ${st.version} is still running.`, true);
+				this.showPanelUpdate(key);   // a failure is always put in front
 				return;
 			}
 			if (u.state === 'done' && st.version === (u.to || target)) {
 				if (node) {          // the master stays as it is: just look again at the node's card
-					this.panelUpdateBox(`${node.name} updated to ${st.version}.`, lines, true);
+					box(`Updated to ${st.version}.`, true);
 					this.loadDashboard();
 					return;
 				}
-				this.panelUpdateBox(`Updated to ${st.version}. Reloading…`, lines);
+				box(`Updated to ${st.version}. Reloading…`);
 				setTimeout(() => location.reload(), 1500);
 				return;
 			}
-			this.panelUpdateBox(wentAway ? `Finishing the update${of}…` : `Updating${of} ${u.from || ''} → ${u.to || target}…`, lines);
+			box(wentAway ? `Finishing the update${of}…` : `Updating${of} ${u.from || ''} → ${u.to || target}…`);
 		}
-		this.panelUpdateBox(node ? `The update${of} is taking longer than expected. Look at its card later, or open its own dashboard.` : 'The update is taking longer than expected. Reload this page later, or check with: sudo redstonepanel status', lines, true);
+		box(node ? `The update${of} is taking longer than expected. Look at its card later, or open its own dashboard.` : 'The update is taking longer than expected. Reload this page later, or check with: sudo redstonepanel status', true);
 	},
 
 	// First-run setup guide (admins): four steps, each ticked from the panel's real state
