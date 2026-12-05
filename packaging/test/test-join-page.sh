@@ -213,7 +213,7 @@ lacks "the web server doesn't name itself" "server:" "$HEAD"
 has "the page may load only its own files" "content-security-policy: default-src 'none'" "$HEAD"
 has "  and can't be framed" "x-frame-options: deny" "$HEAD"
 is "the page's stylesheet and script are served" "200 200" "$(pcode /join/assets/join.css) $(pcode /join/assets/join.js)"
-check "the page has no inline script" bash -c "[ \"\$(docker exec jp curl -s $PUB/join/survival | grep -o '<script' | wc -l)\" = 1 ]"
+check "the page has no inline script" bash -c "[ \"\$(docker exec jp curl -s $PUB/join/survival | grep -o '<script[^>]*>' | grep -vc ' src=')\" = 0 ]"
 is "the panel's own port has no join page" 404 "$(dx jp "curl -s -o /dev/null -w '%{http_code}' $URL/join/survival")"
 
 echo "--- a modpack server, a Bedrock server"

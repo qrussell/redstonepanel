@@ -16,6 +16,10 @@ redstonepanel (1.38.4) noble; urgency=medium
     text and the green and yellow buttons are easier to read, and a list that
     fails to load shows a message with a Retry button instead of staying
     empty.
+  * Community page and join pages: the Redstone style now follows the
+    device's light or dark setting like the other styles, and an Auto, Light
+    or Dark button in the header lets a visitor choose (kept in that browser).
+    Server join pages follow the same choice.
   * Update now: the box can be closed at any time (the X or Hide) and the
     update carries on in the background. A small progress note in the
     bottom-right corner shows the state and reopens the box with Details; a
