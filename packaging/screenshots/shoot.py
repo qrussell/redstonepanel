@@ -28,6 +28,11 @@ world-library-card.png is its card on World & Maps.
 
 The last step moves the demo's Bedrock server to the node and back (cluster-moved.png), with a
 pre-copy (1.16.13) so the picture shows how long it was down, so it runs after everything else.
+
+1.38.2 and 1.38.3: backups.png runs the restore check first; dialog-confirm.png and
+dialog-prompt.png are the panel's own dialogs; activity.png is the Activity list;
+community-header.png and community-servers.png are two sections of the Community tab, with a
+logo drawn here and uploaded; sidebar-find.png is the sidebar filtered by Find a server.
 """
 import json
 import os
@@ -380,10 +385,22 @@ class Shooter:
 
         # Community page (1.38): the admin's tab in Public pages, and the page as a visitor sees it
         def community_page():
+            logo = page.evaluate("""async () => {
+                const c = document.createElement('canvas'); c.width = c.height = 128;
+                const g = c.getContext('2d');
+                g.fillStyle = '#b91c1c'; g.fillRect(0, 0, 128, 128);
+                g.fillStyle = '#ffffff'; g.font = 'bold 60px sans-serif';
+                g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SB', 64, 68);
+                return (await fetch('/api/community/logo', {method: 'PUT', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({data: c.toDataURL('image/png').split(',')[1]})})).status;
+            }""")
+            if logo != 200:
+                raise RuntimeError(f"/api/community/logo answered {logo}")
             code = page.evaluate("""async (body) => (await fetch('/api/community', {method: 'PUT',
                      headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).status""",
                 {"enabled": True, "home": False, "template": "redstone", "accent": "red",
-                 "name": "Survival Box", "tagline": "A friendly community, run from home.",
+                 "name": "Survival Box", "logo_mode": "image", "logo_show_name": True,
+                 "servers_layout": "auto", "tagline": "A friendly community, run from home.",
                  "welcome": "Welcome! We play most evenings on Java and Bedrock. Everyone is welcome.",
                  "discord_url": "https://discord.gg/example",
                  "rules": "Be kind and respectful.\nNo griefing or stealing.\nNo cheating or unfair exploits.",
@@ -400,6 +417,9 @@ class Shooter:
             page.evaluate("document.querySelector('#join-body').scrollTo(0, 0)")
             page.wait_for_timeout(500)
             shot("community-page")
+            card = "#join-body > div:has(> h3:text-is('{}'))"
+            self.tall_shot("community-header", card.format("The page"))
+            self.tall_shot("community-servers", card.format("Servers"))
             self.scroll_to_text("Where it lives (the address)")
             shot("community-address")
             page.evaluate("ServerApp.setJoinTab('pages')")
@@ -415,6 +435,7 @@ class Shooter:
         step("community page", community_page)
 
         def master_java():
+            self.ctx.request.post(BASE + "/api/servers/minecraft-java/backups/check", timeout=180000)
             self.open_server("minecraft-java")
             shot("overview")
             for tab, name in (("chat", "live-chat"), ("properties", "configuration"), ("maintenance", "maintenance"),
@@ -585,6 +606,7 @@ class Shooter:
 
             def take():
                 self.open_server("minecraft-java", node=True, tab="addons")
+                page.evaluate("ServerApp.addonView('installed')")   # catalog left it on Browse
                 page.wait_for_selector("button:has-text('Update to')", timeout=30000)
                 shot("mods-updates")
             canned({"**/addons/updates*": {"items": items, "unknown": []}}, take)
@@ -838,6 +860,8 @@ class Shooter:
             self.open_server("minecraft-java", tab="maintenance")
             page.wait_for_selector("#boot-card:not(.hidden)", timeout=15000)
             shot("start-at-boot", element="#boot-card")
+            for t in self.ctx.request.get(BASE + "/api/settings/api-tokens").json().get("tokens", []):
+                self.ctx.request.delete(BASE + f"/api/settings/api-tokens/{t['id']}")
             page.evaluate("ServerApp.openPanelSettings()")
             page.wait_for_selector("#set-api-tokens details", state="attached", timeout=20000)
             page.evaluate("ServerApp.settingsGo('api-tokens')")
@@ -1181,6 +1205,60 @@ class Shooter:
             self.close_modals()
         step("find panels", find_panels)
 
+        # 1.38.2: the panel's own dialogs, from the real Restore and New folder buttons
+        def dialogs():
+            self.open_server("minecraft-java", tab="backups")
+            page.locator("button[title='Restore this world']").first.click()
+            page.wait_for_selector(".rp-dlg")
+            shot("dialog-confirm")
+            page.keyboard.press("Escape")
+            self.open_server("minecraft-java", tab="files")
+            page.evaluate("void ServerApp.newFolder()")
+            page.wait_for_selector(".rp-dlg-input")
+            page.fill(".rp-dlg-input", "datapacks")
+            shot("dialog-prompt")
+            page.keyboard.press("Escape")
+        step("dialogs", dialogs)
+
+        # 1.38.2: Panel Settings > Advanced's Activity card, and the list it opens
+        def activity():
+            page.evaluate("ServerApp.openPanelSettings()")
+            page.wait_for_timeout(3000)
+            page.evaluate("ServerApp.settingsGo('activity')")
+            page.evaluate("document.getElementById('settings-content').scrollBy(0, -110)")
+            page.wait_for_timeout(800)
+            shot("activity-card")
+            self.close_modals()
+            page.evaluate("void ServerApp.openActivity()")
+            page.wait_for_selector("#act-table", timeout=20000)
+            shot("activity", element="#modal-content")
+            self.close_modals()
+        step("activity", activity)
+
+        # 1.38.3: Find a server filters the sidebar's list
+        def sidebar_find():
+            page.evaluate("ServerApp.showDashboard()")
+            page.wait_for_timeout(2500)
+            page.fill("#server-search", "bed")
+            page.wait_for_timeout(500)
+            shot("sidebar-find")
+            page.fill("#server-search", "")
+        step("sidebar find", sidebar_find)
+
+        # Remove RedstonePanel (1.23): only opened and filled in, nothing is carried out
+        def remove_panel():
+            page.evaluate("ServerApp.showDashboard()")
+            page.wait_for_timeout(2500)
+            page.evaluate("void ServerApp.openUninstall()")
+            page.wait_for_selector("select[data-uninstall]", timeout=20000)
+            page.wait_for_timeout(800)
+            shot("remove-panel")
+            page.locator("select[data-uninstall]").first.select_option("delete")
+            page.locator("button:has-text('Uninstall now')").scroll_into_view_if_needed()
+            shot("remove-panel-steps")
+            self.close_modals()
+        step("remove panel", remove_panel)
+
         def phone_qr():
             page.evaluate("ServerApp.openPhoneQr()")
             page.wait_for_timeout(1500)
@@ -1275,6 +1353,7 @@ class Shooter:
             page.wait_for_selector("text=Delete the old copy", timeout=180000)
             self.shot("cluster-moved")
             page.locator("button", has_text="Delete the old copy").click()
+            page.locator(".rp-dlg-ok").click()
             page.wait_for_selector("button:has-text('Deleted')", timeout=60000)
             page.evaluate("ServerApp.closeModal()")
         self.step("cluster-moved", run)

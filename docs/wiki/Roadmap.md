@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.38.2**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.38.3**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -21,6 +21,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.38.3 | 5 Dec | **A roomier sidebar**: a rail of buttons beside a server list with the whole height, Find a server, a phone menu with the servers first, and a layout choice, header and logo for the Community page. |
 | 1.38.2 | 4 Dec | **Trust and look and feel**: weekly restore checks of each newest backup, `redstonepanel doctor`, an Activity list, the panel's own dialogs, keyboard-friendly pop-ups, Loading states. |
 | 1.38.1 | 4 Dec | **Quick wins**: compressed and cached pages, a console and Live Chat that pause in a hidden tab, a steadier backup check, Public pages named the same everywhere. |
 | 1.38.0 | 4 Dec | **Community page**: a public front page for your community (servers, Discord, rules, announcements), under **Public pages**; its own address through Cloudflare or HAProxy; a summary for a website of your own. |
