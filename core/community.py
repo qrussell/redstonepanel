@@ -48,7 +48,7 @@ class CommunityError(Exception):
 
 DEFAULTS = {
     "enabled": False, "home": False, "template": "redstone", "accent": "red",
-    "name": "", "tagline": "", "welcome": "",
+    "name": "", "tagline": "", "welcome": "", "connect_note": "",
     "show_servers": True, "servers": [], "show_addresses": True, "servers_layout": "auto",
     "show_discord": True, "discord_url": "",
     "show_steps": True,
@@ -117,6 +117,8 @@ def clean(new, old=None):
         cfg["tagline"] = _text(new["tagline"], TAGLINE_LEN, "The tagline")
     if "welcome" in new:
         cfg["welcome"] = _text(new["welcome"], WELCOME_LEN, "The welcome text", multiline=True)
+    if "connect_note" in new:
+        cfg["connect_note"] = _text(new["connect_note"], 600, "The ports and how to connect text", multiline=True)
     if "discord_url" in new:
         url = _text(new["discord_url"], 100, "The Discord link")
         if url and not DISCORD_RE.match(url):

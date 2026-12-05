@@ -112,3 +112,5 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
 .sitehead .bar { max-width: 56rem; }
 .community .theme-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 0.25rem 0.8rem; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .community .theme-btn:hover { color: var(--text); border-color: var(--muted); }
+.community .connect { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.community .connect h3 { font-size: 1rem; margin: 0 0 0.3rem; }

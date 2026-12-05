@@ -181,6 +181,7 @@ def render(site, cfg, views, announcements):
                 '<button type="button" class="chip" data-ed="bedrock">Bedrock</button></div>') if len(views) > 3 else ""
         body += (f'<section id="servers" class="card"><h2>Servers</h2>{filt}'
                  + (f'<div class="servers l-{e(cfg["servers_layout"])}">{cards}</div>' if cards else "<p>No servers are shown yet.</p>")
+                 + (f'<div class="connect"><h3>Ports and how to connect</h3>{_paragraphs(cfg["connect_note"])}</div>' if cfg["connect_note"] else "")
                  + "</section>")
     if cfg["show_announcements"] and announcements:
         rows = "".join(f'<li><p>{e(a["text"])}</p><span class="muted">{e(a["author"])}'
@@ -204,9 +205,17 @@ def render(site, cfg, views, announcements):
     desc = e((cfg["tagline"] or cfg["welcome"] or f"{name}: servers, rules and how to join.")[:200].replace("\n", " "))
     icon = (f'<link rel="icon" href="/join/_community/logo?v={e(community.logo()[3])}">'
             if cfg["logo_mode"] == "image" and community.logo() else "")
+    # link previews need an ABSOLUTE address for the picture: the uploaded logo on the join address
+    base = ""
+    try:
+        base = (site.public_base() or "").rstrip("/") if cfg["logo_mode"] == "image" and community.logo() else ""
+    except Exception:
+        pass
+    image = (f'<meta property="og:image" content="{e(base)}/join/_community/logo?v={e(community.logo()[3])}">'
+             if base.startswith("https://") else "")
     meta = (f'<meta name="description" content="{desc}"><meta property="og:type" content="website">'
             f'<meta property="og:title" content="{e(name)}"><meta property="og:description" content="{desc}">'
-            f'<meta name="twitter:card" content="summary">{icon}')
+            f'<meta name="twitter:card" content="summary">{icon}{image}')
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             f"<title>{e(name)}</title>{meta}"
@@ -236,7 +245,7 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
                                                     if pl and pl.get("max") else None))
         servers.append(row)
     out = {"format": 1, "live": bool(live), "name": cfg["name"], "tagline": cfg["tagline"],
-           "welcome": cfg["welcome"], "template": cfg["template"], "accent": cfg["accent"],
+           "welcome": cfg["welcome"], "connect_note": cfg["connect_note"] if cfg["show_servers"] else "", "template": cfg["template"], "accent": cfg["accent"],
            "servers_layout": cfg["servers_layout"],
            "discord_url": discord_url(cfg) if cfg["show_discord"] else "", "show_steps": cfg["show_steps"],
            "servers": servers, "join_base": base,

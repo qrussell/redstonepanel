@@ -51,6 +51,7 @@ the panel only.
 | `live_json` | string | Full address of the live summary (`https://…/join/_community.json`), or `""`. |
 | `name` | string | Community name. |
 | `tagline` | string | One line under the name. |
+| `connect_note` | string | "Ports and how to connect" text shown under the servers; `""` when empty or the server list is off. |
 | `welcome` | string | Welcome text; a blank line starts a paragraph. |
 | `template` | string | `redstone` (dark), `clean` (light) or `compact`. |
 | `accent` | string | `red`, `green`, `blue`, `gold` or `purple`. |
