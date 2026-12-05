@@ -103,7 +103,7 @@ jobs:
           python packaging\windows\build.py stage build\stage
           python packaging\windows\build.py msi build\stage dist
           Get-ChildItem dist | Format-Table Name, Length
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RedstonePanel-msi-${{ matrix.runner }}
           path: dist/*
