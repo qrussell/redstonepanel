@@ -302,3 +302,19 @@ Object.assign(ServerApp, {
 		await this.communitySave(button);
 	},
 });
+
+// The tabs sit on top of Join pages' own drawing: its renderJoin runs for the first tab.
+(() => {
+	const drawPages = ServerApp.renderJoin;
+	ServerApp.renderJoin = function () {
+		this.renderJoinTabs();
+		if (this.joinTab === 'community') return this.communityData ? this.renderCommunity() : this.loadCommunity();
+		return drawPages.call(this);
+	};
+	const loadPages = ServerApp.loadJoin;
+	ServerApp.loadJoin = function () {
+		if (this.joinTab === 'community') { this.renderJoinTabs(); return this.loadCommunity(); }
+		return loadPages.call(this);
+	};
+	if (document.readyState !== 'loading') ServerApp.renderJoinTabs(); else document.addEventListener('DOMContentLoaded', () => ServerApp.renderJoinTabs());
+})();
