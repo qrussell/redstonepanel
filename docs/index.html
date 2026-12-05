@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="/img/redstonepanel-icon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-    <meta name="theme-color" content="#111216">
+    <meta name="theme-color" content="#111216" id="themeColorMeta">
     <meta name="description" content="Free, self-hosted Minecraft Java & Bedrock server panel for Ubuntu, Debian and Raspberry Pi, with a Windows installer, multi-node clusters and OS-level resource limits.">
 
     <!-- Google Fonts: Silkscreen (Blocky MC Headings), JetBrains Mono (Terminal/RCON), Inter (Body) -->
@@ -20,6 +20,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            // Light/dark: dark is the default look; class "light" on <html> switches to light.
+            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
@@ -41,6 +43,48 @@
                 }
             }
         }
+    </script>
+
+    <script>
+        // Light and dark mode. Dark is the default and needs nothing set.
+        // Light comes from class "light" / data-theme="light" on <html> (as set by the
+        // Integrate GitHub Pages WordPress plugin), ?theme=light or ?igp_scheme=light|dark|auto,
+        // or a {type: 'igp:scheme', scheme} message from the page this site is framed in.
+        // A standalone visit with nothing set stays dark, whatever the device prefers.
+        (function () {
+            var root = document.documentElement;
+            function setScheme(scheme) {
+                if (scheme !== 'light' && scheme !== 'dark') return;
+                root.classList.toggle('dark', scheme === 'dark');
+                root.classList.toggle('light', scheme === 'light');
+                root.setAttribute('data-theme', scheme);
+                root.style.colorScheme = scheme;
+                syncMeta();
+                try { window.dispatchEvent(new CustomEvent('rp:scheme', { detail: { scheme: scheme } })); } catch (e) {}
+            }
+            function syncMeta() {
+                var meta = document.getElementById('themeColorMeta');
+                var light = root.classList.contains('light') || root.getAttribute('data-theme') === 'light';
+                if (meta) meta.setAttribute('content', light ? '#eef0f4' : '#111216');
+            }
+            var m = /[?&](?:igp_scheme|theme)=(light|dark|auto|toggle)(?:&|$)/.exec(window.location.search);
+            if (m) {
+                var mode = m[1];
+                if (mode === 'toggle') {
+                    try { var saved = window.localStorage.getItem('igp-scheme'); if (saved === 'light' || saved === 'dark') mode = saved; } catch (e) {}
+                }
+                if (mode === 'auto' || mode === 'toggle') {
+                    mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                setScheme(mode);
+            }
+            window.addEventListener('message', function (e) {
+                if (window.parent === window || e.source !== window.parent || !e.data || e.data.type !== 'igp:scheme') return;
+                setScheme(e.data.scheme);
+            });
+            window.addEventListener('igp:scheme', syncMeta);
+            document.addEventListener('DOMContentLoaded', syncMeta);
+        })();
     </script>
 
     <style>
@@ -273,6 +317,248 @@
         .feature-card:hover {
             transform: translateY(-4px);
         }
+
+        /* ===== Light theme =====
+           Dark is the default and is untouched. Light applies when <html> has
+           class "light" or data-theme="light" (set by Integrate GitHub Pages,
+           ?theme=light, or a parent page's igp:scheme message). Terminal-style
+           blocks marked .rp-keep-dark stay dark in both. */
+        html.light,
+        html[data-theme="light"] {
+            --bg-obsidian: #eef0f4;
+             --bg-deepslate: #ffffff;
+             --bg-stone: #f3f4f7;
+             --border-light: #ffffff;
+             --border-dark: #b8bdca;
+             --redstone-dim: #f6d5d4;
+             color-scheme: light
+        }
+        html.light .rp-keep-dark,
+        html[data-theme="light"] .rp-keep-dark {
+            --bg-obsidian: #111216;
+             --bg-deepslate: #1a1c23;
+             --bg-stone: #232631;
+             --border-light: #3c4152;
+             --border-dark: #0a0b0f;
+             --redstone-dim: #4a1c1b;
+             color: #e4e6ef;
+             color-scheme: dark
+        }
+        html.light body,
+        html[data-theme="light"] body {
+            color: #1f2430
+        }
+        html.light .bg-pixel-grid,
+        html[data-theme="light"] .bg-pixel-grid {
+            background-image: linear-gradient(to right, rgba(17, 18, 22, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 18, 22, 0.05) 1px, transparent 1px)
+        }
+        html.light .mc-panel:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .mc-panel:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            border-color: #a6acba;
+             box-shadow: inset 2px 2px 0px #ffffff, inset -2px -2px 0px #d3d7e0, 0 8px 24px rgba(30, 35, 50, 0.12)
+        }
+        html.light .mc-slot:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .mc-slot:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #f1f2f6;
+             border-color: #a6acba;
+             box-shadow: inset 2px 2px 0px #d3d7e0, inset -2px -2px 0px #ffffff
+        }
+        html.light .mc-btn:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .mc-btn:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            border-color: #6f7586
+        }
+        html.light .mc-btn-stone:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .mc-btn-stone:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e3e6ed;
+             color: #1f2430;
+             box-shadow: inset 2px 2px 0px rgba(255, 255, 255, 0.9), inset -2px -2px 0px rgba(60, 65, 82, 0.25)
+        }
+        html.light body[data-redstone="on"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light [data-redstone="on"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] body[data-redstone="on"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] [data-redstone="on"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            border-color: rgba(229, 37, 33, 0.7);
+             box-shadow: inset 2px 2px 0px #ffffff, inset -2px -2px 0px #d3d7e0, 0 0 18px rgba(229, 37, 33, 0.16)
+        }
+        html.light body[data-redstone="off"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light [data-redstone="off"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] body[data-redstone="off"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] [data-redstone="off"] .redstone-wire-border:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            border-color: #a6acba;
+             box-shadow: inset 2px 2px 0px #ffffff, inset -2px -2px 0px #d3d7e0, 0 8px 24px rgba(30, 35, 50, 0.12)
+        }
+        html.light body[data-redstone="on"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light [data-redstone="on"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] body[data-redstone="on"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] [data-redstone="on"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            color: #d0201c;
+             text-shadow: 0 0 10px rgba(255, 59, 48, 0.25)
+        }
+        html.light body[data-redstone="off"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light [data-redstone="off"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] body[data-redstone="off"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] [data-redstone="off"] .redstone-glow-text:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            color: #a35d5b
+        }
+        html.light body[data-redstone="off"] .redstone-lamp,
+        html.light [data-redstone="off"] .redstone-lamp,
+        html[data-theme="light"] body[data-redstone="off"] .redstone-lamp,
+        html[data-theme="light"] [data-redstone="off"] .redstone-lamp {
+            background-color: #d9c4c4;
+             box-shadow: inset 1px 1px 2px #b9a3a3
+        }
+        html.light body[data-redstone="off"] .redstone-rail,
+        html.light [data-redstone="off"] .redstone-rail,
+        html[data-theme="light"] body[data-redstone="off"] .redstone-rail,
+        html[data-theme="light"] [data-redstone="off"] .redstone-rail {
+            background: #d8cfd0
+        }
+        html.light input[type="range"].mc-slider,
+        html[data-theme="light"] input[type="range"].mc-slider {
+            background: #e4e6ec;
+             border-color: #a6acba;
+             box-shadow: inset 2px 2px 0px #c9cdd8, inset -1px -1px 0px #ffffff
+        }
+        html.light input[type="range"].mc-slider::-webkit-slider-thumb,
+        html[data-theme="light"] input[type="range"].mc-slider::-webkit-slider-thumb {
+            border-color: #6f7586
+        }
+        html.light input[type="range"].mc-slider::-moz-range-thumb,
+        html[data-theme="light"] input[type="range"].mc-slider::-moz-range-thumb {
+            border-color: #6f7586
+        }
+        html.light .text-white:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-white:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #14161d !important
+        }
+        html.light .text-gray-200:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-gray-200:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #1f2430 !important
+        }
+        html.light .text-gray-300:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-gray-300:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #374151 !important
+        }
+        html.light .text-gray-400:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-gray-400:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #4b5563 !important
+        }
+        html.light .text-gray-500:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-gray-500:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #6b7280 !important
+        }
+        html.light .text-redstone-bright:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-redstone-bright:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #c81e1a !important
+        }
+        html.light .text-emerald-400:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-emerald-400:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #15803d !important
+        }
+        html.light .text-amber-400:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .text-amber-400:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #b45309 !important
+        }
+        html.light .hover\:text-white:hover:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .hover\:text-white:hover:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *) {
+            color: #0b0c10 !important
+        }
+        html.light .hover\:text-redstone-bright:hover:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html.light .group:hover .group-hover\:text-redstone-bright:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .hover\:text-redstone-bright:hover:not(.rp-keep-dark):not(.rp-keep-dark *):not(.mc-btn):not(.mc-btn *),
+        html[data-theme="light"] .group:hover .group-hover\:text-redstone-bright:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            color: #c81e1a !important
+        }
+        html.light .placeholder-gray-500:not(.rp-keep-dark):not(.rp-keep-dark *)::placeholder,
+        html[data-theme="light"] .placeholder-gray-500:not(.rp-keep-dark):not(.rp-keep-dark *)::placeholder {
+            color: #6b7280 !important
+        }
+        html.light .bg-obsidian\/95:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-obsidian\/95:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: rgba(238, 240, 244, 0.95) !important
+        }
+        html.light .bg-deepslate:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-deepslate:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #ffffff !important
+        }
+        html.light .bg-\[\#14161d\]\/80:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#14161d\]\/80:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: rgba(255, 255, 255, 0.55) !important
+        }
+        html.light .bg-\[\#15171e\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#15171e\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e9ebf0 !important
+        }
+        html.light .bg-\[\#15171f\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#15171f\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e9ebf0 !important
+        }
+        html.light .bg-\[\#1c202c\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#1c202c\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #dfe2e8 !important
+        }
+        html.light .bg-\[\#101218\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#101218\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e6e8ee !important
+        }
+        html.light .bg-\[\#232631\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#232631\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e6e8ee !important
+        }
+        html.light .bg-\[\#1a1c23\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#1a1c23\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #eef0f4 !important
+        }
+        html.light .bg-\[\#141720\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#141720\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #fbeaea !important
+        }
+        html.light .bg-\[\#0c0d11\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#0c0d11\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e4e7ed !important
+        }
+        html.light .bg-\[\#232734\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#232734\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e6e8ee !important
+        }
+        html.light .bg-\[\#1d212d\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#1d212d\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e6e8ee !important
+        }
+        html.light .bg-\[\#12141c\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#12141c\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #eceef3 !important
+        }
+        html.light .bg-\[\#0d0f14\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#0d0f14\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #f1f2f6 !important
+        }
+        html.light .bg-\[\#0b0d12\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .bg-\[\#0b0d12\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #f1f2f6 !important
+        }
+        html.light .hover\:bg-stoneblock:hover:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light .hover\:bg-\[\#13161f\]:hover:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .hover\:bg-stoneblock:hover:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .hover\:bg-\[\#13161f\]:hover:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            background-color: #e3e6ed !important
+        }
+        html.light .border-\[\#090a0d\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light .border-\[\#2a2e3b\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light .border-\[\#232734\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light .border-\[\#2f3444\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light .border-\[\#2d3242\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light .border-\[\#323747\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html.light .border-\[\#1f2330\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .border-\[\#090a0d\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .border-\[\#2a2e3b\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .border-\[\#232734\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .border-\[\#2f3444\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .border-\[\#2d3242\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .border-\[\#323747\]:not(.rp-keep-dark):not(.rp-keep-dark *),
+        html[data-theme="light"] .border-\[\#1f2330\]:not(.rp-keep-dark):not(.rp-keep-dark *) {
+            border-color: #c9cdd8 !important
+        }
     </style>
 </head>
 <body class="bg-pixel-grid min-h-screen flex flex-col selection:bg-redstone selection:text-white" data-redstone="on">
@@ -432,7 +718,7 @@
 
             <!-- Quick-Copy Terminal Bar -->
             <div class="mt-12 max-w-3xl mx-auto">
-                <div class="mc-panel redstone-wire-border rounded-lg overflow-hidden text-left">
+                <div class="rp-keep-dark mc-panel redstone-wire-border rounded-lg overflow-hidden text-left">
                     <!-- Terminal Title Bar -->
                     <div class="bg-[#15171e] border-b-2 border-[#090a0d] px-4 py-2 flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -564,7 +850,7 @@
                     </div>
 
                     <!-- Right Column: Live Interactive RCON Console -->
-                    <div class="lg:col-span-5 flex flex-col mc-slot rounded-lg overflow-hidden min-h-[380px]">
+                    <div class="rp-keep-dark lg:col-span-5 flex flex-col mc-slot rounded-lg overflow-hidden min-h-[380px]">
                         <!-- Console Header -->
                         <div class="bg-[#15171f] border-b-2 border-[#090a0d] px-4 py-2.5 flex items-center justify-between">
                             <div class="flex items-center gap-2">
