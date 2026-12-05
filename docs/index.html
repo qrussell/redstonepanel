@@ -632,7 +632,7 @@
                             REDSTONE<span class="redstone-glow-text">PANEL</span>
                         </span>
                         <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-pixel bg-redstone/20 text-redstone-bright border border-redstone/50 rounded w-fit">
-                            v1.38.2
+                            v1.38.3
                         </span>
                     </div>
                 </a>
@@ -747,7 +747,7 @@
             <!-- Status Pill -->
             <div class="inline-flex items-center gap-2.5 mc-slot rounded-full px-4 py-1.5 mb-7">
                 <span class="w-2.5 h-2.5 rounded-sm redstone-lamp"></span>
-                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.38.2</span>
+                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.38.3</span>
             </div>
 
             <!-- Main Headline -->
@@ -1189,18 +1189,30 @@
                     <!-- Vertical Redstone Wire Rail -->
                     <div class="absolute left-3 sm:left-5 top-2 bottom-2 w-1.5 rounded-full redstone-rail transition-all duration-300"></div>
 
-                    <!-- v1.38.2 -->
+                    <!-- v1.38.3 -->
                     <div class="relative">
                         <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] redstone-lamp"></div>
 
                         <div class="mc-panel redstone-wire-border rounded-xl p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.38.2 &mdash; Trust, speed and look and feel</h3>
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.38.3 &mdash; A roomier sidebar, WordPress and Community page</h3>
                                 <span class="px-2.5 py-1 text-[10px] font-pixel bg-emerald-500/20 text-emerald-400 border-emerald-500/40 border rounded">
                                     SHIPPING NOW
                                 </span>
                             </div>
                             <ul class="space-y-2 text-sm text-gray-300">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>A roomier sidebar (1.38.3):</strong> on a computer, a rail of buttons sits beside a server list with the whole height (about 20 servers fit on a 1080p screen), with a Find a server box. On a phone the servers come first, the tools are a row of icons with names, and the account buttons at the end have names too.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>WordPress plugin (1.38.3):</strong> a zip attached to the release shows your Community page on your own WordPress site with a shortcode, a block or native Divi modules, with a cached copy and a Last updated time.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Community page, easier (1.38.3):</strong> a Save button in each section, a layout for the servers (grid or list), a header with your logo and a menu, and a simpler setup for a website of your own.</span>
+                                </li>
                                 <li class="flex items-start gap-2.5">
                                     <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
                                     <span><strong>Checked backups, doctor and Activity (1.38.2):</strong> every week the newest backup of each server is checked to restore, <code>redstonepanel doctor</code> makes a support report, and Activity lists who changed what. Dialogs now look like the panel, and its files are compressed and cached, so it loads faster.</span>
@@ -2126,7 +2138,7 @@
             syncSlidersToSelectedServer();
             renderServers();
             updateNodeGauges();
-            appendConsoleLog('RedstonePanel v1.38.2 Web Console initialized.', 'success');
+            appendConsoleLog('RedstonePanel v1.38.3 Web Console initialized.', 'success');
             appendConsoleLog('Connected to <strong>ubuntu-prod-01</strong> &bull; Type <strong>help</strong> or click a quick command.', 'info');
 
             setInterval(updateNodeGauges, 2800);
