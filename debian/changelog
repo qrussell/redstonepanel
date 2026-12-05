@@ -18,6 +18,7 @@ redstonepanel (1.38.3) noble; urgency=medium
     for GitLab and GitHub, a guide to the JSON, page titles and descriptions,
     a skip link and clearer focus outlines. Uploading a logo keeps what you
     typed, and the accent colours are easier to read in the light style.
+  * The saved copy's live address no longer has its path twice.
 
  -- Quentin Russell <quentin.russell@cielocloud.org>  Sat, 05 Dec 2026 00:00:00 +0000
 

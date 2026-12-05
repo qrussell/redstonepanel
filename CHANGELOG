@@ -13,6 +13,7 @@ Release notes: release-notes/v1.38.3.md
 - Community page: each section has its own Save button and the result shows at the top of the tab; Save the copy now saves what you typed first.
 - Community page: choose how the servers are laid out (a grid of 1 to 4 columns, as many as fit, or a list), and add a header with a menu, a dropdown of the servers' join pages and your own logo or just text.
 - Community page: the copy for a website of your own carries the panel's live address, so that site needs no hard-coded address; the setup help for GitLab and GitHub, a guide to the JSON, page titles and descriptions, a skip link and clearer focus outlines. Uploading a logo keeps what you typed, and the accent colours are easier to read in the light style.
+- The saved copy's live address no longer has its path twice.
 
 ## 1.38.2 (2026-12-04)
 
