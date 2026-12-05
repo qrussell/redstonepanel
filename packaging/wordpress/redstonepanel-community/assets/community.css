@@ -32,3 +32,5 @@
 .rpc-community details{border-top:1px solid var(--rpc-line);padding:8px 0}.rpc-community summary{cursor:pointer;font-weight:600}
 .rpc-updated,.rpc-foot{text-align:center;color:var(--rpc-muted);font-size:.85em;margin:10px 0 0}
 .rpc-note{padding:16px;border:1px solid var(--rpc-line);border-radius:8px}
+.rpc-community ul.rpc-news{list-style:none;padding-left:0}
+.rpc-community .rpc-card h3{font-size:1.25em;line-height:1.3}

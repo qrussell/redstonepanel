@@ -18,6 +18,8 @@
 
 The plugin's server reads the panel, so you don't have to add your website to the panel's "Sites allowed to read it" list.
 
+**Divi:** works on a normal page and inside a Divi Text or Code module (paste the shortcode). Tested with Divi 4.27.6 and Divi 5.0.1.
+
 ## Options
 
 `[redstonepanel_community layout="grid-3" servers="Survival,Creative" style="theme" rules="no"]`
