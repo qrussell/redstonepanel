@@ -1,7 +1,7 @@
 # RedstonePanel guide
 
 How to set up RedstonePanel, and where to find everything else. It's written for
-version **1.38.3**. The screenshots come from a demo cluster: a panel called "Survival Box"
+version **1.38.4**. The screenshots come from a demo cluster: a panel called "Survival Box"
 (the master) running a Paper server with plugins and a Bedrock server, and a node called
 "Creative Lab" running a Fabric server with mods.
 
