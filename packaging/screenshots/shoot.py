@@ -439,7 +439,8 @@ class Shooter:
                  "rules": "Be kind and respectful.\nNo griefing or stealing.\nNo cheating or unfair exploits.",
                  "faq": [{"q": "I can't join: not whitelisted",
                           "a": "Link your exact Minecraft name in Discord and wait for approval."}],
-                 "site_origins": "https://rp-minecraft.example.org"})
+                 "site_origins": "https://rp-minecraft.example.org",
+                 "connect_note": "Java uses port 25565. Bedrock uses 19132. At home, use the LAN address."})
             if code != 200:
                 raise RuntimeError(f"/api/community answered {code}")
             page.evaluate("ServerApp.openJoin()")
