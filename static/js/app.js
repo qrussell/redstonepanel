@@ -9035,7 +9035,7 @@ const ServerApp = {
 		if (!chips) {
 			chips = document.createElement('div');
 			chips.id = 'panel-update-chips';
-			chips.className = 'fixed bottom-4 right-4 z-40 flex flex-col gap-2 items-end max-w-[calc(100vw-2rem)]';
+			chips.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end;max-width:calc(100vw - 32px)';
 			chips.setAttribute('role', 'status');
 			document.body.appendChild(chips);
 		}
