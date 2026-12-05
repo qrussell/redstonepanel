@@ -9,6 +9,13 @@ the dashboard.
 
 ---
 
+## 1.38.5: The manual covers the join pages list *(December 2026)*
+
+- **Manual:** the Public pages chapter explains the join list's Community header, the two new Public pages settings and the Auto / Light / Dark button, with pictures.
+- **Behind the scenes:** a newer upload-artifact action in the Windows workflow, and a tidier menu on the project website.
+
+[Release notes](../../../release-notes/v1.38.5.md)
+
 ## 1.38.4: Bedrock chat buttons, matching join pages, accessibility *(December 2026)*
 
 - **Bedrock Live Chat:** List players and Save world buttons, as on Java servers.

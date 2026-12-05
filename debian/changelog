@@ -1,3 +1,16 @@
+redstonepanel (1.38.5) noble; urgency=medium
+
+  * The manual explains the join pages list's Community header, the two
+    Public pages settings (the site menu on each server's page, and opening a
+    server's page in a new tab) and the Auto, Light and Dark button, with
+    pictures of the list and the settings.
+  * The Windows workflow uses the newer upload-artifact action (GitHub
+    Dependabot pull request 11).
+  * The project website's menu moves to a second row on tablets and its
+    header scrolls away on phones.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Sat, 05 Dec 2026 23:30:00 +0000
+
 redstonepanel (1.38.4) noble; urgency=medium
 
   * Live Chat for Bedrock servers has List players and Save world buttons
