@@ -17,3 +17,6 @@ node_modules/
 
 # Stale copy of the UI (static/index.html is the real one)
 /index.html
+
+# pip downloads
+*.whl
