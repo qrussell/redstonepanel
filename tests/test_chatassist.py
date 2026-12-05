@@ -179,7 +179,7 @@ class Catalog(unittest.TestCase):
         java = {c["name"] for c in self.doc["commands"] if "java" in c["editions"]}
         bedrock = {c["name"] for c in self.doc["commands"] if "bedrock" in c["editions"]}
         self.assertTrue({"ban", "pardon", "whitelist add", "save-all"} <= java)
-        self.assertFalse({"ban", "whitelist add", "save-all"} & bedrock)   # Bedrock has no ban list; its list is the allowlist
+        self.assertFalse({"ban", "whitelist add"} & bedrock)   # Bedrock has no ban list; its list is the allowlist
         self.assertIn("allowlist add", bedrock)
 
     def test_dangerous_commands_ask_first_and_are_never_one_click(self):
@@ -234,3 +234,29 @@ class Routes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BedrockSaveButton(unittest.TestCase):
+    """Live Chat's Save world on Bedrock: save hold, query, then always resume."""
+
+    def _run(self, held):
+        from unittest import mock
+        from core import manager, backups
+        with mock.patch.object(manager, "get_server_dir", return_value="/x"), \
+             mock.patch.object(manager, "read_properties", return_value={}), \
+             mock.patch.object(manager, "_is_java", return_value=False), \
+             mock.patch.object(manager, "write_log"), \
+             mock.patch.object(backups, "_bedrock_hold", return_value=held) as hold, \
+             mock.patch.object(backups, "_screen") as screen:
+            out = manager.send_chat_message("b", "/save-all")
+        return out, hold, screen
+
+    def test_holds_then_resumes(self):
+        out, hold, screen = self._run([("level.dat", 1)])
+        self.assertEqual(out, "")
+        hold.assert_called_once()
+        screen.assert_called_once_with("b", "save resume")
+
+    def test_resumes_even_when_the_server_never_answers(self):
+        out, hold, screen = self._run(None)
+        screen.assert_called_once_with("b", "save resume")

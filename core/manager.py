@@ -2559,6 +2559,17 @@ def send_chat_message(server_name, message):
         return ANSI_RE.sub('', output).strip()
 
     # ---- Bedrock ----
+    # Bedrock has no save-all. The Live Chat "Save world" button sends it anyway, so it means
+    # save hold, wait until the files are flushed (save query), then save resume.
+    if is_command and command.strip().lower() == "save-all":
+        from core import backups
+        try:
+            held = backups._bedrock_hold(server_name, d, timeout=30)
+        finally:
+            backups._screen(server_name, "save resume")
+        write_log(f"[SYSTEM] Saved the world of {server_name} from Live Chat." if held
+                  else f"[WARNING] {server_name} didn't confirm the save from Live Chat.")
+        return ""
     # The text and a real carriage return go to the console as one item: nothing parses quotes or escapes.
     result = console.send(server_name, command)
     if result is None:
