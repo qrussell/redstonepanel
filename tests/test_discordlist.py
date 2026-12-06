@@ -150,6 +150,9 @@ class Fresh(unittest.TestCase):
             mock.patch.object(D, "_all_servers", lambda fresh=False: list(self.servers)),
             mock.patch.object(D, "api", self.discord),
             mock.patch.object(D, "apply", lambda: None),
+            # save_settings re-registers the slash commands on a background thread; its PUT landed in the fake
+            # at a random moment and sometimes counted as an extra write (6 != 5 under load)
+            mock.patch.object(D, "refresh_commands", lambda *a, **k: None),
             mock.patch.object(J, "summary", lambda key, fresh=False: self.status[key]),
             mock.patch.object(discordauth, "blocked", lambda did: False),
             mock.patch.object(discordauth, "join_base", lambda cfg=None: "https://play.example.org"),
