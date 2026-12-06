@@ -4,6 +4,13 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.38.6 (2026-12-06)
+
+Release notes: release-notes/v1.38.6.md
+
+- The Community page's header fits long community names: the name takes up to two lines beside a larger logo, and the Discord button, the Server join pages menu and the Auto, Light and Dark button are compact and centred. The page and its header are up to 1080 pixels wide, on the Community page, the join pages list and the website you can run on your own.
+- One address for the Community page, typed once on the Community tab (any domain). The saved copy, the summary for your own website, the public link, the Cloudflare Tunnel route and the HAProxy lines all use it, with steps for a proxy or your own domain and router, and a Check it works button. A saved copy no longer keeps an address from a Cloudflare name that was changed or removed.
+
 ## 1.38.5 (2026-12-05)
 
 Release notes: release-notes/v1.38.5.md
