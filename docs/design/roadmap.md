@@ -3242,6 +3242,13 @@ until it's agreed.
 **Security**
 
 - ~~**Two-factor sign-in (TOTP).**~~ *Scheduled as 1.16.7 (item 15 above).*
+- **One-click sign-in from the Start menu** (Quentin, 6 Dec 2026; plan only, waiting for his
+  go). The Windows Start menu entry (and a Linux applications-menu launcher) opens the panel
+  already signed in as the account that clicked it, when that account may use the panel. A small
+  helper gets a one-use, 2-minute ticket from the panel over a local named pipe (Windows) or
+  Unix socket (Linux), where the operating system says who is asking; the browser redeems it
+  only from loopback at a `localhost` address. Two-factor is still asked. Full plan, security
+  and the choices to make: [start-menu-sign-in.md](start-menu-sign-in.md).
 - **Reach the master panel through a Cloudflare Tunnel** (opt-in). Today a panel on the
   internet needs a port opened or forwarded to 8443 and a certificate (1.15.0). With
   `cloudflared`, the machine makes an outbound connection to Cloudflare, and the panel is
