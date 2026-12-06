@@ -7140,6 +7140,11 @@ const ServerApp = {
 						<span><b class="text-gray-900 dark:text-white">Require two-factor for admins</b><br><span class="${note}">Admins without it must set it up before they can do anything else.</span></span>
 					</label>
 					<div class="ml-6 mb-3">${hint(`<p>Admins without two-factor are sent to set it up (👤 Account) right after signing in. Set it up for your own account first, or you'll be sent there too.</p>`, 'More about two-factor')}</div>
+					${this.onWindows() ? `<label class="flex items-start gap-2 mb-1 text-sm cursor-pointer">
+						<input type="checkbox" id="set-start-menu" ${s.start_menu_sign_in !== false ? 'checked' : ''} class="mt-1">
+						<span><b class="text-gray-900 dark:text-white">One-click sign-in from the Start menu</b><br><span class="${note}">RedstonePanel in the Start menu opens the panel already signed in as the Windows account that clicked it.</span></span>
+					</label>
+					<div class="ml-6 mb-3">${hint(`<p>Anyone signed in to this PC with a Windows account that may use the panel (Administrators or the RedstonePanel group) can open it without typing a password. Two-factor is still asked when that account has it. It works only in a browser on this PC. Turn it off if other people use this PC with such an account.</p>`, 'More about one-click sign-in')}</div>` : ''}
 					<div id="set-trusted" class="mb-1 p-3 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
 						<label class="${note}">Trusted networks (private ranges only, one per line)
 							<textarea id="set-trusted-networks" rows="4" class="${field} mt-1 font-mono">${esc(s.trusted_networks.join('\n'))}</textarea></label>
@@ -8568,6 +8573,7 @@ const ServerApp = {
 			key_file: val('set-key-file'),
 			login_mode: document.querySelector('input[name="login_mode"]:checked').value,
 			require_2fa_admins: document.getElementById('set-require-2fa').checked,
+			start_menu_sign_in: document.getElementById('set-start-menu') ? document.getElementById('set-start-menu').checked : true,
 			trusted_networks: lines('set-trusted-networks'),
 			extra_hosts: lines('set-extra-hosts'),
 			panel_name: val('set-panel-name'),

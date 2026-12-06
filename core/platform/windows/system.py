@@ -1351,3 +1351,16 @@ def write_open_link(url, folder=None):
         f.write(text)
     os.replace(tmp, path)
     return path
+
+
+# ---------------------------------------------------------------------------
+# One-click sign-in from the Start menu (1.40)
+# ---------------------------------------------------------------------------
+LOCAL_SIGNIN = True
+
+
+def serve_local_signin(ask, log=print):
+    """Serves the local pipe the Start menu's RedstonePanel asks for a sign-in ticket
+    (core/platform/windows/localsignin.py). ask(account) -> (kind, text)."""
+    from core.platform.windows import localsignin
+    return localsignin.serve(ask, log)

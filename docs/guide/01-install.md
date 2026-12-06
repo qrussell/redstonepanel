@@ -121,7 +121,8 @@ the PC.
    **Set Password and Sign In**. If you skip it, the random password is in `first-sign-in.txt`
    in that folder (open it as an administrator); choosing your own deletes that file. Later,
    open **RedstonePanel** from the Start menu; it follows the panel if you change its port or
-   turn on HTTPS. You can also sign in with your own Windows account if it is in
+   turn on HTTPS, and (from 1.40) signs you in with one click as your Windows account; see
+   [One click from the Start menu](02-sign-in.md#one-click-from-the-start-menu-windows). You can also sign in with your own Windows account if it is in
    **Administrators**, or in a local group named **RedstonePanel** that you make, and add
    **Windows Hello** (face, fingerprint or PIN) to skip the password; see
    [Windows Hello](02-sign-in.md#windows-hello-passkeys). A Microsoft account signs in with its email

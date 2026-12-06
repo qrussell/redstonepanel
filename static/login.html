@@ -125,10 +125,53 @@
             document.title = `${info.name} · RedstonePanel Sign In`;
         }).catch(() => {});
 
+        // 1.40: the Start menu's RedstonePanel opens #oneclick=<ticket> (one use, 2 minutes). Take it
+        // out of the address bar and history before anything else.
+        let oneclickTicket = null;
+        const oneclickHash = location.hash;
+        if (oneclickHash.startsWith('#oneclick=') || oneclickHash.startsWith('#oneclick-refused=')) {
+            history.replaceState(null, '', location.pathname);
+            if (oneclickHash.startsWith('#oneclick=')) {
+                oneclickTicket = decodeURIComponent(oneclickHash.slice(10));
+            } else {
+                const err = document.getElementById('login-error');
+                err.innerText = decodeURIComponent(oneclickHash.slice(18)).slice(0, 300);
+                err.classList.remove('hidden');
+            }
+        }
+        async function oneclickSignIn() {
+            const ticket = oneclickTicket;
+            oneclickTicket = null;
+            if (!ticket) return;
+            const err = document.getElementById('login-error');
+            const intro = document.getElementById('login-intro');
+            const before = intro.innerText;
+            intro.innerText = 'Signing you in with your Windows account...';
+            try {
+                const res = await fetch('/api/auth/oneclick', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (res.ok && d.code_needed) {
+                    intro.innerText = before;
+                    showCodeStep(true);
+                    document.getElementById('login-btn').innerText = 'Verify';
+                    return;
+                }
+                if (res.ok) { location.replace('/static/index.html'); return; }
+                err.innerText = d.detail || `One-click sign-in failed (HTTP ${res.status}). Sign in below.`;
+            } catch (e) {
+                err.innerText = 'Could not reach the panel.';
+            }
+            intro.innerText = before;
+            err.classList.remove('hidden');
+        }
+
         // Already signed in? Go straight to the dashboard. (On a trusted LAN /me also answers,
         // but then the visitor came here on purpose to sign in, so stay.)
         fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(u => {
-            if (u && u.source !== 'trusted') location.replace('/static/index.html');
+            if (u && u.source !== 'trusted') { location.replace('/static/index.html'); return; }
+            oneclickSignIn();
             if (u && u.source === 'trusted') {
                 const back = document.createElement('a');
                 back.href = '/static/index.html';
@@ -136,7 +179,7 @@
                 back.innerText = 'Continue without signing in';
                 document.querySelector('#login-form > .p-6').appendChild(back);
             }
-        }).catch(() => {});
+        }).catch(() => oneclickSignIn());
 
         const firstLinkGiven = location.hash.startsWith('#first=');
         // 1.28: Sign in with Discord, and coming back from it (an error, or a linked account's code step)

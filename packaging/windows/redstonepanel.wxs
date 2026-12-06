@@ -55,13 +55,16 @@
       </Component>
     </DirectoryRef>
 
-    <!-- 1.24: RedstonePanel in the Start menu opens the panel in the browser. It points at
+    <!-- 1.24: RedstonePanel in the Start menu opens the panel in the browser, at the address in
          RedstonePanel.url next to the program, which setup.py writes and the panel rewrites on every
-         start, so it follows a changed port or HTTPS. -->
+         start, so it follows a changed port or HTTPS. 1.40: through open_panel.py (no console
+         window), which asks the panel for a one-click sign-in for the Windows account that clicked. -->
     <DirectoryRef Id="ProgramMenuFolder">
       <Component Id="StartMenu" Guid="7C2F5A0E-6B1D-4E59-9A43-2D8E61B0C4F7" Win64="yes">
         <Shortcut Id="OpenPanel" Name="RedstonePanel" Description="Open RedstonePanel in your browser"
-                  Target="[INSTALLDIR]RedstonePanel.url" Icon="panel.ico" />
+                  Target="[INSTALLDIR]python\pythonw.exe"
+                  Arguments="-X utf8 -B &quot;[INSTALLDIR]app\packaging\windows\open_panel.py&quot;"
+                  WorkingDirectory="INSTALLDIR" Icon="panel.ico" />
         <!-- HKCU as the key path, as Windows Installer wants for a shortcut (ICE38/43/57) -->
         <RegistryValue Root="HKCU" Key="Software\RedstonePanel" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
       </Component>

@@ -43,6 +43,8 @@ DEFAULTS = {
     "key_file": "",
     "login_mode": "required",
     "require_2fa_admins": False,
+    # 1.40, Windows: the Start menu's RedstonePanel signs in the Windows account that clicked it
+    "start_menu_sign_in": True,
     "trusted_networks": DEFAULT_TRUSTED_NETWORKS,
     "extra_hosts": [],
     # Shown in the sidebar, browser tab and sign-in page to tell panels apart. "" = this host's name.
@@ -164,6 +166,8 @@ def validate(new):
         raise SettingsError("Unknown sign-in mode.")
     if not isinstance(s["require_2fa_admins"], bool):
         raise SettingsError("Require two-factor for admins must be on or off.")
+    if not isinstance(s["start_menu_sign_in"], bool):
+        raise SettingsError("One-click sign-in from the Start menu must be on or off.")
     nets = []
     for raw in _as_list(s["trusted_networks"]):
         try:
