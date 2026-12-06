@@ -256,11 +256,13 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
     # and then asks here, so a renamed community address only needs a change in the panel
     try:
         from core import cftunnel
-        # the Community name that is set NOW (an applied address can be left over from a name that
-        # was since changed or removed, and then the saved copy pointed at an address that is gone);
-        # no name set: the join site's own address
-        host = (cftunnel.load().get("community_host") or "").strip()
-        root = f"https://{host}" if host and cftunnel.community_url() else ""
+        # the ONE address typed on the Community tab wins; else the Cloudflare name that is set now
+        # (an applied address can be left over from a name that was since changed or removed); else
+        # the join site's own address
+        root = f"https://{cfg['address']}" if cfg.get("address") else ""
+        if not root:
+            host = (cftunnel.load().get("community_host") or "").strip()
+            root = f"https://{host}" if host and cftunnel.community_url() else ""
         root = root or (base or "").rstrip("/")
     except Exception:
         root = (base or "").rstrip("/")

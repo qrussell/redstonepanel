@@ -3510,12 +3510,17 @@ def _community_address(request: Request, st):
     host = t["community_host"]
     game = cftunnel.game_host()
     machine = (request.url.hostname or "this-machine") if request else "this-machine"
-    return {"tunnel": {"ready": bool(t["token"] and t["zone_id"]), "zone": t["zone"], "host": host,
+    typed = community.load().get("address") or ""
+    zone = t["zone"] or ""
+    in_zone = bool(typed and zone and (typed == zone or typed.endswith("." + zone)))
+    return {"typed": typed, "in_zone": in_zone,
+            "proxy_host": typed or game or "play.example.org",
+            "tunnel": {"ready": bool(t["token"] and t["zone_id"]), "zone": t["zone"], "host": host,
                        "join_host": t["join_host"], "panel_host": t["panel_host"],
                        "url": cftunnel.community_url(), "applied": bool(cftunnel.community_url())},
             "game_host": game,
             "main_url": panel_settings.load().get("join_url") or cftunnel.join_url() or "",
-            "haproxy": joinsite.haproxy_community_config(game or "play.example.org", machine, panel_settings.load())}
+            "haproxy": joinsite.haproxy_community_config(typed or game or "play.example.org", machine, panel_settings.load())}
 
 
 def _community_view(request: Request):
@@ -3529,8 +3534,9 @@ def _community_view(request: Request):
         except joinpage.JoinError:
             continue
     return {"settings": community.load(), "templates": community.TEMPLATES, "layouts": community.LAYOUTS, "accents": community.ACCENTS,
-            "servers": servers, "join_on": bool(st["enabled"]), "running": bool(st["running"]),
-            "url": f"{base}/join/_community" if base else None,
+            "servers": servers, "join_on": bool(st["enabled"]), "running": bool(st["running"]), "join_port": st["port"],
+            "url": (f"https://{community.load()['address']}/join/_community" if community.load().get("address")
+                    else f"{base}/join/_community" if base else None),
             "home_url": f"{base}/" if base else None,
             "bot": bool(discordbot.load().get("token")), "channels": community.channels(),
             "address": _community_address(request, st),
@@ -3553,6 +3559,32 @@ def set_community_api(request: Request, body: dict = Body(...)):
     except community.CommunityError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return _community_view(request)
+
+@app.post("/api/community/check")
+def community_check_api(request: Request):
+    """1.38.6: does the typed address reach this panel's Community page? Asks it the way a visitor's
+    browser would (https, then /join/_community.json) and says in plain words what came back."""
+    _require_admin(request, "check the community address")
+    host = community.load().get("address") or ""
+    if not host:
+        return {"ok": False, "text": "No address is typed yet. Type one, press Save, then check."}
+    import urllib.request, urllib.error, socket
+    url = f"https://{host}/join/_community.json"
+    try:
+        socket.getaddrinfo(host, 443)
+    except OSError:
+        return {"ok": False, "text": f"{host} has no DNS record yet. Add one that points at your public address (or let Cloudflare add it)."}
+    try:
+        with urllib.request.urlopen(url, timeout=8) as r:
+            body = json.loads(r.read(200000).decode("utf-8", "replace"))
+        if isinstance(body, dict) and "servers" in body:
+            return {"ok": True, "text": f"Works: {url} answers with the Community page's summary."}
+        return {"ok": False, "text": f"{host} answers, but not with this panel's Community page. Check where the proxy sends /join."}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "text": f"{host} answered {e.code}. Make sure the Community page is turned on and the proxy sends /join to the join site."}
+    except Exception as e:
+        return {"ok": False, "text": f"Couldn't reach {url} ({type(e).__name__}). The name may point at the wrong address, port 443 may not be forwarded, or the certificate doesn't match."}
+
 
 @app.put("/api/community/logo")
 def community_logo_api(request: Request, body: dict = Body(...)):

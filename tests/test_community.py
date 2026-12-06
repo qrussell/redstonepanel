@@ -322,6 +322,24 @@ class LiveAddress(Base):
         self.assertNotIn("community.example.org", json.loads(text)["live_json"])
 
 
+class Address(Base):
+    def test_address_is_cleaned_and_checked(self):
+        C.save({"address": " HTTPS://Play.Example.org/join/_community "}, "admin")
+        self.assertEqual(C.load()["address"], "play.example.org")
+        for bad in ("not a name", "a.b:8443", "localhost"):
+            with self.assertRaises(C.CommunityError):
+                C.save({"address": bad}, "admin")
+        C.save({"address": ""}, "admin")
+        self.assertEqual(C.load()["address"], "")
+
+    def test_the_typed_address_is_the_one_in_the_summary(self):
+        import json
+        from core import communitysync as CS
+        self.on()
+        C.save({"enabled": True, "address": "rp.example.org"}, "admin")
+        self.assertEqual(json.loads(CS.snapshot_text()[0])["live_json"], "https://rp.example.org/join/_community.json")
+
+
 class Polish(Base):
     def test_meta_and_skip_link(self):
         self.on()

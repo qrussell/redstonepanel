@@ -89,22 +89,34 @@ Object.assign(ServerApp, {
 		</div>
 		<div class="${card}">
 			<h3 class="${h}">Where it lives (the address)</h3>
-			<p class="${note} mb-2">Pick the way that fits. They can be used together.</p>
+			<p class="${note} mb-2">Type the page's address once. Cloudflare, the saved copy, the summary for your website and the proxy lines below all use it.</p>
 			${gameWarn}
-			<div class="mb-4"><b class="text-sm text-gray-900 dark:text-white">1. The main join address</b>
-				<p class="${note}">${d.address.main_url ? `Your join pages' address is <span class="font-mono">${esc(d.address.main_url)}</span>. ` : 'Set the join pages\' address under Through a proxy. '}Tick <b>Make it the home page</b> above and the bare name opens this page; <span class="font-mono">/join/_community</span> always works.</p></div>
-			<div class="mb-4"><b class="text-sm text-gray-900 dark:text-white">2. Its own name in Cloudflare</b>
-				${tun.ready ? `<p class="${note}">The panel adds a route and a DNS record in <b>${esc(tun.zone)}</b> through your Cloudflare Tunnel, the way it does for the join pages.</p>
-				<div class="flex flex-wrap items-end gap-2 mt-1"><label class="${note} grow">Name<input id="cm-host" class="${field} mt-1" value="${esc(tun.host)}" placeholder="community.${esc(tun.zone)}"></label>
-				<button onclick="ServerApp.saveCommunityHost(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save and apply to Cloudflare</button></div>
-				${tun.applied ? `<p class="${note} mt-1">In place: <a class="underline" href="${esc(tun.url)}" target="_blank" rel="noopener">${esc(tun.url)}</a></p>` : ''}
-				${this.communityHostNote ? `<p class="text-sm mt-1 ${this.communityHostNote.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(this.communityHostNote.text)}</p>` : ''}`
-				: `<p class="${note}">Needs Cloudflare Tunnel: add your API token and domain in Panel Settings, then come back. Leave a name empty to remove it.</p>`}</div>
-			<div><b class="text-sm text-gray-900 dark:text-white">3. Through HAProxy or another proxy on port 443</b>
-				<p class="${note}">Use this for the name players type in Minecraft${d.address.game_host ? ` (<span class="font-mono">${esc(d.address.game_host)}</span>)` : ''}: keep its DNS record <b>DNS only</b>, pointing at your public address, so game ports still work, and let the proxy send web visits to the join site.</p>
-				<details class="mt-1"><summary class="text-sm cursor-pointer text-gray-700 dark:text-gray-300">Show the HAProxy lines</summary>
+			<div class="flex flex-wrap items-end gap-2">
+				<label class="${note} grow">Address of this page (a host name on any domain)<input id="cm-address" class="${field} mt-1 font-mono" maxlength="253" value="${esc(c.address)}" placeholder="${esc(tun.zone ? 'community.' + tun.zone : 'community.example.org')}"></label>
+				<button onclick="ServerApp.communitySave(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button>
+				<button onclick="ServerApp.checkCommunityAddress(this)" class="px-3 py-2 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white">Check it works</button>
+			</div>
+			${this.communityCheck ? `<p class="text-sm mt-1 ${this.communityCheck.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(this.communityCheck.text)}</p>` : ''}
+			<p class="${note} mt-1">Leave it empty to use the join pages' own address${d.address.main_url ? ` (<span class="font-mono">${esc(d.address.main_url)}</span>)` : ''}; <span class="font-mono">/join/_community</span> always works there.</p>
+			<p class="${note} mt-3 mb-2"><b>How people reach it.</b> Pick the one that fits; the address above is used in each.</p>
+			<div class="mb-4"><b class="text-sm text-gray-900 dark:text-white">A. Cloudflare Tunnel</b>
+				${tun.ready ? (d.address.typed && d.address.in_zone
+					? `<p class="${note}">The panel adds a route and a DNS record for <span class="font-mono">${esc(d.address.typed)}</span> in <b>${esc(tun.zone)}</b>.</p>
+					<button onclick="ServerApp.saveCommunityHost(this)" class="mt-1 px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Add it to Cloudflare</button>
+					${tun.applied ? `<p class="${note} mt-1">In place: <a class="underline" href="${esc(tun.url)}" target="_blank" rel="noopener">${esc(tun.url)}</a></p>` : ''}`
+					: `<p class="${note}">Type an address ending in <b>${esc(tun.zone)}</b> above, save it, then add it to Cloudflare here.</p>`)
+				+ (this.communityHostNote ? `<p class="text-sm mt-1 ${this.communityHostNote.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(this.communityHostNote.text)}</p>` : '')
+				: `<p class="${note}">Needs Cloudflare Tunnel: add your API token and domain in Panel Settings first.</p>`}</div>
+			<div class="mb-4"><b class="text-sm text-gray-900 dark:text-white">B. HAProxy or another proxy on port 443</b>
+				<p class="${note}">Point the name's DNS record (DNS only) at your public address and let the proxy send web visits to the join site. If this is also the name players type in Minecraft${game ? ` (<span class="font-mono">${esc(game)}</span>)` : ''}, game ports keep working.</p>
+				<details class="mt-1"><summary class="text-sm cursor-pointer text-gray-700 dark:text-gray-300">Show the HAProxy lines for <span class="font-mono">${esc(d.address.proxy_host)}</span></summary>
 				<pre class="text-xs p-2 mt-1 rounded bg-gray-100 dark:bg-gray-900 overflow-x-auto">${esc(d.address.haproxy)}</pre>
 				<p class="${note}">Replace the machine name with how HAProxy reaches this one, and add your certificate.</p></details></div>
+			<div><b class="text-sm text-gray-900 dark:text-white">C. Your own domain and router (no proxy, no Cloudflare)</b>
+				<ol class="${note} list-decimal ml-5">
+					<li>Make a DNS record for the address that points at your public IP (an A record at your domain host).</li>
+					<li>Forward port 443 on the router to this machine's join pages port${d.join_port ? ` (<span class="font-mono">${esc(d.join_port)}</span>)` : ''}, or turn on HTTPS on the join site with a certificate for the name.</li>
+					<li>Press <b>Check it works</b> above.</li></ol></div>
 		</div>
 		<div class="${card}">
 			<h3 class="${h}">A website of your own (optional)</h3>
@@ -252,9 +264,17 @@ Object.assign(ServerApp, {
 		this.renderCommunity();
 	},
 
+	async checkCommunityAddress(button) {
+		button.disabled = true;
+		if (!await this.communitySave(null, true)) return;
+		const res = await fetch('/api/community/check', { method: 'POST' });
+		this.communityCheck = res.ok ? await res.json() : { ok: false, text: await this.apiError(res) };
+		this.renderCommunity();
+	},
+
 	async saveCommunityHost(button) {
 		button.disabled = true;
-		const host = document.getElementById('cm-host').value.trim();
+		const host = (this.communityData && this.communityData.settings.address) || '';
 		const send = async (path, body) => fetch(path, { method: 'POST' === body ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: body === 'POST' ? undefined : JSON.stringify(body) });
 		let res = await send('/api/settings/tunnel', { community_host: host });
 		if (res.ok) res = await fetch('/api/settings/tunnel/apply', { method: 'POST' });
@@ -280,7 +300,7 @@ Object.assign(ServerApp, {
 		const picked = [...document.querySelectorAll('.cm-server')];
 		const all = picked.every(b => b.checked || b.disabled);
 		const body = {
-			enabled: on('enabled'), home: on('home'), template: v('template').value, accent: v('accent').value,
+			enabled: on('enabled'), home: on('home'), address: v('address') ? v('address').value.trim() : undefined, template: v('template').value, accent: v('accent').value,
 			logo_mode: v('logo-mode').value, logo_show_name: on('logo-show-name'),
 			name: v('name').value, connect_note: v('connect').value, tagline: v('tagline').value, welcome: v('welcome').value,
 			show_servers: on('show-servers'), servers_layout: v('layout').value, show_addresses: on('show-addresses'),
