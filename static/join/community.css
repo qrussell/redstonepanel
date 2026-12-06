@@ -1,5 +1,5 @@
 /* The Community page (core/communitypage.py): page styles and colours on top of join.css. */
-.community main { max-width: 56rem; }
+.community main { max-width: 67.5rem; }
 .community .hero { padding: 2.2rem 0 1.4rem; }
 .community .hero h1 { font-size: 2.2rem; letter-spacing: -0.5px; }
 .community .tagline { font-size: 1.15rem; color: var(--muted); margin: 0.4rem 0 1rem; }
@@ -71,15 +71,15 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
 .t-compact .tagline { font-size: 1rem; }
 /* header and menu */
 .community .topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.community .bar { max-width: 56rem; margin: 0 auto; padding: 0.4rem 1rem; min-height: 3.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: nowrap; }
+.community .bar { max-width: 67.5rem; margin: 0 auto; padding: 0.5rem 1rem; min-height: 4.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: nowrap; }
 .community .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; color: var(--text); text-decoration: none; flex: 1 1 8rem; min-width: 0; }
 /* 1.38.6: a long site name takes up to two lines, the logo stays centred beside both, and the name never pushes the menu */
-.community .brand > span:not(.sr) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; min-width: 0; }
-.community .logo { color: var(--accent); flex: none; }
+.community .brand > span:not(.sr) { font-size: 1.2rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; min-width: 0; }
+.community .logo { color: var(--accent); flex: none; width: 44px; height: 44px; }
 .community #menu { margin-left: auto; flex: none; display: flex; align-items: center; gap: 0.3rem 1.1rem; flex-wrap: nowrap; }
 .community #menu > a { color: var(--muted); text-decoration: none; font-size: 0.95rem; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 .community #menu > a:hover, .community #menu > a.here { color: var(--text); border-bottom-color: var(--accent); }
-.community #menu .small-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 1.9rem; padding: 0 0.7rem; line-height: 1; font-size: 0.9rem; border-bottom: 0; color: var(--accent-text); }
+.community #menu .small-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 1.9rem; padding: 0 1.3rem; line-height: 1; font-size: 0.9rem; border-bottom: 0; color: var(--accent-text); }
 .community .menu-btn { display: none; flex: none; margin-left: auto; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; font-size: 1.2rem; padding: 0.2rem 0.6rem; cursor: pointer; }
 .community details.dd { position: relative; border: 0; background: none; padding: 0; margin: 0; }
 .community details.dd > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; list-style: none; display: inline-flex; align-items: center; box-sizing: border-box; height: 1.9rem; line-height: 1; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; }
@@ -104,8 +104,8 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
 .community .chip { padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; font: inherit; }
 .community .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .community .server[hidden] { display: none; }
-.community .logo-img { max-height: 36px; max-width: 160px; width: auto; height: auto; object-fit: contain; flex: none; }
-.community .brand-text { font-size: 1.15rem; letter-spacing: 0.01em; }
+.community .logo-img { max-height: 52px; max-width: 220px; width: auto; height: auto; object-fit: contain; flex: none; }
+.community .brand-text { font-size: 1.3rem; letter-spacing: 0.01em; }
 .community .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .community .skip { position: absolute; left: -999px; top: 0; background: var(--accent); color: #fff; padding: 0.5rem 1rem; z-index: 50; }
 .community .skip:focus { left: 0; }
@@ -113,7 +113,7 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
 /* 1.38.4: the same header over the join pages (core/communitypage.py site_header). The wrapper draws
    nothing itself; it only carries the Community page's colours down to the header. */
 .sitehead { display: contents; }
-.sitehead .bar { max-width: 56rem; }
+.sitehead .bar { max-width: 67.5rem; }
 .community .theme-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; box-sizing: border-box; height: 1.9rem; padding: 0 0.8rem; line-height: 1; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .community .theme-btn:hover { color: var(--text); border-color: var(--muted); }
 .community .connect { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
