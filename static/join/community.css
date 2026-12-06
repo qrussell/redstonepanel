@@ -71,18 +71,20 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
 .t-compact .tagline { font-size: 1rem; }
 /* header and menu */
 .community .topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.community .bar { max-width: 56rem; margin: 0 auto; padding: 0 1rem; min-height: 3.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.community .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; color: var(--text); text-decoration: none; }
+.community .bar { max-width: 56rem; margin: 0 auto; padding: 0.4rem 1rem; min-height: 3.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: nowrap; }
+.community .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; color: var(--text); text-decoration: none; flex: 1 1 8rem; min-width: 0; }
+/* 1.38.6: a long site name takes up to two lines, the logo stays centred beside both, and the name never pushes the menu */
+.community .brand > span:not(.sr) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; min-width: 0; }
 .community .logo { color: var(--accent); flex: none; }
-.community #menu { margin-left: auto; display: flex; align-items: center; gap: 0.3rem 1.1rem; flex-wrap: wrap; }
+.community #menu { margin-left: auto; flex: none; display: flex; align-items: center; gap: 0.3rem 1.1rem; flex-wrap: nowrap; }
 .community #menu > a { color: var(--muted); text-decoration: none; font-size: 0.95rem; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 .community #menu > a:hover, .community #menu > a.here { color: var(--text); border-bottom-color: var(--accent); }
-.community #menu .small-btn { padding: 0.35rem 0.85rem; border-bottom: 0; color: var(--accent-text); }
-.community .menu-btn { display: none; margin-left: auto; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; font-size: 1.2rem; padding: 0.2rem 0.6rem; cursor: pointer; }
-.community details.dd { position: relative; }
-.community details.dd > summary { cursor: pointer; color: var(--muted); font-size: 0.95rem; list-style: none; padding: 0.25rem 0; }
+.community #menu .small-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 1.9rem; padding: 0 0.7rem; line-height: 1; font-size: 0.9rem; border-bottom: 0; color: var(--accent-text); }
+.community .menu-btn { display: none; flex: none; margin-left: auto; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; font-size: 1.2rem; padding: 0.2rem 0.6rem; cursor: pointer; }
+.community details.dd { position: relative; border: 0; background: none; padding: 0; margin: 0; }
+.community details.dd > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; list-style: none; display: inline-flex; align-items: center; box-sizing: border-box; height: 1.9rem; line-height: 1; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; }
 .community details.dd > summary::-webkit-details-marker { display: none; }
-.community details.dd > summary::after { content: " \25BE"; }
+.community details.dd > summary::after { content: "\25BE"; margin-left: 0.4rem; }
 .community details.dd[open] > summary, .community details.dd > summary:hover { color: var(--text); }
 .community .dd-list { position: absolute; right: 0; top: 100%; min-width: 14rem; max-height: 60vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.35rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); z-index: 30; }
 .community .dd-list a { display: block; padding: 0.45rem 0.7rem; border-radius: 6px; color: var(--text); text-decoration: none; }
@@ -90,8 +92,10 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
 .js.community .menu-btn, .js .community .menu-btn { display: inline-block; }
 @media (min-width: 46rem) { .js .community .menu-btn { display: none; } }
 @media (max-width: 45.99rem) {
-  .js .community #menu { display: none; width: 100%; margin: 0; padding-bottom: 0.7rem; flex-direction: column; align-items: stretch; }
+  .community .bar { flex-wrap: wrap; }
+  .js .community #menu { display: none; flex: 1 0 100%; width: 100%; margin: 0; padding-bottom: 0.7rem; flex-direction: column; align-items: stretch; }
   .js .community #menu.open { display: flex; }
+  .community details.dd > summary { height: 2.4rem; }
   .community .dd-list { position: static; box-shadow: none; max-height: 40vh; }
 }
 .community html, html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
@@ -110,7 +114,7 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
    nothing itself; it only carries the Community page's colours down to the header. */
 .sitehead { display: contents; }
 .sitehead .bar { max-width: 56rem; }
-.community .theme-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 0.25rem 0.8rem; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.community .theme-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; box-sizing: border-box; height: 1.9rem; padding: 0 0.8rem; line-height: 1; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .community .theme-btn:hover { color: var(--text); border-color: var(--muted); }
 .community .connect { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
 .community .connect h3 { font-size: 1rem; margin: 0 0 0.3rem; }
