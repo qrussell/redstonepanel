@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.38
 
+**1.38.7** keeps a node's join pages when it is removed and joins again, and offers player names in Discord /mc for node servers and in general channels.
+
 **1.38.6** gives the Community page a header that fits long names and one address you type once, with steps for Cloudflare, a proxy or your own domain.
 
 **1.38.5** brings the manual up to date with the join pages list's Community header, the two new Public pages settings and the Auto / Light / Dark button.

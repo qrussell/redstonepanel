@@ -9,6 +9,13 @@ the dashboard.
 
 ---
 
+## 1.38.7: Join pages that survive a node re-joining, and player names in /mc *(December 2026)*
+
+- **Join pages:** remove a node and join the same machine again, and its servers' join pages come back with their settings. Saving them no longer fails with "Another server's join page already uses the link name".
+- **Discord /mc:** player names are offered for servers on nodes too, and in a general or admin channel you see players from every server you may use before picking one, online players first.
+
+[Release notes](../../../release-notes/v1.38.7.md)
+
 ## 1.38.6: A Community header that fits, and one address *(December 2026)*
 
 - **Header:** a long community name takes up to two lines beside a larger logo; the Discord button, the Server join pages menu and the Auto / Light / Dark button are compact and centred. Pages are up to 1080 pixels wide.

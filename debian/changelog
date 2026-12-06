@@ -1,3 +1,16 @@
+redstonepanel (1.38.7) noble; urgency=medium
+
+  * Join pages follow a node that is removed and joins the cluster again:
+    its pages come back with their settings, and the link names are no
+    longer blocked by the pages left behind ("Another server's join page
+    already uses the link name"). Panels that already have such leftovers
+    work again too.
+  * Discord /mc offers the names of players on a node's servers, and in a
+    general or admin channel offers players from every server you may use
+    before a server is picked, online players first.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Sun, 06 Dec 2026 23:00:00 +0000
+
 redstonepanel (1.38.6) noble; urgency=medium
 
   * The Community page's header fits long community names: the name takes up

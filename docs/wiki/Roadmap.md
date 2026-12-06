@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.38.6**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.38.7**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -21,6 +21,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.38.7 | 6 Dec | **Join pages that follow a re-joined node, and player names in Discord /mc** for node servers and general channels. |
 | 1.38.6 | 6 Dec | **A Community header that fits long names, and one address for the Community page**, with ways to reach it and a Check it works button. |
 | 1.38.5 | 5 Dec | **The manual catches up with the join pages list**: its Community header, the two Public pages settings and the Auto / Light / Dark button, with pictures. |
 | 1.38.4 | 5 Dec | **Bedrock chat buttons, matching join pages, accessibility**: List players and Save world for Bedrock, the Community header on the join pages list, light and dark join pages, an Update now box that runs in the background, named fields, readable colours and Retry on failed loads. |

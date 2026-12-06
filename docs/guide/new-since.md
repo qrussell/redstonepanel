@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.38.7 | **Join pages that follow a node that is removed and joins again**, and **player names in Discord /mc** for node servers and before a server is picked. | [Public pages](03-the-dashboard.md#join-pages) |
 | 1.38.6 | **A Community header that fits long names, and one address for the Community page**, with ways to reach it (Cloudflare, a proxy, your own domain) and a Check it works button. | [Public pages](03-the-dashboard.md#join-pages) |
 | 1.38.5 | **The manual catches up with the join pages list**: its Community header, the two Public pages settings and the Auto / Light / Dark button, with pictures. | [Public pages](03-the-dashboard.md#join-pages) |
 | 1.38.4 | **Bedrock chat buttons and matching join pages**: List players and Save world in Bedrock Live Chat; the join page list wears the Community header; an Update now box you can close; easier-to-read colours, named fields and Retry on failed loads; a Ports and how to connect text on the Community page. | [Live Chat](03-the-dashboard.md#the-dashboard) |
