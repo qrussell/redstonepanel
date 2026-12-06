@@ -4,6 +4,13 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.38.7 (2026-12-06)
+
+Release notes: release-notes/v1.38.7.md
+
+- Join pages follow a node that is removed and joins the cluster again: its pages come back with their settings, and the link names are no longer blocked by the pages left behind ("Another server's join page already uses the link name"). Panels that already have such leftovers work again too.
+- Discord /mc offers the names of players on a node's servers, and in a general or admin channel offers players from every server you may use before a server is picked, online players first.
+
 ## 1.38.6 (2026-12-06)
 
 Release notes: release-notes/v1.38.6.md
