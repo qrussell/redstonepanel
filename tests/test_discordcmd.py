@@ -17,6 +17,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import auth, discordaccess as A, discordauth, discordbot as D, discordcmd as M, discordwl as W  # noqa: E402
 from core import grants, joinpage  # noqa: E402
 
+REAL_PLAYERS = M._players
+
 GUILD = "111111111111111111"
 APP = "999999999999999999"
 MOD, MEMBER, BUILDER = "300000000000000006", "300000000000000001", "300000000000000007"
@@ -403,6 +405,86 @@ class AutocompleteTest(Base):
                                                   focused="rule")), ["pvp"])
         self.assertEqual(self.choices(interaction("kick", {"server": "minecraft-java", "player": "st"}, kind=4,
                                                   focused="player")), ["Steve"])
+
+
+class PlayerNamesTest(Base):
+    """1.38.7: /mc offers the names of players on a node's server too, and in a general channel (where the
+    player is asked before the server) the players of every server the member may use."""
+    def setUp(self):
+        super().setUp()
+        M.save_settings({"servers": {"*": {"enabled": True}, "minecraft-bedrock": {"enabled": False}},
+                         "roles": [{"role": MOD, "servers": ["*"], "groups": ["world", "players"]}]})
+        from core import chatassist, cluster, cluster_client, moderation
+        self.calls = []
+        self.node_answer = {"online": ["Kai", "bad name!"], "known": ["Steve", "Zed"]}
+
+        def call_node(node, method, path, body=None, timeout=None, role=None, **kw):
+            self.calls.append((node["id"], method, path, timeout, role))
+            if isinstance(self.node_answer, Exception):
+                raise self.node_answer
+            return self.node_answer
+
+        lists = {"minecraft-java": (["Steve"], ["Alex"]), "minecraft-bedrock": (["Gamer Tag"], [])}
+        M._players_cache.clear()
+        for p in (mock.patch.object(M, "_players", REAL_PLAYERS),
+                  mock.patch.object(cluster, "find_node", lambda member: {"id": member} if member == "n-1a2b" else None),
+                  mock.patch.object(cluster_client, "call_node", call_node),
+                  mock.patch.object(moderation, "online", lambda name: (lists[name][0], "rcon")),
+                  mock.patch.object(chatassist, "known_players", lambda name, online=(): lists[name][1])):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(M._players_cache.clear)
+
+    def choices(self, opts, focused="player", sub="kick", **kw):
+        return [c["value"] for c in M.answer(interaction(sub, opts, kind=4, focused=focused, **kw),
+                                             now=1000)[0]["data"]["choices"]]
+
+    def test_a_nodes_server_is_asked_through_the_cluster(self):
+        self.assertEqual(self.choices({"player": "", "server": NODE["key"]}), ["Kai", "Steve", "Zed"])
+        self.assertEqual(self.calls, [("n-1a2b", "GET", "/api/servers/minecraft-anarchy/chat/assist",
+                                       M.PLAYERS_TIMEOUT, "admin")])
+
+    def test_a_nodes_list_is_kept_a_little_while_and_used_when_the_node_is_slow(self):
+        t = M._players_cache
+        self.assertEqual(M._players(NODE, now=100), ["Kai", "Steve", "Zed"])
+        self.assertEqual(M._players(NODE, now=105), ["Kai", "Steve", "Zed"])
+        self.assertEqual(len(self.calls), 1)
+        self.node_answer = OSError("timed out")
+        self.assertEqual(M._players(NODE, now=100 + M.PLAYERS_TTL + 1), ["Kai", "Steve", "Zed"])
+        self.assertEqual(len(self.calls), 2)
+        t.clear()
+        self.assertEqual(M._players(NODE, now=500), [])
+
+    def test_a_gone_node_gives_no_names(self):
+        self.assertEqual(M._players({**NODE, "member": "n-ffff", "key": "n-ffff/minecraft-anarchy"}), [])
+        self.assertEqual(self.calls, [])
+
+    def test_local_servers_still_work(self):
+        self.assertEqual(self.choices({"player": "", "server": "minecraft-java"}), ["Steve", "Alex"])
+        self.assertEqual(self.calls, [])
+
+    def test_without_a_server_every_allowed_servers_players_are_offered(self):
+        # Bedrock is switched off for /mc, so its player isn't offered; online players come first
+        self.assertEqual(self.choices({"player": ""}), ["Steve", "Kai", "Alex", "Zed"])
+        self.assertEqual(self.choices({"player": "z"}), ["Zed"])
+
+    def test_without_a_server_only_servers_the_member_may_use(self):
+        self.assertEqual(self.choices({"player": ""}, roles=()), [])
+        self.assertEqual(self.calls, [])
+
+    def test_a_slow_server_is_left_out_not_waited_for(self):
+        import threading
+        gate = threading.Event()
+        self.addCleanup(gate.set)
+        real = M._player_lists
+
+        def slow(target, now=None):
+            if target["member"] != "local":
+                gate.wait(5)
+                return ["Late"], []
+            return real(target, now)
+        with mock.patch.object(M, "_player_lists", slow), mock.patch.object(M, "PLAYERS_DEADLINE", 0.2):
+            self.assertEqual(self.choices({"player": ""}), ["Steve", "Alex"])
 
 
 class ServerChannelTest(Base):
