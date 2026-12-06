@@ -329,6 +329,7 @@ view     GET     {_S}/resources
 view     GET     {_S}/crash
 view     GET     {_S}/security
 view     GET     {_S}/restarts
+view     GET     {_S}/hours
 view     GET     {_S}/updates
 start    POST    {_S}/action
 power    DELETE  {_S}/crash
@@ -356,6 +357,7 @@ settings POST    {_S}/properties
 settings GET     {_S}/properties/raw
 settings POST    {_S}/properties/raw
 settings PUT     {_S}/restarts
+settings PUT     {_S}/hours
 view     GET     {_S}/boot
 settings PUT     {_S}/boot
 view     GET     {_S}/sleep

@@ -193,7 +193,7 @@ def _asset_version():
 
 
 STATES = {"online": ("on", "Online"), "starting": ("starting", "Starting"), "sleeping": ("sleeping", "Asleep"),
-          "offline": ("off", "Offline"), "stopping": ("starting", "Stopping")}
+          "offline": ("off", "Offline"), "stopping": ("starting", "Stopping"), "closed": ("off", "Closed")}
 
 
 def _status_pill(view):
@@ -209,7 +209,8 @@ def _start_block(view):
     note = {"sleeping": "The server is asleep to save power. It starts by itself when you join; then join again "
                         "in about 30 seconds.",
             "starting": "The server is starting. This page shows Online when you can join.",
-            "stopping": "The server is stopping."}.get(view["status"], "")
+            "stopping": "The server is stopping.",
+            "closed": f"{view.get('closed') or 'Closed'}. It starts by itself when it opens."}.get(view["status"], "")
     out = f'<div id="wake"{hide}><p id="wake-note" class="small">{e(note)}</p>'
     if view.get("can_start") or view.get("may_start"):
         out += (f'<p class="buttons"><button type="button" id="start" class="btn primary" data-start="{e(base)}/start"'
@@ -513,7 +514,9 @@ def render_page(view, ctx=None, discord=None):
     head = (f'<header class="top">{icon}<div><h1>{e(view["title"])}</h1>'
             f'<p class="sub"><span id="version">{sub}</span></p>'
             f'<p class="state">{_status_pill(view)} <span id="players">{e(_players_text(view)) if see else ""}</span></p>'
-            f'<p id="names" class="small">{_names_html(view) if see else ""}</p>{_start_block(view)}'
+            f'<p id="names" class="small">{_names_html(view) if see else ""}</p>'
+            + (f'<p id="hours" class="small">Open {e(view["hours"])}</p>' if view.get("hours") else "")
+            + f'{_start_block(view)}'
             f'{_signed_in_line(ctx)}</div></header>')
     body = head
     if ctx and ctx.get("error") and see:

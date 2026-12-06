@@ -171,7 +171,14 @@ def _meta(server, edition):
             "backup": backups.get_schedule(server), "restart": restarts.get_schedule(server),
             "phantom": edition == "bedrock" and _phantom_installed(server),
             "boot": bootstart.wanted(server),
-            "sleep": _sleep_minutes(server)}
+            "sleep": _sleep_minutes(server),
+            "hours": _hours(server)}
+
+
+def _hours(server):
+    """Opening hours (1.39) when on, else None (older members ignore it)."""
+    from core import hours
+    return hours.get(server) if hours.enabled(server) else None
 
 
 def _sleep_minutes(server):
@@ -597,6 +604,12 @@ def _carry(name, meta, actor):
             restarts.set_schedule(name, True, r.get("frequency"), r.get("time"), r.get("warn"))
         except Exception as e:
             manager.write_log(f"[MOVE] Couldn't set {name}'s restart schedule: {e}")
+    if isinstance(meta.get("hours"), dict):
+        try:
+            from core import hours
+            hours.remember(name, meta["hours"])
+        except Exception as e:
+            manager.write_log(f"[MOVE] Couldn't set {name}'s opening hours: {e}")
     if meta.get("phantom") and meta["edition"] == "bedrock":
         try:
             from core import phantom

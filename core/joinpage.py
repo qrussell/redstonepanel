@@ -671,7 +671,9 @@ def local_summary(server, list_servers=None):
            "status": s.get("status") if s.get("status") in ("online", "offline") else "offline",
            "port": port if port.isdigit() else "", "motd": str(s.get("motd") or "")[:200],
            "transport": s.get("transport"), "geyser_port": "", "modpack": None, "icon": "",
-           "players": None, "player_pack": None, "sleeping": bool(s.get("sleeping"))}
+           "players": None, "player_pack": None, "sleeping": bool(s.get("sleeping")),
+           # 1.39: opening hours, {"text", "closed", "show"} or None
+           "hours": _hours_part(s.get("hours"))}
     if edition == "Java":
         out["modpack"] = _modpack(d)
         if loader in javaservers.MOD_LOADERS:
@@ -946,7 +948,10 @@ def public_view(cfg, s, public_address=None, key=None, can=None, at_home=False):
         "minecraft": s.get("minecraft") or "",
         "needs": needs,
         "status": _public_state(key, s),
-        "can_start": bool(can["start"]) and s.get("status") != "online",
+        "can_start": bool(can["start"]) and s.get("status") != "online" and not closed_text(s),
+        # 1.39: opening hours, when the admin shows them; closed: "Closed, opens Mon 15:00" or None
+        "hours": _hours_view(s),
+        "closed": closed_text(s),
         "can_stop": bool(can["stop"]) and s.get("status") == "online",
         "can_see": bool(can["see"]),
         "players": None if not players else {
@@ -963,9 +968,15 @@ def public_view(cfg, s, public_address=None, key=None, can=None, at_home=False):
     }
 
 
+def _hours_view(s):
+    h = s.get("hours") if isinstance(s.get("hours"), dict) else None
+    return h["text"] if h and h.get("show") and h.get("text") else None
+
+
 def public_status(view):
     """The part of the page that refreshes by itself."""
     return {"status": view["status"], "players": view["players"] if view.get("can_see", True) else None,
+            "closed": view.get("closed"),
             "minecraft": view["minecraft"], "can_start": view["can_start"], "can_stop": view.get("can_stop", False)}
 
 
@@ -997,14 +1008,30 @@ def power_changed(key, action):
     _list_changed()
 
 
+def _hours_part(h):
+    """Opening hours (1.39) as a server list gives them: {"text", "closed", "show"} or None."""
+    if not isinstance(h, dict):
+        return None
+    return {"text": str(h.get("text") or "")[:200], "closed": str(h["closed"])[:80] if h.get("closed") else None,
+            "show": bool(h.get("show", True))}
+
+
+def closed_text(s):
+    """"Closed, opens ..." when a summary's server is outside its opening hours (1.39), else None."""
+    h = s.get("hours") if isinstance(s, dict) else None
+    return h.get("closed") if isinstance(h, dict) else None
+
+
 def _public_state(key, s):
-    """online, stopping, starting, sleeping or offline: what a visitor may know."""
+    """online, stopping, starting, sleeping, closed or offline: what a visitor may know."""
     if s.get("status") == "online":
         if key and time.time() - _stops.get(key, 0) < STOP_SHOWN:
             return "stopping"
         return "online"
     if key and time.time() - _starts.get(key, 0) < START_SHOWN:
         return "starting"
+    if closed_text(s):
+        return "closed"
     return "sleeping" if s.get("sleeping") else "offline"
 
 
@@ -1020,6 +1047,8 @@ def start_from_page(key, ip, now=None, visitor=None):
     s = summary(key, fresh=True)
     if s.get("status") == "online":
         return "online"
+    if closed_text(s):
+        raise JoinError(f"{closed_text(s)}. It can't be started outside its opening hours.")
     who_key = f"v:{visitor['kind']}:{visitor.get('id') or visitor['name']}" if visitor else ip
     limit = START_PER_VISITOR if visitor else START_PER_IP
     with _lock:

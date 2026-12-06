@@ -76,7 +76,7 @@
 
   // live status: the same summary the page was drawn from, every half minute while the tab is open
   var STATES = { online: ['on', 'Online'], starting: ['starting', 'Starting'], sleeping: ['sleeping', 'Asleep'],
-                 offline: ['off', 'Offline'], stopping: ['starting', 'Stopping'] };
+                 offline: ['off', 'Offline'], stopping: ['starting', 'Stopping'], closed: ['off', 'Closed'] };
   function refresh() {
     if (doc.hidden || !cards.length) return;
     fetch('/join/_community.json', { cache: 'no-cache', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; })

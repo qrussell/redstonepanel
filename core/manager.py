@@ -911,6 +911,13 @@ def java_major():
         _java_cache.update(at=now, major=major)
     return _java_cache["major"]
 
+def _hours_fields(svc):
+    try:
+        from core import hours
+        return hours.list_fields(svc)
+    except Exception:
+        return {"hours": None}
+
 def _sleep_fields(svc):
     try:
         from core import sleep
@@ -993,6 +1000,8 @@ def _list_servers():
                 | (mod_firewall_rules(svc) if "java" in exec_start else set())]),
             # Sleep mode (1.26): {"sleep": on?, "sleeping": asleep now (the panel holds its port)?}
             **_sleep_fields(svc),
+            # Opening hours (1.39): None, or {"text", "closed": "Closed, opens ..." or None, "show"}
+            **_hours_fields(svc),
         })
     return servers
 
@@ -1463,6 +1472,11 @@ def remove_server(server_name, keep_world, note=None):
         deployopts.set_flags(server_name, None)     # kept with the folder, for a restore
         bootstart.forget(server_name)               # Start at boot (1.25): the same
     restarts.on_server_removed(server_name, purged=not keep_world)
+    try:
+        from core import hours                  # 1.39: its opening hours timer (and hours, when purged)
+        hours.on_server_removed(server_name, purged=not keep_world)
+    except Exception as e:
+        write_log(f"[HOURS] Couldn't remove the opening hours of {server_name}: {e}")
     updates.on_server_removed(server_name, purged=not keep_world)
     try:
         from core import mapdraw                # 1.30: its world map's timer (and settings, when purged)
@@ -1693,6 +1707,11 @@ def restore_server(name, same_version=False):
         from core import backups, restarts
         backups.on_server_restored(name)          # its backup and restart schedules, if it had them
         restarts.on_server_restored(name)
+        try:
+            from core import hours
+            hours.on_server_restored(name)      # 1.39: its opening hours timer
+        except Exception as e:
+            write_log(f"[HOURS] Couldn't put back the opening hours of {name}: {e}")
         try:
             from core import mapdraw
             mapdraw.on_server_restored(name)    # 1.30: its map's schedule

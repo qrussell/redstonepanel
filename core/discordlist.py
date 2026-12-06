@@ -40,9 +40,9 @@ THREADS = (1 << 35) | (1 << 36) | (1 << 38)       # create public/private thread
 NO_POSTING = SEND | REACT | THREADS
 LIST_PERMISSIONS = 16 + 1 + VIEW + SEND + EMBED + HISTORY + 268435456   # Manage Channels, Create Invite, Manage Roles
 COLOURS = {"online": 0x22C55E, "sleeping": 0x3B82F6, "starting": 0xF59E0B, "stopping": 0xF59E0B,
-           "offline": 0x6B7280}
+           "offline": 0x6B7280, "closed": 0x6B7280}
 STATUS_TEXT = {"online": "🟢 Online", "sleeping": "💤 Asleep: starts when you join", "starting": "🟡 Starting…",
-               "stopping": "🟠 Stopping…", "offline": "⚫ Stopped"}
+               "stopping": "🟠 Stopping…", "offline": "⚫ Stopped", "closed": "🔒 Closed"}
 FOOTER = "Kept up to date by RedstonePanel"
 EVERYONE = "everyone"
 PREFIX = "rpl:"
@@ -303,6 +303,11 @@ def render(item, cfg, summary=None):
     loader = joinpage.javaservers.LOADERS.get(info.get("loader") or "", "") if info.get("loader") not in ("", "vanilla", None) else ""
     version = " · ".join(x for x in (info.get("edition") or s.get("edition") or "", info.get("minecraft") or "", loader) if x)
     lines = [STATUS_TEXT.get(state, STATUS_TEXT["offline"])]
+    if state == "closed":                            # 1.39: "🔒 Closed, opens Mon 15:00"
+        lines[0] = "🔒 " + str(joinpage.closed_text(info))
+    hours = info.get("hours") if isinstance(info.get("hours"), dict) else None
+    if hours and hours.get("show") and hours.get("text"):
+        lines.append(f"**Open:** {hours['text']}")
     players = info.get("players") if state == "online" else None
     if players and cfg["show_players"]:
         lines[0] += f" · {players.get('online', 0)} of {players.get('max', '?')} players"

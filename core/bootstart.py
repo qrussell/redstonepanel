@@ -7,8 +7,9 @@ a server up again keep it: restore, import, Restore of a removed server, taking 
 found on the machine, and a move to another cluster member (the move's details carry it).
 Starting, stopping and restarting by hand, schedules and crash restarts are not affected.
 
-Sleep mode (1.26): a server with sleep mode on is never started by the system at boot, whatever
-this choice says. The panel puts it to sleep after the machine starts when the choice is on, and
+Sleep mode (1.26) and opening hours (1.39): a server with either on is never started by the system
+at boot, whatever this choice says (opening hours: the panel starts it after boot only inside the
+hours, core/hours.py). The panel puts it to sleep after the machine starts when the choice is on, and
 leaves it stopped when it's off (core/sleep.py). The choice is kept as it is meanwhile.
 """
 import json
@@ -64,9 +65,16 @@ def forget(server):
 
 
 def _sleeps(server):
+    """Sleep mode (1.26) or opening hours (1.39) on: the panel, not the system, starts it at boot."""
     try:
         from core import sleep
-        return sleep.enabled(server)
+        if sleep.enabled(server):
+            return True
+    except Exception:
+        pass
+    try:
+        from core import hours
+        return hours.enabled(server)
     except Exception:
         return False
 

@@ -33,6 +33,10 @@
     redstonepanel offsite-key         show this panel's SSH public key for backup storage
     redstonepanel restart-server NAME warn players, then restart a game server (its restart timer
                                       runs this)
+    redstonepanel hours NAME show|on|off  show a game server's opening hours, or turn them on or off
+                                      (set the hours on its Maintenance tab)
+    redstonepanel hours-run NAME      start or stop a game server for its opening hours (its hours
+                                      timer runs this)
     redstonepanel map-draw NAME [--now]  draw a vanilla or Bedrock server's world map (its map timer
                                       runs this; --now draws even when the world hasn't changed)
     redstonepanel check-updates       look for newer server versions and update the Bedrock servers
@@ -187,6 +191,8 @@ def main():
     # Sleep mode (1.26): stop servers nobody plays on, listen on their ports, start them on a join
     from core import sleep
     sleep.start()
+    # Opening hours (1.39): after a boot, start servers that are inside their hours
+    threading.Thread(target=_hours_after_boot, name="hours-boot", daemon=True).start()
     # Discord /start (1.27): the panel's own bot, when an admin turned it on
     from core import discordbot
     discordbot.start()
@@ -689,6 +695,44 @@ def offsite_key_cmd():
         sys.exit(str(e))
 
 
+def _hours_after_boot():
+    from core import hours
+    try:
+        hours.after_boot()
+    except Exception as e:
+        _log_cli(f"[HOURS] Catching up opening hours after the machine started failed: {e}")
+
+
+def hours_run_cmd(name):
+    """1.39: what a server's opening hours timer runs."""
+    from core import hours, manager
+    try:
+        result = hours.run(name)
+    except (hours.HoursError, manager.ServerError) as e:
+        sys.exit(str(e))
+    print(f"{name}: {result}.")
+
+
+def hours_cmd(args):
+    """1.39: show a server's opening hours, or turn them on or off (the hours are set in the panel)."""
+    from core import hours, manager
+    name, what = args[0], args[1]
+    try:
+        manager._check_server(name)
+        if what in ("on", "off"):
+            s = hours.get(name)
+            s["enabled"] = what == "on"
+            hours.set_hours(name, s, actor="command line")
+    except (hours.HoursError, manager.ServerError) as e:
+        sys.exit(str(e))
+    o = hours.overview(name)
+    if not o["hours"]["enabled"]:
+        print(f"Opening hours are off for {name}" + (f" (saved: {o['text']})." if o["text"] else "."))
+        return
+    print(f"{name} is open {o['text']} ({o['timezone']}).")
+    print(o["closed"] or "Open now.")
+
+
 def restart_server_cmd(name):
     from core import restarts
     try:
@@ -912,6 +956,10 @@ if __name__ == "__main__":
         offsite_copy_cmd(rest[0])
     elif cmd == "offsite-key" and not rest:
         offsite_key_cmd()
+    elif cmd == "hours-run" and len(rest) == 1:
+        hours_run_cmd(rest[0])
+    elif cmd == "hours" and len(rest) == 2 and rest[1] in ("show", "on", "off"):
+        hours_cmd(rest)
     elif cmd == "restart-server" and len(rest) == 1:
         restart_server_cmd(rest[0])
     elif cmd == "map-draw" and len(rest) in (1, 2) and (len(rest) == 1 or rest[1] == "--now"):

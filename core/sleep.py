@@ -23,6 +23,8 @@ Per server, off by default (the server's Settings tab, or PUT /api/servers/NAME/
     leaves it stopped if it's off.
   * Stop (by hand, from the panel or the API) means stopped: no listener until the next Start
     or "Sleep now". A crash is the same.
+  * Opening hours (1.39, core/hours.py): outside the hours the listener says "Closed, opens ..."
+    (Java's server list and join message, Bedrock's server list) and joining doesn't wake it.
 
 State lives in DATA_DIR/sleep.json (root-only), so the notify-unit and `redstonepanel ports`
 processes can see which servers are asleep:
@@ -369,11 +371,26 @@ def _put_to_sleep(server, why):
     _open(server)
 
 
+def _closed(server):
+    """"Closed, opens ..." outside the server's opening hours (1.39), else None."""
+    try:
+        from core import hours
+        return hours.closed_text(server)
+    except Exception:
+        return None
+
+
 def wake(server, who="a player"):
-    """Someone wants to play: let go of the port and start the server. True if it was asleep."""
+    """Someone wants to play: let go of the port and start the server. True if it was asleep
+    (outside its opening hours it stays asleep, and this is True too: nothing else should start it)."""
     with _lock:
         if server not in _listeners and not is_asleep(server):
             return False
+    closed = _closed(server)
+    if closed:
+        _log(f"[SLEEP] {who} wanted to play on {server}, but it is outside its opening hours ({closed}).")
+        return True
+    with _lock:
         _close(server)
     _set_state(server, "awake")
     _log(f"[SLEEP] {who} wants to play on {server}: starting it.")
@@ -676,10 +693,11 @@ def _mc_string(text):
     return _varint(len(raw)) + raw
 
 
-def status_json(info, protocol):
-    out = {"version": {"name": f"Sleeping ({info.get('version') or 'Minecraft'})"[:60], "protocol": protocol},
+def status_json(info, protocol, closed=None):
+    label = "Closed" if closed else "Sleeping"
+    out = {"version": {"name": f"{label} ({info.get('version') or 'Minecraft'})"[:60], "protocol": protocol},
            "players": {"max": info.get("max", 20), "online": 0},
-           "description": {"text": f"{info.get('motd', '')}\n§6Sleeping: join to start it"}}
+           "description": {"text": f"{info.get('motd', '')}\n§6" + (closed or "Sleeping: join to start it")}}
     if info.get("icon"):
         out["favicon"] = "data:image/png;base64," + info["icon"]
     return json.dumps(out)
@@ -692,13 +710,18 @@ def starting_message(info):
         {"text": f"Join again in about {'a minute' if slow else '30 seconds'}."}]})
 
 
+def _first_up(text):
+    return text[:1].upper() + text[1:]
+
+
 def refused_message(text):
     return json.dumps({"text": text})
 
 
-def handle_java(conn, server, info, wake_fn=None, peer="?"):
-    """One Java connection to a sleeping server. Returns "status", "woke", "refused" or None."""
+def handle_java(conn, server, info, wake_fn=None, peer="?", closed_fn=None):
+    """One Java connection to a sleeping server. Returns "status", "woke", "refused", "closed" or None."""
     wake_fn = wake_fn or wake
+    closed = (closed_fn or _closed)(server)
     conn.settimeout(CONNECT_TIMEOUT)
     first = conn.recv(1, socket.MSG_PEEK)
     if not first or first[0] == 0xFE:            # legacy (1.6 and older) ping: nothing to say
@@ -714,7 +737,7 @@ def handle_java(conn, server, info, wake_fn=None, peer="?"):
         pid, data, i = _packet(conn)
         if pid != 0:
             return None
-        _send(conn, 0, _mc_string(status_json(info, protocol)))
+        _send(conn, 0, _mc_string(status_json(info, protocol, closed)))
         try:
             pid, data, i = _packet(conn)
             if pid == 1:
@@ -737,6 +760,9 @@ def handle_java(conn, server, info, wake_fn=None, peer="?"):
     if wl is not None and low not in wl:
         _send(conn, 0, _mc_string(refused_message("You are not white-listed on this server.")))
         return "refused"
+    if closed:
+        _send(conn, 0, _mc_string(refused_message("This server is closed now. " + _first_up(closed.split(", ", 1)[-1]) + ".")))
+        return "closed"
     _send(conn, 0, _mc_string(starting_message(info)))
     wake_fn(server, f"{name} ({peer})" if re.fullmatch(r"[A-Za-z0-9_.*]{1,16}", name) else f"a player ({peer})")
     return "woke"
@@ -755,31 +781,35 @@ def _java_client(conn, addr, server, info):
 
 
 # --- Bedrock -------------------------------------------------------------------------------
-def bedrock_pong(info, pong, port=None):
-    """The answer to a RakNet unconnected ping for a sleeping server."""
+def bedrock_pong(info, pong, port=None, closed=None):
+    """The answer to a RakNet unconnected ping for a sleeping server (closed: outside its opening hours)."""
     p = list(pong or [])
     protocol = p[2] if len(p) > 2 and p[2].isdigit() else "0"
     version = p[3] if len(p) > 3 and p[3] else (info.get("version") or "1.0")
     mode = p[8] if len(p) > 8 and p[8] else "Survival"
     name = re.sub(r"[;\x00-\x1f]", " ", info.get("motd") or "Bedrock server")[:40]
     port = port or info.get("port") or 19132
-    fields = ["MCPE", f"{name} (sleeping, join to start)", protocol, version, "0", str(info.get("max", 10)),
-              str(_guid & 0x7FFFFFFFFFFFFFFF), "Sleeping: join to start", mode, "1", str(port),
+    note = "closed, " + closed.split(", ", 1)[-1] if closed else "sleeping, join to start"
+    fields = ["MCPE", f"{name} ({note})", protocol, version, "0", str(info.get("max", 10)),
+              str(_guid & 0x7FFFFFFFFFFFFFFF), closed or "Sleeping: join to start", mode, "1", str(port),
               str(info.get("portv6") or 19133), ""]
     return ";".join(fields).encode("utf-8")
 
 
-def handle_raknet(sock, data, addr, server, info, pong=None, wake_fn=None):
-    """One RakNet datagram to a sleeping Bedrock server. Returns "pong", "woke" or None."""
+def handle_raknet(sock, data, addr, server, info, pong=None, wake_fn=None, closed_fn=None):
+    """One RakNet datagram to a sleeping Bedrock server. Returns "pong", "woke", "closed" or None."""
     wake_fn = wake_fn or wake
     if not data or RAKNET_MAGIC not in data:
         return None
+    closed = (closed_fn or _closed)(server)
     if data[0] in (0x01, 0x02) and len(data) >= 25:
-        text = bedrock_pong(info, pong, sock.getsockname()[1])
+        text = bedrock_pong(info, pong, sock.getsockname()[1], closed)
         reply = b"\x1c" + data[1:9] + struct.pack(">q", _guid) + RAKNET_MAGIC + struct.pack(">H", len(text)) + text
         sock.sendto(reply, addr)
         return "pong"
     if data[0] == 0x05:                       # Open Connection Request 1: someone is joining
+        if closed:
+            return "closed"
         wake_fn(server, f"a player ({addr[0]})")
         return "woke"
     return None

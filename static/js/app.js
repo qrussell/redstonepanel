@@ -44,7 +44,7 @@ const HELP = {
     performance: '05-overview.md#performance', chat: '06-live-chat.md', config: '07-configuration-and-whitelist.md',
     players: '07-configuration-and-whitelist.md', maintenance: '08-maintenance.md',
     boot: '08-maintenance.md#start-at-boot', sleep: '08-maintenance.md#sleep-mode',
-    restarts: '09-backups.md#scheduled-restarts', templates: '14-templates.md',
+    restarts: '09-backups.md#scheduled-restarts', hours: '09-backups.md#opening-hours', templates: '14-templates.md',
     export: '08-maintenance.md#templates-export-update-and-uninstall', modpack: '08-maintenance.md#modpack',
     update: '08-maintenance.md#templates-export-update-and-uninstall', servertype: '08-maintenance.md#changing-a-servers-type',
     java: '08-maintenance.md#java-versions', memory: '08-maintenance.md#memory-and-limits',
@@ -854,7 +854,7 @@ const ServerApp = {
         }
         
         if (tabId === 'properties') this.switchConfigSubTab(this.firstConfigSubTab());
-        if (tabId === 'maintenance') { this.refreshApplyTemplates(); this.loadBoot(); this.loadSleep(); this.loadRestarts(); this.loadUpdateOptions().then(() => this.loadModpack()); this.loadAutoUpdate(); this.loadConvert(); this.loadJavaChoice(); this.loadResources(); }
+        if (tabId === 'maintenance') { this.refreshApplyTemplates(); this.loadBoot(); this.loadSleep(); this.loadHours(); this.loadRestarts(); this.loadUpdateOptions().then(() => this.loadModpack()); this.loadAutoUpdate(); this.loadConvert(); this.loadJavaChoice(); this.loadResources(); }
         if (tabId === 'world') { this.loadWorldName(); this.loadMap(); this.loadWorldLibraryCard(); } else this.stopMapPolling();
         if (tabId === 'backups') this.loadBackups();
         if (tabId === 'files') this.loadFiles(this.filesServer === this.serverKey(this.activeServer) ? this.filesPath : '');
@@ -4976,6 +4976,107 @@ const ServerApp = {
         const res = await api(`/api/servers/${encodeURIComponent(srv.name)}/sleep/now`, { method: 'POST' });
         if (!res.ok) alert(`Couldn't put it to sleep: ${await this.apiError(res)}`);
         setTimeout(() => { this.loadSleep(); this.loadServers(); }, 3000);
+    },
+
+    // Opening hours (1.39): days and times the server is up; it starts and stops by itself
+    async loadHours() {
+        const card = document.getElementById('hours-card');
+        if (!this.activeServer) return;
+        const name = this.activeServer.name;
+        const res = await api(`/api/servers/${encodeURIComponent(name)}/hours`);
+        if (!this.activeServer || this.activeServer.name !== name) return;
+        if (res.status === 404) { card.classList.add('hidden'); return; }
+        card.classList.remove('hidden');
+        const box = document.getElementById('hours-content');
+        if (!res.ok) {
+            box.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`;
+            return;
+        }
+        this.hoursInfo = await res.json();
+        this.hoursRows = this.hoursInfo.hours.rows.map(r => ({ days: [...r.days], start: r.start, stop: r.stop }));
+        this.renderHours();
+    },
+
+    renderHours() {
+        const info = this.hoursInfo, s = info.hours, box = document.getElementById('hours-content');
+        const esc = t => this.escapeHtml(String(t ?? ''));
+        const field = 'bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded p-2 text-sm text-gray-900 dark:text-white';
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const tz = info.timezone ? ` (${esc(info.timezone)})` : '';
+        const rows = this.hoursRows.map((r, i) => `
+            <div class="hours-row flex flex-wrap items-center gap-2 mb-2" data-row="${i}">
+                <div class="flex flex-wrap gap-1" role="group" aria-label="Days">
+                    ${days.map((d, n) => `<label class="flex items-center gap-1 text-xs text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded px-2 py-1 cursor-pointer">
+                        <input type="checkbox" class="hours-day" value="${n}" ${r.days.includes(n) ? 'checked' : ''}> ${d}</label>`).join('')}
+                </div>
+                <input type="time" class="hours-start ${field}" value="${esc(r.start)}" aria-label="Opens at" title="Opens at${tz}">
+                <span class="text-sm text-gray-500">to</span>
+                <input type="time" class="hours-stop ${field}" value="${esc(r.stop)}" aria-label="Closes at" title="Closes at${tz}">
+                ${this.hoursRows.length > 1 ? `<button type="button" onclick="ServerApp.removeHoursRow(${i})" class="text-xs text-red-600 dark:text-red-400 hover:underline">Remove</button>` : ''}
+            </div>`).join('');
+        const warnOptions = info.warn_choices
+            .map(m => `<option value="${m}" ${m === s.warn ? 'selected' : ''}>${m ? `Warn players ${m} min before closing` : 'No warning before closing'}</option>`).join('');
+        const when = t => t ? new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        const now = !s.enabled ? '' : info.open ? `Open now, closes ${esc(when(info.next_close))}.` : `${esc(info.closed || 'Closed now')}.`;
+        const javaNoRcon = this.activeServer.edition === 'Java' && !/^\d+$/.test(String(this.activeServer.rcon_port || ''));
+        box.innerHTML = `
+            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-5 max-w-2xl shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <p class="text-sm text-gray-600 dark:text-gray-300">Start and stop the server by itself on these days and times. Outside them it stays closed: sleep mode, its join page and Discord /start say when it opens.</p>
+                    <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap ml-3">
+                        <input type="checkbox" id="hours-enabled" ${s.enabled ? 'checked' : ''}> On
+                    </label>
+                </div>
+                <div id="hours-rows">${rows}</div>
+                ${this.hoursRows.length < info.max_rows ? `<button type="button" onclick="ServerApp.addHoursRow()" class="text-sm text-theme hover:underline mb-3">+ Add hours</button>` : ''}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                    <select id="hours-warn" class="${field}">${warnOptions}</select>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 mb-1"><input type="checkbox" id="hours-show" ${s.show ? 'checked' : ''}> Show the hours on its join page and in Discord</label>
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 mb-3"><input type="checkbox" id="hours-backup" ${s.backup ? 'checked' : ''}> Back up after each scheduled stop</label>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Times are the server's clock${tz}. A closing time earlier than the opening time runs past midnight. Pressing Start outside the hours starts it until the next closing time. Start at boot only starts it inside the hours.</p>
+                ${now ? `<p class="text-sm text-gray-700 dark:text-gray-300 mb-2" id="hours-now">${now}</p>` : ''}
+                ${javaNoRcon ? `<p class="text-xs text-yellow-600 dark:text-yellow-500 mb-2">RCON isn't set up for this server, so players can't be warned. Open the Live Chat tab once to set it up.</p>` : ''}
+                <button onclick="ServerApp.saveHours(this)" class="bg-theme hover-bg-theme text-white px-4 py-2 rounded font-bold text-sm mt-1">Save hours</button>
+            </div>`;
+    },
+
+    readHoursRows() {
+        return [...document.querySelectorAll('#hours-rows .hours-row')].map(row => ({
+            days: [...row.querySelectorAll('.hours-day:checked')].map(c => parseInt(c.value, 10)),
+            start: row.querySelector('.hours-start').value,
+            stop: row.querySelector('.hours-stop').value,
+        }));
+    },
+
+    addHoursRow() {
+        this.hoursRows = this.readHoursRows();
+        this.hoursRows.push({ days: [], start: '18:00', stop: '21:00' });
+        this.renderHours();
+    },
+
+    removeHoursRow(i) {
+        this.hoursRows = this.readHoursRows();
+        this.hoursRows.splice(i, 1);
+        this.renderHours();
+    },
+
+    async saveHours(button) {
+        const body = {
+            enabled: document.getElementById('hours-enabled').checked,
+            rows: this.readHoursRows(),
+            warn: parseInt(document.getElementById('hours-warn').value, 10) || 0,
+            show: document.getElementById('hours-show').checked,
+            backup: document.getElementById('hours-backup').checked,
+        };
+        button.disabled = true;
+        const res = await api(`/api/servers/${encodeURIComponent(this.activeServer.name)}/hours`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        button.disabled = false;
+        if (!res.ok) return alert(`Couldn't save the opening hours: ${await this.apiError(res)}`);
+        this.loadHours();
+        this.loadBoot();
     },
 
     async loadRestarts() {
