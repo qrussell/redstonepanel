@@ -79,10 +79,10 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
 .community #menu { margin-left: auto; flex: none; display: flex; align-items: center; gap: 0.3rem 1.1rem; flex-wrap: nowrap; }
 .community #menu > a { color: var(--muted); text-decoration: none; font-size: 0.95rem; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 .community #menu > a:hover, .community #menu > a.here { color: var(--text); border-bottom-color: var(--accent); }
-.community #menu .small-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 1.9rem; padding: 0 1.3rem; line-height: 1; font-size: 0.9rem; border-bottom: 0; color: var(--accent-text); }
+.community #menu .small-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 2rem; min-height: 0; padding: 0 1.3rem; line-height: 1; font-size: 0.9rem; border-bottom: 0; color: var(--accent-text); }
 .community .menu-btn { display: none; flex: none; margin-left: auto; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; font-size: 1.2rem; padding: 0.2rem 0.6rem; cursor: pointer; }
 .community details.dd { position: relative; border: 0; background: none; padding: 0; margin: 0; }
-.community details.dd > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; list-style: none; display: inline-flex; align-items: center; box-sizing: border-box; height: 1.9rem; line-height: 1; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; }
+.community details.dd > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; list-style: none; display: inline-flex; align-items: center; box-sizing: border-box; height: 2rem; min-height: 0; line-height: 1; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; }
 .community details.dd > summary::-webkit-details-marker { display: none; }
 .community details.dd > summary::after { content: "\25BE"; margin-left: 0.4rem; }
 .community details.dd[open] > summary, .community details.dd > summary:hover { color: var(--text); }
@@ -96,6 +96,7 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
   .js .community #menu { display: none; flex: 1 0 100%; width: 100%; margin: 0; padding-bottom: 0.7rem; flex-direction: column; align-items: stretch; }
   .js .community #menu.open { display: flex; }
   .community details.dd > summary { height: 2.4rem; }
+  .community #menu .small-btn { height: 2.4rem; }
   .community .dd-list { position: static; box-shadow: none; max-height: 40vh; }
 }
 .community html, html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
@@ -114,7 +115,7 @@ html[data-theme="dark"] .t-redstone.a-green { --accent-link: #4ade80; } html[dat
    nothing itself; it only carries the Community page's colours down to the header. */
 .sitehead { display: contents; }
 .sitehead .bar { max-width: 67.5rem; }
-.community .theme-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; box-sizing: border-box; height: 1.9rem; padding: 0 0.8rem; line-height: 1; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.community .theme-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; box-sizing: border-box; height: 2rem; min-height: 0; padding: 0 0.8rem; line-height: 1; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .community .theme-btn:hover { color: var(--text); border-color: var(--muted); }
 .community .connect { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
 .community .connect h3 { font-size: 1rem; margin: 0 0 0.3rem; }
