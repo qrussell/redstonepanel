@@ -81,6 +81,12 @@ RULE_ALIASES = [("keep_inventory", "keepinventory"), ("advance_time", "dodayligh
 
 _lock = threading.RLock()
 _pending = {}                       # confirm token -> {"did", "key", "command", "text", "until"}
+# 1.38.7: player names for autocomplete. Discord waits 3 seconds for an autocomplete answer, so a
+# node's list is asked with a short timeout and kept a little while (a stale list beats none).
+PLAYERS_TTL = 20
+PLAYERS_TIMEOUT = 2
+PLAYERS_DEADLINE = 2.3
+_players_cache = {}                 # server key -> (time, [names])
 _user_times = {}                    # Discord user id -> [times]
 _server_times = {}                  # server key -> [times]
 _op_times = {}                      # Discord user id -> [times of op commands]
@@ -814,8 +820,20 @@ def _autocomplete(sub, opts, focused, did, roles, servers, cfg, here=None):
             srow = row(target["key"], cfg)
             names = [n for n in names if _gamerule_ok(srow, n)] or list(srow["gamerules"])
         return [{"name": n, "value": n} for n in names if typed in n.lower()][:25]
-    if focused == "player" and target:
-        return [{"name": n, "value": n} for n in _players(target) if typed in n.lower()][:25]
+    if focused == "player":
+        if target:
+            names = _players(target)
+        else:
+            # A general channel: the player is asked before the (optional, last) server, so offer the
+            # players of every server this member may run this command on (1.38.7)
+            group = GROUPS.get(sub)
+            mine = []
+            for s in servers:
+                r = row(s["key"], cfg)
+                if r["enabled"] and sub in r["commands"] and (not group or rights(did, roles, s["key"], cfg)[group]):
+                    mine.append(s)
+            names = _players_of(mine)
+        return [{"name": n, "value": n} for n in names if typed in n.lower()][:25]
     return []
 
 
@@ -831,16 +849,80 @@ def _gamerule_names(java):
     return list(dict.fromkeys((lists.get("gamerules_java") or []) + (lists.get("gamerules_java_old") or [])))
 
 
-def _players(target):
-    """Online players first, then players seen before (this panel's servers only)."""
-    if target["member"] != "local":
-        return []
+def _players(target, now=None):
+    """Online players first, then players seen before."""
+    online, known = _player_lists(target, now)
+    return online + known
+
+
+def _player_lists(target, now=None):
+    """(online, seen before) of one server. A node's server is asked through the cluster (its Live
+    Chat suggestions route): 1.35 returned nothing for them, so /mc offered no names (1.38.7)."""
     try:
-        from core import chatassist, moderation
-        online, _ = moderation.online(target["name"])
-        return list(online) + chatassist.known_players(target["name"], online)
+        if target["member"] == "local":
+            from core import chatassist, moderation
+            online, _ = moderation.online(target["name"])
+            return list(online), chatassist.known_players(target["name"], online)
+        return _node_players(target, now)
     except Exception:                             # noqa: BLE001
+        return [], []
+
+
+def _clean_names(values, skip):
+    out = []
+    for n in values or ():
+        n = str(n or "").strip()
+        if (JAVA_NAME_RE.match(n) or GAMERTAG_RE.match(n)) and n.lower() not in skip:
+            skip.add(n.lower())
+            out.append(n)
+    return out
+
+
+def _node_players(target, now=None):
+    now = time.time() if now is None else now
+    key = target["key"]
+    with _lock:
+        hit = _players_cache.get(key)
+    if hit and now - hit[0] < PLAYERS_TTL:
+        return list(hit[1]), list(hit[2])
+    from core import cluster, cluster_client
+    node = cluster.find_node(target["member"])
+    if not node:
+        return [], []
+    try:
+        got = cluster_client.call_node(node, "GET",
+                                       f"/api/servers/{urllib.parse.quote(target['name'], safe='')}/chat/assist",
+                                       timeout=PLAYERS_TIMEOUT, role="admin") or {}
+    except Exception:                             # noqa: BLE001
+        return (list(hit[1]), list(hit[2])) if hit else ([], [])
+    if not isinstance(got, dict):
+        got = {}
+    seen = set()
+    online = _clean_names(got.get("online"), seen)
+    known = _clean_names(got.get("known"), seen)
+    with _lock:
+        if len(_players_cache) > 500:
+            _players_cache.clear()
+        _players_cache[key] = (now, online, known)
+    return list(online), list(known)
+
+
+def _players_of(targets):
+    """Names from several servers at once (online on any of them first), within the time Discord
+    gives an autocomplete answer; a server that is too slow is left out."""
+    if not targets:
         return []
+    from concurrent.futures import ThreadPoolExecutor, wait
+    pool = ThreadPoolExecutor(max_workers=min(8, len(targets)))
+    try:
+        futures = [pool.submit(_player_lists, t) for t in targets]
+        wait(futures, timeout=PLAYERS_DEADLINE)
+    finally:
+        pool.shutdown(wait=False)
+    lists = [f.result() if f.done() else ([], []) for f in futures]
+    seen = set()
+    online = _clean_names([n for o, _ in lists for n in o], seen)
+    return online + _clean_names([n for _, k in lists for n in k], seen)
 
 
 # ---------------------------------------------------------------------------
