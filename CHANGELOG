@@ -4,6 +4,14 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.38.5 (2026-12-05)
+
+Release notes: release-notes/v1.38.5.md
+
+- The manual explains the join pages list's Community header, the two Public pages settings (the site menu on each server's page, and opening a server's page in a new tab) and the Auto, Light and Dark button, with pictures of the list and the settings.
+- The Windows workflow uses the newer upload-artifact action (GitHub Dependabot pull request 11).
+- The project website's menu moves to a second row on tablets and its header scrolls away on phones.
+
 ## 1.38.4 (2026-12-05)
 
 Release notes: release-notes/v1.38.4.md
