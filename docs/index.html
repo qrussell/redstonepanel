@@ -124,6 +124,33 @@
         .rp-scheme-btn[aria-pressed="true"] { background: #e52521; color: #fff !important; }
         html.light .rp-scheme-btn[aria-pressed="true"],
         html[data-theme="light"] .rp-scheme-btn[aria-pressed="true"] { background: #c81e1a; color: #fff !important; }
+        /* Beats the light-theme grey text rules, so the chosen mode reads white on red */
+        html.light .rp-scheme-btn.rp-scheme-btn.rp-scheme-btn.rp-scheme-btn[aria-pressed="true"][data-scheme-btn],
+        html[data-theme="light"] .rp-scheme-btn.rp-scheme-btn.rp-scheme-btn.rp-scheme-btn[aria-pressed="true"][data-scheme-btn] { color: #fff !important; }
+        /* Phone menu (below 768px): one #site-nav for every width, opened by the menu button */
+        #mobileMenu { display: none; }
+        .rp-icon-close { display: none; }
+        .site-header [aria-expanded="true"] .rp-icon-open { display: none; }
+        .site-header [aria-expanded="true"] .rp-icon-close { display: block; }
+        @media (max-width: 767px) {
+            .site-header.nav-open .rp-nav-row { flex-wrap: wrap; }
+            .site-header.nav-open #site-nav {
+                display: flex; order: 3; flex-basis: 100%; flex-direction: column; align-items: stretch;
+                gap: 0; padding: 8px 0 4px; margin-top: 8px; border-top: 2px solid #090a0d;
+            }
+            .site-header.nav-open #site-nav a {
+                display: flex; align-items: center; min-height: 44px; padding: 0 12px;
+                font-size: 16px; border-radius: 4px; color: #e5e7eb;
+            }
+            .site-header.nav-open #site-nav a:hover { background: #252833; }
+            .site-header.nav-open #mobileMenu { display: block; }
+            html.light .site-header.nav-open #site-nav a,
+            html[data-theme="light"] .site-header.nav-open #site-nav a { color: #1f2937; }
+            html.light .site-header.nav-open #site-nav a:hover,
+            html[data-theme="light"] .site-header.nav-open #site-nav a:hover { background: rgba(20,24,40,.06); }
+            html.light .site-header.nav-open #site-nav,
+            html[data-theme="light"] .site-header.nav-open #site-nav { border-top-color: rgba(20,24,40,.11); }
+        }
     </style>
     <style>
         /* Base Theme Variables */
@@ -604,11 +631,11 @@
     <!-- ========================================================= -->
     <!-- STICKY NAVBAR                                             -->
     <!-- ========================================================= -->
-    <nav class="md:sticky md:top-0 z-50 bg-obsidian/95 backdrop-blur-md border-b-2 border-[#2a2e3b]">
+    <nav class="site-header md:sticky md:top-0 z-50 bg-obsidian/95 backdrop-blur-md border-b-2 border-[#2a2e3b]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-nowrap md:flex-wrap items-center justify-between gap-x-4 xl:gap-x-8 py-2 min-h-16 sm:min-h-20 xl:flex-nowrap">
+            <div class="rp-nav-row flex flex-nowrap md:flex-wrap items-center justify-between gap-x-4 xl:gap-x-8 py-2 min-h-16 sm:min-h-20 xl:flex-nowrap">
                 <!-- Brand Logo + version badge -->
-                <a href="#" class="flex items-center gap-3 group shrink-0">
+                <a href="#" class="brand flex items-center gap-3 group shrink-0">
                     <!-- Custom Pixel-Art SVG Redstone Lamp Icon -->
                     <div class="w-10 h-10 mc-slot rounded-md flex items-center justify-center p-1.5 shrink-0">
                         <svg viewBox="0 0 16 16" class="w-full h-full redstone-svg-glow transition-all duration-300" shape-rendering="crispEdges" aria-hidden="true">
@@ -637,13 +664,13 @@
                     </div>
                 </a>
 
-                <!-- Desktop Navigation Links -->
-                <div id="rpNavLinks" class="hidden md:flex md:order-last md:basis-full md:justify-center md:gap-8 md:border-t md:border-[#2a2e3b] md:pt-2 md:mt-1 xl:order-none xl:basis-auto xl:border-0 xl:pt-0 xl:mt-0 xl:gap-5 items-center gap-5 text-sm font-medium text-gray-300 whitespace-nowrap">
+                <!-- Section links: one list for every width (inline from 768px, the menu on phones) -->
+                <div id="site-nav" class="hidden md:flex md:order-last md:basis-full md:justify-center md:gap-8 md:border-t md:border-[#2a2e3b] md:pt-2 md:mt-1 xl:order-none xl:basis-auto xl:border-0 xl:pt-0 xl:mt-0 xl:gap-5 items-center gap-5 text-sm font-medium text-gray-300 whitespace-nowrap">
                     <a href="#features" class="hover:text-white transition-colors">Features</a>
                     <a href="#simulator" class="hover:text-white transition-colors">Live Preview</a>
                     <a href="#install" class="hover:text-white transition-colors">Install</a>
                     <a href="#roadmap" class="hover:text-white transition-colors">Roadmap</a>
-                    <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/README.md" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">Docs</a>
+                    <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/README.md" target="_top" class="hover:text-white transition-colors">Docs</a>
                 </div>
 
                 <!-- Right Actions: Redstone Power Lever + GitHub + Mobile Menu -->
@@ -687,14 +714,14 @@
                     </button>
 
                     <!-- Discord Button -->
-                    <a href="https://discord.gg/B5YkQm3zaX" target="_blank" rel="noopener noreferrer" aria-label="Join the RedstonePanel Discord"
+                    <a href="https://discord.gg/B5YkQm3zaX" target="_top" aria-label="Join the RedstonePanel Discord"
                         class="hidden sm:inline-flex mc-btn mc-btn-stone rounded-md px-3.5 py-2 text-xs font-pixel tracking-wide">
                         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
                         <span class="hidden xl:inline">Discord</span>
                     </a>
 
                     <!-- GitHub CTA Button -->
-                    <a href="https://github.com/qrussell/redstonepanel" target="_blank" rel="noopener noreferrer" aria-label="RedstonePanel on GitHub"
+                    <a href="https://github.com/qrussell/redstonepanel" target="_top" aria-label="RedstonePanel on GitHub"
                         class="hidden sm:inline-flex mc-btn mc-btn-stone rounded-md px-3.5 py-2 text-xs font-pixel tracking-wide">
                         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
@@ -703,24 +730,22 @@
                     </a>
 
                     <!-- Mobile Menu Toggle -->
-                    <button id="mobileMenuBtn" type="button" aria-label="Toggle Menu"
+                    <button id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"
                         class="md:hidden mc-btn mc-btn-stone rounded-md p-2 text-gray-200">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="rp-icon-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                        <svg class="rp-icon-close w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/>
                         </svg>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Mobile Dropdown Nav -->
-        <div id="mobileMenu" class="hidden md:hidden bg-deepslate border-t-2 border-[#090a0d] px-4 pt-3 pb-4 space-y-2">
-            <a href="#features" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Features</a>
-            <a href="#simulator" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Live Preview</a>
-            <a href="#install" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Install</a>
-            <a href="#roadmap" class="mobile-nav-link block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Roadmap</a>
-            <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/README.md" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Docs</a>
-            <a href="https://discord.gg/B5YkQm3zaX" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Join our Discord</a>
+        <!-- Phone menu extras, shown under the section links while the menu is open -->
+        <div id="mobileMenu" class="md:hidden bg-deepslate border-t-2 border-[#090a0d] px-4 pt-3 pb-4 space-y-2">
+            <a href="https://discord.gg/B5YkQm3zaX" target="_top" class="block px-3 py-2 rounded text-sm font-medium text-gray-200 hover:bg-stoneblock">Join our Discord</a>
             <div class="md:hidden flex items-center justify-between px-3 py-2 text-sm font-medium text-gray-200">
                 <span>Theme</span>
                 <div role="group" aria-label="Colour theme" class="mc-slot rounded-md p-0.5 flex items-center text-[10px] font-pixel tracking-wide">
@@ -729,7 +754,7 @@
                     <button type="button" data-scheme-btn="auto" aria-pressed="false" class="rp-scheme-btn rounded px-2.5 py-1.5 text-gray-400">Auto</button>
                 </div>
             </div>
-            <a href="https://github.com/qrussell/redstonepanel" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded text-sm font-pixel text-redstone-bright hover:bg-stoneblock">View on GitHub &rarr;</a>
+            <a href="https://github.com/qrussell/redstonepanel" target="_top" class="block px-3 py-2 rounded text-sm font-pixel text-redstone-bright hover:bg-stoneblock">View on GitHub &rarr;</a>
         </div>
     </nav>
 
@@ -768,11 +793,11 @@
                     </svg>
                     Quick Install
                 </a>
-                <a href="https://github.com/qrussell/redstonepanel" target="_blank" rel="noopener noreferrer"
+                <a href="https://github.com/qrussell/redstonepanel" target="_top"
                     class="w-full sm:w-auto mc-btn mc-btn-stone rounded-md px-7 py-3.5 font-pixel text-sm tracking-wide">
                     View on GitHub
                 </a>
-                <a href="https://discord.gg/B5YkQm3zaX" target="_blank" rel="noopener noreferrer"
+                <a href="https://discord.gg/B5YkQm3zaX" target="_top"
                     class="w-full sm:w-auto mc-btn mc-btn-stone rounded-md px-7 py-3.5 font-pixel text-sm tracking-wide">
                     <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
                     Join our Discord
@@ -1149,8 +1174,8 @@
                             Windows 11 or Windows Server 2022/2025, 64-bit. Download <code class="font-mono text-xs text-white">RedstonePanel-&lt;version&gt;-x64.msi</code> from the latest release, open it, and click Finish: the browser opens a page to choose your password for <code class="font-mono text-xs text-white">admin</code>. Later, sign in with Windows Hello too.
                         </p>
                         <div class="flex flex-col sm:flex-row gap-3">
-                            <a href="https://github.com/qrussell/redstonepanel/releases/latest" class="mc-btn mc-btn-redstone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Download the installer</a>
-                            <a href="https://github.com/qrussell/redstonepanel/wiki/Installation#on-windows" class="mc-btn mc-btn-stone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Windows guide</a>
+                            <a href="https://github.com/qrussell/redstonepanel/releases/latest" target="_top" class="mc-btn mc-btn-redstone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Download the installer</a>
+                            <a href="https://github.com/qrussell/redstonepanel/wiki/Installation#on-windows" target="_top" class="mc-btn mc-btn-stone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Windows guide</a>
                         </div>
                         <p class="text-xs font-mono text-gray-500">
                             Java and Bedrock servers with limits, off-site backups, SFTP, Windows Hello sign-in and updates from the panel, on one PC or in a cluster with Linux machines. The installer isn't signed yet: in SmartScreen choose <span class="text-gray-300">More info &rarr; Run anyway</span>.
@@ -1611,10 +1636,10 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-center gap-6 text-sm font-medium text-gray-400">
-                <a href="https://github.com/qrussell/redstonepanel" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">GitHub Repo</a>
-                <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/README.md" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">User Manual</a>
-                <a href="https://qrussell.github.io/qrussell-repo/deb" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">APT Repo</a>
-                <a href="https://discord.gg/B5YkQm3zaX" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">Discord</a>
+                <a href="https://github.com/qrussell/redstonepanel" target="_top" class="hover:text-white transition-colors">GitHub Repo</a>
+                <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/README.md" target="_top" class="hover:text-white transition-colors">User Manual</a>
+                <a href="https://qrussell.github.io/qrussell-repo/deb" target="_top" class="hover:text-white transition-colors">APT Repo</a>
+                <a href="https://discord.gg/B5YkQm3zaX" target="_top" class="hover:text-white transition-colors">Discord</a>
             </div>
         </div>
     </footer>
@@ -1663,14 +1688,27 @@
             /* ---------------------------------------------------------
              * 2. MOBILE NAVIGATION MENU
              * --------------------------------------------------------- */
+            const siteHeader = document.querySelector('.site-header');
             const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-            const mobileMenu = document.getElementById('mobileMenu');
+            const siteNav = document.getElementById('site-nav');
+            function setMenu(open) {
+                siteHeader.classList.toggle('nav-open', open);
+                mobileMenuBtn.setAttribute('aria-expanded', String(open));
+                mobileMenuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+            }
             mobileMenuBtn.addEventListener('click', () => {
-                mobileMenu.classList.toggle('hidden');
+                setMenu(mobileMenuBtn.getAttribute('aria-expanded') !== 'true');
             });
-            document.querySelectorAll('.mobile-nav-link').forEach(link => {
-                link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+            siteHeader.addEventListener('click', (e) => {
+                const a = e.target.closest('a');
+                if (a && siteHeader.classList.contains('nav-open') && (siteNav.contains(a) || a.closest('#mobileMenu'))) setMenu(false);
             });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && siteHeader.classList.contains('nav-open')) { setMenu(false); mobileMenuBtn.focus(); }
+            });
+            const wideMq = window.matchMedia('(min-width: 768px)');
+            const onWide = (e) => { if (e.matches) setMenu(false); };
+            if (wideMq.addEventListener) wideMq.addEventListener('change', onWide); else if (wideMq.addListener) wideMq.addListener(onWide);
 
             /* ---------------------------------------------------------
              * 3. HERO REDSTONE DUST PARTICLE CANVAS (RESPONSIVE)
