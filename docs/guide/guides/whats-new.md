@@ -9,6 +9,13 @@ the dashboard.
 
 ---
 
+## 1.38.6: A Community header that fits, and one address *(December 2026)*
+
+- **Header:** a long community name takes up to two lines beside a larger logo; the Discord button, the Server join pages menu and the Auto / Light / Dark button are compact and centred. Pages are up to 1080 pixels wide.
+- **One address:** type the Community page's address once (any domain). The saved copy, the summary for your website, the public link, Cloudflare and the proxy lines all use it. Check it works tells you what is wrong in plain words.
+
+[Release notes](../../../release-notes/v1.38.6.md)
+
 ## 1.38.5: The manual covers the join pages list *(December 2026)*
 
 - **Manual:** the Public pages chapter explains the join list's Community header, the two new Public pages settings and the Auto / Light / Dark button, with pictures.

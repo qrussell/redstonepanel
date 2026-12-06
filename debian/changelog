@@ -1,3 +1,20 @@
+redstonepanel (1.38.6) noble; urgency=medium
+
+  * The Community page's header fits long community names: the name takes up
+    to two lines beside a larger logo, and the Discord button, the Server
+    join pages menu and the Auto, Light and Dark button are compact and
+    centred. The page and its header are up to 1080 pixels wide, on the
+    Community page, the join pages list and the website you can run on your
+    own.
+  * One address for the Community page, typed once on the Community tab
+    (any domain). The saved copy, the summary for your own website, the
+    public link, the Cloudflare Tunnel route and the HAProxy lines all use it,
+    with steps for a proxy or your own domain and router, and a Check it works
+    button. A saved copy no longer keeps an address from a Cloudflare name
+    that was changed or removed.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Sun, 06 Dec 2026 05:30:00 +0000
+
 redstonepanel (1.38.5) noble; urgency=medium
 
   * The manual explains the join pages list's Community header, the two

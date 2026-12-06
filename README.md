@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.38
 
+**1.38.6** gives the Community page a header that fits long names and one address you type once, with steps for Cloudflare, a proxy or your own domain.
+
 **1.38.5** brings the manual up to date with the join pages list's Community header, the two new Public pages settings and the Auto / Light / Dark button.
 
 **1.38.4** adds List players and Save world to Bedrock Live Chat, gives the join pages list the Community page's header, makes the Community page and join pages light or dark, lets the Update now box be closed while the update runs in the background, and makes the panel easier to use with a screen reader and in low contrast (named fields, readable colours, Retry on failed loads).
