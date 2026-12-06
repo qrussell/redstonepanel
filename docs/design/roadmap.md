@@ -2730,7 +2730,7 @@ server runs). Tests: `test_bedrock_file_list_only_when_whole` in `tests/test_bac
 ### 1.30: a world map *(released 30 Nov 2026)*
 
 42. **World map** (Quentin, 27 Nov 2026: "How can you put a world map view in the panel?"; built
-    28-30 Nov, MR !190). A **Map** card on World & Maps. One-click BlueMap and squaremap from
+    28-30 Nov, MR !190; plan and as built: [world-map.md](world-map.md)). A **Map** card on World & Maps. One-click BlueMap and squaremap from
     Modrinth (Paper, Purpur, Fabric, Forge, NeoForge; squaremap suggested on a Pi); BlueMap,
     squaremap, Pl3xMap and Dynmap added by hand are found, and their web server can be moved to
     127.0.0.1 (`core/worldmap.py`, ports from `core/modports.py`). Vanilla and Bedrock:
