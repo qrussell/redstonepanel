@@ -56,6 +56,8 @@ DEFAULTS = {
     "show_faq": True, "faq": [],
     "show_announcements": False, "announce_channel": "", "announce_count": 3,
     "show_referral": True, "logo_mode": "default", "logo_show_name": True,
+    # 1.38.6: the ONE address of the page (a host name, any domain); '' = the join pages' own address
+    "address": "",
     # 1.38: a website of your own (GitHub Pages, any static host) that reads the page's summary
     "site_origins": [],
     "snapshot_on": False, "snapshot_url": "", "snapshot_branch": "main", "snapshot_path": "community.json",
@@ -154,6 +156,8 @@ def clean(new, old=None):
         except (TypeError, ValueError):
             raise CommunityError("How many announcements must be a number.")
         cfg["announce_count"] = max(1, min(ANNOUNCE_MAX, n))
+    if "address" in new:
+        cfg["address"] = clean_address(new["address"])
     if "site_origins" in new:
         raw = new["site_origins"]
         raw = raw.replace(",", "\n").split("\n") if isinstance(raw, str) else raw if isinstance(raw, list) else []
@@ -185,6 +189,20 @@ def clean(new, old=None):
     if cfg["show_announcements"] and not cfg["announce_channel"]:
         raise CommunityError("Pick the Discord channel the announcements come from, or turn them off.")
     return cfg
+
+
+HOST_RE = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+
+
+def clean_address(value):
+    """The page's host name as typed: 'https://Play.Example.org/join/_community' -> 'play.example.org'. '' clears it."""
+    v = str(value or "").strip().lower()
+    v = re.sub(r"^https?://", "", v).split("/")[0].split("?")[0]
+    if not v:
+        return ""
+    if not HOST_RE.match(v):
+        raise CommunityError("The address must be a host name such as community.example.org (no port, no path).")
+    return v
 
 
 def load():

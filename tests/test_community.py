@@ -310,10 +310,34 @@ class LiveAddress(Base):
         from core import cftunnel
         self.on()
         C.save({"enabled": True}, "admin")
-        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org/join/_community"):
-            from core import communitysync as CS
+        from core import communitysync as CS
+        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org/join/_community"), \
+                mock.patch.object(cftunnel, "load", return_value=dict(cftunnel.load(), community_host="community.example.org")):
             text = CS.snapshot_text()[0]
         self.assertEqual(json.loads(text)["live_json"], "https://community.example.org/join/_community.json")
+        # the name was removed since it was applied: the saved copy must not keep the old address
+        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org/join/_community"), \
+                mock.patch.object(cftunnel, "load", return_value=dict(cftunnel.load(), community_host="")):
+            text = CS.snapshot_text()[0]
+        self.assertNotIn("community.example.org", json.loads(text)["live_json"])
+
+
+class Address(Base):
+    def test_address_is_cleaned_and_checked(self):
+        C.save({"address": " HTTPS://Play.Example.org/join/_community "}, "admin")
+        self.assertEqual(C.load()["address"], "play.example.org")
+        for bad in ("not a name", "a.b:8443", "localhost"):
+            with self.assertRaises(C.CommunityError):
+                C.save({"address": bad}, "admin")
+        C.save({"address": ""}, "admin")
+        self.assertEqual(C.load()["address"], "")
+
+    def test_the_typed_address_is_the_one_in_the_summary(self):
+        import json
+        from core import communitysync as CS
+        self.on()
+        C.save({"enabled": True, "address": "rp.example.org"}, "admin")
+        self.assertEqual(json.loads(CS.snapshot_text()[0])["live_json"], "https://rp.example.org/join/_community.json")
 
 
 class Polish(Base):

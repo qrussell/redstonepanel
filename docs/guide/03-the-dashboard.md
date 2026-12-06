@@ -246,12 +246,19 @@ turn it on.
 - **Announcements**: pick a channel; the panel's Discord bot reads the newest messages (read-only,
   it needs View Channel and Read Message History) and refreshes them every two minutes. Mentions are
   shown as plain words and never ping anyone.
-- **Address**: (1) the join pages' own address, with **Make it the home page** so the bare name opens
-  the page; (2) its own name in Cloudflare, which the panel adds to your tunnel and DNS; (3) through
-  HAProxy on port 443 for the name players type in Minecraft, keeping that name's DNS record
-  **DNS only**. A Cloudflare Tunnel name must never be the game address: it would stop the game ports.
+- **Address**: type the page's address **once** (a host name on any domain, such as `community.example.org`;
+  a pasted web address is cut down to the name). The saved copy, the summary for a website of your own,
+  the public link, the Cloudflare route and the proxy lines all use it. Leave it empty to use the join
+  pages' own address (`/join/_community`, or the bare name with **Make it the home page**). Then pick how
+  people reach it: **A.** Cloudflare Tunnel, where the panel adds the route and DNS record when the name
+  ends in your Cloudflare domain; **B.** HAProxy (or another proxy) on port 443, with the lines shown for
+  your name; **C.** your own domain and router, with no proxy and no Cloudflare: an A record at your domain
+  host and port 443 forwarded to the join pages port (or HTTPS on the join site with a certificate for the
+  name). **Check it works** asks the address the way a visitor would and says in plain words whether DNS,
+  the connection or the proxy is the problem. A Cloudflare Tunnel name must never be the game address: it
+  would stop the game ports.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-address.png"><img src="images/community-address.png" alt="Where the Community page lives: the address choices and the summary for a website of your own"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-address.png"><img src="images/community-address.png" alt="Where the Community page lives: the one address, how people reach it, and the summary for a website of your own"></picture>
 
 **Which way for which name?** The name players type in Minecraft (for example `minecraft.example.org`)
 stays a **DNS-only** record that points at your public address, so the game ports keep working. To
