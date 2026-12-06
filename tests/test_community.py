@@ -310,10 +310,16 @@ class LiveAddress(Base):
         from core import cftunnel
         self.on()
         C.save({"enabled": True}, "admin")
-        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org/join/_community"):
-            from core import communitysync as CS
+        from core import communitysync as CS
+        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org/join/_community"), \
+                mock.patch.object(cftunnel, "load", return_value=dict(cftunnel.load(), community_host="community.example.org")):
             text = CS.snapshot_text()[0]
         self.assertEqual(json.loads(text)["live_json"], "https://community.example.org/join/_community.json")
+        # the name was removed since it was applied: the saved copy must not keep the old address
+        with mock.patch.object(cftunnel, "community_url", return_value="https://community.example.org/join/_community"), \
+                mock.patch.object(cftunnel, "load", return_value=dict(cftunnel.load(), community_host="")):
+            text = CS.snapshot_text()[0]
+        self.assertNotIn("community.example.org", json.loads(text)["live_json"])
 
 
 class Polish(Base):

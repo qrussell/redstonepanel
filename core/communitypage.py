@@ -256,10 +256,11 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
     # and then asks here, so a renamed community address only needs a change in the panel
     try:
         from core import cftunnel
-        # community_url() is the page's own address (.../join/_community); the summary hangs off the same host
-        root = (cftunnel.community_url() or "").rstrip("/")
-        if root.endswith("/join/_community"):
-            root = root[:-len("/join/_community")]
+        # the Community name that is set NOW (an applied address can be left over from a name that
+        # was since changed or removed, and then the saved copy pointed at an address that is gone);
+        # no name set: the join site's own address
+        host = (cftunnel.load().get("community_host") or "").strip()
+        root = f"https://{host}" if host and cftunnel.community_url() else ""
         root = root or (base or "").rstrip("/")
     except Exception:
         root = (base or "").rstrip("/")
