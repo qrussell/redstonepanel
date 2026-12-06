@@ -367,7 +367,8 @@ class Page(Base):
         node = {"name": SERVER, "edition": "Java", "loader": "fabric", "minecraft": "1.21.1", "status": "offline",
                 "port": "25565", "motd": "On a node", "transport": None, "geyser_port": "", "modpack": None,
                 "icon": "", "players": None, "player_pack": p}
-        with mock.patch.object(J, "_node_summary", lambda member, server: node):
+        with mock.patch.object(J, "_node_summary", lambda member, server: node), \
+                mock.patch.object(J, "_live_members", lambda: {"local", "n1"}):     # n1 is a current node
             J.save_page("n1", SERVER, {"enabled": True, "slug": "far"}, "admin")
             a = self.get("/join/far/pack.mrpack")
             self.assertEqual(a.status, 200)

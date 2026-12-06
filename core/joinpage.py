@@ -35,6 +35,7 @@ from core import portforward
 from core import settings as panel_settings
 
 DATA_FILE = "join-pages.json"
+PARKED_FILE = "join-pages-parked.json"      # 1.38.7: pages of removed nodes, by node name
 SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
 RESERVED_SLUGS = {"assets", "index", "status", "api", "static"}
 NOTE_MAX = 600
@@ -119,6 +120,83 @@ def defaults(server):
             "show_in_discord": None}
 
 
+def _live_members():
+    """Member ids whose pages still count: this machine, and on a master its current nodes."""
+    ids = {"local"}
+    try:
+        from core import cluster
+        if cluster.role() == "master":
+            ids.update(n["id"] for n in cluster.load_nodes())
+    except Exception:
+        pass
+    return ids
+
+
+def orphans(pages=None):
+    """1.38.7: keys of pages whose node is gone (removed, or removed and re-joined under a new id).
+    They are never served, listed or counted against a link name."""
+    pages = load() if pages is None else pages
+    live = _live_members()
+    return [k for k in pages if split_key(k)[0] not in live]
+
+
+def park_member(node_id, node_name):
+    """A node was removed from the cluster: its pages are kept aside under its name, so they come
+    back if the same machine joins again (it gets a new id then)."""
+    name = str(node_name or "").strip().lower()
+    with _lock:
+        pages = load()
+        mine = {split_key(k)[1]: pages.pop(k) for k in list(pages) if split_key(k)[0] == node_id}
+        if not mine:
+            return 0
+        _save(pages)
+        if name:
+            parked = _load_parked()
+            parked[name] = mine
+            _save_parked(parked)
+    _list_changed()
+    return len(mine)
+
+
+def adopt_member(node_id, node_name):
+    """A node joined: pages parked for a node with the same name move to its new id. Returns how many."""
+    name = str(node_name or "").strip().lower()
+    with _lock:
+        parked = _load_parked()
+        mine = parked.pop(name, None) if name else None
+        if not mine:
+            return 0
+        pages = load()
+        for server, cfg in mine.items():
+            pages.setdefault(page_key(node_id, server), cfg)
+        _save(pages)
+        _save_parked(parked)
+    _list_changed()
+    return len(mine)
+
+
+def _parked_path():
+    return os.path.join(manager.DATA_DIR, PARKED_FILE)
+
+
+def _load_parked():
+    try:
+        with open(_parked_path()) as f:
+            data = json.load(f)
+        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, dict)} if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_parked(parked):
+    os.makedirs(manager.DATA_DIR, exist_ok=True)
+    tmp = _parked_path() + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(parked, f, indent=1)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, _parked_path())
+
+
 def page(key, pages=None):
     member, server = split_key(key)
     cfg = defaults(server)
@@ -191,8 +269,9 @@ def save_page(member, server, new, actor="?"):
         if not SLUG_RE.match(slug) or slug in RESERVED_SLUGS:
             raise JoinError("The link name can use small letters, numbers and dashes, up to 40 characters "
                             "(for example survival or family-world).")
+        stale = set(orphans(pages))
         for other, o in pages.items():
-            if other != key and page(other, pages)["slug"] == slug and (o.get("enabled") or cfg["enabled"]):
+            if other != key and other not in stale and page(other, pages)["slug"] == slug and (o.get("enabled") or cfg["enabled"]):
                 raise JoinError(f"Another server's join page already uses the link name '{slug}'.")
         cfg["slug"] = slug
         if cfg["unlisted"] and (not cfg["token"] or new.get("new_link")):
@@ -445,7 +524,10 @@ def find(path_part):
     if not path_part or len(path_part) > 64:
         return None
     pages = load()
+    stale = set(orphans(pages))
     for key in pages:
+        if key in stale:
+            continue
         cfg = page(key, pages)
         if cfg["enabled"] and secrets.compare_digest(path_of(cfg).encode(), path_part.encode()):
             if cfg["access"] == "discord" and not cfg["discord_invite"]:
@@ -462,7 +544,8 @@ def find(path_part):
 def listed():
     """Enabled pages that may appear on the index: [(key, settings)]."""
     pages = load()
-    out = [(k, page(k, pages)) for k in pages]
+    stale = set(orphans(pages))
+    out = [(k, page(k, pages)) for k in pages if k not in stale]
     return sorted(((k, c) for k, c in out if c["enabled"] and not c["unlisted"]), key=lambda x: x[1]["slug"])
 
 

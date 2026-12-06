@@ -401,6 +401,28 @@ class ClusterFlow(unittest.TestCase):
         self.assertEqual(settings.load()["https_mode"], "self_signed")
         self.assertIsNone(C.read_node_token(self.token, "1", "192.168.1.10"))
 
+    def test_join_pages_follow_a_node_that_joins_again(self):
+        # 1.38.7: remove a node and join the same machine again (it gets a new id): its join
+        # pages come back under the new id instead of blocking their link names.
+        from core import joinpage, manager
+        with mock.patch.object(manager, "DATA_DIR", os.path.join(self.p.root, "join")), \
+                mock.patch.object(manager, "write_log", lambda *a, **k: None):
+            self.p.use("master")
+            old = C.load_nodes()[0]
+            joinpage.save_page(old["id"], "minecraft-java", {"enabled": True, "note": "hi"}, "alice")
+            C.forget_node(old["id"])
+            self.assertEqual(joinpage.load(), {})
+            code = C.create_join("alice", "https://192.168.1.10:8443")["code"]
+            self.p.use("node")
+            C.leave()
+            C.join(code, "bob", FakeClient(self.p))
+            self.p.use("master")
+            new = C.load_nodes()[0]
+            self.assertNotEqual(new["id"], old["id"])
+            got = joinpage.find("java")
+            self.assertEqual(got[0], f"{new['id']}/minecraft-java")
+            self.assertEqual(got[1]["note"], "hi")
+
     def test_dissolve_needs_no_nodes(self):
         self.p.use("master")
         with self.assertRaisesRegex(C.ClusterError, "Remove the nodes"):
