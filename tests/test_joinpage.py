@@ -66,6 +66,41 @@ class Base(unittest.TestCase):
         return S.handle(method, path, ip)
 
 
+class NodeRejoin(Base):
+    """1.38.7: removing a node and joining it again (new id) must not leave its pages in the way."""
+    def setUp(self):
+        super().setUp()
+        self.live = {"local", "n-old111"}
+        p = mock.patch.object(J, "_live_members", lambda: set(self.live))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_pages_of_a_gone_node_do_not_block_or_serve(self):
+        self.on("minecraft-survival", member="n-old111")
+        self.live = {"local", "n-new222"}                     # node removed, joined again under a new id
+        self.assertIsNone(J.find("survival"))
+        self.assertEqual(J.listed(), [])
+        cfg = self.on("minecraft-survival", member="n-new222")   # same link name is allowed again
+        self.assertEqual(cfg["slug"], "survival")
+        self.assertEqual(J.find("survival")[0], "n-new222/minecraft-survival")
+
+    def test_parked_pages_come_back_for_the_same_name(self):
+        self.on("minecraft-survival", member="n-old111", note="hello")
+        self.assertEqual(J.park_member("n-old111", "Superman"), 1)
+        self.assertEqual(J.load(), {})
+        self.assertEqual(J.adopt_member("n-new222", "superman"), 1)
+        self.live = {"local", "n-new222"}
+        got = J.find("survival")
+        self.assertEqual(got[0], "n-new222/minecraft-survival")
+        self.assertEqual(got[1]["note"], "hello")
+        self.assertEqual(J.adopt_member("n-other", "superman"), 0)     # only once
+
+    def test_other_names_get_nothing(self):
+        self.on("minecraft-survival", member="n-old111")
+        J.park_member("n-old111", "superman")
+        self.assertEqual(J.adopt_member("n-new333", "vader"), 0)
+
+
 class Settings(Base):
     def test_address_forms(self):
         self.assertEqual(J.clean_address(" Play.Example.org "), "play.example.org")

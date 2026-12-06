@@ -793,6 +793,11 @@ def accept_join(body, client_ip):
         nodes.append(node)
         _save_nodes(nodes)
         st = state()
+    try:                                    # 1.38.7: join pages parked when this machine was removed
+        from core import joinpage
+        joinpage.adopt_member(node["id"], node["name"])
+    except Exception:
+        pass
     return {"cluster_id": st["cluster_id"], "cluster_name": st["name"], "epoch": st["epoch"],
             "master_name": panel_settings.display_name(), "node_id": node["id"],
             "cert": cert, "ca": read_ca()}, node
@@ -875,7 +880,13 @@ def forget_node(node_id):
         nodes = load_nodes()
         if not any(n["id"] == node_id for n in nodes):
             raise ClusterError("No such node.")
+        gone = next(n for n in nodes if n["id"] == node_id)
         _save_nodes([n for n in nodes if n["id"] != node_id])
+    try:                                    # 1.38.7: its join pages wait for the same machine to come back
+        from core import joinpage
+        joinpage.park_member(node_id, gone.get("name"))
+    except Exception:
+        pass
 
 
 def update_node(node_id, name=None, url=None, verify=None, reported_name=None, **fields):
