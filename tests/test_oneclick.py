@@ -215,6 +215,7 @@ class Helper(unittest.TestCase):
         sddl = localsignin.PIPE_SDDL
         self.assertTrue(sddl.startswith("D:P(D;;GA;;;NU)"))            # Network denied, first
         self.assertIn("(A;;0x12008b;;;IU)", sddl)                      # read + write data only, no create instance
+        self.assertEqual(open_panel.PIPE_ACCESS, 0x12008B)             # and the helper asks for no more
         self.assertNotIn(";;;WD)", sddl)
         self.assertNotIn(";;;BU)", sddl)
         self.assertTrue(localsignin.PIPE_REJECT_REMOTE_CLIENTS)

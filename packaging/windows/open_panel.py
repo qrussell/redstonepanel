@@ -21,7 +21,9 @@ DEFAULT_URL = "http://localhost:8080/"
 URL_RE = re.compile(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?/$")
 TICKET_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 
-GENERIC_READ, GENERIC_WRITE = 0x80000000, 0x40000000
+# FILE_GENERIC_READ | FILE_WRITE_DATA: exactly what the pipe gives people at the PC. GENERIC_WRITE
+# would also ask for FILE_CREATE_PIPE_INSTANCE, which nobody but the panel has, and be refused.
+PIPE_ACCESS = 0x0012008B
 OPEN_EXISTING = 3
 SECURITY_SQOS_PRESENT, SECURITY_IDENTIFICATION = 0x00100000, 0x00010000
 ERROR_PIPE_BUSY = 231
@@ -102,7 +104,7 @@ def ask_pipe(timeout_ms=2000):
     h = None
     for _attempt in range(2):
         # Identification level: the panel may read who we are, never act as us
-        h = k.CreateFileW(PIPE, GENERIC_READ | GENERIC_WRITE, 0, None, OPEN_EXISTING,
+        h = k.CreateFileW(PIPE, PIPE_ACCESS, 0, None, OPEN_EXISTING,
                           SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, None)
         if h and h != invalid:
             break
