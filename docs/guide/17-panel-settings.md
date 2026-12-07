@@ -459,6 +459,10 @@ used):
 | **Onboarding + approve** | Goes through Discord's own Onboarding and rules first, then waits for a moderator. |
 | **Join only** | Nothing is added; you give roles yourself. |
 
+Under each link, and in every list where you pick one (a join page's Discord buttons, the Community
+page's invite, **Send invite**), a line says which role it gives and when: for example *gives Member
+right away*, or *2 questions, Applicant until a moderator approves, then Member*. *(1.38.8)*
+
 **Make invite** on a role row makes an Auto member link; the **Applicants** row makes approval
 links. **Remake** replaces a link's code (the old one stops working), and deleting a link deletes the
 invite in Discord.
@@ -468,7 +472,10 @@ welcome channel), pick what **Approve** gives and takes away, your moderators an
 **Post the button**. Approval links take only Discord accounts at least 30 days old by default (a
 moderator can still let a newer one in), and joins the panel can't place wait for a moderator too.
 
-**Apply to join.** An approval link can ask up to five written questions. People answer with the
+**Apply to join.** An approval link can ask up to five written questions. A new approval link starts
+with suggested questions (Minecraft name, how they heard of you, why they want to join, whether
+they read the rules); change them, then **Save these as my default for new links** so every new link
+starts with yours. **Use the suggested questions** brings the built-in ones back. *(1.38.8)* People answer with the
 **Apply to join** button in Discord, or on a join page signed in with Discord, even before they
 join. Each request goes to the moderators' channel with **Approve**, **Deny** and **Talk to them**
 (a private thread), and shows in the panel. One application per Discord account: answers are final,
