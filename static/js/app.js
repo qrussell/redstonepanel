@@ -9811,7 +9811,7 @@ const ServerApp = {
 		const res = await fetch('/api/join-pages/page', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ member, server, enabled: id('enabled').checked, slug: id('slug').value.trim(),
 				unlisted: id('unlisted').checked, new_link: !!newLink, address: id('address').value.trim(),
-				note: id('note').value, link_url: id('link-url').value.trim(), link_label: id('link-label').value.trim(),
+				note: id('note').value, ...this.joinLinkValues(key), link_label: id('link-label').value.trim(),
 				pack_url: id('pack-url') ? id('pack-url').value.trim() : '', show_players: id('players').checked,
 				allow_start: id('start').checked, show_map: id('map').checked, map_players: id('map-players').checked, map_land: id('map-land').checked,
 				show_in_discord: id('in-discord') ? id('in-discord').checked : null,
@@ -10084,7 +10084,7 @@ const ServerApp = {
 				</label>
 				<label class="${note} block">A note for players (rules, when you play)<textarea id="join-note-${id}" rows="3" maxlength="600" class="${field} w-full mt-1">${esc(p.note)}</textarea></label>
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-					<label class="${note}">A link of your own (Discord, a website)<input id="join-link-url-${id}" maxlength="300" value="${esc(p.link_url)}" placeholder="https://discord.gg/..." class="${field} w-full mt-1"></label>
+					<label class="${note}">A link of your own (a Discord invite, a website)${this.joinLinkPickHtml(key, id, s, p)}</label>
 					<label class="${note}">What the link's button says<input id="join-link-label-${id}" maxlength="40" value="${esc(p.link_label)}" placeholder="Join our Discord" class="${field} w-full mt-1"></label>
 				</div>
 				${s.mods ? `<label class="${note} block">Where players get the mods<input id="join-pack-url-${id}" maxlength="300" value="${esc(p.pack_url)}" placeholder="https://www.curseforge.com/minecraft/modpacks/..." class="${field} w-full mt-1">

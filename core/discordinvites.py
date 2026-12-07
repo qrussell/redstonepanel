@@ -1333,7 +1333,8 @@ def pages_using(lid):
             cfg = joinpage.page(key, pages)
         except Exception:
             continue
-        if any((b or {}).get("on") and b.get("link") == lid for b in buttons_of(cfg, key).values()):
+        if any((b or {}).get("on") and b.get("link") == lid for b in buttons_of(cfg, key).values()) \
+                or cfg.get("link_invite") == lid:
             out.append(key)
     return out
 
