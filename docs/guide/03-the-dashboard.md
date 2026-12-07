@@ -367,7 +367,10 @@ Nothing is public until you turn it on, twice: the port, and then each server's 
     again when nobody plays. To let only some people start it, or let moderators stop it, see
     [Who can see a join page](#who-can-see-a-join-page-128).
   - **A note for players** and **a link of your own** (a Discord invite, a website) appear at
-    the top of the page. Only `https://` links are accepted.
+    the top of the page. *(1.38.8)* The link is a dropdown, like the **Discord buttons**: pick one of
+    the invite links from **Discord access**, each with its description (which role it gives), or
+    **Custom link…** to type any `https://` link. A picked invite's button says **Join our Discord**
+    unless you name it. If the invite is deleted later, the button disappears until you pick another.
   - **Where players get the mods** (mod servers). A server made **From a modpack** on Modrinth
     links to that exact pack version by itself, with an **Open in Modrinth App** button and
     steps for Modrinth App and Prism Launcher. Any other mod server offers its

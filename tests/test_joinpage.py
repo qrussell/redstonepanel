@@ -627,3 +627,39 @@ class BehindCloudflare(Base):
         self.assertIn("service: https://localhost:8444", text)
         self.assertIn("noTLSVerify: true", text)
         self.assertIn("http_status:404", text)
+
+
+class LinkButtonInvite(Base):
+    """1.38.8: the page's own link button can be an invite link from Discord access."""
+    LINKS = {"l-1a2b3c4d": {"code": "Member42", "type": "auto"}, "l-gone0000": {"code": "Old99", "gone": True},
+             "l-pers0000": {"code": "Pers1", "personal": True}}
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch("core.discordinvites.load", lambda: {"links": self.LINKS})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_picked_invite_is_the_button(self):
+        cfg = self.on(link_invite="l-1a2b3c4d", link_url="https://example.org/ignored")
+        self.assertEqual((cfg["link_invite"], cfg["link_url"]), ("l-1a2b3c4d", ""))
+        view = J.public_view(cfg, summary())
+        self.assertEqual(view["link"], {"url": "https://discord.gg/Member42", "label": "Join our Discord"})
+        cfg = self.on(link_invite="l-1a2b3c4d", link_label="Come say hi")
+        self.assertEqual(J.public_view(cfg, summary())["link"]["label"], "Come say hi")
+
+    def test_custom_link_and_none(self):
+        cfg = self.on(link_invite="", link_url="https://example.org/rules", link_label="Rules")
+        self.assertEqual(J.public_view(cfg, summary())["link"], {"url": "https://example.org/rules", "label": "Rules"})
+        cfg = self.on(link_invite="", link_url="")
+        self.assertIsNone(J.public_view(cfg, summary())["link"])
+        cfg = self.on(link_url="https://example.org/x")                  # older forms send only link_url
+        self.assertEqual(J.public_view(cfg, summary())["link"]["url"], "https://example.org/x")
+
+    def test_gone_personal_or_unknown_links_are_refused_and_a_deleted_one_hides_the_button(self):
+        for bad in ("l-gone0000", "l-pers0000", "l-00000000"):
+            with self.assertRaises(J.JoinError):
+                self.on(link_invite=bad)
+        cfg = self.on(link_invite="l-1a2b3c4d")
+        with mock.patch("core.discordinvites.load", lambda: {"links": {}}):
+            self.assertIsNone(J.public_view(cfg, summary())["link"])

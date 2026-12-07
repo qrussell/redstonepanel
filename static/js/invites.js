@@ -430,6 +430,39 @@ Object.assign(ServerApp, {
 		</div>`;
 	},
 
+	// --- Join pages: the page's own link button (1.38.8), picked from the same invite links ---
+	joinLinkPickHtml(key, id, s, p) {
+		const esc = t => this.invEsc(t), field = this.INV_FIELD;
+		const choices = ((s.discord || {}).choices || []);
+		const cur = p.link_invite || (p.link_url ? 'custom' : '');
+		const known = !p.link_invite || choices.some(c => c.id === p.link_invite && !c.gone);
+		const groups = [['server', 'Opens this server'], ['member', 'Member'], ['role', 'Other roles'], ['applicant', 'Applicant (a moderator approves)'], ['other', 'Other']];
+		const opts = groups.map(([g, label]) => {
+			const rows = choices.filter(c => c.group === g);
+			return rows.length ? `<optgroup label="${esc(label)}">${rows.map(c => `<option value="${esc(c.id)}" ${cur === c.id ? 'selected' : ''} ${c.gone ? 'disabled' : ''}>${esc(c.name)}: ${esc(c.text)}</option>`).join('')}</optgroup>` : '';
+		}).join('');
+		return `<select id="join-link-pick-${id}" class="${field} w-full mt-1" onchange="ServerApp.joinLinkPick('${esc(key)}')">
+			<option value="">No link</option>${opts}${known ? '' : `<option value="${esc(p.link_invite)}" selected disabled>That invite link is gone: pick another</option>`}
+			<option value="custom" ${cur === 'custom' ? 'selected' : ''}>Custom link (a website or another invite)…</option><option value="make">Make an invite link for this…</option></select>
+			<input id="join-link-url-${id}" maxlength="300" value="${esc(p.link_url)}" placeholder="https://..." class="${field} w-full mt-1 ${cur === 'custom' ? '' : 'hidden'}">`;
+	},
+
+	async joinLinkPick(key) {
+		const id = this.joinId(key), sel = document.getElementById(`join-link-pick-${id}`);
+		if (sel.value === 'make') {
+			sel.value = '';
+			if (await rpConfirm('Make the link under Panel Settings, Discord, Discord access (its role rows and Applicants), then pick it here. Go there now?')) this.openPanelSettings('discord-access');
+		}
+		document.getElementById(`join-link-url-${id}`).classList.toggle('hidden', sel.value !== 'custom');
+	},
+
+	joinLinkValues(key) {
+		const id = this.joinId(key), sel = document.getElementById(`join-link-pick-${id}`), url = document.getElementById(`join-link-url-${id}`);
+		if (!sel) return { link_url: url ? url.value.trim() : '' };
+		const opt = sel.selectedOptions[0], v = !opt || opt.disabled || sel.value === 'make' ? '' : sel.value;
+		return { link_invite: v === 'custom' ? '' : v, link_url: v === 'custom' ? url.value.trim() : '' };
+	},
+
 	async joinDiscordPick(key, b) {
 		const id = this.joinId(key), sel = document.getElementById(`join-db-link-${b}-${id}`);
 		if (sel.value === 'make') {
