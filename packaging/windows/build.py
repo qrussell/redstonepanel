@@ -84,7 +84,9 @@ def stage(out):
         shutil.copytree(os.path.join(ROOT, name), os.path.join(app, name),
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     os.makedirs(os.path.join(app, "packaging", "windows"))
-    shutil.copy2(os.path.join(HERE, "setup.py"), os.path.join(app, "packaging", "windows", "setup.py"))
+    # setup.py: the installer's steps; open_panel.py (1.40): the Start menu's one-click sign-in
+    for name in ("setup.py", "open_panel.py"):
+        shutil.copy2(os.path.join(HERE, name), os.path.join(app, "packaging", "windows", name))
     with open(os.path.join(app, "VERSION"), "w", encoding="ascii") as f:
         f.write(version() + "\n")
     # `redstonepanel status`, `redstonepanel add-user NAME`, ... from an administrator prompt

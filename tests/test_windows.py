@@ -987,6 +987,8 @@ class OpenLink(unittest.TestCase):
         self.assertIn('--for-sid &quot;[UserSID]&quot;', wxs)
         self.assertIn('Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenPanel"', wxs)
         self.assertNotIn("localhost:8080", wxs)        # the address depends on the panel's settings
+        with open(os.path.join(ROOT, "packaging", "windows", "build.py"), encoding="utf-8") as f:
+            self.assertIn('"open_panel.py"', f.read())  # the shortcut's helper goes into the build
 
 
 if __name__ == "__main__":

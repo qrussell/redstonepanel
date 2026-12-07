@@ -1178,8 +1178,9 @@ def one_click(p):
     """1.40: the Start menu's one-click sign-in. Accounts click it through a real interactive
     sign-in (Start-Process -Credential), ask the local pipe and redeem the ticket over HTTP."""
     section("One-click sign-in from the Start menu")
-    with open(os.path.join(PROGRAM, "app", "packaging", "windows", "open_panel.py"), encoding="utf-8") as f:
-        check("the Start menu helper is installed", "RedstonePanel-SignIn" in f.read())
+    helper = os.path.join(PROGRAM, "app", "packaging", "windows", "open_panel.py")
+    if not check("the Start menu helper is installed", os.path.isfile(helper), helper):
+        return
     check("the embedded Python has pythonw.exe (no console window)",
           os.path.isfile(os.path.join(PROGRAM, "python", "pythonw.exe")))
     folder = r"C:\rp-oneclick"
