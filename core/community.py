@@ -39,6 +39,7 @@ NAME_LEN, TAGLINE_LEN, WELCOME_LEN = 60, 160, 1200
 ANNOUNCE_TTL = 120
 ANNOUNCE_MAX = 10
 DISCORD_RE = re.compile(r"^https://(discord\.gg|discord\.com/invite|discordapp\.com/invite)/[A-Za-z0-9-]{2,40}$")
+LINK_RE = re.compile(r"^(custom|[A-Za-z0-9_-]{1,40})$")
 ID_RE = re.compile(r"^[0-9]{5,25}$")
 
 
@@ -51,6 +52,9 @@ DEFAULTS = {
     "name": "", "tagline": "", "welcome": "", "connect_note": "",
     "show_servers": True, "servers": [], "show_addresses": True, "servers_layout": "auto",
     "show_discord": True, "discord_url": "",
+    # 1.38.8: the Join our Discord button's invite, picked like a join page's: "" = the first join
+    # page's server button, "custom" = discord_url, else an invite link id (Discord access)
+    "discord_link": "",
     "show_steps": True,
     "show_rules": True, "rules": [],
     "show_faq": True, "faq": [],
@@ -126,6 +130,17 @@ def clean(new, old=None):
         if url and not DISCORD_RE.match(url):
             raise CommunityError("The Discord link must be an invite such as https://discord.gg/abc123.")
         cfg["discord_url"] = url
+    if "discord_link" in new:
+        link = str(new["discord_link"] or "")
+        if link and not LINK_RE.match(link):
+            raise CommunityError("Pick one of the invite links.")
+        cfg["discord_link"] = link
+    if cfg["discord_url"] and not cfg["discord_link"]:    # a link typed before 1.38.8
+        cfg["discord_link"] = "custom"
+    if cfg["discord_link"] != "custom":
+        cfg["discord_url"] = ""
+    elif not cfg["discord_url"]:
+        cfg["discord_link"] = ""
     if "servers" in new:
         got = new["servers"] if isinstance(new["servers"], list) else []
         cfg["servers"] = [str(x)[:120] for x in got][:200]
@@ -331,6 +346,18 @@ def announcements(cfg, now=None):
 
 def announce_error():
     return _announce["error"]
+
+
+def invite_choices():
+    """1.38.8: the invite links the Join our Discord dropdown offers, as a join page's:
+    [{id, name, group, text, gone}] (Discord access, invite links)."""
+    try:
+        from core import discordinvites
+        if not discordinvites.load()["links"]:
+            return []
+        return discordinvites.choices_for(None)
+    except Exception:
+        return []
 
 
 def channels():

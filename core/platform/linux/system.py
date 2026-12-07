@@ -854,3 +854,12 @@ def write_open_link(url, folder=None):
     """The installer's "open the panel" link (Windows, 1.24). Linux has no installer window or
     Start menu: the package prints the address instead."""
     return None
+
+
+# One-click sign-in from the Start menu (1.38.8) is Windows only for now (Quentin, 6 Dec 2026).
+LOCAL_SIGNIN = False
+
+
+def serve_local_signin(ask, log=print):
+    """Windows serves a local pipe for the Start menu's one-click sign-in; nothing here."""
+    return False

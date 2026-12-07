@@ -156,6 +156,12 @@ can't do anything else until they have. Set it up for your own account first; th
 turn this on before you do. While it's on, admins can't turn their own two-factor off (another
 admin or `reset-2fa` can reset it). Users (not admins) can still choose.
 
+**One-click sign-in from the Start menu** (Windows panels, from 1.38.8, on by default):
+**RedstonePanel** in the PC's Start menu opens the panel signed in as the Windows account that
+clicked it, if that account may use the panel; two-factor is still asked. Turn it off if other
+people use that PC with an administrator account. See
+[One click from the Start menu](02-sign-in.md#one-click-from-the-start-menu-windows).
+
 Trusted-network access is unchanged by two-factor: it never gives admin rights. Cluster nodes
 don't use it either: the master reaches them with its node token, not a person's sign-in.
 
@@ -459,6 +465,10 @@ used):
 | **Onboarding + approve** | Goes through Discord's own Onboarding and rules first, then waits for a moderator. |
 | **Join only** | Nothing is added; you give roles yourself. |
 
+Under each link, and in every list where you pick one (a join page's Discord buttons, the Community
+page's invite, **Send invite**), a line says which role it gives and when: for example *gives Member
+right away*, or *2 questions, Applicant until a moderator approves, then Member*. *(1.38.8)*
+
 **Make invite** on a role row makes an Auto member link; the **Applicants** row makes approval
 links. **Remake** replaces a link's code (the old one stops working), and deleting a link deletes the
 invite in Discord.
@@ -468,7 +478,10 @@ welcome channel), pick what **Approve** gives and takes away, your moderators an
 **Post the button**. Approval links take only Discord accounts at least 30 days old by default (a
 moderator can still let a newer one in), and joins the panel can't place wait for a moderator too.
 
-**Apply to join.** An approval link can ask up to five written questions. People answer with the
+**Apply to join.** An approval link can ask up to five written questions. A new approval link starts
+with suggested questions (Minecraft name, how they heard of you, why they want to join, whether
+they read the rules); change them, then **Save these as my default for new links** so every new link
+starts with yours. **Use the suggested questions** brings the built-in ones back. *(1.38.8)* People answer with the
 **Apply to join** button in Discord, or on a join page signed in with Discord, even before they
 join. Each request goes to the moderators' channel with **Approve**, **Deny** and **Talk to them**
 (a private thread), and shows in the panel. One application per Discord account: answers are final,

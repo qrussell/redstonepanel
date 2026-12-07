@@ -101,6 +101,8 @@ def default_slug(server):
 def defaults(server):
     return {"enabled": False, "slug": default_slug(server), "unlisted": False, "token": "",
             "address": "", "note": "", "link_url": "", "link_label": "", "pack_url": "",
+            # 1.38.8: the link button can be an invite link from Discord access (its id) instead of link_url
+            "link_invite": "",
             "show_players": False, "allow_start": False,
             # 1.28: who can see the page (anyone / signed / permission), how visitors sign in, and
             # what each signed-in visitor may do (rules)
@@ -212,6 +214,39 @@ def _text(value, limit, what):
     return text
 
 
+def _clean_link_invite(value):
+    """An invite link id from Discord access for the page's own link button, or ''."""
+    lid = str(value or "").strip()
+    if not lid:
+        return ""
+    try:
+        from core import discordinvites
+        link = discordinvites.load()["links"].get(lid)
+    except Exception:
+        link = None
+    if not link or link.get("personal") or link.get("gone"):
+        raise JoinError("That invite link is gone. Pick another.")
+    return lid
+
+
+def link_button(cfg):
+    """The page's own link button: {url, label} or None. A picked invite link that was deleted
+    since hides the button."""
+    url = cfg.get("link_url") or ""
+    label = cfg.get("link_label") or ""
+    if cfg.get("link_invite"):
+        url = ""
+        try:
+            from core import discordinvites
+            link = discordinvites.load()["links"].get(cfg["link_invite"])
+            if link and not link.get("gone"):
+                url = discordinvites.url(link)
+        except Exception:
+            pass
+        label = label or "Join our Discord"
+    return {"url": url, "label": label or "More about this server"} if url else None
+
+
 def clean_url(value, what):
     """An https:// (or http://) link, or ''. Nothing else can become a link on a public page."""
     url = str(value or "").strip()
@@ -279,6 +314,10 @@ def save_page(member, server, new, actor="?"):
         cfg["address"] = clean_address(new.get("address"))
         cfg["note"] = _text(new.get("note"), NOTE_MAX, "The note")
         cfg["link_url"] = clean_url(new.get("link_url"), "The link")
+        if "link_invite" in new:                                  # 1.38.8
+            cfg["link_invite"] = _clean_link_invite(new.get("link_invite"))
+        if cfg["link_invite"]:
+            cfg["link_url"] = ""
         cfg["link_label"] = _text(new.get("link_label"), LABEL_MAX, "The link's name")
         cfg["pack_url"] = clean_url(new.get("pack_url"), "The modpack link")
         if "access" in new:                                       # 1.28; older forms leave it as it was
@@ -963,7 +1002,7 @@ def public_view(cfg, s, public_address=None, key=None, can=None, at_home=False):
         "pack": pack_links(cfg, s) if needs == "mods" else None,
         "player_pack": _player_pack_view(cfg, s) if needs == "mods" else None,
         "note": cfg["note"],
-        "link": {"url": cfg["link_url"], "label": cfg["link_label"] or "More about this server"} if cfg["link_url"] else None,
+        "link": link_button(cfg),
         "has_icon": str(s.get("icon") or "").startswith("iVBORw0KGgo"),     # a PNG, in base64
     }
 

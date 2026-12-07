@@ -9,6 +9,15 @@ the dashboard.
 
 ---
 
+## 1.38.8: One-click sign-in from the Start menu, and invite links on every Discord button *(December 2026)*
+
+- **Start menu sign-in (Windows):** **RedstonePanel** in the Start menu opens the panel already signed in as your Windows account, when it may use the panel. Two-factor is still asked, and a switch under **Panel Settings → Basics → Sign-in** turns it off. See [One click from the Start menu](../02-sign-in.md#one-click-from-the-start-menu-windows).
+- **Invite links everywhere:** the Community page's **Join our Discord** button and a join page's own link button pick from the invite links made under Discord access, like the join page's Discord buttons. **Custom link…** still takes a website or another invite.
+- **Each invite link says which role it gives**, and when, for example *2 questions, Applicant until a moderator approves, then Member*.
+- **Default questions:** new approval links start with four suggested questions; save your own as the default.
+
+[Release notes](../../../release-notes/v1.38.8.md)
+
 ## 1.38.7: Join pages that survive a node re-joining, and player names in /mc *(December 2026)*
 
 - **Join pages:** remove a node and join the same machine again, and its servers' join pages come back with their settings. Saving them no longer fails with "Another server's join page already uses the link name".

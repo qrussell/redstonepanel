@@ -67,6 +67,13 @@ SUBJECT_MAX = 120
 DEFAULT_MIN_AGE_PUBLIC = 30         # days, on approval links the panel makes for public posts
 DISCORD_EPOCH_MS = 1420070400000
 KINDS = ("page", "auto", "approve", "onboard", "join")
+# 1.38.8: the questions a new approval link starts with, until an admin saves their own
+SUGGESTED_QUESTIONS = [
+    {"label": "Your Minecraft name (Java or Bedrock)?", "style": "short", "required": True, "hint": "Steve"},
+    {"label": "How did you hear about us?", "style": "short", "required": True, "hint": "A friend, a server list"},
+    {"label": "Why do you want to join?", "style": "paragraph", "required": True, "hint": ""},
+    {"label": "Have you read the rules?", "style": "short", "required": True, "hint": "Yes"},
+]
 PLACEHOLDERS = ("name", "sender", "server", "edition", "version", "address", "join_page", "invite",
                 "next_steps", "community")
 STATES = ("applying", "onboarding", "waiting", "approved", "denied", "member", "too_new")
@@ -115,6 +122,7 @@ def _defaults():
             "applicant_role": "",        # the role that only opens the welcome channel
             "approve_give": [],          # what Approve gives when a link names nothing (default: Member)
             "approve_take": [],          # and takes away (besides Applicant)
+            "default_questions": None,   # 1.38.8: what new approval links start with (None: SUGGESTED_QUESTIONS)
             "approvers": [],             # roles that may Approve and Deny (Discord admins and panel admins always may)
             "mod_channel": "",           # where requests appear, with Approve, Deny and Talk to them
             "apply_channel": "", "apply_message": "",    # the Apply to join button
@@ -310,6 +318,13 @@ def _clean_questions(rows):
     return out
 
 
+def default_questions(cfg=None):
+    """The questions a new approval link starts with: the admin's saved ones, else the suggested ones."""
+    cfg = cfg or load()
+    got = cfg.get("default_questions")
+    return [dict(q) for q in (SUGGESTED_QUESTIONS if got is None else got)]
+
+
 def _clean_link(new, old=None):
     """The settings an admin may change on a link. The code, channel and use limit are Discord's
     and can't change after it's made (Make a new one like it makes a fresh code)."""
@@ -359,26 +374,33 @@ def _clean_link(new, old=None):
     return link
 
 
-def describe(link, names=None):
-    """What a link does, in plain words, for dropdowns and lists."""
+def describe(link, names=None, cfg=None):
+    """What a link does, in plain words, for dropdowns and lists: always which role it gives and when."""
     names = names or {}
+    cfg = cfg or load()
     role = lambda r: names.get(r) or "a role"                                # noqa: E731
-    gives = " and ".join(role(r) for r in link.get("give") or []) or (names.get(member_role()) or "Member")
+    roles = lambda ids: " and ".join(role(r) for r in ids)                   # noqa: E731
+    gives = roles(_give_roles(cfg, link)) or "no role (no Member role is set)"
+    takes = [r for r in (link.get("take") or []) + list(cfg.get("approve_take") or []) if r]
     t = link.get("type")
     qs = len(link.get("questions") or [])
+    lobby = (f"{role(cfg['applicant_role'])} until a moderator approves, then " if cfg.get("applicant_role")
+             else "a moderator approves, then ")
     if t == "auto":
         text = f"gives {gives} right away"
     elif t == "approve":
-        text = (f"{qs} question{'s' if qs != 1 else ''}, then " if qs else "") + "a moderator approves each person"
+        text = (f"{qs} question{'s' if qs != 1 else ''}, " if qs else "") + lobby + gives
     elif t == "onboard":
         text = "Discord's Onboarding" + (f" and {qs} question{'s' if qs != 1 else ''}" if qs else "") \
-               + ", then a moderator approves"
+               + ", " + lobby + gives
     else:
-        text = "just joins the Discord"
+        text = "no role: just joins the Discord"
+    if takes and t != "join":
+        text += f", takes away {roles(takes)}"
     if link.get("channel_name"):
         text += f", opens #{link['channel_name']}"
     if t == "auto" and link.get("min_age_days"):
-        text += f", accounts {link['min_age_days']}+ days old"
+        text += f" (accounts under {link['min_age_days']} days: a moderator decides)"
     elif t in APPROVAL and link.get("min_age_days"):
         text += f", accounts {link['min_age_days']}+ days old"
     left = []
@@ -581,6 +603,9 @@ def save_settings(new, actor="?"):
                     raise InviteError("Use a number of days.")
         if "templates" in new:
             cfg["templates"] = _clean_templates(new["templates"])
+        if "default_questions" in new:
+            got = new["default_questions"]
+            cfg["default_questions"] = None if got is None else _clean_questions(got)
         cfg.update(updated=int(time.time()), updated_by=actor)
         _save(cfg)
     _log(f"[DISCORD] {actor} saved the applicant settings under Discord access.")
@@ -1308,7 +1333,8 @@ def pages_using(lid):
             cfg = joinpage.page(key, pages)
         except Exception:
             continue
-        if any((b or {}).get("on") and b.get("link") == lid for b in buttons_of(cfg, key).values()):
+        if any((b or {}).get("on") and b.get("link") == lid for b in buttons_of(cfg, key).values()) \
+                or cfg.get("link_invite") == lid:
             out.append(key)
     return out
 
@@ -1410,7 +1436,7 @@ def choices_for(key):
             continue
         l2 = dict(link, channel_name=chans.get(link.get("channel")) or "")
         out.append({"id": lid, "name": link.get("name") or link.get("code"), "group": group_of(link, key),
-                    "text": describe(l2, names), "type": link.get("type"), "gone": bool(link.get("gone"))})
+                    "text": describe(l2, names, cfg), "type": link.get("type"), "gone": bool(link.get("gone"))})
     order = {"server": 0, "member": 1, "role": 2, "applicant": 3, "other": 4}
     return sorted(out, key=lambda x: (order.get(x["group"], 9), x["name"].lower()))
 
@@ -1679,7 +1705,7 @@ def public(cfg=None):
         if link.get("personal"):
             continue
         l2 = dict(link, channel_name=chans.get(link.get("channel")) or "")
-        links.append(dict({k: v for k, v in link.items()}, url=url(link), text=describe(l2, names),
+        links.append(dict({k: v for k, v in link.items()}, url=url(link), text=describe(l2, names, cfg),
                           group=group_of(link), pages=pages_using(lid), channel_name=l2["channel_name"],
                           type_label=TYPE_LABELS.get(link.get("type"), "")))
     links.sort(key=lambda x: (x.get("at") or 0))
@@ -1694,5 +1720,6 @@ def public(cfg=None):
                         if p.get("state") == "applying" and p.get("member") is not False),
         "personal_open": sum(1 for link in cfg["links"].values() if link.get("personal") and not link.get("gone")),
         "templates": {k: template(k, None, cfg) for k in KINDS}, "default_templates": DEFAULT_TEMPLATES,
-        "custom_templates": sorted(cfg["templates"]), "type_labels": TYPE_LABELS, "placeholders": list(PLACEHOLDERS),
+        "custom_templates": sorted(cfg["templates"]), "type_labels": TYPE_LABELS,
+        "default_questions": default_questions(cfg), "suggested_questions": SUGGESTED_QUESTIONS, "placeholders": list(PLACEHOLDERS),
         "active": active(cfg)}

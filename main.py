@@ -17,6 +17,7 @@ import core.host as host
 import core.cftunnel as cftunnel
 import core.community as community
 import core.communitysync as communitysync
+import core.communitypage as communitypage
 import core.cfnames as cfnames
 import core.publicip as publicip
 import urllib.parse
@@ -40,6 +41,7 @@ import core.twofactor as twofactor
 import core.passkeys as passkeys
 import core.devices as devices
 import core.firstsignin as firstsignin
+import core.oneclick as oneclick
 import core.qr as qr
 import core.portforward as portforward
 import core.portaudit as portaudit
@@ -171,7 +173,7 @@ app.add_middleware(_GzipStatic)
 # /api/cluster/ca(.crt) is the cluster's public CA certificate; /api/cluster/join checks a join code.
 PUBLIC_API = {"/api/auth/login", "/api/auth/login/code", "/api/auth/logout", "/api/health", "/api/panel-info",
               "/api/auth/passkeys/available", "/api/auth/passkey/options", "/api/auth/passkey/login",
-              "/api/auth/first-sign-in", "/api/auth/first-sign-in/check",
+              "/api/auth/first-sign-in", "/api/auth/first-sign-in/check", "/api/auth/oneclick",
               "/api/auth/discord/available", "/api/auth/discord/start", "/api/auth/discord/callback",
               "/api/cluster/ca", "/api/cluster/ca.crt", "/api/cluster/join", "/api/auth/master-sign-in"}
 ADMIN_API = ("/api/users", "/api/settings")
@@ -573,6 +575,28 @@ def first_sign_in_api(req: FirstSignInRequest, request: Request, response: Respo
     manager.write_log(f"[AUTH] {name} chose a password with the first sign-in link, from {ip}")
     return auth.read_session_token(_set_session_cookie(request, response, {"u": name, "src": "panel",
                                                                            "v": u.get("session_version", 1)}))
+
+# --- 1.38.8: one-click sign-in from the Start menu (core/oneclick.py) ---
+class OneClickRequest(BaseModel):
+    ticket: str
+
+@app.post("/api/auth/oneclick")
+def oneclick_api(req: OneClickRequest, request: Request, response: Response):
+    # The connection itself, never _visitor_ip: this works only for a browser on this computer
+    peer = request.client.host if request.client else None
+    try:
+        identity = oneclick.redeem(req.ticket, peer, request.headers)
+    except oneclick.OneClickError as e:
+        manager.write_log(f"[AUTH] One-click sign-in refused from {peer or '?'}: {e}")
+        raise HTTPException(status_code=401, detail=str(e))
+    if identity.get("pending"):
+        response.set_cookie(auth.PENDING_COOKIE, auth.make_pending_token(identity), max_age=auth.PENDING_SECONDS,
+                            httponly=True, samesite="strict", secure=request.url.scheme == "https",
+                            path="/api/auth/login")
+        manager.write_log(f"[AUTH] {identity['u']} ({identity['src']}) used the Start menu; two-factor code next")
+        return {"code_needed": True}
+    manager.write_log(f"[AUTH] {identity['u']} ({identity['src']}) signed in from the Start menu")
+    return auth.read_session_token(_set_session_cookie(request, response, identity))
 
 # --- 1.24: passkeys (Windows Hello) on Windows panels (core/passkeys.py) ---
 def _pk_site(request: Request):
@@ -1167,6 +1191,7 @@ def update_settings_api(request: Request, new: dict = Body(...)):
     manager.write_log(f"[SETTINGS] {me} changed panel settings: HTTPS={s['https_mode']}, "
                       f"ports {s['http_port']}/{s['https_port']}, sign-in={s['login_mode']}, "
                       f"2FA for admins={'required' if s['require_2fa_admins'] else 'optional'}, "
+                      f"Start menu sign-in={'on' if s['start_menu_sign_in'] else 'off'}, "
                       f"name={panel_settings.display_name(s)!r}")
     url = panel_settings.panel_url(s, request.headers.get("host"))
     if restart:
@@ -3573,6 +3598,8 @@ def _community_view(request: Request):
                     else f"{base}/join/_community" if base else None),
             "home_url": f"{base}/" if base else None,
             "bot": bool(discordbot.load().get("token")), "channels": community.channels(),
+            "invite_choices": community.invite_choices(),
+            "discord_auto": communitypage.discord_url(dict(community.load(), discord_link="", discord_url="")),
             "address": _community_address(request, st),
             "announce_error": community.announce_error(),
             "json_url": f"{base}/join/_community.json" if base else None,

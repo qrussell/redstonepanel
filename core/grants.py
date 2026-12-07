@@ -272,6 +272,7 @@ public   POST    /api/auth/passkey/options
 public   POST    /api/auth/passkey/login
 public   POST    /api/auth/first-sign-in/check
 public   POST    /api/auth/first-sign-in
+public   POST    /api/auth/oneclick
 public   POST    /api/auth/logout
 public   GET     /api/auth/master-sign-in
 public   GET     /api/auth/discord/available

@@ -39,6 +39,15 @@ Object.assign(ServerApp, {
 		this.renderCommunity();
 	},
 
+	async communityDiscordPick() {
+		const sel = document.getElementById('cm-discord-link');
+		if (sel.value === 'make') {
+			sel.value = '';
+			if (await rpConfirm('Make the link under Panel Settings, Discord, Discord access (its role rows and Applicants), then pick it here. Go there now?')) this.openPanelSettings('discord-access');
+		}
+		document.getElementById('cm-discord').classList.toggle('hidden', sel.value !== 'custom');
+	},
+
 	renderCommunity() {
 		const d = this.communityData, c = d.settings, esc = t => this.escapeHtml(String(t ?? ''));
 		const card = 'bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4';
@@ -60,6 +69,19 @@ Object.assign(ServerApp, {
 		const channel = d.channels.length
 			? `<select id="cm-channel" class="${field}"><option value="">Pick a channel</option>${d.channels.map(ch => `<option value="${esc(ch.id)}" ${ch.id === c.announce_channel ? 'selected' : ''}>#${esc(ch.name)}</option>`).join('')}</select>`
 			: `<input id="cm-channel" class="${field} font-mono" inputmode="numeric" value="${esc(c.announce_channel)}" placeholder="Channel ID">`;
+		// 1.38.8: the Discord invite is picked like a join page's Discord buttons (invites.js)
+		const dlink = c.discord_link || (c.discord_url ? 'custom' : ''), choices = d.invite_choices || [];
+		const groups = [['member', 'Member'], ['role', 'Other roles'], ['applicant', 'Applicant (a moderator approves)'], ['other', 'Other']];
+		const known = !dlink || dlink === 'custom' || choices.some(ch => ch.id === dlink);
+		const discord = `<select id="cm-discord-link" class="${field} mt-1" onchange="ServerApp.communityDiscordPick()">
+			<option value="">${d.discord_auto ? `Same as the first join page (${esc(d.discord_auto.replace(/^https:\/\//, ''))})` : 'Same as the first join page'}</option>
+			${groups.map(([g, label]) => {
+				const rows = choices.filter(ch => ch.group === g);
+				return rows.length ? `<optgroup label="${esc(label)}">${rows.map(ch => `<option value="${esc(ch.id)}" ${dlink === ch.id ? 'selected' : ''} ${ch.gone ? 'disabled' : ''}>${esc(ch.name)}: ${esc(ch.text)}</option>`).join('')}</optgroup>` : '';
+			}).join('')}
+			${known ? '' : `<option value="${esc(dlink)}" selected disabled>That invite link is gone: pick another</option>`}
+			<option value="custom" ${dlink === 'custom' ? 'selected' : ''}>Custom link…</option><option value="make">Make a link for this…</option></select>
+			<input id="cm-discord" maxlength="100" value="${esc(c.discord_url)}" placeholder="https://discord.gg/abc123" class="${field} mt-1 ${dlink === 'custom' ? '' : 'hidden'}">`;
 		const faq = (c.faq.length ? c.faq : []).map((f, i) => this.communityFaqRow(f, i)).join('');
 		document.getElementById('join-body').innerHTML = `${msg ? `<div class="sticky top-0 z-10 p-2 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">${msg}</div>` : ''}
 		<div class="${card}">
@@ -176,8 +198,8 @@ Object.assign(ServerApp, {
 			<h3 class="${h}">Discord</h3>
 			${box('show-discord', c.show_discord, 'Show a Join our Discord button')}
 			${box('show-steps', c.show_steps, 'Show the "Get started" steps', 'Join the Discord, link your Minecraft name, then connect.')}
-			<label class="${note}">Discord invite link<input id="cm-discord" class="${field} mt-1" value="${esc(c.discord_url)}" placeholder="https://discord.gg/..."></label>
-			<p class="${note} mt-1">Left empty, the page uses the server button of your first join page (Discord access, invite links).</p>
+			<label class="${note} block">Invite link${discord}</label>
+			<p class="${note} mt-1">Picked from the invite links under Panel Settings, Discord, Discord access, the same list as the join pages' Discord buttons.</p>
 			<div class="mt-4">
 				${box('show-announcements', c.show_announcements, 'Show announcements from a Discord channel', "Read-only: the panel's bot reads the newest messages of one channel and refreshes every two minutes.")}
 				${d.bot ? '' : warn('The Discord bot is not set up yet (Panel Settings, Discord). Announcements need it.')}
@@ -299,13 +321,16 @@ Object.assign(ServerApp, {
 		const v = id => document.getElementById('cm-' + id), on = id => v(id).checked;
 		const picked = [...document.querySelectorAll('.cm-server')];
 		const all = picked.every(b => b.checked || b.disabled);
+		const dl = v('discord-link'), dlOpt = dl.selectedOptions[0];
+		const discordLink = !dlOpt || dlOpt.disabled || dl.value === 'make' ? '' : dl.value;
 		const body = {
 			enabled: on('enabled'), home: on('home'), address: v('address') ? v('address').value.trim() : undefined, template: v('template').value, accent: v('accent').value,
 			logo_mode: v('logo-mode').value, logo_show_name: on('logo-show-name'),
 			name: v('name').value, connect_note: v('connect').value, tagline: v('tagline').value, welcome: v('welcome').value,
 			show_servers: on('show-servers'), servers_layout: v('layout').value, show_addresses: on('show-addresses'),
 			servers: all ? [] : picked.filter(b => b.checked).map(b => b.value),
-			show_discord: on('show-discord'), show_steps: on('show-steps'), discord_url: v('discord').value.trim(),
+			show_discord: on('show-discord'), show_steps: on('show-steps'), discord_link: discordLink,
+			discord_url: discordLink === 'custom' ? v('discord').value.trim() : '',
 			show_announcements: on('show-announcements'), announce_channel: v('channel').value.trim(), announce_count: parseInt(v('count').value, 10) || 3,
 			show_rules: on('show-rules'), rules: v('rules').value,
 			show_faq: on('show-faq'),

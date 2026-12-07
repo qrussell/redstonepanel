@@ -100,8 +100,11 @@ class Fresh(unittest.TestCase):
                          "apply_channel": WELCOME}, actor="quentin")
 
     def link(self, type_, **kw):
-        fields = dict(name=f"{type_} link", type=type_, give=[MEMBER] if type_ == "auto" else [], **kw)
+        fields = dict(dict(name=f"{type_} link", type=type_, give=[MEMBER] if type_ == "auto" else []), **kw)
         return BI.make_link(fields, actor="quentin")
+
+    def saved(self, lid):
+        return I.load()["links"][lid]
 
     def code(self, lid):
         return I.load()["links"][lid]["code"]
@@ -135,6 +138,46 @@ class Links(Fresh):
         with self.assertRaises(I.InviteError):
             I._clean_link({"type": "auto", "give": []})
         self.assertEqual(I._clean_link({"type": "join", "questions": [{"label": "Why?"}]})["questions"], [])
+
+    def test_description_names_the_roles(self):
+        """1.38.8: every saved link says which role it gives, and when."""
+        names = {MEMBER: "Member", APPLICANT: "Applicant", EXTRA: "Builders"}
+        auto = self.saved(self.link("auto"))
+        self.assertTrue(I.describe(auto, names).startswith("gives Member right away"))
+        appr = self.saved(self.link("approve", questions=[{"label": "Name?"}]))
+        self.assertIn("1 question, Applicant until a moderator approves, then Member", I.describe(appr, names))
+        onb = self.saved(self.link("onboard", give=[EXTRA], take=[MEMBER]))
+        text = I.describe(onb, names)
+        self.assertIn("Discord's Onboarding, Applicant until a moderator approves, then Builders", text)
+        self.assertIn("takes away Member", text)
+        self.assertIn("no role", I.describe(self.saved(self.link("join")), names))
+        young = self.saved(self.link("auto", min_age_days=30))
+        self.assertIn("accounts under 30 days: a moderator decides", I.describe(young, names))
+        I.save_settings({"approve_give": [EXTRA]})
+        self.assertIn("then Builders", I.describe(appr, names))          # Approve gives, when the link names none
+        I.save_settings({"applicant_role": ""})
+        self.assertIn("a moderator approves, then Builders", I.describe(appr, names))
+        for c in I.choices_for(None):                                    # the join page and Community dropdowns
+            self.assertTrue(c["text"])
+        self.assertIn("gives Member right away", [c for c in I.choices_for(None) if c["type"] == "auto"][0]["text"])
+
+    def test_default_questions(self):
+        """1.38.8: new approval links start with suggested questions, or the admin's saved ones."""
+        self.assertEqual([q["label"] for q in I.public()["default_questions"]],
+                         [q["label"] for q in I.SUGGESTED_QUESTIONS])
+        for q in I.SUGGESTED_QUESTIONS:
+            self.assertLessEqual(len(q["label"]), I.LABEL_MAX)
+            self.assertLessEqual(len(q["hint"]), I.HINT_MAX)
+        I.save_settings({"default_questions": [{"label": "  Your   name? "}, {"label": ""}]})
+        got = I.public()["default_questions"]
+        self.assertEqual([q["label"] for q in got], ["Your name?"])
+        self.assertEqual(I.public()["suggested_questions"], I.SUGGESTED_QUESTIONS)
+        I.save_settings({"default_questions": []})                       # none: new links start empty
+        self.assertEqual(I.public()["default_questions"], [])
+        I.save_settings({"default_questions": None})                     # back to the suggested ones
+        self.assertEqual(len(I.public()["default_questions"]), len(I.SUGGESTED_QUESTIONS))
+        with self.assertRaises(I.InviteError):
+            I.save_settings({"default_questions": [{"label": "x"}] * 6})
 
     def test_approval_link_needs_the_applicant_role(self):
         I.save_settings({"applicant_role": ""})

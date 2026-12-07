@@ -468,3 +468,35 @@ class PreviewImage(Base):
         self.assertIn('property="og:image" content="https://join.example.org/join/_community/logo?v=', page)
         with mock.patch.object(S, "public_base", return_value="http://10.0.0.5:8444"):
             self.assertNotIn("og:image", self.get("/join/_community").body.decode())
+
+
+class DiscordPicker(Base):
+    """1.38.8: the Join our Discord invite is picked from the invite links, like a join page's."""
+    def test_link_choices_and_old_typed_links(self):
+        self.assertEqual(C.clean({})["discord_link"], "")
+        old = C.clean({"discord_url": "https://discord.gg/abc123"})          # typed before 1.38.8
+        self.assertEqual((old["discord_link"], old["discord_url"]), ("custom", "https://discord.gg/abc123"))
+        picked = C.clean({"discord_link": "l-1a2b3c4d"}, old)
+        self.assertEqual((picked["discord_link"], picked["discord_url"]), ("l-1a2b3c4d", ""))
+        auto = C.clean({"discord_link": "", "discord_url": ""}, old)
+        self.assertEqual((auto["discord_link"], auto["discord_url"]), ("", ""))
+        self.assertEqual(C.clean({"discord_link": "custom", "discord_url": ""})["discord_link"], "")
+        with self.assertRaises(C.CommunityError):
+            C.clean({"discord_link": "<x>"})
+
+    def test_page_uses_the_picked_invite_and_falls_back_when_it_is_gone(self):
+        links = {"l-1a2b3c4d": {"code": "Member42", "type": "auto"}, "l-gone0000": {"code": "Old99", "gone": True}}
+        with mock.patch("core.discordinvites.load", lambda: {"links": links}):
+            self.assertEqual(CP.discord_url(C.clean({"discord_link": "l-1a2b3c4d"})), "https://discord.gg/Member42")
+            self.assertEqual(CP.discord_url(C.clean({"discord_link": "l-gone0000"})), "")
+            self.assertEqual(CP.discord_url(C.clean({"discord_link": "custom", "discord_url": "https://discord.gg/abc123"})),
+                             "https://discord.gg/abc123")
+
+    def test_choices_for_the_admin(self):
+        with mock.patch("core.discordinvites.load", lambda: {"links": {}}):
+            self.assertEqual(C.invite_choices(), [])
+        rows = [{"id": "l-1a2b3c4d", "name": "Members", "group": "member", "text": "gives Member", "gone": False}]
+        with mock.patch("core.discordinvites.load", lambda: {"links": {"l-1a2b3c4d": {}}}), \
+                mock.patch("core.discordinvites.choices_for", return_value=rows) as got:
+            self.assertEqual(C.invite_choices(), rows)
+            got.assert_called_with(None)

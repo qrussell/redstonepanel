@@ -979,7 +979,7 @@ class Shooter:
                       "invites": {R["java"]: "mcJava7Q", R["member"]: "clubMemb"}, "updated": None, "updated_by": "steve",
                       "guild_used": "111111111111111111", "servers_known": known, "roles": roles, "bot_on": True,
                       "bot_invite": bot["invite"], "role_problems": []}
-            # 1.36: invite links, Applicants and one member waiting for a moderator
+            # 1.36: invite links, Applicants and one member waiting for a moderator (texts as describe() words them, 1.38.8)
             def link(lid, name, kind, label, text, code, **more):
                 return {"id": lid, "name": name, "type": kind, "type_label": label, "text": text, "code": code,
                         "url": "https://discord.gg/" + code, "uses": 0, "gone": False, "give": [], "pages": [],
@@ -991,15 +991,15 @@ class Shooter:
             access["invite_links"] = {
                 "active": True,
                 "links": [
-                    link("a1", "Member invite", "auto", "Auto member", "Gives Member", "fr1ends", give=[R["member"]]),
-                    link("a2", "minecraft-java invite", "auto", "Auto member", "Gives minecraft-java", "mcJava7Q",
+                    link("a1", "Member invite", "auto", "Auto member", "gives Member right away", "fr1ends", give=[R["member"]]),
+                    link("a2", "minecraft-java invite", "auto", "Auto member", "gives minecraft-java right away", "mcJava7Q",
                          give=[R["java"]]),
                     link("b1", "Reddit", "approve", "Approve by hand",
-                         "3 questions, then a moderator approves each person, opens #welcome, accounts 30+ days old",
+                         "3 questions, Applicant until a moderator approves, then Member, opens #welcome, accounts 30+ days old",
                          "reddit7", uses=9, questions=[{}, {}, {}]),
                     link("b2", "Onboarding invite", "onboard", "Onboarding + approve",
-                         "Discord's Onboarding, then a moderator approves", "onb0ard"),
-                    link("c1", "Old general invite", "join", "Join only", "just joins the Discord", "general")],
+                         "Discord's Onboarding, Applicant until a moderator approves, then Member", "onb0ard"),
+                    link("c1", "Old general invite", "join", "Join only", "no role: just joins the Discord", "general")],
                 "waiting": [{"id": "666666666666666661", "name": "creeperfan", "state": "waiting", "link": "Reddit",
                              "age_days": 412, "answered_on": "Discord",
                              "answers": [{"q": "Your Minecraft name?", "a": "CreeperFan22"},
@@ -1007,7 +1007,7 @@ class Shooter:
                                          {"q": "Tell us a little about you",
                                           "a": "I build redstone farms and like quiet survival."}]}],
                 "people": [], "applicant_role": R2["applicant"], "approve_give": [R["member"]],
-                "approve_take": [R2["applicant"]], "approvers": [R["mods"]], "mod_channel": "555555555555555553",
+                "approve_take": [], "approvers": [R["mods"]], "mod_channel": "555555555555555553",
                 "apply_channel": "555555555555555554", "apply_message": True, "unplaced": "approve",
                 "other_link": "", "kick_after_days": 14, "answers_days": 90, "talk": True, "templates": {},
                 "custom_templates": [],

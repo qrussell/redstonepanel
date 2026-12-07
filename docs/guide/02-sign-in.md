@@ -95,6 +95,27 @@ address it was added at: one added at `localhost` works there only. Each account
 ten. **Remove** takes one away; an admin's **Reset two-factor** (or **Remove passkeys**) under
 **👥 Users**, or `redstonepanel reset-2fa NAME` in an administrator prompt, removes them all.
 
+## One click from the Start menu (Windows)
+
+From 1.38.8, **RedstonePanel** in the Windows Start menu opens the panel already signed in as the
+Windows account you're using, with no password to type, when that account may use the panel
+(it is in **Administrators** or a local group named **RedstonePanel**). This also works for a
+passwordless Microsoft account, which can't sign in with a password.
+
+- If the account has [two-factor sign-in](#two-factor-sign-in), the sign-in page still asks for
+  the code. **Require two-factor for admins** still applies.
+- If the account can't use the panel, the sign-in page opens and says so; sign in with a panel
+  account.
+- It works only in a browser on the panel's own PC. Each click makes a one-use sign-in that
+  lasts two minutes (enough to get past the browser's warning about the panel's own HTTPS
+  certificate). Your browser never sees a password, and the address bar doesn't keep it.
+- The activity log says *signed in from the Start menu*.
+
+Anyone signed in to that PC with such an account can open the panel this way, and so can a
+program running as that account. If other people use the PC with an administrator account,
+turn it off: **⚙️ Panel Settings → Basics → Sign-in → One-click sign-in from the Start menu**.
+Then the Start menu opens the sign-in page, as before 1.38.8. Linux panels don't have it.
+
 ## On a phone
 
 The panel works on a phone or a small tablet. Below 768 px wide:

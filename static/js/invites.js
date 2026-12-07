@@ -66,7 +66,7 @@ Object.assign(ServerApp, {
 		if (!role) return '';
 		const esc = t => this.invEsc(t), note = this.INV_NOTE;
 		const mine = this.invData().links.filter(l => l.type === 'auto' && (l.give || []).includes(role) && !l.gone);
-		const chips = mine.map(l => `<span class="${note}"><code>${esc(l.url.replace('https://', ''))}</code> <button type="button" class="underline text-theme" onclick="ServerApp.invCopy('${esc(l.url)}', this)">Copy</button> <button type="button" class="underline text-theme" onclick="ServerApp.invEdit('${esc(l.id)}')">Change</button></span>`).join(' ');
+		const chips = mine.map(l => `<span class="${note}" title="${esc(l.text)}"><b>${esc(l.name)}</b> <code>${esc(l.url.replace('https://', ''))}</code> <button type="button" class="underline text-theme" onclick="ServerApp.invCopy('${esc(l.url)}', this)">Copy</button> <button type="button" class="underline text-theme" onclick="ServerApp.invEdit('${esc(l.id)}')">Change</button></span>`).join(' ');
 		return `${chips} <button type="button" class="${this.INV_GREY}" onclick="ServerApp.invEdit(null, 'auto', '${esc(role)}')">${mine.length ? 'Add link' : 'Make invite'}</button>`;
 	},
 
@@ -179,12 +179,11 @@ Object.assign(ServerApp, {
 		const box = document.getElementById('inv-editor');
 		if (!box) return;
 		const l = lid ? d.links.find(x => x.id === lid) : { type: type || 'auto', give: role ? [role] : [], take: [], deny: 'kick',
-			min_age_days: type === 'approve' || type === 'onboard' ? 30 : 0, reapply_days: null, questions: [], note: '',
+			min_age_days: type === 'approve' || type === 'onboard' ? 30 : 0, reapply_days: null, questions: (d.default_questions || []).map(q => ({ ...q })), note: '',
 			name: role ? `${this.invRoleName(role)} invite` : type === 'approve' ? 'Applicant invite' : type === 'onboard' ? 'Onboarding invite' : 'Invite' };
 		if (!l) return;
 		this.invEditing = { lid, adopt: adopt || null };
 		const qs = [...(l.questions || [])];
-		while (qs.length < 5) qs.push({ label: '', style: 'short', required: true, hint: '' });
 		box.innerHTML = `<div class="rounded border-2 border-theme p-3 mb-3 space-y-2">
 			<p class="text-sm font-bold text-gray-900 dark:text-white">${lid ? 'Change ' + esc(l.name) : adopt ? 'Manage ' + esc(adopt) : 'New invite link'}</p>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -199,11 +198,12 @@ Object.assign(ServerApp, {
 					<label class="${note} block">After a denial, they may apply again<select id="inv-e-reapply" class="${field} w-full mt-1" onchange="document.getElementById('inv-e-reapply-days').classList.toggle('hidden', this.value !== 'days')"><option value="never" ${l.reapply_days ? '' : 'selected'}>Never (a moderator can let them)</option><option value="days" ${l.reapply_days ? 'selected' : ''}>After some days</option></select>
 						<input id="inv-e-reapply-days" type="number" min="1" max="3650" value="${esc(l.reapply_days || 30)}" class="${field} w-full mt-1 ${l.reapply_days ? '' : 'hidden'}"></label>
 				</div>
-				<p class="${note}">Questions (Apply to join): up to 5, answered once, in Discord or on a join page. Nobody is let in by their answers: a moderator reads them.</p>
-				${qs.map((q, i) => `<div class="inv-e-q flex flex-wrap items-center gap-2"><input class="inv-q-label ${field} flex-1 min-w-[12rem]" maxlength="45" value="${esc(q.label)}" placeholder="Question ${i + 1} (up to 45 characters)">
-					<select class="inv-q-style ${field}"><option value="short" ${q.style !== 'paragraph' ? 'selected' : ''}>Short answer</option><option value="paragraph" ${q.style === 'paragraph' ? 'selected' : ''}>Long answer</option></select>
-					<label class="inline-flex items-center gap-1 text-sm"><input type="checkbox" class="inv-q-req" ${q.required !== false ? 'checked' : ''}> Required</label>
-					<input class="inv-q-hint ${field} w-full md:w-56" maxlength="100" value="${esc(q.hint || '')}" placeholder="Hint (optional)"></div>`).join('')}
+				<p class="${note}">Questions (Apply to join): up to 5, answered once, in Discord or on a join page. Nobody is let in by their answers: a moderator reads them.${lid || adopt ? '' : ' New links start with your default questions.'}</p>
+				<div id="inv-e-qs" class="space-y-2">${this.invQuestionRows(qs)}</div>
+				<div class="flex flex-wrap gap-x-3 gap-y-1"><button type="button" class="${note} underline" onclick="ServerApp.invFillQuestions('default')">Use my default questions</button>
+					<button type="button" class="${note} underline" onclick="ServerApp.invFillQuestions('suggested')">Use the suggested questions</button>
+					<button type="button" class="${note} underline" onclick="ServerApp.invSaveDefaultQuestions(this)">Save these as my default for new links</button>
+					<span id="inv-e-qmsg" class="${note}"></span></div>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 				<label class="${note} block">Only Discord accounts at least this many days old (younger: a moderator decides)<input id="inv-e-age" type="number" min="0" max="365" value="${esc(l.min_age_days || 0)}" class="${field} w-full mt-1"></label>
@@ -220,6 +220,39 @@ Object.assign(ServerApp, {
 		box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	},
 
+	// Five question rows (empty ones are left out when saved)
+	invQuestionRows(list) {
+		const esc = t => this.invEsc(t), field = this.INV_FIELD;
+		const qs = [...(list || [])].slice(0, 5);
+		while (qs.length < 5) qs.push({ label: '', style: 'short', required: true, hint: '' });
+		return qs.map((q, i) => `<div class="inv-e-q flex flex-wrap items-center gap-2"><input class="inv-q-label ${field} flex-1 min-w-[12rem]" maxlength="45" value="${esc(q.label)}" placeholder="Question ${i + 1} (up to 45 characters)">
+					<select class="inv-q-style ${field}"><option value="short" ${q.style !== 'paragraph' ? 'selected' : ''}>Short answer</option><option value="paragraph" ${q.style === 'paragraph' ? 'selected' : ''}>Long answer</option></select>
+					<label class="inline-flex items-center gap-1 text-sm"><input type="checkbox" class="inv-q-req" ${q.required !== false ? 'checked' : ''}> Required</label>
+					<input class="inv-q-hint ${field} w-full md:w-56" maxlength="100" value="${esc(q.hint || '')}" placeholder="Hint (optional)"></div>`).join('');
+	},
+
+	invEditorQuestions() {
+		return [...document.querySelectorAll('#inv-editor .inv-e-q')].map(q => ({ label: q.querySelector('.inv-q-label').value.trim(), style: q.querySelector('.inv-q-style').value,
+			required: q.querySelector('.inv-q-req').checked, hint: q.querySelector('.inv-q-hint').value.trim() })).filter(q => q.label);
+	},
+
+	invFillQuestions(which) {
+		const d = this.invData(), box = document.getElementById('inv-e-qs');
+		if (box) box.innerHTML = this.invQuestionRows(which === 'suggested' ? d.suggested_questions : d.default_questions);
+	},
+
+	// Saved without redrawing Discord access, so the link being made stays as it is
+	async invSaveDefaultQuestions(button) {
+		const m = document.getElementById('inv-e-qmsg');
+		button.disabled = true;
+		const res = await fetch('/api/settings/discord-access/applicants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ default_questions: this.invEditorQuestions() }) });
+		button.disabled = false;
+		if (!res.ok) { if (m) { m.className = 'text-xs text-red-500'; m.textContent = await this.apiError(res); } return; }
+		const d = await res.json();
+		if (d && d.invite_links && this.acc && this.acc.invite_links) this.acc.invite_links.default_questions = d.invite_links.default_questions;
+		if (m) { m.className = 'text-xs text-green-600 dark:text-green-400'; m.textContent = 'Saved: new links start with these.'; }
+	},
+
 	invEditShow() {
 		const t = (document.getElementById('inv-e-type') || {}).value;
 		document.querySelectorAll('.inv-e-approval').forEach(e => e.classList.toggle('hidden', t !== 'approve' && t !== 'onboard'));
@@ -233,8 +266,7 @@ Object.assign(ServerApp, {
 		const out = { name: v('inv-e-name').trim(), type, give: type === 'join' ? [] : this.invPicked(box, 'inv-e-give'),
 			take: this.invPicked(box, 'inv-e-take'), deny: v('inv-e-deny') || 'kick', min_age_days: parseInt(v('inv-e-age') || '0', 10) || 0,
 			reapply_days: v('inv-e-reapply') === 'days' ? parseInt(v('inv-e-reapply-days') || '30', 10) : null, note: v('inv-e-note').trim(),
-			questions: [...box.querySelectorAll('.inv-e-q')].map(q => ({ label: q.querySelector('.inv-q-label').value.trim(), style: q.querySelector('.inv-q-style').value,
-				required: q.querySelector('.inv-q-req').checked, hint: q.querySelector('.inv-q-hint').value.trim() })).filter(q => q.label) };
+			questions: this.invEditorQuestions() };
 		if (document.getElementById('inv-e-channel')) Object.assign(out, { channel: v('inv-e-channel'), days: parseInt(v('inv-e-days') || '0', 10), uses: parseInt(v('inv-e-uses') || '0', 10) || 0 });
 		return out;
 	},
@@ -396,6 +428,39 @@ Object.assign(ServerApp, {
 			${one('server', 'Our Discord server', 'The community\'s Discord.', 'Join our Discord')}
 			${one('channel', 'This server\'s channel', 'Its own channel in your Discord' + (disc.channel ? ` (#${esc(disc.channel)})` : '') + '.', disc.channel ? `Join #${disc.channel} on Discord` : 'Join our channel on Discord')}
 		</div>`;
+	},
+
+	// --- Join pages: the page's own link button (1.38.8), picked from the same invite links ---
+	joinLinkPickHtml(key, id, s, p) {
+		const esc = t => this.invEsc(t), field = this.INV_FIELD;
+		const choices = ((s.discord || {}).choices || []);
+		const cur = p.link_invite || (p.link_url ? 'custom' : '');
+		const known = !p.link_invite || choices.some(c => c.id === p.link_invite && !c.gone);
+		const groups = [['server', 'Opens this server'], ['member', 'Member'], ['role', 'Other roles'], ['applicant', 'Applicant (a moderator approves)'], ['other', 'Other']];
+		const opts = groups.map(([g, label]) => {
+			const rows = choices.filter(c => c.group === g);
+			return rows.length ? `<optgroup label="${esc(label)}">${rows.map(c => `<option value="${esc(c.id)}" ${cur === c.id ? 'selected' : ''} ${c.gone ? 'disabled' : ''}>${esc(c.name)}: ${esc(c.text)}</option>`).join('')}</optgroup>` : '';
+		}).join('');
+		return `<select id="join-link-pick-${id}" class="${field} w-full mt-1" onchange="ServerApp.joinLinkPick('${esc(key)}')">
+			<option value="">No link</option>${opts}${known ? '' : `<option value="${esc(p.link_invite)}" selected disabled>That invite link is gone: pick another</option>`}
+			<option value="custom" ${cur === 'custom' ? 'selected' : ''}>Custom link (a website or another invite)…</option><option value="make">Make an invite link for this…</option></select>
+			<input id="join-link-url-${id}" maxlength="300" value="${esc(p.link_url)}" placeholder="https://..." class="${field} w-full mt-1 ${cur === 'custom' ? '' : 'hidden'}">`;
+	},
+
+	async joinLinkPick(key) {
+		const id = this.joinId(key), sel = document.getElementById(`join-link-pick-${id}`);
+		if (sel.value === 'make') {
+			sel.value = '';
+			if (await rpConfirm('Make the link under Panel Settings, Discord, Discord access (its role rows and Applicants), then pick it here. Go there now?')) this.openPanelSettings('discord-access');
+		}
+		document.getElementById(`join-link-url-${id}`).classList.toggle('hidden', sel.value !== 'custom');
+	},
+
+	joinLinkValues(key) {
+		const id = this.joinId(key), sel = document.getElementById(`join-link-pick-${id}`), url = document.getElementById(`join-link-url-${id}`);
+		if (!sel) return { link_url: url ? url.value.trim() : '' };
+		const opt = sel.selectedOptions[0], v = !opt || opt.disabled || sel.value === 'make' ? '' : sel.value;
+		return { link_invite: v === 'custom' ? '' : v, link_url: v === 'custom' ? url.value.trim() : '' };
 	},
 
 	async joinDiscordPick(key, b) {
