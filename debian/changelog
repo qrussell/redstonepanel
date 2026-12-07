@@ -1,3 +1,21 @@
+redstonepanel (1.38.8) noble; urgency=medium
+
+  * On Windows, RedstonePanel in the Start menu opens the panel already
+    signed in as the Windows account you're using, when that account may
+    use the panel. Two-factor is still asked, it works only in a browser on
+    that PC, and a switch under Panel Settings, Basics, Sign-in turns it off.
+  * Every Discord button picks from your invite links: the Community page's
+    Join our Discord button and a join page's own link button offer the
+    invite links made under Discord access, as the join page's Discord
+    buttons do, with Custom link for a website or another invite.
+  * Each invite link says which role it gives and when (for example
+    "2 questions, Applicant until a moderator approves, then Member"),
+    under Discord access and in every dropdown where a link is picked.
+  * New approval links start with default questions. Save your own as the
+    default, or bring back the suggested ones.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Mon, 07 Dec 2026 06:30:00 +0000
+
 redstonepanel (1.38.7) noble; urgency=medium
 
   * Join pages follow a node that is removed and joins the cluster again:
