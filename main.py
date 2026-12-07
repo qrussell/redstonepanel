@@ -17,6 +17,7 @@ import core.host as host
 import core.cftunnel as cftunnel
 import core.community as community
 import core.communitysync as communitysync
+import core.communitypage as communitypage
 import core.cfnames as cfnames
 import core.publicip as publicip
 import urllib.parse
@@ -3539,6 +3540,8 @@ def _community_view(request: Request):
                     else f"{base}/join/_community" if base else None),
             "home_url": f"{base}/" if base else None,
             "bot": bool(discordbot.load().get("token")), "channels": community.channels(),
+            "invite_choices": community.invite_choices(),
+            "discord_auto": communitypage.discord_url(dict(community.load(), discord_link="", discord_url="")),
             "address": _community_address(request, st),
             "announce_error": community.announce_error(),
             "json_url": f"{base}/join/_community.json" if base else None,

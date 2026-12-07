@@ -143,8 +143,17 @@ def site_header(site):
 
 
 def discord_url(cfg):
-    if cfg["discord_url"]:
+    link = cfg.get("discord_link") or ""
+    if link == "custom" or (not link and cfg["discord_url"]):
         return cfg["discord_url"]
+    if link:                                         # an invite link from Discord access
+        try:
+            from core import discordinvites
+            got = discordinvites.load()["links"].get(link)
+            if got and not got.get("gone") and discordinvites.url(got):
+                return discordinvites.url(got)
+        except Exception:
+            pass
     try:                                             # else the first join page's server button
         from core import discordinvites
         for key, page in joinpage.listed():
