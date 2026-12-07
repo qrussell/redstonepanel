@@ -1130,38 +1130,48 @@ def windows_accounts(p):
 
 
 ASK_PIPE = """
-import sys, os
+import sys, os, ctypes
+from ctypes import wintypes
 sys.path.insert(0, os.path.join(sys.argv[1], 'packaging', 'windows'))
 import open_panel
-try:
-    raw = open_panel.ask_pipe()
-    out = repr(open_panel.parse_reply(raw)) if raw else 'NONE'
-except Exception as e:
-    out = 'ERROR ' + repr(e)
-with open(sys.argv[2], 'w', encoding='utf-8') as f:
-    f.write(out)
+out, user, pw = sys.argv[2], sys.argv[3], sys.argv[4]
+adv = ctypes.WinDLL('advapi32', use_last_error=True)
+adv.LogonUserW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                           ctypes.POINTER(wintypes.HANDLE)]
+adv.ImpersonateLoggedOnUser.argtypes = [wintypes.HANDLE]
+result = ''
+tok = wintypes.HANDLE()
+if user != '-':
+    # an interactive sign-in, as a person at the PC (LOGON32_LOGON_INTERACTIVE)
+    if not adv.LogonUserW(user, '.', pw, 2, 0, ctypes.byref(tok)):
+        result = 'LOGON FAILED %d' % ctypes.get_last_error()
+    elif not adv.ImpersonateLoggedOnUser(tok):
+        result = 'IMPERSONATE FAILED %d' % ctypes.get_last_error()
+if not result:
+    try:
+        raw = open_panel.ask_pipe()
+        result = repr(open_panel.parse_reply(raw)) if raw else 'NONE %r' % (open_panel.LAST_ERROR,)
+    except Exception as e:
+        result = 'ERROR ' + repr(e)
+    finally:
+        if user != '-':
+            adv.RevertToSelf()
+with open(out, 'w', encoding='utf-8') as f:
+    f.write(result)
 """
 
 
 def ask_pipe_as(user, pw, folder):
-    """What the sign-in pipe answers `user` (None: as the account running this test), through
-    Start-Process -Credential: a real interactive sign-in, as a person clicking the Start menu."""
+    """What the sign-in pipe answers `user` (None: the account running this test), asked while
+    impersonating an interactive sign-in of that account, as a person clicking the Start menu."""
     out = os.path.join(folder, f"reply-{user or 'me'}.txt")
     if os.path.exists(out):
         os.remove(out)
-    py = os.path.join(PROGRAM, "python", "python.exe")
     script = os.path.join(folder, "ask_pipe.py")
     with open(script, "w", encoding="utf-8") as f:
         f.write(ASK_PIPE)
-    argv = [py, "-X", "utf8", "-B", script, os.path.join(PROGRAM, "app"), out]
-    if user:
-        quoted = ",".join("'" + a.replace("'", "''") + "'" for a in argv[1:])
-        ps(f"$c = New-Object System.Management.Automation.PSCredential('{user}', "
-           f"(ConvertTo-SecureString '{pw}' -AsPlainText -Force)); "
-           f"Start-Process -FilePath '{py}' -ArgumentList @({quoted}) -Credential $c -WindowStyle Hidden "
-           f"-WorkingDirectory '{folder}' -Wait", timeout=90)
-    else:
-        run(argv, timeout=60)
+    py = os.path.join(PROGRAM, "python", "python.exe")
+    run([py, "-X", "utf8", "-B", script, os.path.join(PROGRAM, "app"), out, user or "-", pw or "-"], timeout=60)
     try:
         with open(out, encoding="utf-8") as f:
             return f.read().strip()
@@ -1175,8 +1185,8 @@ def _ticket(reply):
 
 
 def one_click(p):
-    """1.40: the Start menu's one-click sign-in. Accounts click it through a real interactive
-    sign-in (Start-Process -Credential), ask the local pipe and redeem the ticket over HTTP."""
+    """1.40: the Start menu's one-click sign-in. Test accounts ask the local pipe as an
+    interactive sign-in (LogonUser + impersonation) and redeem the ticket over HTTP."""
     section("One-click sign-in from the Start menu")
     helper = os.path.join(PROGRAM, "app", "packaging", "windows", "open_panel.py")
     if not check("the Start menu helper is installed", os.path.isfile(helper), helper):
@@ -1185,7 +1195,6 @@ def one_click(p):
           os.path.isfile(os.path.join(PROGRAM, "python", "pythonw.exe")))
     folder = r"C:\rp-oneclick"
     os.makedirs(folder, exist_ok=True)
-    run(["icacls", folder, "/grant", "*S-1-5-32-545:(OI)(CI)M", "/Q"])          # Users may write the replies
     pw = "Rp-" + os.urandom(4).hex() + "!c"
     for u in ("rpclick", "rpnoclick"):
         run(["net", "user", u, "/delete"])

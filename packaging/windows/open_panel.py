@@ -25,6 +25,7 @@ GENERIC_READ, GENERIC_WRITE = 0x80000000, 0x40000000
 OPEN_EXISTING = 3
 SECURITY_SQOS_PRESENT, SECURITY_IDENTIFICATION = 0x00100000, 0x00010000
 ERROR_PIPE_BUSY = 231
+LAST_ERROR = {"where": "", "code": 0}      # why ask_pipe() gave None (for tests and diagnosis)
 
 
 def program_folder():
@@ -94,6 +95,10 @@ def ask_pipe(timeout_ms=2000):
     k.CloseHandle.restype = B
     k.CloseHandle.argtypes = [H]
     invalid = wintypes.HANDLE(-1).value
+
+    def failed(where):
+        LAST_ERROR.update(where=where, code=ctypes.get_last_error())
+        return None
     h = None
     for _attempt in range(2):
         # Identification level: the panel may read who we are, never act as us
@@ -103,23 +108,23 @@ def ask_pipe(timeout_ms=2000):
             break
         h = None
         if ctypes.get_last_error() != ERROR_PIPE_BUSY or not k.WaitNamedPipeW(PIPE, timeout_ms):
-            return None
+            return failed("open")
     if not h:
-        return None
+        return failed("busy")
     try:
         # Only a service (session 0) may answer: a program someone started can't stand in for the panel
         session = wintypes.ULONG(1)
         if not k.GetNamedPipeServerSessionId(h, ctypes.byref(session)) or session.value != 0:
-            return None
+            return failed(f"server session {session.value}")
         req, n = b"ticket\n", D()
         if not k.WriteFile(h, req, len(req), ctypes.byref(n), None):
-            return None
+            return failed("write")
         data, buf = b"", ctypes.create_string_buffer(512)
         while len(data) < 1024 and b"\n" not in data:
             if not k.ReadFile(h, buf, 512, ctypes.byref(n), None) or not n.value:
                 break
             data += buf.raw[:n.value]
-        return data or None
+        return data or failed("read")
     finally:
         k.CloseHandle(h)
 
