@@ -5004,15 +5004,17 @@ const ServerApp = {
         const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         const tz = info.timezone ? ` (${esc(info.timezone)})` : '';
         const rows = this.hoursRows.map((r, i) => `
-            <div class="hours-row flex flex-wrap items-center gap-2 mb-2" data-row="${i}">
-                <div class="flex flex-wrap gap-1" role="group" aria-label="Days">
+            <div class="hours-row mb-3 pb-3 border-b border-gray-200 dark:border-gray-700" data-row="${i}">
+                <div class="flex flex-wrap gap-1 mb-2" role="group" aria-label="Days">
                     ${days.map((d, n) => `<label class="flex items-center gap-1 text-xs text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded px-2 py-1 cursor-pointer">
                         <input type="checkbox" class="hours-day" value="${n}" ${r.days.includes(n) ? 'checked' : ''}> ${d}</label>`).join('')}
                 </div>
+                <div class="flex flex-wrap items-center gap-2">
                 <input type="time" class="hours-start ${field}" value="${esc(r.start)}" aria-label="Opens at" title="Opens at${tz}">
                 <span class="text-sm text-gray-500">to</span>
                 <input type="time" class="hours-stop ${field}" value="${esc(r.stop)}" aria-label="Closes at" title="Closes at${tz}">
                 ${this.hoursRows.length > 1 ? `<button type="button" onclick="ServerApp.removeHoursRow(${i})" class="text-xs text-red-600 dark:text-red-400 hover:underline">Remove</button>` : ''}
+                </div>
             </div>`).join('');
         const warnOptions = info.warn_choices
             .map(m => `<option value="${m}" ${m === s.warn ? 'selected' : ''}>${m ? `Warn players ${m} min before closing` : 'No warning before closing'}</option>`).join('');

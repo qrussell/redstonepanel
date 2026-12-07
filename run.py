@@ -729,7 +729,7 @@ def hours_cmd(args):
     if not o["hours"]["enabled"]:
         print(f"Opening hours are off for {name}" + (f" (saved: {o['text']})." if o["text"] else "."))
         return
-    print(f"{name} is open {o['text']} ({o['timezone']}).")
+    print(f"{name}'s opening hours: {o['text']} ({o['timezone']}).")
     print(o["closed"] or "Open now.")
 
 
