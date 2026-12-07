@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.39
+
+**1.39.0** adds opening hours: a server starts and stops by itself on the days and times you pick, and stays closed in between, with the hours on its join page and in Discord.
+
 ## What's new in 1.38
 
 **1.38.8** opens the panel signed in from the Windows Start menu with one click, and lets every Discord button pick from your invite links, each saying which role it gives.

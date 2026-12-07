@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.39.0 (2026-12-07)
+
+Release notes: release-notes/v1.39.0.md
+
+- Opening hours: under Maintenance, pick the days and times a server is up (up to four rows, past midnight allowed) and it starts and stops by itself, warning players before it stops, with an optional backup after each scheduled stop. Outside the hours sleep mode answers "Closed, opens ..." and doesn't wake, join page Start and Discord /start are refused, and the join page and Discord server list show Closed with the hours. Start by hand still works and runs until the next closing time. Start at boot only starts the server inside its hours. Works on Windows and for node servers set from the master. New command: redstonepanel hours.
+
 ## 1.38.8 (2026-12-07)
 
 Release notes: release-notes/v1.38.8.md

@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.38.8**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.39.0**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -11,14 +11,8 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-- **1.39: opening hours** *(planned)*. Pick the days and times a server is up (for example
-  weekdays 15:00–20:30 and weekends 09:00–22:00), and it starts and stops by itself, warning players
-  before it stops. Outside the hours it stays closed: sleep mode, the join page and Discord /start
-  say when it opens instead of starting it. The plan is in
-  [scheduled-start-stop.md](../design/scheduled-start-stop.md).
-
-Other proposed additions in [docs/design/roadmap.md](../design/roadmap.md) are picked from when the
-next release is planned.
+Nothing is scheduled yet. The proposed additions in [docs/design/roadmap.md](../design/roadmap.md)
+are picked from when the next release is planned.
 
 ## Recently shipped
 
@@ -27,6 +21,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.39.0 | 7 Dec | **Opening hours**: a server starts and stops by itself on the days and times you pick, warns players, and stays closed in between, with the hours on its join page and in Discord. |
 | 1.38.8 | 7 Dec | **One-click sign-in from the Windows Start menu, and invite links on every Discord button**, each saying which role it gives, with default questions for new approval links. |
 | 1.38.7 | 6 Dec | **Join pages that follow a re-joined node, and player names in Discord /mc** for node servers and general channels. |
 | 1.38.6 | 6 Dec | **A Community header that fits long names, and one address for the Community page**, with ways to reach it and a Check it works button. |
