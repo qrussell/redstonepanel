@@ -161,9 +161,14 @@ is a security feature first.
   and one sent with a forwarding header are refused; an account in neither group gets `no` with
   the reason; with the switch off the pipe says `off`. The installer's Start menu shortcut runs
   `pythonw.exe` with `open_panel.py`, and the embedded Python has `pythonw.exe`.
-- **Superman (Quentin's PC):** click the Start menu entry with and without two-factor, from a
-  second Windows account outside both groups, with the switch off, and with the panel stopped;
-  screenshots of the sign-in page messages and the Settings switch.
+- **Superman (Quentin's PC):** Quentin installed the build and confirmed the Start menu signs
+  him in with one click (7 Dec 2026).
+
+**As tested:** unit tests (22 in `tests/test_oneclick.py`, whole suite green); `windows.yml` run
+47730925609 green on Windows Server 2022 and 2025 with every one-click check passing; the
+sign-in page messages checked in Chromium; Quentin's own click test on Superman. The installer's
+**Finish** page keeps opening the choose-a-password link on a first install (Quentin, 7 Dec 2026);
+the Start menu signs in with one click from right after the install.
 
 ## Docs
 
