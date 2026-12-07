@@ -471,8 +471,8 @@ def _sleeps(server):
 def _start(server):
     if _sleeps(server):
         from core import sleep
-        if backups._is_active(server) or sleep.is_asleep(server):
-            return "skipped"
+        if backups._is_active(server) or sleep.state(server) in ("asleep", "awake"):
+            return "skipped"                    # asleep already, or a player just woke it
         sleep._set_state(server, "asleep", why="opening hours")     # the panel's loop listens within 30 s
         _log(f"[HOURS] {server} opens: asleep, it starts when a player joins.")
         return "asleep"

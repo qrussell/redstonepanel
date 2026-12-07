@@ -233,6 +233,12 @@ class Hours(unittest.TestCase):
         self.assertTrue(S.is_asleep(SRV))
         self.assertEqual(self.started, [])
 
+    def test_start_with_sleep_mode_leaves_a_server_a_player_just_woke(self):
+        S._save({"servers": {SRV: {"minutes": 15}}, "state": {SRV: {"state": "awake"}}})    # starting up
+        H.set_hours(SRV, sched())
+        self.assertEqual(H.run(SRV, self.slept.append, at(0, 15, 0)), "skipped")
+        self.assertEqual(S.state(SRV), "awake")
+
     def test_other_times_do_nothing(self):
         H.set_hours(SRV, sched())
         self.running = True
