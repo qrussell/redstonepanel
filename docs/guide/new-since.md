@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.38.8 | **One-click sign-in from the Windows Start menu**, **invite links to pick on every Discord button** (Community page and join page link buttons), each **saying which role it gives**, and **default questions** for new approval links. | [Sign in](02-sign-in.md#one-click-from-the-start-menu-windows), [Invite links](17-panel-settings.md#invite-links-136) |
 | 1.38.7 | **Join pages that follow a node that is removed and joins again**, and **player names in Discord /mc** for node servers and before a server is picked. | [Public pages](03-the-dashboard.md#join-pages) |
 | 1.38.6 | **A Community header that fits long names, and one address for the Community page**, with ways to reach it (Cloudflare, a proxy, your own domain) and a Check it works button. | [Public pages](03-the-dashboard.md#join-pages) |
 | 1.38.5 | **The manual catches up with the join pages list**: its Community header, the two Public pages settings and the Auto / Light / Dark button, with pictures. | [Public pages](03-the-dashboard.md#join-pages) |

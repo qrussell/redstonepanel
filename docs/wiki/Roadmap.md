@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.38.7**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.38.8**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -21,6 +21,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.38.8 | 7 Dec | **One-click sign-in from the Windows Start menu, and invite links on every Discord button**, each saying which role it gives, with default questions for new approval links. |
 | 1.38.7 | 6 Dec | **Join pages that follow a re-joined node, and player names in Discord /mc** for node servers and general channels. |
 | 1.38.6 | 6 Dec | **A Community header that fits long names, and one address for the Community page**, with ways to reach it and a Check it works button. |
 | 1.38.5 | 5 Dec | **The manual catches up with the join pages list**: its Community header, the two Public pages settings and the Auto / Light / Dark button, with pictures. |
@@ -64,7 +65,7 @@ close the gaps people most often notice when choosing a panel.
 | Idea | Why |
 | --- | --- |
 | **Whitelist kept in step across servers** from the cluster master. | Today each server's whitelist is changed on its own. |
-| **One-click sign-in from the Start menu** *(built for 1.38.8, Windows)*: **RedstonePanel** in the Start menu opens the panel already signed in as the Windows account you're using, if it may use the panel. Only in a browser on that PC, one-use, two-factor still asked, and a switch to turn it off. [The plan](../design/start-menu-sign-in.md). | The owner is already signed in to the PC and types the same password again. |
+| ~~**One-click sign-in from the Start menu**~~ *(released in 1.38.8, Windows)*: **RedstonePanel** in the Start menu opens the panel already signed in as the Windows account you're using, if it may use the panel. Only in a browser on that PC, one-use, two-factor still asked, and a switch to turn it off. [The plan](../design/start-menu-sign-in.md). | The owner is already signed in to the PC and types the same password again. |
 | **Scheduled commands and announcements** (for example a daily message or `/save-all`). | Common on other panels, and a natural use of the same systemd timers as restarts. |
 | ~~**World library**~~ *(released in 1.31)*: save a server's world to a library with a name and note, upload a world (`.zip` or `.mcworld`), load a saved world into a server or start a new server from it, switch a server between worlds, and keep a removed server's world. Library worlds are never pruned and can go to off-site backup storage. | Today a world belongs to one server: backups follow its schedule, and only the active world can be downloaded. |
 | **World tools:** start a fresh world with a seed, pre-generate with Chunky from a button. | Uploading a world is part of the world library. |
