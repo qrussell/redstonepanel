@@ -266,6 +266,7 @@ def main():
     print(f"        panel-info: {json.dumps(info)[:300]}")
     check("the Start menu's link goes to the panel on this computer", open_link() == local_url(p.base), open_link())
     windows_accounts(p)
+    one_click(p)
     # Where new servers go: <home>\servers, or the folder the owner chose in Panel Settings
     code, view = p.get("/api/settings/servers-folder")
     args.servers_dir = (view or {}).get("folder") or os.path.join(home, "servers")
@@ -1126,6 +1127,128 @@ def windows_accounts(p):
     run(["net", "user", "rptester", "/delete"])
     run(["net", "user", "rpother", "/delete"])
     run(["net", "localgroup", "RedstonePanel", "/delete"])
+
+
+ASK_PIPE = """
+import sys, os, ctypes
+from ctypes import wintypes
+sys.path.insert(0, os.path.join(sys.argv[1], 'packaging', 'windows'))
+import open_panel
+out, user, pw = sys.argv[2], sys.argv[3], sys.argv[4]
+adv = ctypes.WinDLL('advapi32', use_last_error=True)
+adv.LogonUserW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                           ctypes.POINTER(wintypes.HANDLE)]
+adv.ImpersonateLoggedOnUser.argtypes = [wintypes.HANDLE]
+result = ''
+tok = wintypes.HANDLE()
+if user != '-':
+    # an interactive sign-in, as a person at the PC (LOGON32_LOGON_INTERACTIVE)
+    if not adv.LogonUserW(user, '.', pw, 2, 0, ctypes.byref(tok)):
+        result = 'LOGON FAILED %d' % ctypes.get_last_error()
+    elif not adv.ImpersonateLoggedOnUser(tok):
+        result = 'IMPERSONATE FAILED %d' % ctypes.get_last_error()
+if not result:
+    try:
+        raw = open_panel.ask_pipe()
+        result = repr(open_panel.parse_reply(raw)) if raw else 'NONE %r' % (open_panel.LAST_ERROR,)
+    except Exception as e:
+        result = 'ERROR ' + repr(e)
+    finally:
+        if user != '-':
+            adv.RevertToSelf()
+with open(out, 'w', encoding='utf-8') as f:
+    f.write(result)
+"""
+
+
+def ask_pipe_as(user, pw, folder):
+    """What the sign-in pipe answers `user` (None: the account running this test), asked while
+    impersonating an interactive sign-in of that account, as a person clicking the Start menu."""
+    out = os.path.join(folder, f"reply-{user or 'me'}.txt")
+    if os.path.exists(out):
+        os.remove(out)
+    script = os.path.join(folder, "ask_pipe.py")
+    with open(script, "w", encoding="utf-8") as f:
+        f.write(ASK_PIPE)
+    py = os.path.join(PROGRAM, "python", "python.exe")
+    run([py, "-X", "utf8", "-B", script, os.path.join(PROGRAM, "app"), out, user or "-", pw or "-"], timeout=60)
+    try:
+        with open(out, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError as e:
+        return f"NO REPLY ({e})"
+
+
+def _ticket(reply):
+    m = re.match(r"^\('ok', '([A-Za-z0-9_-]+)'\)$", reply or "")
+    return m.group(1) if m else None
+
+
+def one_click(p):
+    """1.38.8: the Start menu's one-click sign-in. Test accounts ask the local pipe as an
+    interactive sign-in (LogonUser + impersonation) and redeem the ticket over HTTP."""
+    section("One-click sign-in from the Start menu")
+    helper = os.path.join(PROGRAM, "app", "packaging", "windows", "open_panel.py")
+    if not check("the Start menu helper is installed", os.path.isfile(helper), helper):
+        return
+    check("the embedded Python has pythonw.exe (no console window)",
+          os.path.isfile(os.path.join(PROGRAM, "python", "pythonw.exe")))
+    folder = r"C:\rp-oneclick"
+    os.makedirs(folder, exist_ok=True)
+    pw = "Rp-" + os.urandom(4).hex() + "!c"
+    for u in ("rpclick", "rpnoclick"):
+        run(["net", "user", u, "/delete"])
+    run(["net", "localgroup", "RedstonePanel", "/add"])
+    c1, o1 = run(["net", "user", "rpclick", pw, "/add"])
+    c2, o2 = run(["net", "user", "rpnoclick", pw, "/add"])
+    run(["net", "localgroup", "RedstonePanel", "rpclick", "/add"])
+    check("two Windows test accounts for one-click", c1 == 0 and c2 == 0, (o1 + o2)[-300:])
+
+    me = ask_pipe_as(None, None, folder)
+    print(f"        the test's own account asks the pipe: {me[:60]}")
+    reply = ask_pipe_as("rpclick", pw, folder)
+    ticket = _ticket(reply)
+    check("a member of the RedstonePanel group gets a ticket from the pipe", bool(ticket), reply[:300])
+    q = Panel(p.base)
+    if ticket:
+        code, who = q.post("/api/auth/oneclick", {"ticket": ticket})
+        code2, me2 = q.get("/api/auth/me")
+        check("the ticket signs in that Windows account as an admin",
+              code == 200 and code2 == 200 and me2.get("username") == "rpclick" and me2.get("source") == "linux"
+              and me2.get("role") == "admin", f"{code} {str(who)[:200]} / {code2} {str(me2)[:200]}")
+        code, who = Panel(p.base).post("/api/auth/oneclick", {"ticket": ticket})
+        check("... only once", code == 401, f"{code} {who}")
+    code, who = Panel(p.base).post("/api/auth/oneclick", {"ticket": "x" * 43})
+    check("a made-up ticket is refused", code == 401, f"{code} {who}")
+    ticket = _ticket(ask_pipe_as("rpclick", pw, folder))
+    if ticket:
+        r = Panel(p.base)
+        req = urllib.request.Request(r.base + "/api/auth/oneclick", data=json.dumps({"ticket": ticket}).encode(),
+                                     method="POST", headers={"Content-Type": "application/json",
+                                                             "X-Forwarded-For": "203.0.113.9"})
+        try:
+            with urllib.request.urlopen(req, timeout=30, context=r.context()) as resp:
+                code = resp.status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        check("a ticket is refused through a proxy (forwarding header)", code == 401, str(code))
+    reply = ask_pipe_as("rpnoclick", pw, folder)
+    check("an account in neither group gets no ticket, and is told why",
+          reply.startswith("('no',") and "RedstonePanel group" in reply, reply[:300])
+
+    code, view = p.get("/api/settings")
+    settings = (view or {}).get("settings") or {}
+    check("the setting is on by default", settings.get("start_menu_sign_in") is True, str(settings)[:300])
+    code, r = p.put("/api/settings", dict(settings, start_menu_sign_in=False))
+    check("an admin turns it off", code == 200, f"{code} {r}")
+    reply = ask_pipe_as("rpclick", pw, folder)
+    check("... and then the pipe answers 'off' (the shortcut opens the plain address)", reply == "('off', '')", reply[:300])
+    code, r = p.put("/api/settings", dict(settings, start_menu_sign_in=True))
+    check("... and on again", code == 200, f"{code} {r}")
+    for u in ("rpclick", "rpnoclick"):
+        run(["net", "user", u, "/delete"])
+    run(["net", "localgroup", "RedstonePanel", "/delete"])
+    ps(f"Remove-Item -Recurse -Force '{folder}' -ErrorAction SilentlyContinue")
 
 
 PROGRAM = r"C:\Program Files\RedstonePanel"

@@ -75,8 +75,16 @@ password.
 
 **My Windows account won't sign in.** It must be in **Administrators** or a local group named
 **RedstonePanel**, and the panel must be on that same PC (a Windows account can't sign in to a
-Linux master, nor the other way round). A passwordless Microsoft account can't: sign in as
-**admin** once and add [Windows Hello](02-sign-in.md#windows-hello-passkeys).
+Linux master, nor the other way round). A passwordless Microsoft account can't type a password:
+open **RedstonePanel** from the Start menu instead ([one click](02-sign-in.md#one-click-from-the-start-menu-windows),
+from 1.38.8), or sign in as **admin** once and add [Windows Hello](02-sign-in.md#windows-hello-passkeys).
+
+**The Start menu opens the sign-in page instead of signing me in.** The page says why. Usually
+the Windows account isn't in **Administrators** or the **RedstonePanel** group, or
+**One-click sign-in from the Start menu** is off (Panel Settings → Basics → Sign-in), or the panel
+isn't running (then the browser can't reach it at all). *This one-click sign-in has expired*
+means more than two minutes passed: click **RedstonePanel** in the Start menu again. The
+activity log names the reason for each refusal.
 
 **A passkey stopped working.** Passkeys belong to the address they were made at. After you move
 the panel to a new name (for example with the Cloudflare Tunnel), add the passkey again there.

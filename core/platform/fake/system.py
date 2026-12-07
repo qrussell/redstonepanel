@@ -304,3 +304,11 @@ def can_bind(port, proto):
 def write_open_link(url, folder=None):
     """The installer's "open the panel" link: nothing to write here."""
     return None
+
+
+LOCAL_SIGNIN = False
+
+
+def serve_local_signin(ask, log=print):
+    """Tests call core.oneclick.ask() themselves."""
+    return False

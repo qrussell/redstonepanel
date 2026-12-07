@@ -116,12 +116,16 @@ jobs:
           "msiexec exit code $($p.ExitCode)"
           Select-String -Path install.log -Pattern "WixQuietExec64:|Return value 3|Error 1" | Select-Object -Last 60 | ForEach-Object { $_.Line }
           if ($p.ExitCode) { Get-Content install.log -Tail 80; exit 1 }
-          # 1.24: RedstonePanel in the Start menu, opening the link the panel keeps up to date
+          # 1.24: RedstonePanel in the Start menu, opening the address the panel keeps up to date
           $lnk = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\RedstonePanel.lnk"
           if (-not (Test-Path $lnk)) { "No RedstonePanel in the Start menu ($lnk)"; exit 1 }
           $target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
           "Start menu: $target"
-          if ($target -ne "C:\Program Files\RedstonePanel\RedstonePanel.url") { "It should open RedstonePanel.url"; exit 1 }
+          $args0 = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).Arguments
+          "Start menu arguments: $args0"
+          # 1.40: the one-click helper, run by the embedded Python without a console window
+          if ($target -ne "C:\Program Files\RedstonePanel\python\pythonw.exe") { "It should run pythonw.exe"; exit 1 }
+          if ($args0 -notlike "*app\packaging\windows\open_panel.py*") { "It should run open_panel.py"; exit 1 }
           Get-Content "C:\Program Files\RedstonePanel\RedstonePanel.url"
           "C:\Program Files\RedstonePanel" | Out-File -FilePath $env:GITHUB_PATH -Append
       - name: Install test (the server is kept for the next step)

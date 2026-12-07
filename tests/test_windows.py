@@ -980,11 +980,15 @@ class OpenLink(unittest.TestCase):
     def test_the_installer_has_the_start_menu_entry_and_the_finish_box(self):
         with open(os.path.join(ROOT, "packaging", "windows", "redstonepanel.wxs"), encoding="utf-8") as f:
             wxs = f.read()
-        self.assertIn('Target="[INSTALLDIR]RedstonePanel.url"', wxs)
+        # 1.38.8: through the one-click helper, with the embedded Python's windowless pythonw.exe
+        self.assertIn('Target="[INSTALLDIR]python\\pythonw.exe"', wxs)
+        self.assertIn('[INSTALLDIR]app\\packaging\\windows\\open_panel.py', wxs)
         self.assertIn('WixShellExecTarget" Value="[DATAFOLDER]open-panel.url"', wxs)
         self.assertIn('--for-sid &quot;[UserSID]&quot;', wxs)
         self.assertIn('Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenPanel"', wxs)
         self.assertNotIn("localhost:8080", wxs)        # the address depends on the panel's settings
+        with open(os.path.join(ROOT, "packaging", "windows", "build.py"), encoding="utf-8") as f:
+            self.assertIn('"open_panel.py"', f.read())  # the shortcut's helper goes into the build
 
 
 if __name__ == "__main__":

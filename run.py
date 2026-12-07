@@ -190,6 +190,9 @@ def main():
     # Discord /start (1.27): the panel's own bot, when an admin turned it on
     from core import discordbot
     discordbot.start()
+    # 1.38.8, Windows: the local pipe the Start menu's RedstonePanel asks for a one-click sign-in
+    from core import oneclick, manager as _manager
+    oneclick.start(_manager.write_log)
     # Cluster masters: renew node certificates 30 days before they expire, nightly cluster backup
     from core import cluster_client, manager
     import main as main_module
