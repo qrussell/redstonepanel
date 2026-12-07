@@ -30,7 +30,7 @@
   var pill = document.getElementById('status'), players = document.getElementById('players'), names = document.getElementById('names');
   var wake = document.getElementById('wake'), wakeNote = document.getElementById('wake-note'), startBtn = document.getElementById('start');
   var stopBtn = document.getElementById('stop'), lastPlayers = null;
-  var STATES = { online: ['on', 'Online'], starting: ['starting', 'Starting'], sleeping: ['sleeping', 'Asleep'], offline: ['off', 'Offline'], stopping: ['starting', 'Stopping'] };
+  var STATES = { online: ['on', 'Online'], starting: ['starting', 'Starting'], sleeping: ['sleeping', 'Asleep'], offline: ['off', 'Offline'], stopping: ['starting', 'Stopping'], closed: ['off', 'Closed'] };
   var fast = null;
   function show(d) {
     var on = d.status === 'online', st = STATES[d.status] || STATES.offline;
@@ -47,7 +47,8 @@
     if (wakeNote) {
       wakeNote.textContent = d.status === 'sleeping' ? 'The server is asleep to save power. It starts by itself when you join; then join again in about 30 seconds.'
         : d.status === 'starting' ? 'The server is starting. This page shows Online when you can join.'
-        : d.status === 'stopping' ? 'The server is stopping.' : '';
+        : d.status === 'stopping' ? 'The server is stopping.'
+        : d.status === 'closed' ? (d.closed || 'Closed') + '. It starts by itself when it opens.' : '';
     }
     if (wake && d.status === 'stopping') wake.hidden = false;
     if (startBtn) {

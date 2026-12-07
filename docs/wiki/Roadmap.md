@@ -11,8 +11,14 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-Nothing is scheduled yet. The proposed additions in [docs/design/roadmap.md](../design/roadmap.md)
-are picked from when the next release is planned.
+- **1.39: opening hours** *(planned)*. Pick the days and times a server is up (for example
+  weekdays 15:00–20:30 and weekends 09:00–22:00), and it starts and stops by itself, warning players
+  before it stops. Outside the hours it stays closed: sleep mode, the join page and Discord /start
+  say when it opens instead of starting it. The plan is in
+  [scheduled-start-stop.md](../design/scheduled-start-stop.md).
+
+Other proposed additions in [docs/design/roadmap.md](../design/roadmap.md) are picked from when the
+next release is planned.
 
 ## Recently shipped
 

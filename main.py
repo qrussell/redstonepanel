@@ -32,6 +32,7 @@ import core.activity as activity
 import core.notify as notify
 import core.setup as setup_guide
 import core.restarts as restarts
+import core.hours as hours
 import core.updates as updates
 import core.convert as convert
 import core.auth as auth
@@ -2260,6 +2261,39 @@ def set_restarts(server_name: str, req: RestartSchedule):
     _restart_call(manager._check_server, server_name)
     _restart_call(restarts.set_schedule, server_name, req.enabled, req.frequency, req.time, req.warn)
     return restarts.overview(server_name)
+
+# Opening hours (1.39, core/hours.py): the server starts and stops by itself on a weekly schedule
+class HoursRow(BaseModel):
+    days: List[int]
+    start: str
+    stop: str
+
+class HoursUpdate(BaseModel):
+    enabled: bool
+    rows: List[HoursRow]
+    warn: int = 5
+    show: bool = True
+    backup: bool = False
+
+def _hours_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except manager.ServerError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except hours.HoursError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.get("/api/servers/{server_name}/hours")
+def get_hours(server_name: str):
+    _hours_call(manager._check_server, server_name)
+    return hours.overview(server_name)
+
+@app.put("/api/servers/{server_name}/hours")
+def set_hours(request: Request, server_name: str, req: HoursUpdate):
+    _hours_call(manager._check_server, server_name)
+    body = {"enabled": req.enabled, "rows": [{"days": r.days, "start": r.start, "stop": r.stop} for r in req.rows],
+            "warn": req.warn, "show": req.show, "backup": req.backup}
+    return _hours_call(hours.set_hours, server_name, body, actor=request.state.user["username"])
 
 # Update alerts and automatic Bedrock updates (1.16.12, core/updates.py)
 class AutoUpdateSetting(BaseModel):

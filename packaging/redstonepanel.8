@@ -51,6 +51,13 @@ redstonepanel \- manage the RedstonePanel Minecraft server panel
 .B redstonepanel restart-server
 .I NAME
 .br
+.B redstonepanel hours
+.I NAME
+.BR show | on | off
+.br
+.B redstonepanel hours-run
+.I NAME
+.br
 .B redstonepanel map-draw
 .I NAME
 .RB [ \-\-now ]
@@ -244,6 +251,20 @@ warning time set in the panel's Maintenance tab, then restart the server. A stop
 left stopped, and the restart waits for a running backup of the same server. Each server's
 restart timer, \fBredstonepanel-restart@\fINAME\fB.timer\fR, runs this command; it fires the
 warning time before the restart time shown in the panel.
+.TP
+.BI "hours " NAME " show\fR|\fBon\fR|\fBoff"
+Show a game server's opening hours (1.39), or turn them on or off. The days and times are set on
+the server's Maintenance tab. While opening hours are on, the server starts and stops by itself
+at those times, the system doesn't start it at boot (the panel starts it after a boot only inside
+the hours, if Start at boot is on), and outside the hours sleep mode, the join page's Start button
+and Discord /start say when it opens instead of starting it.
+.TP
+.BI "hours-run " NAME
+Start or stop a game server for its opening hours. Each server's hours timer,
+\fBredstonepanel-hours@\fINAME\fB.timer\fR, runs this command at every opening time and, the
+warning time early, at every closing time; it works out which from the clock. At a closing time
+it warns players as \fBrestart-server\fR does, waits for a running backup, and stops the server
+(with sleep mode on it stays asleep, listening). Run at any other time it does nothing.
 .TP
 .BI "map-draw " NAME " \fR[\fB\-\-now\fR]"
 Draw the world map of a vanilla or Bedrock server (World & Maps \(-> Map). It uses the BlueMap

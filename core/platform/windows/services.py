@@ -590,13 +590,17 @@ def _create_task(name, xml):
             pass
 
 
+def _calendars(spec):
+    """Every OnCalendar= value of a timer (opening hours write several, 1.39)."""
+    return list((spec or {}).get("Timer", {}).get("OnCalendar") or [])
+
+
 def _next(timer):
-    spec = units.load(timer)
-    calendar = units.get(spec, "Timer", "OnCalendar")
-    if not calendar or not _task_exists(timer):
+    calendars = _calendars(units.load(timer))
+    if not calendars or not _task_exists(timer):
         return None
     try:
-        return units.next_run(calendar)
+        return units.next_run_any(calendars)
     except units.CalendarError:
         return None
 
@@ -604,7 +608,7 @@ def _next(timer):
 def enable_schedule_now(timer):
     """Makes (or replaces) the task for a .timer file, without the activity log."""
     spec = units.load(timer)
-    calendar = units.get(spec, "Timer", "OnCalendar")
+    calendar = _calendars(spec)
     if not calendar:
         return _done(1, stderr=f"{timer} has no schedule.")
     service = _timer_service(timer)

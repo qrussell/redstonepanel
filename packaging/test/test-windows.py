@@ -507,6 +507,7 @@ def main():
     code, r = p.post(f"/api/servers/{name}/action", {"action": "restart"}, timeout=300)
     check("Restart works", code == 200 and wait("listen", listening, 300, every=5), f"{code} {r}")
     restore_notifications(p, args)
+    opening_hours(p, name, listening)
 
     limits(p, args, name, listening)
     offsite_s3(p, args, name)
@@ -530,6 +531,49 @@ def main():
           code == 0 and f"{port}/tcp" in out and name in out, out[-600:])
 
     return finish(p, args, name, port)
+
+
+def opening_hours(p, name, listening):
+    """1.39: opening hours start and stop the server through its Task Scheduler task (one trigger
+    per opening and per closing less the warning), and the service is Manual meanwhile."""
+    section("Opening hours")
+    code, r = p.post(f"/api/servers/{name}/action", {"action": "stop"}, timeout=300)
+    check("the server is stopped for the test", code == 200 and wait("stopped", lambda: service_state(name) == "STOPPED", 150))
+    now = time.time()
+    def hm(minutes):
+        t = time.localtime(now + minutes * 60)
+        return t.tm_wday, f"{t.tm_hour:02d}:{t.tm_min:02d}"
+    day, start = hm(2)
+    _, stop = hm(5)
+    body = {"enabled": True, "rows": [{"days": [day], "start": start, "stop": stop}], "warn": 1, "show": True, "backup": False}
+    code, h = p.put(f"/api/servers/{name}/hours", body)
+    check("opening hours are saved", code == 200 and h.get("hours", {}).get("enabled") is True, f"{code} {str(h)[:300]}")
+    task = f"\\RedstonePanel\\redstonepanel-hours@{name}"
+    code, out = run(["schtasks", "/Query", "/TN", task, "/XML"])
+    check("Task Scheduler has the task with two triggers, run by the system",
+          code == 0 and out.count("<CalendarTrigger>") == 2 and "S-1-5-18" in out, out[-600:])
+    code, out = run(["sc", "qc", name])
+    check("the server's service is Manual while hours are on", "DEMAND_START" in out, out[-300:])
+    check("the server is closed now", bool(h.get("closed")), str(h.get("closed")))
+    print(f"        hours {start}-{stop}: waiting for the opening time")
+    check("the task started it at the opening time", wait("open", lambda: service_state(name) == "RUNNING", 240, every=5))
+    check("Minecraft is listening", wait("listen", listening, 300, every=5))
+    def logged(text):
+        c, log = p.get("/api/logs?lines=400")
+        return text in json.dumps(log)
+    print("        waiting for the closing time")
+    check("players are warned before closing (or the log says why not)",
+          wait("warn", lambda: logged("closing in 1 min") or logged("warned before it closed"), 300, every=5))
+    check("the task stopped it at the closing time", wait("close", lambda: service_state(name) == "STOPPED", 240, every=5))
+    check("the panel log says why", logged("opening hours ended"))
+    body["enabled"] = False
+    code, h = p.put(f"/api/servers/{name}/hours", body)
+    code2, out = run(["schtasks", "/Query", "/TN", task])
+    check("turning hours off removes the task", code == 200 and code2 != 0, f"{code} {out[-200:]}")
+    code, out = run(["sc", "qc", name])
+    check("... and the service starts at boot again", "AUTO_START" in out, out[-300:])
+    code, r = p.post(f"/api/servers/{name}/action", {"action": "start"}, timeout=120)
+    check("the server starts again after the test", code == 200 and wait("listen", listening, 300, every=5), f"{code} {r}")
 
 
 def port_check(p, name, port):

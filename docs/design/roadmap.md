@@ -3222,6 +3222,17 @@ proxied record would stop the game ports), or HAProxy on 443 with a DNS-only rec
 join pages open to anyone are shown. Quentin added a link to a static site: `GET /join/_community.json` (live summary; CORS only for the sites the admin lists) and `core/communitysync.py` (commits a status-free snapshot to any https git repository with a token kept in `community-token`, handed to git through the environment; checked every 10 minutes and on save). A fallback copy for when the servers are down is the separate
 `lab/redstonepanel-minecraft` static site (GitHub Pages).
 
+### 1.39: opening hours, scheduled start and stop *(planned)*
+
+Quentin, 6 Dec 2026: servers that start and stop on a weekly schedule. Plan:
+[scheduled-start-stop.md](scheduled-start-stop.md). Each server's Maintenance tab gets an
+**Opening hours** card (up to four rows of days with a start and stop time, warnings before the
+stop as for scheduled restarts). One systemd timer per server (`redstonepanel-hours@NAME`, a Task
+Scheduler task on Windows) runs `redstonepanel hours-run NAME`, which starts or stops the server to
+match the hours. Outside the hours sleep mode answers "Closed, opens ..." and doesn't wake, and
+join page Start and Discord /start are refused; Start at boot only starts it inside the hours. Set
+from the master for node servers, run by the node. Size: about a week.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as

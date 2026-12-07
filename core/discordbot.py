@@ -648,6 +648,9 @@ def _start(d, cfg, target, now, ephemeral=False, where="Discord"):
     if s.get("status") == "online":
         addr = _address(key, s)
         return _reply(f"**{label}** is already online." + (f" Join at {addr}." if addr else ""), ephemeral), None
+    if joinpage.closed_text(s):                  # 1.39: outside its opening hours
+        return _reply(f"**{label}** is closed now: {joinpage.closed_text(s)[len('Closed, '):]}. "
+                      f"It can't be started outside its opening hours.", ephemeral), None
     with _lock:
         if now - _starts.get(key, 0) < START_COOLDOWN:
             return _reply(f"**{label}** is already starting. It's usually ready in about a minute.", ephemeral), None

@@ -207,10 +207,24 @@ def systemd_time(when):
 def task_xml(command, arguments, calendar, description, catch_up=False, start=None, working_dir=None,
              time_limit="PT4H"):
     """The Task Scheduler definition (XML) that runs `command arguments` as the system account on
-    a schedule written as OnCalendar. catch_up: run as soon as possible after a missed start
+    a schedule written as OnCalendar (one value, or a list: a timer with several OnCalendar= lines,
+    as opening hours write, 1.39). catch_up: run as soon as possible after a missed start
     (systemd's Persistent=true)."""
-    cal = parse_calendar(calendar)
     start = start or datetime.datetime(2026, 1, 1)
+    calendars = [calendar] if isinstance(calendar, str) else list(calendar)
+    if not calendars:
+        raise CalendarError("No schedule.")
+    triggers = "".join(_triggers(parse_calendar(c), start) for c in calendars)
+    return _task(command, arguments, triggers, description, catch_up, working_dir, time_limit)
+
+
+def next_run_any(calendars, now=None):
+    """The soonest next run of several OnCalendar values."""
+    runs = [t for t in (next_run(c, now) for c in calendars) if t is not None]
+    return min(runs) if runs else None
+
+
+def _triggers(cal, start):
     first = start.replace(hour=cal["hours"][0], minute=cal["minute"], second=0, microsecond=0)
     if cal["days"] is not None:
         names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -230,7 +244,7 @@ def task_xml(command, arguments, calendar, description, catch_up=False, start=No
             t = first.replace(hour=h)
             triggers.append(f"<CalendarTrigger><StartBoundary>{t:%Y-%m-%dT%H:%M:%S}</StartBoundary>"
                             f"<Enabled>true</Enabled>{schedule}</CalendarTrigger>")
-    return _task(command, arguments, "".join(triggers), description, catch_up, working_dir, time_limit)
+    return "".join(triggers)
 
 
 def event_task_xml(command, arguments, source, event_ids, description, values=None):

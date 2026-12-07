@@ -157,6 +157,42 @@ and the restart happens at the time you chose. Things to know:
 - The schedule is a systemd timer (`redstonepanel-restart@<server>.timer`), so it works while
   the panel is stopped.
 
+## Opening hours
+
+**Maintenance → Opening Hours** starts and stops the server by itself on the days and times you
+pick, for example after school on weekdays and longer at weekends. Outside those hours the server
+stays closed.
+
+1. Tick **On**.
+2. In each row, tick the days and set when it opens and closes. A closing time earlier than the
+   opening time runs past midnight (Fri 20:00 to 01:00 closes on Saturday at 01:00). Use
+   **+ Add hours** for different times on other days (up to four rows; rows can't overlap).
+3. Choose a warning before it closes: none, or 1, 5, 10 or 15 minutes.
+4. Leave **Show the hours on its join page and in Discord** ticked to tell players when it's open.
+5. Tick **Back up after each scheduled stop** if you want a backup every time it closes.
+6. Click **Save hours**. The card says whether it is open now and when that changes.
+
+What happens:
+
+| When | What the panel does |
+| --- | --- |
+| Opening time | Starts the server. With sleep mode on, it is asleep instead and starts when a player joins. |
+| Closing time | Warns players ("Server closes in 5 minutes", then 1 minute and 10 seconds before), waits for a running backup, and stops it. |
+| You press **Start** outside the hours | It starts, and stops at the next closing time. |
+| You press **Stop** inside the hours | It stays stopped until the next opening time. |
+| The machine starts | The server starts only if it is inside its hours and **Start at boot** is on. |
+| A player joins outside the hours (sleep mode on) | Java shows "Closed, opens Mon 15:00" in the server list and when joining; Bedrock shows it in the server list. The server isn't started. |
+| Join page **Start**, Discord **/start** | Refused outside the hours, with when it opens. The join page and the Discord server list show **Closed**. |
+
+Things to know:
+
+- Times are the clock of the machine the server runs on. A server on a cluster node uses the
+  node's clock, and the node starts and stops it even when the master is off.
+- Scheduled restarts are skipped while the server is closed; backups still run.
+- The schedule is a systemd timer (`redstonepanel-hours@<server>.timer`; a Task Scheduler task on
+  Windows), so it works while the panel is stopped.
+- From the command line: `sudo redstonepanel hours minecraft-java show` (or `on` / `off`).
+
 ---
 
 [← Guide home](README.md) · [‹ 8. Maintenance: templates, export, update, uninstall](08-maintenance.md) · [10. World & Maps ›](10-worlds-and-maps.md)
