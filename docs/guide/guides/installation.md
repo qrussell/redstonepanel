@@ -103,7 +103,7 @@ command prompt on the PC.
    link, for 7 days, readable only by you and administrators). If you skip it, the random
    password is in `first-sign-in.txt` in the folder from step 2; choosing your own deletes that
    file. Later, **RedstonePanel** in the Start menu opens the panel, at the right address even
-   after you change the port or turn on HTTPS, and from 1.40 it signs you in with one click as
+   after you change the port or turn on HTTPS, and from 1.38.8 it signs you in with one click as
    your Windows account ([how](../02-sign-in.md#one-click-from-the-start-menu-windows)). A Windows account in **Administrators** can also
    sign in, as an admin; so can members of a local group named **RedstonePanel**. Windows
    accounts always sign in as admins; give everyone else a panel account under **Users**. Any

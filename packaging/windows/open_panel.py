@@ -1,11 +1,11 @@
-"""RedstonePanel in the Start menu (1.40): open the panel, signed in with one click.
+"""RedstonePanel in the Start menu (1.38.8): open the panel, signed in with one click.
 
 Run by the Start menu shortcut as `pythonw.exe -X utf8 -B open_panel.py`, as the person who
 clicked it (no console window). It asks the panel service for a one-use sign-in ticket over the
 local pipe \\\\.\\pipe\\RedstonePanel-SignIn, where Windows tells the panel who is asking, and
 opens the browser at the panel's sign-in page with the ticket after "#" (never sent to a
 server or written to a log; the page removes it from the address bar at once). Whatever goes
-wrong, it opens the panel's plain address instead, as the shortcut did before 1.40.
+wrong, it opens the panel's plain address instead, as the shortcut did before 1.38.8.
 
 Standard library only: it runs from the installer's embedded Python and imports nothing of the
 panel. Design: docs/design/start-menu-sign-in.md.

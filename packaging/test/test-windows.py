@@ -1185,7 +1185,7 @@ def _ticket(reply):
 
 
 def one_click(p):
-    """1.40: the Start menu's one-click sign-in. Test accounts ask the local pipe as an
+    """1.38.8: the Start menu's one-click sign-in. Test accounts ask the local pipe as an
     interactive sign-in (LogonUser + impersonation) and redeem the ticket over HTTP."""
     section("One-click sign-in from the Start menu")
     helper = os.path.join(PROGRAM, "app", "packaging", "windows", "open_panel.py")

@@ -1,6 +1,6 @@
 # One-click sign-in from the Start menu
 
-Status: **built for 1.40, Windows only** (go from Quentin 6 Dec 2026, "Go, Windows only") ·
+Status: **built for 1.38.8, Windows only** (go from Quentin 6 Dec 2026, "Go, Windows only") ·
 Written 6 Dec 2026 · The version number is set when it is released
 
 Asked for by Quentin on 6 Dec 2026 ("one-click sign-in from the Start menu shortcut"). Today

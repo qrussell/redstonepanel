@@ -77,7 +77,7 @@ password.
 **RedstonePanel**, and the panel must be on that same PC (a Windows account can't sign in to a
 Linux master, nor the other way round). A passwordless Microsoft account can't type a password:
 open **RedstonePanel** from the Start menu instead ([one click](02-sign-in.md#one-click-from-the-start-menu-windows),
-from 1.40), or sign in as **admin** once and add [Windows Hello](02-sign-in.md#windows-hello-passkeys).
+from 1.38.8), or sign in as **admin** once and add [Windows Hello](02-sign-in.md#windows-hello-passkeys).
 
 **The Start menu opens the sign-in page instead of signing me in.** The page says why. Usually
 the Windows account isn't in **Administrators** or the **RedstonePanel** group, or

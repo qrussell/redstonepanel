@@ -1354,7 +1354,7 @@ def write_open_link(url, folder=None):
 
 
 # ---------------------------------------------------------------------------
-# One-click sign-in from the Start menu (1.40)
+# One-click sign-in from the Start menu (1.38.8)
 # ---------------------------------------------------------------------------
 LOCAL_SIGNIN = True
 

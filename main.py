@@ -574,7 +574,7 @@ def first_sign_in_api(req: FirstSignInRequest, request: Request, response: Respo
     return auth.read_session_token(_set_session_cookie(request, response, {"u": name, "src": "panel",
                                                                            "v": u.get("session_version", 1)}))
 
-# --- 1.40: one-click sign-in from the Start menu (core/oneclick.py) ---
+# --- 1.38.8: one-click sign-in from the Start menu (core/oneclick.py) ---
 class OneClickRequest(BaseModel):
     ticket: str
 

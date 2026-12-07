@@ -43,7 +43,7 @@ DEFAULTS = {
     "key_file": "",
     "login_mode": "required",
     "require_2fa_admins": False,
-    # 1.40, Windows: the Start menu's RedstonePanel signs in the Windows account that clicked it
+    # 1.38.8, Windows: the Start menu's RedstonePanel signs in the Windows account that clicked it
     "start_menu_sign_in": True,
     "trusted_networks": DEFAULT_TRUSTED_NETWORKS,
     "extra_hosts": [],

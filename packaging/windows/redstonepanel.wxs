@@ -57,7 +57,7 @@
 
     <!-- 1.24: RedstonePanel in the Start menu opens the panel in the browser, at the address in
          RedstonePanel.url next to the program, which setup.py writes and the panel rewrites on every
-         start, so it follows a changed port or HTTPS. 1.40: through open_panel.py (no console
+         start, so it follows a changed port or HTTPS. 1.38.8: through open_panel.py (no console
          window), which asks the panel for a one-click sign-in for the Windows account that clicked. -->
     <DirectoryRef Id="ProgramMenuFolder">
       <Component Id="StartMenu" Guid="7C2F5A0E-6B1D-4E59-9A43-2D8E61B0C4F7" Win64="yes">

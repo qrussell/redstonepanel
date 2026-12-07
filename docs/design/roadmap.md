@@ -3242,7 +3242,7 @@ until it's agreed.
 **Security**
 
 - ~~**Two-factor sign-in (TOTP).**~~ *Scheduled as 1.16.7 (item 15 above).*
-- **One-click sign-in from the Start menu** (Quentin, 6 Dec 2026; *built for 1.40, Windows
+- **One-click sign-in from the Start menu** (Quentin, 6 Dec 2026; *built for 1.38.8, Windows
   only*). The Windows Start menu's **RedstonePanel** opens the panel already signed in as the
   Windows account that clicked it, when that account may use the panel. A small helper gets a
   one-use, 2-minute ticket from the panel over a local named pipe, where Windows says who is

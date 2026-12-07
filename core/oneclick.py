@@ -1,4 +1,4 @@
-"""One-click sign-in from the Start menu (1.40, Windows).
+"""One-click sign-in from the Start menu (1.38.8, Windows).
 
 The Start menu's RedstonePanel runs a small helper as the person who clicked it. The helper asks
 the panel for a ticket over a local channel where the system says who is asking

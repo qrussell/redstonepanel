@@ -856,7 +856,7 @@ def write_open_link(url, folder=None):
     return None
 
 
-# One-click sign-in from the Start menu (1.40) is Windows only for now (Quentin, 6 Dec 2026).
+# One-click sign-in from the Start menu (1.38.8) is Windows only for now (Quentin, 6 Dec 2026).
 LOCAL_SIGNIN = False
 
 

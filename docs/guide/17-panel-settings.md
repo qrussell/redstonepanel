@@ -156,7 +156,7 @@ can't do anything else until they have. Set it up for your own account first; th
 turn this on before you do. While it's on, admins can't turn their own two-factor off (another
 admin or `reset-2fa` can reset it). Users (not admins) can still choose.
 
-**One-click sign-in from the Start menu** (Windows panels, from 1.40, on by default):
+**One-click sign-in from the Start menu** (Windows panels, from 1.38.8, on by default):
 **RedstonePanel** in the PC's Start menu opens the panel signed in as the Windows account that
 clicked it, if that account may use the panel; two-factor is still asked. Turn it off if other
 people use that PC with an administrator account. See

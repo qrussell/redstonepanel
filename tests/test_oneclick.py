@@ -1,4 +1,4 @@
-"""1.40: one-click sign-in from the Windows Start menu (core/oneclick.py, the /api/auth/oneclick
+"""1.38.8: one-click sign-in from the Windows Start menu (core/oneclick.py, the /api/auth/oneclick
 route, the Start menu helper packaging/windows/open_panel.py and the pipe's pure parts).
 Run: python -m unittest discover -s tests
 """

@@ -97,7 +97,7 @@ ten. **Remove** takes one away; an admin's **Reset two-factor** (or **Remove pas
 
 ## One click from the Start menu (Windows)
 
-From 1.40, **RedstonePanel** in the Windows Start menu opens the panel already signed in as the
+From 1.38.8, **RedstonePanel** in the Windows Start menu opens the panel already signed in as the
 Windows account you're using, with no password to type, when that account may use the panel
 (it is in **Administrators** or a local group named **RedstonePanel**). This also works for a
 passwordless Microsoft account, which can't sign in with a password.
@@ -114,7 +114,7 @@ passwordless Microsoft account, which can't sign in with a password.
 Anyone signed in to that PC with such an account can open the panel this way, and so can a
 program running as that account. If other people use the PC with an administrator account,
 turn it off: **⚙️ Panel Settings → Basics → Sign-in → One-click sign-in from the Start menu**.
-Then the Start menu opens the sign-in page, as before 1.40. Linux panels don't have it.
+Then the Start menu opens the sign-in page, as before 1.38.8. Linux panels don't have it.
 
 ## On a phone
 

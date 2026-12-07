@@ -1,4 +1,4 @@
-"""One-click sign-in from the Start menu (1.40): the local pipe the shortcut's helper asks.
+"""One-click sign-in from the Start menu (1.38.8): the local pipe the shortcut's helper asks.
 
 The panel service (the system account) serves \\\\.\\pipe\\RedstonePanel-SignIn. The Start menu's
 RedstonePanel runs packaging/windows/open_panel.py as the person who clicked it; the helper
