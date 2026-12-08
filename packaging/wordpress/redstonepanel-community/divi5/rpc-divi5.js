@@ -2,7 +2,7 @@
    packages through window.divi.* and registers one module per section. */
 ( function () {
 	'use strict';
-	var cfg = window.rpcDivi5, wp = window.wp, divi = window.divi;
+	var cfg = window.rspcDivi5, wp = window.wp, divi = window.divi;
 	// Divi 5 ships its own React copy (window.vendor.React); its modules must use that one, not WordPress's.
 	var React = ( window.vendor && window.vendor.React ) || window.React;
 	if ( ! cfg || ! wp || ! wp.hooks || ! divi || ! React ) { window.console.warn( '[RedstonePanel Community] Divi 5 packages not found' ); return; }
@@ -62,7 +62,7 @@
 	function storeReady() {
 		try { return !! ( divi.data && divi.data.select && divi.data.select( 'divi/module-library' ) ); } catch ( e ) { return false; }
 	}
-	wp.hooks.addAction( 'divi.moduleLibrary.registerModuleLibraryStore.after', 'rpc-community', registerAll );
+	wp.hooks.addAction( 'divi.moduleLibrary.registerModuleLibraryStore.after', 'rspc-community', registerAll );
 	if ( storeReady() ) { registerAll(); } else {
 		var tries = 0, t = setInterval( function () {
 			if ( done || ++tries > 200 ) { clearInterval( t ); return; }

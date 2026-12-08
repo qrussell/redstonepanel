@@ -1,5 +1,5 @@
 <?php
 return array(
 	'dependencies' => array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render' ),
-	'version'      => RPC_VERSION,
+	'version'      => RSPC_VERSION,
 );

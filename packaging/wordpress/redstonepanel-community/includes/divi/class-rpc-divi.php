@@ -9,16 +9,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-abstract class RPC_Divi_Module extends ET_Builder_Module {
+abstract class RSPC_Divi_Module extends ET_Builder_Module {
 	public $vb_support = 'partial';
 	public $icon_path  = '';
-	/** Section name in RPC_Render::SECTIONS. */
+	/** Section name in RSPC_Render::SECTIONS. */
 	protected $rpc_section = '';
 	/** Which of the shared switches this element has. */
 	protected $rpc_uses = array();
 
 	public function init() {
-		$label                  = RPC_Render::SECTIONS[ $this->rpc_section ];
+		$label                  = RSPC_Render::SECTIONS[ $this->rpc_section ];
 		$this->name             = 'Community: ' . $label;
 		$this->plural           = 'Community: ' . $label;
 		$this->slug             = 'rpc_' . $this->rpc_section;
@@ -49,7 +49,7 @@ abstract class RPC_Divi_Module extends ET_Builder_Module {
 		$yn = function ( $label ) {
 			return array( 'label' => $label, 'type' => 'yes_no_button', 'options' => array( 'on' => 'Yes', 'off' => 'No' ), 'default' => 'on', 'toggle_slug' => 'main_content' );
 		};
-		$labels = array( 'heading' => 'Show the heading', 'discord' => 'Show the Discord button', 'addresses' => 'Show addresses', 'copy' => 'Show Copy buttons', 'status' => 'Show status and players', 'join' => 'Show "How to join" buttons' );
+		$labels = array( 'heading' => 'Show the heading', 'discord' => 'Show the Discord button', 'addresses' => 'Show addresses', 'copy' => 'Show Copy buttons', 'status' => 'Show status and players', 'join' => 'Show "How to join" buttons', 'connect' => 'Show "Ports and how to connect"' );
 		$f = array(
 			'rpc_style' => array(
 				'label' => 'Look', 'type' => 'select', 'toggle_slug' => 'main_content', 'default' => 'panel',
@@ -61,7 +61,7 @@ abstract class RPC_Divi_Module extends ET_Builder_Module {
 		}
 		if ( 'servers' === $this->rpc_section ) {
 			$f['rpc_layout'] = array( 'label' => 'Layout', 'type' => 'select', 'toggle_slug' => 'main_content', 'default' => 'auto',
-				'options' => array( 'auto' => 'Automatic', 'grid-1' => '1 column', 'grid-2' => '2 columns', 'grid-3' => '3 columns', 'grid-4' => '4 columns', 'list' => 'List' ) );
+				'options' => array( 'auto' => 'As set in the panel', 'fit' => 'As many columns as fit', 'grid-1' => '1 column', 'grid-2' => '2 columns', 'grid-3' => '3 columns', 'grid-4' => '4 columns', 'list' => 'List' ) );
 			$f['rpc_servers'] = array( 'label' => 'Only these servers', 'type' => 'text', 'toggle_slug' => 'main_content', 'description' => 'Titles, comma separated. Empty shows all.' );
 		}
 		if ( in_array( $this->rpc_section, array( 'servers', 'announcements' ), true ) ) {
@@ -81,52 +81,52 @@ abstract class RPC_Divi_Module extends ET_Builder_Module {
 				$a[ $k ] = $p[ 'rpc_' . $k ];
 			}
 		}
-		RPC_Plugin::enqueue_assets();
-		$html = RPC_Render::single( $this->rpc_section, RPC_Source::get(), array_merge( RPC_Render::defaults(), $a ) );
+		RSPC_Plugin::enqueue_assets();
+		$html = RSPC_Render::single( $this->rpc_section, RSPC_Source::get(), array_merge( RSPC_Render::defaults(), $a ) );
 		return sprintf( '<div%1$s class="%2$s">%3$s</div>', $this->module_id( false ), $this->module_classname( $render_slug ), $html );
 	}
 }
 
-class RPC_Divi_Header extends RPC_Divi_Module {
+class RSPC_Divi_Header extends RSPC_Divi_Module {
 	protected $rpc_section = 'header';
 	protected $rpc_uses    = array( 'discord' );
 }
-class RPC_Divi_Welcome extends RPC_Divi_Module {
+class RSPC_Divi_Welcome extends RSPC_Divi_Module {
 	protected $rpc_section = 'welcome';
 }
-class RPC_Divi_Discord extends RPC_Divi_Module {
+class RSPC_Divi_Discord extends RSPC_Divi_Module {
 	protected $rpc_section = 'discord';
 }
-class RPC_Divi_Steps extends RPC_Divi_Module {
+class RSPC_Divi_Steps extends RSPC_Divi_Module {
 	protected $rpc_section = 'steps';
 	protected $rpc_uses    = array( 'heading' );
 }
-class RPC_Divi_Servers extends RPC_Divi_Module {
+class RSPC_Divi_Servers extends RSPC_Divi_Module {
 	protected $rpc_section = 'servers';
-	protected $rpc_uses    = array( 'heading', 'addresses', 'copy', 'status', 'join' );
+	protected $rpc_uses    = array( 'heading', 'addresses', 'copy', 'status', 'join', 'connect' );
 }
-class RPC_Divi_Announcements extends RPC_Divi_Module {
+class RSPC_Divi_Announcements extends RSPC_Divi_Module {
 	protected $rpc_section = 'announcements';
 	protected $rpc_uses    = array( 'heading' );
 }
-class RPC_Divi_Rules extends RPC_Divi_Module {
+class RSPC_Divi_Rules extends RSPC_Divi_Module {
 	protected $rpc_section = 'rules';
 	protected $rpc_uses    = array( 'heading' );
 }
-class RPC_Divi_Faq extends RPC_Divi_Module {
+class RSPC_Divi_Faq extends RSPC_Divi_Module {
 	protected $rpc_section = 'faq';
 	protected $rpc_uses    = array( 'heading' );
 }
-class RPC_Divi_Updated extends RPC_Divi_Module {
+class RSPC_Divi_Updated extends RSPC_Divi_Module {
 	protected $rpc_section = 'updated';
 }
 
-new RPC_Divi_Header();
-new RPC_Divi_Welcome();
-new RPC_Divi_Discord();
-new RPC_Divi_Steps();
-new RPC_Divi_Servers();
-new RPC_Divi_Announcements();
-new RPC_Divi_Rules();
-new RPC_Divi_Faq();
-new RPC_Divi_Updated();
+new RSPC_Divi_Header();
+new RSPC_Divi_Welcome();
+new RSPC_Divi_Discord();
+new RSPC_Divi_Steps();
+new RSPC_Divi_Servers();
+new RSPC_Divi_Announcements();
+new RSPC_Divi_Rules();
+new RSPC_Divi_Faq();
+new RSPC_Divi_Updated();

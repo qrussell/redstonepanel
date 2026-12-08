@@ -36,10 +36,12 @@ Tested with Divi 4.27.6 and Divi 5.0.1, on a normal page and in the visual build
 
 | Option | Values |
 | --- | --- |
-| `layout` | `auto`, `grid-1` to `grid-4`, `list` |
+| `layout` | `auto` (the layout picked in the panel, the default), `fit` (as many columns as fit), `grid-1` to `grid-4`, `list` |
 | `servers` | server titles, comma separated (default: all) |
 | `style` | `panel` (the panel's style and colour) or `theme` (matches your WordPress theme) |
-| `header`, `steps`, `discord`, `announcements`, `rules`, `faq` | `no` hides that part |
+| `header`, `welcome`, `steps`, `discord`, `announcements`, `rules`, `faq`, `connect` (Ports and how to connect), `updated`, `credit` | `no` hides that part |
+
+The panel's style uses the logo, colour and server layout set on the panel's Community page. It is light or dark to match the visitor's device; if your site has its own light/dark switch that sets `class="dark"`/`"light"` or `data-theme` on `<html>`, it follows that instead.
 
 ## When the panel can't be reached
 
@@ -52,6 +54,10 @@ The status box in **Settings > RedstonePanel Community** shows the last successf
 ## Updates
 
 The plugin checks the RedstonePanel releases on GitHub twice a day for a newer plugin zip. When there is one it shows in **Dashboard > Updates** and **Plugins** like any plugin: update with one click, or turn on **Enable auto-updates**. Panel releases that didn't change the plugin don't offer an update. Turn the check off in the settings if you prefer.
+
+Version 0.2.0 renamed the plugin's stored settings; they are carried over automatically when you update from 0.1.0.
+
+The plugin can also be published on WordPress.org (optional); the copy from WordPress.org gets its updates from there instead of GitHub. How releases work: [packaging/wordpress/RELEASING.md](../../../packaging/wordpress/RELEASING.md).
 
 ## When it doesn't work
 

@@ -10,7 +10,7 @@
 			return el( 'div', wp.blockEditor.useBlockProps(),
 				el( wp.blockEditor.InspectorControls, null,
 					el( C.PanelBody, { title: 'Community page' },
-						el( C.SelectControl, { label: 'Server layout', value: a.layout, options: [ 'auto', 'grid-1', 'grid-2', 'grid-3', 'grid-4', 'list' ].map( function ( v ) { return { label: v, value: v }; } ), onChange: function ( v ) { set( { layout: v } ); } } ),
+						el( C.SelectControl, { label: 'Server layout', value: a.layout, options: [ { label: 'As set in the panel', value: 'auto' }, { label: 'As many columns as fit', value: 'fit' }, { label: '1 column', value: 'grid-1' }, { label: '2 columns', value: 'grid-2' }, { label: '3 columns', value: 'grid-3' }, { label: '4 columns', value: 'grid-4' }, { label: 'List', value: 'list' } ], onChange: function ( v ) { set( { layout: v } ); } } ),
 						el( C.SelectControl, { label: 'Style', value: a.style, options: [ { label: 'Plugin default', value: '' }, { label: 'Use the panel\'s style', value: 'panel' }, { label: 'Match my theme', value: 'theme' } ], onChange: function ( v ) { set( { style: v } ); } } ),
 						el( C.TextControl, { label: 'Only these servers (comma separated titles)', value: a.servers, onChange: function ( v ) { set( { servers: v } ); } } ),
 						toggle( 'header', 'Header' ), toggle( 'steps', 'Get started steps' ), toggle( 'announcements', 'Announcements' ), toggle( 'rules', 'Rules' ), toggle( 'faq', 'Questions' )

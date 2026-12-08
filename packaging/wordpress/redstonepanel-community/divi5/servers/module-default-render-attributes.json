@@ -9,6 +9,7 @@
      "copy": "on",
      "status": "on",
      "join": "on",
+     "connect": "on",
      "layout": "auto",
      "servers": "",
      "limit": "0"
