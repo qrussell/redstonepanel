@@ -9,6 +9,14 @@ the dashboard.
 
 ---
 
+## 1.39.0: Opening hours *(December 2026)*
+
+- **Opening hours:** under **Maintenance → Opening Hours**, pick the days and times a server is up, for example weekdays 15:00 to 20:30 and weekends 09:00 to 22:00. It starts at the opening time and warns players, then stops at the closing time, with an optional backup after each stop.
+- **Closed in between:** sleep mode answers *Closed, opens ...* and doesn't wake, join page **Start** and Discord **/start** say when it opens, and the join page and Discord server list show **Closed** with the hours. **Start** by hand still works and runs until the next closing time.
+- Works on Windows and for node servers set from the master. See [Opening hours](../09-backups.md#opening-hours).
+
+[Release notes](../../../release-notes/v1.39.0.md)
+
 ## 1.38.8: One-click sign-in from the Start menu, and invite links on every Discord button *(December 2026)*
 
 - **Start menu sign-in (Windows):** **RedstonePanel** in the Start menu opens the panel already signed in as your Windows account, when it may use the panel. Two-factor is still asked, and a switch under **Panel Settings → Basics → Sign-in** turns it off. See [One click from the Start menu](../02-sign-in.md#one-click-from-the-start-menu-windows).

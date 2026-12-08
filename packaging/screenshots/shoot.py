@@ -543,6 +543,15 @@ class Shooter:
             shot("scheduled-restarts")
         step("scheduled restarts", restarts)
 
+        # 1.39: the Opening Hours card (left off: its suggested rows, nothing scheduled)
+        def opening_hours():
+            self.open_server("minecraft-java", tab="maintenance")
+            page.wait_for_selector("#hours-enabled", timeout=15000)
+            page.evaluate("document.getElementById('hours-card').scrollIntoView({block: 'start'})")
+            page.wait_for_timeout(500)
+            shot("opening-hours", element="#hours-card")
+        step("opening hours", opening_hours)
+
         # 1.16.12: the Paper server (1.21.4 in the demo) has an update alert; Bedrock updates itself
         def updates():
             self.open_server("minecraft-java", tab="maintenance")

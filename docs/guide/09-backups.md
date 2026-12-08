@@ -163,6 +163,8 @@ and the restart happens at the time you chose. Things to know:
 pick, for example after school on weekdays and longer at weekends. Outside those hours the server
 stays closed.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/opening-hours.png"><img src="images/opening-hours.png" alt="The Opening Hours card: weekdays 15:00 to 20:30 and weekends 09:00 to 22:00, a warning before closing, and switches for the join page and a backup after each stop"></picture>
+
 1. Tick **On**.
 2. In each row, tick the days and set when it opens and closes. A closing time earlier than the
    opening time runs past midnight (Fri 20:00 to 01:00 closes on Saturday at 01:00). Use
