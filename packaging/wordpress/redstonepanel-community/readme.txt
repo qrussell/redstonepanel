@@ -72,7 +72,7 @@ This plugin connects to services you configure; it sends no data about your site
 * Fix: "By RedstonePanel" on the Plugins screen links to the RedstonePanel website.
 * Fix: a status that appears after the page loaded (panel back up) now shows without reloading.
 * Fix: settings are carried over from 0.1.0 automatically (stored under new names).
-* Under the hood: WordPress.org-ready readme and build; the update popup links the plugin's changelog.
+* Under the hood: GPL licence file in the zip; WordPress.org-ready readme and build; the update popup links the plugin's changelog.
 
 = 0.1.0 =
 * First version.

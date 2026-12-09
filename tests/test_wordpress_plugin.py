@@ -45,6 +45,7 @@ class WordPressPlugin(unittest.TestCase):
         self.assertEqual(os.path.basename(path), "redstonepanel-community.zip")
         names = zipfile.ZipFile(path).namelist()
         self.assertIn("redstonepanel-community/readme.txt", names)
+        self.assertIn("redstonepanel-community/LICENSE", names)
         self.assertNotIn("redstonepanel-community/includes/class-rpc-updater.php", names)
 
     def test_readme_matches_version(self):
