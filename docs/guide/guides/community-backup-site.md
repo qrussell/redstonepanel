@@ -45,7 +45,10 @@ the format is the same.
 
 ## Putting it in WordPress or another site
 
-Read the JSON yourself: see the [reference](community-json-reference.md). A page in WordPress can
+On WordPress, use the free **RedstonePanel Community** plugin: it does all of this for you, and takes this
+backup copy as its **Backup address**. See [Show your community page on a WordPress site](wordpress-plugin.md).
+
+For another site, read the JSON yourself: see the [reference](community-json-reference.md). A page in WordPress can
 fetch the live summary on the server, keep the last good answer, and show the community with
 your theme's own look.
 

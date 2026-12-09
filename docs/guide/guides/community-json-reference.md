@@ -3,7 +3,8 @@
 For people who build the community page into another site: a WordPress page or plugin, a static
 site, a game-server list. The panel publishes everything its **Community page** shows as one JSON
 document. You read it; you never need a key. For the setup steps see
-[A backup community page](community-backup-site.md).
+[A backup community page](community-backup-site.md). On WordPress you don't need to write any code: the
+[RedstonePanel Community plugin](wordpress-plugin.md) reads this document for you.
 
 ## Where it is
 
