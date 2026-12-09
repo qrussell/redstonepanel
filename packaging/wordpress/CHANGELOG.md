@@ -26,7 +26,8 @@ Shows what the panel's Community page has gained since 0.1.0, in light or dark.
 - Settings are now stored under new names (`rspc_*`); they are carried over from 0.1.0 the first time 0.1.1 runs. Pages built with the block, shortcodes or Divi modules keep working unchanged.
 
 ### Under the hood
-- Ready for an optional WordPress.org listing: full `readme.txt` (installation, FAQ, external services), a 4-letter code prefix, and a `--wporg` build without the GitHub updater (see `packaging/wordpress/RELEASING.md`).
+- The plugin zip now carries its licence (GPL-2.0-or-later) as `LICENSE`.
+- Ready for an optional WordPress.org listing: full `readme.txt` (installation, FAQ, external services), a 4-letter code prefix, and a `--wporg` build without the GitHub updater (see https://github.com/qrussell/redstonepanel/blob/main/packaging/wordpress/RELEASING.md).
 
 ## 0.1.0 (2026-12-05)
 

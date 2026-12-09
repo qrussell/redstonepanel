@@ -20,7 +20,7 @@ svn update -q --set-depth immediates "$WORK/svn/tags"
 rm -rf "$WORK/unzip" && mkdir "$WORK/unzip" && unzip -q "$WORK/dist/wporg/$SLUG.zip" -d "$WORK/unzip"
 find "$WORK/svn/trunk" -mindepth 1 -maxdepth 1 ! -name .svn -exec rm -rf {} +
 cp -R "$WORK/unzip/$SLUG/." "$WORK/svn/trunk/"
-find "$ROOT/packaging/wordpress/wordpress-org" -maxdepth 1 \( -name '*.png' -o -name '*.jpg' -o -name '*.gif' -o -name '*.svg' \) -exec cp {} "$WORK/svn/assets/" \;
+find "$ROOT/packaging/wordpress/.wordpress-org" -maxdepth 1 \( -name '*.png' -o -name '*.jpg' -o -name '*.gif' -o -name '*.svg' \) -exec cp {} "$WORK/svn/assets/" \;
 
 cd "$WORK/svn"
 svn add -q --force trunk assets

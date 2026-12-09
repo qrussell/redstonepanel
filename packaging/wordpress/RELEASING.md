@@ -14,6 +14,12 @@ of its own. GitLab is the source of truth; GitHub is the push mirror. It has its
   (`includes/class-rpc-updater.php`) and are offered an update only when the zip's version is higher than
   what they run. So a plugin change that isn't released with a version bump never reaches anyone.
 
+Conventions (from the wordpress-plugin-release skill, adapted): code prefix `rspc` (4+ characters; Divi slugs
+`rpc_*`, block names and shortcodes stay as they are because pages store them); GPL-2.0-or-later with `LICENSE` in the
+zip; Author URI https://redstonepanel.cielocloud.org (Quentin's choice for this plugin); CHANGELOG uses full URLs.
+Steps of the skill that don't apply here: own repository, `bin/build-zip.sh`/`build-zip.ps1` (use
+`packaging/build-wordpress.py`), plugin tags and the plugin's own CI release jobs (the panel's release carries the zip).
+
 ## Changing the plugin
 
 1. Branch from GitLab `main`, change the plugin, open a GitLab MR (never on GitHub).
@@ -44,9 +50,11 @@ Nothing here is required for a panel release. Use it once the plugin is listed (
   (`wp plugin install plugin-check --activate && wp plugin check redstonepanel-community` in a WordPress
   that has the --wporg build installed; the cloud can't download plugin-check, so do this where
   wordpress.org is reachable). Check `Tested up to:` against the newest WordPress.
+- **Until it is approved:** after each plugin version, copy the fresh --wporg zip to project files
+  `redstonepanel-community-wporg/redstonepanel-community.zip`, ready to upload.
 - **First submission** (once): upload the --wporg zip at https://wordpress.org/plugins/developers/add/
   (account qrussell). Reviewers may ask for changes; they go through a GitLab MR like any change.
-- **Directory pictures** go in `packaging/wordpress/wordpress-org/` (see its README) and are copied to SVN `assets/`.
+- **Directory pictures** go in `packaging/wordpress/.wordpress-org/` (see its README) and are copied to SVN `assets/`.
 - **Each listed release:** after the panel release that carries the new plugin version is tagged, run
   `packaging/wordpress/wporg-deploy.sh X.Y.Z` on a machine with `svn`. It builds the --wporg zip, updates SVN
   `trunk/`, copies it to `tags/X.Y.Z/`, syncs `assets/`, shows the changes and asks before committing.
