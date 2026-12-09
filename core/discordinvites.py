@@ -381,7 +381,8 @@ def describe(link, names=None, cfg=None):
     role = lambda r: names.get(r) or "a role"                                # noqa: E731
     roles = lambda ids: " and ".join(role(r) for r in ids)                   # noqa: E731
     gives = roles(_give_roles(cfg, link)) or "no role (no Member role is set)"
-    takes = [r for r in (link.get("take") or []) + list(cfg.get("approve_take") or []) if r]
+    takes = [r for r in dict.fromkeys((link.get("take") or []) + list(cfg.get("approve_take") or []))
+             if r and r != cfg.get("applicant_role")]                   # Applicant always goes: not news
     t = link.get("type")
     qs = len(link.get("questions") or [])
     lobby = (f"{role(cfg['applicant_role'])} until a moderator approves, then " if cfg.get("applicant_role")
