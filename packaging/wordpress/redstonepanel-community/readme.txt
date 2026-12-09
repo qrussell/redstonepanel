@@ -69,7 +69,7 @@ This plugin connects to services you configure; it sends no data about your site
 * Feature: "Closed" (opening hours), "Stopping" and "Asleep" server states.
 * Fix: each server address sits on one line with Copy under it (grid) or beside it (list), as on the panel. Sites that installed the first 0.1.0 zip never got this.
 * Feature: "Check for updates" link under the plugin on the Plugins screen asks GitHub right away; Dashboard > Updates > "Check again" does too.
-* Fix: "By RedstonePanel" on the Plugins screen links to the RedstonePanel website.
+* Fix: "By RedstonePanel" on the Plugins screen links to the RedstonePanel project on GitHub.
 * Fix: a status that appears after the page loaded (panel back up) now shows without reloading.
 * Fix: settings are carried over from 0.1.0 automatically (stored under new names).
 * Under the hood: GPL licence file in the zip; WordPress.org-ready readme and build; the update popup links the plugin's changelog.

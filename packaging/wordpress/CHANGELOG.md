@@ -19,7 +19,7 @@ Shows what the panel's Community page has gained since 0.1.0, in light or dark.
 ### Fixes
 - Each server address sits on one line with Copy under it (grid) or beside it (list), as on the panel. Sites that installed the first 0.1.0 zip never got this, because the version number didn't change.
 - When the panel comes back after the page was drawn from a saved copy, status and players now appear without reloading.
-- "By RedstonePanel" on the Plugins screen links to https://redstonepanel.cielocloud.org.
+- "By RedstonePanel" on the Plugins screen links to the project on GitHub (https://github.com/qrussell/redstonepanel); the plugin's website is https://redstonepanel.cielocloud.org.
 - The update popup shows a link to this changelog instead of the whole panel release notes, plus the WordPress and PHP versions the plugin needs.
 
 ### Upgrading

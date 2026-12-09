@@ -16,7 +16,7 @@ of its own. GitLab is the source of truth; GitHub is the push mirror. It has its
 
 Conventions (from the wordpress-plugin-release skill, adapted): code prefix `rspc` (4+ characters; Divi slugs
 `rpc_*`, block names and shortcodes stay as they are because pages store them); GPL-2.0-or-later with `LICENSE` in the
-zip; Author URI https://redstonepanel.cielocloud.org (Quentin's choice for this plugin); CHANGELOG uses full URLs.
+zip; Author RedstonePanel with Author URI https://github.com/qrussell/redstonepanel and Plugin URI https://redstonepanel.cielocloud.org (Quentin's choice for this plugin); CHANGELOG uses full URLs.
 Steps of the skill that don't apply here: own repository, `bin/build-zip.sh`/`build-zip.ps1` (use
 `packaging/build-wordpress.py`), plugin tags and the plugin's own CI release jobs (the panel's release carries the zip).
 

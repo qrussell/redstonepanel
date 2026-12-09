@@ -142,6 +142,10 @@ Object.assign(ServerApp, {
 		</div>
 		<div class="${card}">
 			<h3 class="${h}">A website of your own (optional)</h3>
+			<div class="mb-3 p-3 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+				<p class="text-sm text-gray-900 dark:text-white"><b>Have a WordPress site?</b> The free <b>RedstonePanel Community</b> plugin shows this page on it, with live status, in a block, a shortcode or Divi modules. It reads the summary below for you, so you only type this page's address.</p>
+				<p class="${note} mt-1"><a class="underline" href="https://github.com/qrussell/redstonepanel/releases/latest" target="_blank" rel="noopener">Download the plugin</a> (redstonepanel-community-&hellip;.zip on the latest release) &middot; <a class="underline" href="${HELP_BASE}guides/wordpress-plugin.md" target="_blank" rel="noopener">How to set it up</a></p>
+			</div>
 			<p class="${note} mb-2">A static site (GitHub Pages or any host) can show your community even when your servers are down. It reads this summary while the panel answers and a saved copy when it doesn't. The summary holds only what the public page shows, no keys.</p>
 			<label class="${note}">Summary address (for the site)<input readonly onclick="this.select()" class="${field} mt-1 font-mono" value="${esc(d.json_url || 'Set the join pages\' address first')}"></label>
 			<label class="${note} block mt-3">Sites allowed to read it, one per line<textarea id="cm-origins" rows="2" class="${field} mt-1 font-mono" placeholder="https://rp-minecraft.example.org">${esc(c.site_origins.join('\n'))}</textarea></label>
