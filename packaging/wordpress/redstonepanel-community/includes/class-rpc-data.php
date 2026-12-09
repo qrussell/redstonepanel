@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class RPC_Data {
+class RSPC_Data {
 	const FORMAT = 1;
 	const JSON_PATH = '/join/_community.json';
 
@@ -20,7 +20,7 @@ class RPC_Data {
 		if ( ! preg_match( '#^[a-z][a-z0-9+.-]*://#i', $in ) ) {
 			$in = 'https://' . $in;
 		}
-		$p = parse_url( $in );
+		$p = self::parse( $in );
 		if ( ! $p || empty( $p['host'] ) || strtolower( $p['scheme'] ) !== 'https' || isset( $p['user'] ) || isset( $p['pass'] ) ) {
 			return '';
 		}
@@ -51,7 +51,7 @@ class RPC_Data {
 		if ( ! preg_match( '#^[a-z][a-z0-9+.-]*://#i', $in ) ) {
 			$in = 'https://' . $in;
 		}
-		$p = parse_url( $in );
+		$p = self::parse( $in );
 		if ( ! $p || empty( $p['host'] ) || strtolower( $p['scheme'] ) !== 'https' || isset( $p['user'] ) || isset( $p['pass'] ) ) {
 			return '';
 		}
@@ -80,7 +80,7 @@ class RPC_Data {
 
 	public static function https_url( $v ) {
 		$v = self::text( $v, 500 );
-		$p = parse_url( $v );
+		$p = self::parse( $v );
 		return ( $p && isset( $p['scheme'], $p['host'] ) && 'https' === strtolower( $p['scheme'] ) && ! isset( $p['user'] ) ) ? $v : '';
 	}
 
@@ -93,7 +93,7 @@ class RPC_Data {
 	 * The panel's JSON text -> a cleaned array, or a string describing why it can't be used.
 	 * Unknown fields are dropped; every text is length-limited; links must be https.
 	 */
-	public static function clean( $json ) {
+	public static function clean( $json, $from = '' ) {
 		$raw = json_decode( (string) $json, true );
 		if ( ! is_array( $raw ) || ! isset( $raw['servers'] ) && ! isset( $raw['name'] ) ) {
 			return 'The address answered, but not with the panel\'s community data.';
@@ -112,7 +112,11 @@ class RPC_Data {
 			'show_steps'  => ! empty( $raw['show_steps'] ),
 			'join_base'   => rtrim( self::https_url( isset( $raw['join_base'] ) ? $raw['join_base'] : '' ), '/' ),
 			'referral'    => ! isset( $raw['referral'] ) || ! empty( $raw['referral'] ),
-			'logo'        => self::https_url( isset( $raw['logo'] ) && is_string( $raw['logo'] ) ? $raw['logo'] : '' ),
+			'connect_note' => self::text( isset( $raw['connect_note'] ) ? $raw['connect_note'] : '', 600 ),
+			'layout'      => in_array( isset( $raw['servers_layout'] ) ? $raw['servers_layout'] : '', array( 'auto', 'grid-1', 'grid-2', 'grid-3', 'grid-4', 'list' ), true ) ? $raw['servers_layout'] : 'auto',
+			'logo_mode'   => in_array( isset( $raw['logo_mode'] ) ? $raw['logo_mode'] : '', array( 'default', 'image', 'text' ), true ) ? $raw['logo_mode'] : 'default',
+			'logo_name'   => ! isset( $raw['logo_show_name'] ) || ! empty( $raw['logo_show_name'] ),
+			'logo'        => '',
 			'servers'     => array(),
 			'rules'       => array(),
 			'faq'         => array(),
@@ -139,7 +143,7 @@ class RPC_Data {
 				'java'      => self::text( isset( $s['java'] ) ? $s['java'] : '', 120 ),
 				'bedrock'   => $bed,
 				'join_path' => ( preg_match( '#^/join/[A-Za-z0-9%._~-]+$#', $jp ) ) ? $jp : '',
-				'status'    => in_array( isset( $s['status'] ) ? $s['status'] : '', array( 'online', 'starting', 'offline', 'sleeping', 'stopped' ), true ) ? $s['status'] : '',
+				'status'    => in_array( isset( $s['status'] ) ? $s['status'] : '', array( 'online', 'starting', 'stopping', 'offline', 'sleeping', 'stopped', 'closed' ), true ) ? $s['status'] : '',
 				'players'   => $pl,
 			);
 		}
@@ -163,7 +167,37 @@ class RPC_Data {
 				);
 			}
 		}
+		$out['logo'] = self::logo_url( isset( $raw['logo_url'] ) ? $raw['logo_url'] : '', $from, $out['join_base'] );
+		if ( 'image' === $out['logo_mode'] && '' === $out['logo'] ) {
+			$out['logo_mode'] = 'default';
+		}
 		return $out;
+	}
+
+	/**
+	 * The uploaded logo: the live summary gives a full address on the panel, the saved copy in git
+	 * gives the file next to community.json (community-logo.png). Only pictures from the host the
+	 * data came from, or the panel's own join address, are used.
+	 */
+	public static function logo_url( $v, $from, $join_base = '' ) {
+		$v    = self::text( $v, 500 );
+		$from = (string) $from;
+		$fp   = '' !== $from ? self::parse( $from ) : null;
+		if ( '' === $v || ! $fp || empty( $fp['host'] ) ) {
+			return '';
+		}
+		if ( preg_match( '/^community-logo\.(png|jpe?g|gif|webp)$/i', $v ) ) {
+			return substr( $from, 0, strrpos( $from, '/' ) + 1 ) . $v;
+		}
+		$u = self::https_url( $v );
+		$p = '' !== $u ? self::parse( $u ) : null;
+		$jp = '' !== $join_base ? self::parse( $join_base ) : null;
+		$ok = array( strtolower( $fp['host'] ), $jp && ! empty( $jp['host'] ) ? strtolower( $jp['host'] ) : '' );
+		return ( $p && ! empty( $p['host'] ) && in_array( strtolower( $p['host'] ), $ok, true ) ) ? $u : '';
+	}
+
+	private static function parse( $u ) {
+		return function_exists( 'wp_parse_url' ) ? wp_parse_url( $u ) : parse_url( $u ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
 	}
 
 	/** Version compare for the updater: pulls X.Y.Z out of redstonepanel-community-X.Y.Z.zip. */

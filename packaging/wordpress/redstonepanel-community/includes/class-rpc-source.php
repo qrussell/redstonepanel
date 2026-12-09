@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class RPC_Source {
+class RSPC_Source {
 	const MAX_BYTES = 262144;
 	const RETRY_AFTER = 60; // seconds to leave a failing panel alone
 
@@ -25,24 +25,24 @@ class RPC_Source {
 	}
 
 	public static function settings() {
-		$s = get_option( 'rpc_settings', array() );
+		$s = get_option( 'rspc_settings', array() );
 		return array_merge( array( 'panel_url' => '', 'backup_url' => '', 'ttl' => 30, 'style' => 'panel', 'check_updates' => 1 ), is_array( $s ) ? $s : array() );
 	}
 
 	public static function status() {
-		$s = get_option( 'rpc_status', array() );
+		$s = get_option( 'rspc_status', array() );
 		return array_merge( array( 'last_attempt' => 0, 'last_success' => 0, 'source' => '', 'error' => '', 'failures' => 0, 'servers' => 0, 'serving' => '' ), is_array( $s ) ? $s : array() );
 	}
 
 	private static function set_status( $changes ) {
-		update_option( 'rpc_status', array_merge( self::status(), $changes ), false );
+		update_option( 'rspc_status', array_merge( self::status(), $changes ), false );
 	}
 
 	private static function fetch( $url ) {
 		if ( self::$http ) {
 			return call_user_func( self::$http, $url );
 		}
-		$r = wp_safe_remote_get( $url, array( 'timeout' => 5, 'redirection' => 3, 'limit_response_size' => self::MAX_BYTES, 'headers' => array( 'Accept' => 'application/json' ), 'user-agent' => 'RedstonePanel-Community-WP/' . RPC_VERSION ) );
+		$r = wp_safe_remote_get( $url, array( 'timeout' => 5, 'redirection' => 3, 'limit_response_size' => self::MAX_BYTES, 'headers' => array( 'Accept' => 'application/json' ), 'user-agent' => 'RedstonePanel-Community-WP/' . RSPC_VERSION ) );
 		if ( is_wp_error( $r ) ) {
 			return $r->get_error_message();
 		}
@@ -53,7 +53,7 @@ class RPC_Source {
 	private static function load_url( $url ) {
 		$r = self::fetch( $url );
 		if ( is_string( $r ) ) {
-			return 'Could not reach ' . parse_url( $url, PHP_URL_HOST ) . ': ' . $r;
+			return 'Could not reach ' . wp_parse_url( $url, PHP_URL_HOST ) . ': ' . $r;
 		}
 		list( $code, $body ) = $r;
 		if ( 200 !== $code ) {
@@ -62,7 +62,7 @@ class RPC_Source {
 		if ( strlen( $body ) > self::MAX_BYTES ) {
 			return 'The answer is too big to be the community data.';
 		}
-		return RPC_Data::clean( $body );
+		return RSPC_Data::clean( $body, $url );
 	}
 
 	// ---- the two cached copies -------------------------------------------------------------
@@ -87,7 +87,7 @@ class RPC_Source {
 			$raw = (string) file_get_contents( "$d/$which.json" );
 		}
 		if ( '' === $raw ) {
-			$raw = (string) get_option( 'rpc_cache_' . $which, '' );
+			$raw = (string) get_option( 'rspc_cache_' . $which, '' );
 		}
 		$c = '' !== $raw ? json_decode( $raw, true ) : null;
 		return ( is_array( $c ) && isset( $c['data'], $c['at'] ) ) ? $c : null;
@@ -97,9 +97,9 @@ class RPC_Source {
 		$raw = wp_json_encode( array( 'at' => self::now(), 'data' => $data ) );
 		$d   = self::dir();
 		if ( $d && false !== @file_put_contents( "$d/$which.json", $raw, LOCK_EX ) ) {
-			delete_option( 'rpc_cache_' . $which );
+			delete_option( 'rspc_cache_' . $which );
 		} else {
-			update_option( 'rpc_cache_' . $which, $raw, false );
+			update_option( 'rspc_cache_' . $which, $raw, false );
 		}
 	}
 
@@ -159,6 +159,6 @@ class RPC_Source {
 
 	/** Which address to use from settings. */
 	public static function normalize_url( $which, $s ) {
-		return 'panel' === $which ? RPC_Data::normalize_panel_url( $s['panel_url'] ) : RPC_Data::normalize_backup_url( $s['backup_url'] );
+		return 'panel' === $which ? RSPC_Data::normalize_panel_url( $s['panel_url'] ) : RSPC_Data::normalize_backup_url( $s['backup_url'] );
 	}
 }

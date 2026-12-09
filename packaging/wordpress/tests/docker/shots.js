@@ -18,12 +18,12 @@ const out = '/mnt/project-files/wordpress-plugin/shots/';
   await pp.goto('http://localhost:8080/?page_id=4'); await pp.screenshot({ path: out + 'front-phone.png', fullPage: true });
   // admin
   await pg.goto('http://localhost:8080/wp-login.php'); await pg.fill('#user_login', 'admin'); await pg.fill('#user_pass', 'adminpass'); await pg.click('#wp-submit');
-  await pg.goto('http://localhost:8080/wp-admin/options-general.php?page=rpc-community'); await pg.screenshot({ path: out + 'admin-working.png' });
+  await pg.goto('http://localhost:8080/wp-admin/options-general.php?page=rspc-community'); await pg.screenshot({ path: out + 'admin-working.png' });
   fs.writeFileSync('/home/user/wptest/cookies.json', JSON.stringify(await ctx.cookies()));
   // panel down -> after the 30 s cache and the retry gap
   execSync('docker exec wpt-panel touch /data/down'); execSync('sleep 65');
   await pg.goto('http://localhost:8080/?page_id=4'); await pg.screenshot({ path: out + 'front-panel-down.png', fullPage: true });
-  await pg.goto('http://localhost:8080/wp-admin/options-general.php?page=rpc-community'); await pg.screenshot({ path: out + 'admin-panel-down.png' });
+  await pg.goto('http://localhost:8080/wp-admin/options-general.php?page=rspc-community'); await pg.screenshot({ path: out + 'admin-panel-down.png' });
   execSync('docker exec wpt-panel rm -f /data/down');
   // block editor
   await pg.goto('http://localhost:8080/wp-admin/post.php?post=5&action=edit'); await pg.waitForTimeout(8000);

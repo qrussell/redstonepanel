@@ -180,6 +180,26 @@
         "name": "divi/toggle"
        }
       },
+      "connect": {
+       "groupSlug": "contentOptions",
+       "attrName": "options.innerContent",
+       "subName": "connect",
+       "label": "Show \"Ports and how to connect\"",
+       "description": "",
+       "category": "basic_option",
+       "features": {
+        "hover": false,
+        "sticky": false,
+        "responsive": false,
+        "preset": "content"
+       },
+       "render": true,
+       "priority": 60,
+       "component": {
+        "type": "field",
+        "name": "divi/toggle"
+       }
+      },
       "layout": {
        "groupSlug": "contentOptions",
        "attrName": "options.innerContent",
@@ -194,14 +214,17 @@
         "preset": "content"
        },
        "render": true,
-       "priority": 60,
+       "priority": 70,
        "component": {
         "type": "field",
         "name": "divi/select",
         "props": {
          "options": {
           "auto": {
-           "label": "Automatic"
+           "label": "As set in the panel"
+          },
+          "fit": {
+           "label": "As many columns as fit"
           },
           "grid-1": {
            "label": "1 column"
@@ -236,7 +259,7 @@
         "preset": "content"
        },
        "render": true,
-       "priority": 70,
+       "priority": 80,
        "component": {
         "type": "field",
         "name": "divi/text"
@@ -256,7 +279,7 @@
         "preset": "content"
        },
        "render": true,
-       "priority": 80,
+       "priority": 90,
        "component": {
         "type": "field",
         "name": "divi/text"

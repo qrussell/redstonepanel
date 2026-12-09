@@ -2,14 +2,21 @@
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
-delete_option( 'rpc_settings' );
-delete_option( 'rpc_status' );
-delete_option( 'rpc_cache_live' );
-delete_option( 'rpc_cache_backup' );
-delete_site_transient( 'rpc_update_check' );
-$u = wp_upload_dir();
-$dir = trailingslashit( $u['basedir'] ) . 'redstonepanel-community';
-foreach ( (array) glob( $dir . '/*' ) as $f ) {
-	@unlink( $f );
+// rpc_* are the names used before 0.1.1
+foreach ( array( 'rspc', 'rpc' ) as $rspc_prefix ) {
+	delete_option( $rspc_prefix . '_settings' );
+	delete_option( $rspc_prefix . '_status' );
+	delete_option( $rspc_prefix . '_cache_live' );
+	delete_option( $rspc_prefix . '_cache_backup' );
+	delete_site_transient( $rspc_prefix . '_update_check' );
 }
-@rmdir( $dir );
+$rspc_uploads = wp_upload_dir();
+$rspc_dir     = trailingslashit( $rspc_uploads['basedir'] ) . 'redstonepanel-community';
+foreach ( is_dir( $rspc_dir ) ? (array) scandir( $rspc_dir ) : array() as $rspc_name ) {
+	if ( is_file( $rspc_dir . '/' . $rspc_name ) ) {
+		wp_delete_file( $rspc_dir . '/' . $rspc_name );
+	}
+}
+if ( is_dir( $rspc_dir ) ) {
+	rmdir( $rspc_dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+}

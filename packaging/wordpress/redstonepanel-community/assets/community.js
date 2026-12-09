@@ -17,12 +17,20 @@
 			root.querySelectorAll('[data-rpc-title]').forEach(function (c) { if (c.getAttribute('data-rpc-title') === s.title) { card = c; } });
 			if (!card) { return; }
 			var pill = card.querySelector('[data-rpc-pill]');
+			var head = card.querySelector('header');
+			if (!pill && live && s.status && head && head.getAttribute('data-rpc-status') !== 'off') {
+				pill = document.createElement('span'); pill.setAttribute('data-rpc-pill', ''); head.appendChild(pill);
+			}
 			if (pill) {
 				pill.style.display = live ? '' : 'none';
 				if (s.status) { pill.className = 'rpc-pill rpc-' + s.status; pill.textContent = s.label; }
 			}
 			var pl = card.querySelector('[data-rpc-players]');
 			if (pl) { pl.textContent = live ? s.players : ''; }
+			else if (live && s.players && head && head.getAttribute('data-rpc-status') !== 'off') {
+				pl = document.createElement('span'); pl.className = 'rpc-muted'; pl.setAttribute('data-rpc-players', ''); pl.textContent = s.players;
+				head.insertAdjacentElement('afterend', pl);
+			}
 		});
 		var t = root.querySelector('[data-rpc-updated]');
 		if (t) { t.setAttribute('data-rpc-updated', d.at); t.textContent = new Date(d.at * 1000).toLocaleString(); }

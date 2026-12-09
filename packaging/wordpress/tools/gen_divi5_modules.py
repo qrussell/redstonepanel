@@ -18,7 +18,7 @@ SECTIONS = {
     "welcome": ("Welcome text", []),
     "discord": ("Discord button", []),
     "steps": ("Get started steps", ["heading"]),
-    "servers": ("Servers", ["heading", "addresses", "copy", "status", "join", "layout", "servers", "limit"]),
+    "servers": ("Servers", ["heading", "addresses", "copy", "status", "join", "connect", "layout", "servers", "limit"]),
     "announcements": ("Announcements", ["heading", "limit"]),
     "rules": ("Rules", ["heading"]),
     "faq": ("Questions", ["heading"]),
@@ -31,11 +31,12 @@ FIELDS = {
     "copy": ("Show Copy buttons", "toggle", "on"),
     "status": ("Show status and players", "toggle", "on"),
     "join": ('Show "How to join" buttons', "toggle", "on"),
+    "connect": ('Show "Ports and how to connect"', "toggle", "on"),
     "layout": ("Layout", "select", "auto"),
     "servers": ("Only these servers (titles, comma separated)", "text", ""),
     "limit": ("Show at most (0 = all)", "range", "0"),
 }
-LAYOUTS = {"auto": "Automatic", "grid-1": "1 column", "grid-2": "2 columns", "grid-3": "3 columns", "grid-4": "4 columns", "list": "List"}
+LAYOUTS = {"auto": "As set in the panel", "fit": "As many columns as fit", "grid-1": "1 column", "grid-2": "2 columns", "grid-3": "3 columns", "grid-4": "4 columns", "list": "List"}
 DESC = {"layout": "How the server cards are arranged.", "servers": "Leave empty to show every server.", "limit": "0 shows all."}
 
 DECORATION = ["animation", "attributes", "background", "border", "boxShadow", "conditions", "disabledOn", "filters",

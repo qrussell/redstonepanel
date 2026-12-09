@@ -4,13 +4,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class RPC_Render {
+class RSPC_Render {
 	const STATES = array(
 		'online'   => array( 'on', 'Online' ),
 		'starting' => array( 'wait', 'Starting' ),
-		'sleeping' => array( 'wait', 'Sleeping' ),
+		'stopping' => array( 'wait', 'Stopping' ),
+		'sleeping' => array( 'sleep', 'Asleep' ),
 		'stopped'  => array( 'off', 'Offline' ),
 		'offline'  => array( 'off', 'Offline' ),
+		'closed'   => array( 'off', 'Closed' ),
 	);
 
 	/** The page sections, in order. Each can also be used alone (shortcode, block, Divi element). */
@@ -28,7 +30,7 @@ class RPC_Render {
 
 	public static function defaults() {
 		return array( 'layout' => 'auto', 'servers' => '', 'header' => 'yes', 'steps' => 'yes', 'discord' => 'yes',
-			'announcements' => 'yes', 'rules' => 'yes', 'faq' => 'yes', 'welcome' => 'yes', 'updated' => 'yes', 'credit' => 'yes', 'style' => '',
+			'announcements' => 'yes', 'rules' => 'yes', 'faq' => 'yes', 'welcome' => 'yes', 'updated' => 'yes', 'credit' => 'yes', 'connect' => 'yes', 'style' => '',
 			'heading' => 'yes', 'addresses' => 'yes', 'copy' => 'yes', 'status' => 'yes', 'join' => 'yes', 'limit' => '0' );
 	}
 
@@ -62,7 +64,7 @@ class RPC_Render {
 	public static function server_card( $s, $d, $a = array() ) {
 		$a    = array_merge( self::defaults(), $a );
 		$bits = array_filter( array( $s['edition'], $s['loader'], $s['version'] ) );
-		$html = '<article class="rpc-server" data-rpc-title="' . esc_attr( $s['title'] ) . '"><header><div><h3>' . esc_html( $s['title'] ) . '</h3>'
+		$html = '<article class="rpc-server" data-rpc-title="' . esc_attr( $s['title'] ) . '"><header' . ( self::on( $a['status'] ) ? '' : ' data-rpc-status="off"' ) . '><div><h3>' . esc_html( $s['title'] ) . '</h3>'
 			. '<span class="rpc-muted">' . esc_html( implode( ' · ', $bits ) ) . '</span></div>' . ( self::on( $a['status'] ) ? self::pill( $s['status'] ) : '' ) . '</header>';
 		if ( self::on( $a['status'] ) ) {
 			$html .= '<span class="rpc-muted" data-rpc-players>' . ( $s['players'] && $s['players']['max'] > 0 ? (int) $s['players']['online'] . '/' . (int) $s['players']['max'] . ' online' : '' ) . '</span>';
@@ -99,11 +101,15 @@ class RPC_Render {
 		$d = $res['data'];
 		switch ( $name ) {
 			case 'header':
-				$h = '<header class="rpc-hero">';
-				if ( $d['logo'] ) {
-					$h .= '<img class="rpc-logo" src="' . esc_url( $d['logo'], array( 'https' ) ) . '" alt="" loading="lazy">';
+				$h    = '<header class="rpc-hero">';
+				$name = $d['name'] ? $d['name'] : 'Our Minecraft community';
+				$img  = 'image' === $d['logo_mode'] && $d['logo'];
+				if ( $img ) {
+					$h .= '<img class="rpc-logo" src="' . esc_url( $d['logo'], array( 'https' ) ) . '" alt="' . ( $d['logo_name'] ? '' : esc_attr( $name ) ) . '" loading="lazy">';
 				}
-				$h .= '<h2>' . esc_html( $d['name'] ? $d['name'] : 'Our Minecraft community' ) . '</h2>';
+				if ( ! $img || $d['logo_name'] ) {
+					$h .= '<h2' . ( 'text' === $d['logo_mode'] ? ' class="rpc-wordmark"' : '' ) . '>' . esc_html( $name ) . '</h2>';
+				}
 				if ( $d['tagline'] ) {
 					$h .= '<p class="rpc-tagline">' . esc_html( $d['tagline'] ) . '</p>';
 				}
@@ -137,7 +143,8 @@ class RPC_Render {
 					}
 					$cards .= self::server_card( $sv, $d, $a );
 				}
-				return '<section class="rpc-card rpc-servers">' . self::title( 'Servers', $a ) . ( $cards ? '<div class="rpc-grid">' . $cards . '</div>' : '<p>No servers are shown yet.</p>' ) . '</section>';
+				$note = ( self::on( $a['connect'] ) && $d['connect_note'] ) ? '<div class="rpc-connect"><h4>Ports and how to connect</h4>' . self::paragraphs( $d['connect_note'] ) . '</div>' : '';
+				return '<section class="rpc-card rpc-servers">' . self::title( 'Servers', $a ) . ( $cards ? '<div class="rpc-grid">' . $cards . '</div>' : '<p>No servers are shown yet.</p>' ) . $note . '</section>';
 			case 'announcements':
 				if ( ! $d['announcements'] ) {
 					return '';
@@ -176,8 +183,10 @@ class RPC_Render {
 	public static function wrap( $inner, $res, $a, $extra = '' ) {
 		$a      = array_merge( self::defaults(), array_map( 'strval', (array) $a ) );
 		$d      = $res['data'];
-		$style  = '' !== $a['style'] ? $a['style'] : RPC_Source::settings()['style'];
-		$layout = in_array( $a['layout'], array( 'grid-1', 'grid-2', 'grid-3', 'grid-4', 'list', 'auto' ), true ) ? $a['layout'] : 'auto';
+		$style  = '' !== $a['style'] ? $a['style'] : RSPC_Source::settings()['style'];
+		// "auto" (the default) follows the layout picked in the panel; "fit" is as many columns as fit
+		$layout = in_array( $a['layout'], array( 'grid-1', 'grid-2', 'grid-3', 'grid-4', 'list', 'fit' ), true ) ? $a['layout'] : ( isset( $d['layout'] ) ? $d['layout'] : 'auto' );
+		$layout = 'auto' === $layout ? 'fit' : $layout;
 		$look   = 'theme' !== $style ? 'rpc-t-' . $d['template'] . ' rpc-a-' . $d['accent'] : 'rpc-theme';
 		$live   = function_exists( 'rest_url' ) ? ' data-rpc-url="' . esc_url( rest_url( 'redstonepanel/v1/community' ), array( 'https', 'http' ) ) . '" data-rpc-every="30"' : '';
 		return '<div class="' . esc_attr( trim( 'rpc-community ' . $look . ' rpc-l-' . $layout . ' ' . $extra ) ) . '" data-rpc-root' . $live . '>' . $inner . '</div>';
@@ -208,7 +217,7 @@ class RPC_Render {
 		return '' === $in ? '' : self::wrap( $in, $res, $atts, 'rpc-single rpc-sec-' . $name );
 	}
 
-	/** $res = RPC_Source::get() result (or null). The whole page. */
+	/** $res = RSPC_Source::get() result (or null). The whole page. */
 	public static function page( $res, $atts = array() ) {
 		$a = array_merge( self::defaults(), array_map( 'strval', (array) $atts ) );
 		if ( ! $res ) {

@@ -2,9 +2,9 @@
 /**
  * Native Divi 5 modules, one per community page section (same sections as the blocks and the
  * Divi 4 modules). Loaded only when Divi 5's module library is present. The server renders
- * with RPC_Render, so every kind of page (front end, block editor, builder preview) shows the same HTML.
+ * with RSPC_Render, so every kind of page (front end, block editor, builder preview) shows the same HTML.
  */
-namespace RPC\Divi5;
+namespace RSPC\Divi5;
 
 use ET\Builder\Framework\DependencyManagement\Interfaces\DependencyInterface;
 use ET\Builder\FrontEnd\BlockParser\BlockParserStore;
@@ -29,7 +29,7 @@ class Module_Loader implements DependencyInterface {
 		$this->section = $section;
 	}
 
-	/** The "options" attribute -> shortcode-style attributes for RPC_Render. */
+	/** The "options" attribute -> shortcode-style attributes for RSPC_Render. */
 	public static function atts( array $attrs ) {
 		$v = isset( $attrs['options']['innerContent']['desktop']['value'] ) ? (array) $attrs['options']['innerContent']['desktop']['value'] : array();
 		$a = array();
@@ -40,8 +40,8 @@ class Module_Loader implements DependencyInterface {
 	}
 
 	public static function html( $section, array $attrs ) {
-		\RPC_Plugin::enqueue_assets();
-		return \RPC_Render::single( $section, \RPC_Source::get(), array_merge( \RPC_Render::defaults(), self::atts( $attrs ) ) );
+		\RSPC_Plugin::enqueue_assets();
+		return \RSPC_Render::single( $section, \RSPC_Source::get(), array_merge( \RSPC_Render::defaults(), self::atts( $attrs ) ) );
 	}
 
 	public static function module_classnames( array $args ) {
@@ -97,7 +97,7 @@ class Module_Loader implements DependencyInterface {
 	public function load() {
 		$section = $this->section;
 		ModuleRegistration::register_module(
-			RPC_DIR . 'divi5/' . $section . '/',
+			RSPC_DIR . 'divi5/' . $section . '/',
 			array(
 				'render_callback' => function ( array $attrs, string $content, WP_Block $block, ModuleElements $elements ) use ( $section ) {
 					$parent = BlockParserStore::get_parent( $block->parsed_block['id'], $block->parsed_block['storeInstance'] );
@@ -127,7 +127,7 @@ class Module_Loader implements DependencyInterface {
 
 /** Adds one module per section to Divi 5's module dependency tree. */
 function register( $tree ) {
-	foreach ( array_keys( \RPC_Render::SECTIONS ) as $section ) {
+	foreach ( array_keys( \RSPC_Render::SECTIONS ) as $section ) {
 		$tree->add_dependency( new Module_Loader( $section ) );
 	}
 }
