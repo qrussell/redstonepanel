@@ -151,6 +151,8 @@ class Links(Fresh):
         self.assertIn("Discord's Onboarding, Applicant until a moderator approves, then Builders", text)
         self.assertIn("takes away Member", text)
         self.assertIn("no role", I.describe(self.saved(self.link("join")), names))
+        I.save_settings({"approve_take": [APPLICANT]})                  # Applicant always goes: not repeated
+        self.assertNotIn("takes away", I.describe(auto, names))
         young = self.saved(self.link("auto", min_age_days=30))
         self.assertIn("accounts under 30 days: a moderator decides", I.describe(young, names))
         I.save_settings({"approve_give": [EXTRA]})
