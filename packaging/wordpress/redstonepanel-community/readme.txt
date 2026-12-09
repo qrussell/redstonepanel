@@ -4,7 +4,7 @@ Tags: minecraft, game server, community, discord, server status
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,13 +61,14 @@ This plugin connects to services you configure; it sends no data about your site
 
 == Changelog ==
 
-= 0.2.0 =
+= 0.1.1 =
 * Feature: the logo you upload in the panel now shows (with or without the name), and the text-only name style.
 * Feature: the server layout picked in the panel is used by default; new "As many columns as fit" choice.
 * Feature: "Ports and how to connect" text from the panel, under the servers (switch: `connect`).
 * Feature: the panel's style follows the visitor's device in light or dark, and the site's own theme switch.
 * Feature: "Closed" (opening hours), "Stopping" and "Asleep" server states.
 * Fix: each server address sits on one line with Copy under it (grid) or beside it (list), as on the panel. Sites that installed the first 0.1.0 zip never got this.
+* Feature: "Check for updates" link under the plugin on the Plugins screen asks GitHub right away; Dashboard > Updates > "Check again" does too.
 * Fix: a status that appears after the page loaded (panel back up) now shows without reloading.
 * Fix: settings are carried over from 0.1.0 automatically (stored under new names).
 * Under the hood: WordPress.org-ready readme and build; the update popup links the plugin's changelog.
@@ -77,5 +78,5 @@ This plugin connects to services you configure; it sends no data about your site
 
 == Upgrade Notice ==
 
-= 0.2.0 =
-Shows the panel's logo, layout and ports text, adds light and dark looks and the Closed state. Settings carry over.
+= 0.1.1 =
+Shows the panel's logo, layout and ports text, adds light and dark looks, the Closed state and a Check for updates link. Settings carry over.

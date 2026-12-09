@@ -43,7 +43,7 @@ class RSPC_Plugin {
 		self::migrate();
 	}
 
-	/** 0.2.0 renamed the stored settings from rpc_* to rspc_*: carry the old ones over once. */
+	/** 0.1.1 renamed the stored settings from rpc_* to rspc_*: carry the old ones over once. */
 	public static function migrate() {
 		$old = get_option( 'rpc_settings', null );
 		if ( null === $old ) {

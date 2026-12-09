@@ -1,7 +1,7 @@
 <?php
 // Plain-PHP tests (no WordPress needed): php packaging/wordpress/tests/run.php
 define( 'ABSPATH', __DIR__ . '/' );
-define( 'RSPC_VERSION', '0.2.0' );
+define( 'RSPC_VERSION', '0.1.1' );
 define( 'RSPC_FILE', __DIR__ . '/x.php' );
 define( 'HOUR_IN_SECONDS', 3600 );
 $GLOBALS['opts'] = array(); $GLOBALS['trans'] = array();
@@ -148,7 +148,7 @@ RSPC_Updater::$release = function () { return array( 'assets' => array( array( '
 $GLOBALS['trans'] = array();
 $tr = RSPC_Updater::inject( (object) array( 'response' => array(), 'no_update' => array() ) );
 ok( count( $tr->response ) === 1 && count( $tr->no_update ) === 0, 'newer zip -> update offered' );
-RSPC_Updater::$release = function () { return array( 'assets' => array( array( 'name' => 'redstonepanel-community-0.2.0.zip', 'browser_download_url' => 'https://github.com/qrussell/redstonepanel/releases/download/v1.39.1/redstonepanel-community-0.2.0.zip' ) ) ); };
+RSPC_Updater::$release = function () { return array( 'assets' => array( array( 'name' => 'redstonepanel-community-0.1.1.zip', 'browser_download_url' => 'https://github.com/qrussell/redstonepanel/releases/download/v1.39.1/redstonepanel-community-0.1.1.zip' ) ) ); };
 $GLOBALS['trans'] = array();
 $tr = RSPC_Updater::inject( (object) array( 'response' => array(), 'no_update' => array() ) );
 ok( count( $tr->response ) === 0 && count( $tr->no_update ) === 1, 'same version -> no update' );
@@ -157,7 +157,7 @@ $tr = RSPC_Updater::inject( (object) array( 'response' => array(), 'no_update' =
 ok( count( $tr->response ) === 0 && count( $tr->no_update ) === 0, 'updates switched off' );
 
 
-// --- 0.2.0: what the panel sends since 1.38.3 (logo, layout, ports note, new states)
+// --- 0.1.1: what the panel sends since 1.38.3 (logo, layout, ports note, new states)
 $j = array( 'format' => 1, 'live' => true, 'name' => 'Craft', 'join_base' => 'https://mc.example.org', 'servers_layout' => 'grid-2', 'connect_note' => "Java 25565\n\nBedrock 19132",
 	'logo_mode' => 'image', 'logo_show_name' => false, 'logo_url' => 'https://mc.example.org/join/_community/logo?v=abc',
 	'servers' => array( array( 'title' => 'A', 'status' => 'closed' ), array( 'title' => 'B', 'status' => 'stopping' ), array( 'title' => 'C', 'status' => 'sleeping' ) ) );
@@ -180,7 +180,7 @@ ok( RSPC_Data::clean( json_encode( array_merge( $j, array( 'logo_url' => '../x.p
 $txt = RSPC_Data::clean( json_encode( array_merge( $j, array( 'logo_mode' => 'text' ) ) ), 'https://a.example/c.json' );
 ok( strpos( RSPC_Render::page( array( 'data' => $txt, 'at' => 1, 'source' => 'live' ) ), 'rpc-wordmark' ) !== false, 'text logo mode' );
 
-// --- 0.2.0: settings saved by 0.1.x (rpc_*) move to rspc_*
+// --- 0.1.1: settings saved by 0.1.x (rpc_*) move to rspc_*
 $GLOBALS['opts'] = array( 'rpc_settings' => array( 'panel_url' => 'https://old.example/join/_community.json', 'ttl' => 60 ), 'rpc_cache_live' => '{"at":1,"data":{}}', 'rpc_status' => array( 'x' => 1 ) );
 RSPC_Plugin::migrate();
 ok( get_option( 'rspc_settings' )['panel_url'] === 'https://old.example/join/_community.json' && get_option( 'rspc_cache_live' ) === '{"at":1,"data":{}}', 'old settings carried over' );

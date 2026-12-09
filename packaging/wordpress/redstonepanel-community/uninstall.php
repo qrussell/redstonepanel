@@ -2,7 +2,7 @@
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
-// rpc_* are the names used before 0.2.0
+// rpc_* are the names used before 0.1.1
 foreach ( array( 'rspc', 'rpc' ) as $rspc_prefix ) {
 	delete_option( $rspc_prefix . '_settings' );
 	delete_option( $rspc_prefix . '_status' );

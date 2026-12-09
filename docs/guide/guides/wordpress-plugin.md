@@ -53,9 +53,9 @@ The status box in **Settings > RedstonePanel Community** shows the last successf
 
 ## Updates
 
-The plugin checks the RedstonePanel releases on GitHub twice a day for a newer plugin zip. When there is one it shows in **Dashboard > Updates** and **Plugins** like any plugin: update with one click, or turn on **Enable auto-updates**. Panel releases that didn't change the plugin don't offer an update. Turn the check off in the settings if you prefer.
+The plugin checks the RedstonePanel releases on GitHub twice a day for a newer plugin zip. When there is one it shows in **Dashboard > Updates** and **Plugins** like any plugin: update with one click, or turn on **Enable auto-updates**. Panel releases that didn't change the plugin don't offer an update. To look right away, click **Check for updates** under the plugin on the **Plugins** screen (from 0.1.1), or **Check again** in **Dashboard > Updates**. Turn the check off in the settings if you prefer.
 
-Version 0.2.0 renamed the plugin's stored settings; they are carried over automatically when you update from 0.1.0.
+Version 0.1.1 renamed the plugin's stored settings; they are carried over automatically when you update from 0.1.0.
 
 The plugin can also be published on WordPress.org (optional); the copy from WordPress.org gets its updates from there instead of GitHub. How releases work: [packaging/wordpress/RELEASING.md](../../../packaging/wordpress/RELEASING.md).
 

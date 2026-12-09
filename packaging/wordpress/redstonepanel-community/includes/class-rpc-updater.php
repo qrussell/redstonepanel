@@ -18,6 +18,59 @@ class RSPC_Updater {
 	public static function init() {
 		add_filter( 'pre_set_site_transient_update_plugins', array( __CLASS__, 'inject' ) );
 		add_filter( 'plugins_api', array( __CLASS__, 'details' ), 20, 3 );
+		add_filter( 'plugin_row_meta', array( __CLASS__, 'row_link' ), 10, 2 );
+		add_action( 'admin_post_rspc_check_updates', array( __CLASS__, 'check_now' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
+		// Dashboard > Updates > "Check again" asks GitHub again too, not only WordPress.org
+		add_action( 'load-update-core.php', function () {
+			if ( isset( $_GET['force-check'] ) && current_user_can( 'update_plugins' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				delete_site_transient( 'rspc_update_check' );
+			}
+		} );
+	}
+
+	/** "Check for updates" under the plugin's name on the Plugins screen. */
+	public static function row_link( $links, $file ) {
+		if ( plugin_basename( RSPC_FILE ) !== $file || ! current_user_can( 'update_plugins' ) || empty( RSPC_Source::settings()['check_updates'] ) ) {
+			return $links;
+		}
+		$url     = wp_nonce_url( admin_url( 'admin-post.php?action=rspc_check_updates' ), 'rspc_check_updates' );
+		$links[] = '<a href="' . esc_url( $url ) . '">Check for updates</a>';
+		return $links;
+	}
+
+	/** Asks GitHub now (not from the 12-hour cache), refreshes WordPress's list, and says what it found. */
+	public static function check_now() {
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			wp_die( 'Not allowed.' );
+		}
+		check_admin_referer( 'rspc_check_updates' );
+		delete_site_transient( 'rspc_update_check' );
+		delete_site_transient( 'update_plugins' );
+		wp_update_plugins();
+		$l   = self::latest();
+		$got = ! $l ? 'error' : ( version_compare( $l['version'], RSPC_VERSION, '>' ) ? 'new' : 'none' );
+		wp_safe_redirect( add_query_arg( array( 'rspc_checked' => $got, 'rspc_v' => $l ? $l['version'] : '' ), admin_url( 'plugins.php' ) ) );
+		exit;
+	}
+
+	public static function notice() {
+		if ( ! isset( $_GET['rspc_checked'] ) || ! current_user_can( 'update_plugins' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		$got = sanitize_key( wp_unslash( $_GET['rspc_checked'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$v   = isset( $_GET['rspc_v'] ) ? preg_replace( '/[^0-9.]/', '', wp_unslash( $_GET['rspc_v'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( 'new' === $got ) {
+			$cls = 'notice-warning';
+			$msg = 'RedstonePanel Community ' . $v . ' is available. Use "update now" under the plugin below.';
+		} elseif ( 'none' === $got ) {
+			$cls = 'notice-success';
+			$msg = 'RedstonePanel Community is up to date (version ' . RSPC_VERSION . ').';
+		} else {
+			$cls = 'notice-error';
+			$msg = 'Could not reach GitHub to check for RedstonePanel Community updates. Try again later.';
+		}
+		echo '<div class="notice ' . esc_attr( $cls ) . ' is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
 
 	/** array( version, url, notes ) of the newest plugin zip, or null. */
@@ -27,10 +80,13 @@ class RSPC_Updater {
 			return $c ? $c : null;
 		}
 		$rel = self::$release ? call_user_func( self::$release ) : null;
+		$ttl = 12 * HOUR_IN_SECONDS;
 		if ( ! self::$release ) {
+			$ttl = HOUR_IN_SECONDS; // GitHub down or rate-limited: ask again in an hour, not in 12
 			$r = wp_remote_get( self::API, array( 'timeout' => 8, 'headers' => array( 'Accept' => 'application/vnd.github+json' ), 'user-agent' => 'RedstonePanel-Community-WP/' . RSPC_VERSION ) );
 			if ( ! is_wp_error( $r ) && 200 === (int) wp_remote_retrieve_response_code( $r ) ) {
 				$rel = json_decode( wp_remote_retrieve_body( $r ), true );
+				$ttl = 12 * HOUR_IN_SECONDS;
 			}
 		}
 		$out = array();
@@ -42,7 +98,7 @@ class RSPC_Updater {
 				break;
 			}
 		}
-		set_site_transient( 'rspc_update_check', $out, 12 * HOUR_IN_SECONDS );
+		set_site_transient( 'rspc_update_check', $out, $ttl );
 		return $out ? $out : null;
 	}
 
