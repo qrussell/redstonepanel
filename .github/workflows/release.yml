@@ -92,13 +92,15 @@ jobs:
   # test-loaders-modpacks (1.20) is the exception: it downloads and starts real Purpur, Quilt,
   # NeoForge and Forge servers and a real Modrinth modpack, and so does test-sleep (1.26): a real
   # vanilla 1.21.11 and Bedrock server, joined by a real client (mineflayer) while asleep.
+  # test-browser opens every page, tab and dialog in Chromium (desktop dark and light, phone) and
+  # fails on any JavaScript error.
   cluster:
     needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        script: [test-cluster, test-cluster-phase2, test-move, test-backup-copies, test-offsite, test-bedrock-firewall, test-bedrock-update, test-bedrock-stop, test-port-forwarding, test-crashes, test-permissions-sftp, test-convert, test-loaders-modpacks, test-found, test-chat-commands, test-join-page, test-player-pack, test-game-files, test-mod-ports, test-port-check, test-needrestart, test-terminal, test-uninstall, test-sleep, test-cloudflare-tunnel, test-world-library, test-security]
+        script: [test-cluster, test-cluster-phase2, test-move, test-backup-copies, test-offsite, test-bedrock-firewall, test-bedrock-update, test-bedrock-stop, test-port-forwarding, test-crashes, test-permissions-sftp, test-convert, test-loaders-modpacks, test-found, test-chat-commands, test-join-page, test-player-pack, test-game-files, test-mod-ports, test-port-check, test-needrestart, test-terminal, test-uninstall, test-sleep, test-cloudflare-tunnel, test-world-library, test-security, test-browser]
     name: ${{ matrix.script }}
     steps:
       - uses: actions/checkout@v7
@@ -109,6 +111,9 @@ jobs:
       - name: A Minecraft client for test-sleep
         if: matrix.script == 'test-sleep'
         run: mkdir -p /tmp/mf && cd /tmp/mf && npm init -y >/dev/null && npm install --no-audit --no-fund mineflayer
+      - name: Chromium for test-browser
+        if: matrix.script == 'test-browser'
+        run: pip install --quiet playwright && python3 -m playwright install --with-deps chromium
       - name: Run ${{ matrix.script }}.sh
         run: bash packaging/test/${{ matrix.script }}.sh
         env:
