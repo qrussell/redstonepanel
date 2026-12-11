@@ -1,3 +1,15 @@
+redstonepanel (1.39.1) noble; urgency=medium
+
+  * Windows: a server updated from the panel could no longer open its
+    server.jar ("Unable to access jarfile server.jar") and restarted every
+    20 seconds, because the update's download folder gave its files to
+    administrators only. Updates, type changes, restores and the world
+    library now give the files the server folder's rights, and the first
+    start after upgrading gives every server its files back. New command:
+    redstonepanel repair-files [NAME]. Nothing changes on Linux.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Fri, 11 Dec 2026 02:30:00 +0000
+
 redstonepanel (1.39.0) noble; urgency=medium
 
   * Opening hours: under Maintenance, pick the days and times a server is
