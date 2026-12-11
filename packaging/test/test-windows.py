@@ -578,29 +578,21 @@ def opening_hours(p, name, listening):
 
 
 def version_change(p, args, name, listening):
-    """1.39.1: changing a server's Minecraft version downloads the new server.jar into a staging
-    folder inside the server's folder and moves it up. The moved jar must take the server folder's
+    """1.39.1: updating a server's software downloads the new server.jar into a staging folder
+    inside the server's folder and moves it up. The moved jar must take the server folder's
     rights, or the server's own account can't open it and the server crash-loops after an update.
-    Here: change to an older release, check the jar's rights and that the server starts, then
-    Roll back the last update and check the same again."""
-    section("Changing the Minecraft version, and rolling it back")
+    Here: Update server (to the version it runs: the panel refuses a downgrade, and the newest is
+    already installed), check the jar's rights and that the server starts, then Roll back the
+    last update and check the same again."""
+    section("Updating the server's software, and rolling it back")
     d = os.path.join(args.servers_dir, name)
     jar = os.path.join(d, "server.jar")
     account = f"NT SERVICE\\{name}".lower()
     journal = os.path.join(args.home, "journal", f"{name}.service", "output.log")
     code, st = p.get(f"/api/servers/{name}/convert")
     current = ((st or {}).get("current") or {}).get("minecraft")
-    code, vs = p.get("/api/java/versions?loader=vanilla", timeout=120)
-    versions = (vs or {}).get("versions") or []
-    older = versions[versions.index(current) + 1:] if current in versions else []
-    target = None
-    for v in older[:6]:                        # the newest older release that an installed Java runs
-        c, req = p.get(f"/api/java/requirement?version={urllib.parse.quote(v)}", timeout=60)
-        if c == 200 and (req or {}).get("java_used"):
-            target = v
-            break
-    if not check("an older release that the installed Java runs is offered", bool(current and target),
-                 f"current {current}, older {older[:6]}"):
+    target = current
+    if not check("the panel knows which Minecraft version it runs", bool(current), str((st or {}).get("current"))):
         return
 
     def started_since(offset):
@@ -615,13 +607,12 @@ def version_change(p, args, name, listening):
         return check(f"{what}: the server's own account can read the new server.jar", account in out.lower(), out[:500])
 
     offset = os.path.getsize(journal) if os.path.isfile(journal) else 0
-    print(f"        {current} -> {target}")
     code, r = p.post(f"/api/servers/{name}/update", {"version": target, "backup": True}, timeout=900)
-    check(f"the server changes to Minecraft {target}", code == 200, f"{code} {str(r)[:400]}")
+    check(f"Update server downloads Minecraft {target} again and swaps it in", code == 200, f"{code} {str(r)[:400]}")
     code, st = p.get(f"/api/servers/{name}/convert")
     check("... and the panel says it runs that version", ((st or {}).get("current") or {}).get("minecraft") == target,
           str((st or {}).get("current")))
-    jar_rights_ok("after the change")
+    jar_rights_ok("after the update")
     leftovers = [e for e in os.listdir(d) if e.startswith(".redstonepanel-update-")] if os.path.isdir(d) else []
     check("no staging folder is left behind", not leftovers, str(leftovers))
     check("the service is running", wait("svc", lambda: service_state(name) == "RUNNING", 120), str(service_state(name)))
