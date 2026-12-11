@@ -1,0 +1,20 @@
+{
+    "name": "redstonepanel/community-plugin-tests",
+    "description": "Integration tests for the RedstonePanel Community WordPress plugin: a real WordPress, and optionally real Divi 4 or Divi 5. Not part of the plugin zip.",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "wp-phpunit/wp-phpunit": "^7.2",
+        "johnpbloch/wordpress-core": "^7.2",
+        "yoast/phpunit-polyfills": "^2.0 || ^3.0 || ^4.0"
+    },
+    "config": {
+        "platform": {
+            "php": "7.4.33"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}

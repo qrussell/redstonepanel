@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "live": true,
+  "name": "Test Craft",
+  "tagline": "A tagline for the tests",
+  "welcome": "Welcome to the test community.",
+  "template": "redstone",
+  "accent": "green",
+  "discord_url": "https://discord.gg/testinvite",
+  "show_steps": true,
+  "join_base": "https://mc.example.org",
+  "referral": true,
+  "connect_note": "Java uses port 25565.",
+  "servers_layout": "grid-2",
+  "servers": [
+    {"title": "Survival", "edition": "Java", "version": "1.21", "java": "mc.example.org", "join_path": "/join/survival", "status": "online", "players": {"online": 2, "max": 20}},
+    {"title": "Creative", "edition": "Bedrock", "version": "1.26", "bedrock": {"host": "mc.example.org", "port": "19132"}, "join_path": "/join/creative", "status": "sleeping"}
+  ],
+  "announcements": [{"text": "Server reset on Friday", "author": "admin", "at": "2026-12-01"}],
+  "rules": ["Be kind", "No griefing"],
+  "faq": [{"q": "Is it free?", "a": "Yes, always."}]
+}
