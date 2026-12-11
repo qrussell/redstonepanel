@@ -755,7 +755,17 @@ def _state(server):
     return services.state(server)
 
 def _log_tail(fd, size, n=64):
-    return os.pread(fd, min(n, size), max(0, size - n))
+    """The last n bytes before size. Windows has no os.pread, so this seeks and reads; callers
+    seek again before they read on."""
+    want = min(n, size)
+    os.lseek(fd, max(0, size - n), os.SEEK_SET)
+    out = b""
+    while len(out) < want:
+        chunk = os.read(fd, want - len(out))
+        if not chunk:
+            break
+        out += chunk
+    return out
 
 def _log_mark(server):
     """Where the server's log ends now: (inode, size, its last bytes, mtime). A start usually
