@@ -14,6 +14,7 @@ the dashboard.
 - **Fixed (Windows):** **Roll back** after an update stopped with *module 'os' has no attribute 'pread'* and left the server stopped. It now starts the server again on the version it had.
 - **Fewer failed downloads:** creating, updating or changing a server's type tries Mojang, PaperMC, Fabric, Forge and Modrinth again after a moment when one of them is slow or busy.
 - **Community tab:** the **Style** names no longer call a style dark or light (every style has both, and visitors pick with **Auto / Light / Dark**); **Where it lives** has one **Save**; the **Summary address** under **A website of your own** uses the address you typed; the WordPress plugin box is readable in the dark theme. See [Community page](../03-the-dashboard.md#community-page).
+- **WordPress plugin 0.1.2:** ready for WordPress.org; the "Community page by RedstonePanel" credit link is now a setting, off unless ticked (sites set up before keep it).
 
 [Release notes](../../../release-notes/v1.39.2.md)
 
