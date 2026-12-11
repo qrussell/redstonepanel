@@ -9,6 +9,14 @@ the dashboard.
 
 ---
 
+## 1.39.2: Roll back on Windows, and Community tab fixes *(December 2026)*
+
+- **Fixed (Windows):** **Roll back** after an update stopped with *module 'os' has no attribute 'pread'* and left the server stopped. It now starts the server again on the version it had.
+- **Fewer failed downloads:** creating, updating or changing a server's type tries Mojang, PaperMC, Fabric, Forge and Modrinth again after a moment when one of them is slow or busy.
+- **Community tab:** the **Style** names no longer call a style dark or light (every style has both, and visitors pick with **Auto / Light / Dark**); **Where it lives** has one **Save**; the **Summary address** under **A website of your own** uses the address you typed; the WordPress plugin box is readable in the dark theme. See [Community page](../03-the-dashboard.md#community-page).
+
+[Release notes](../../../release-notes/v1.39.2.md)
+
 ## 1.39.1: Windows servers that start again after an update *(December 2026)*
 
 - **Fixed (Windows):** after **Update** (or a type change, restore or world from the library) a server could no longer open its `server.jar`, said *Unable to access jarfile server.jar* and restarted every 20 seconds. Its new files now get the server folder's rights.

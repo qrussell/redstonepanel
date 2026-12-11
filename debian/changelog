@@ -1,3 +1,19 @@
+redstonepanel (1.39.2) noble; urgency=medium
+
+  * Windows: Roll back after an update failed with "module 'os' has no
+    attribute 'pread'" and left the server stopped. It now starts the
+    server on the version it had.
+  * Deploys, updates and type changes try a request to Mojang, PaperMC,
+    Fabric, Forge or Modrinth again after a moment instead of failing on
+    one timeout or busy answer.
+  * Community tab: the Style names no longer say a style is dark or light
+    (every style has both, picked by the visitor); Where it lives has one
+    Save button; the Summary address for a website of your own uses the
+    address typed on the tab; the WordPress plugin box is readable in the
+    dark theme.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Fri, 11 Dec 2026 21:45:00 +0000
+
 redstonepanel (1.39.1) noble; urgency=medium
 
   * Windows: a server updated from the panel could no longer open its

@@ -110,6 +110,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.39
 
+**1.39.2** fixes Roll back on Windows, retries busy Minecraft download sites, and tidies the Community tab.
+
 **1.39.1** fixes Windows servers that stopped starting after an update ("Unable to access jarfile"); upgrading repairs them.
 
 **1.39.0** adds opening hours: a server starts and stops by itself on the days and times you pick, and stays closed in between, with the hours on its join page and in Discord.

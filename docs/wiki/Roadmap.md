@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.39.1**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.39.2**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -21,6 +21,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.39.2 | 11 Dec | **Roll back on Windows, and Community tab fixes**: Roll back starts the server again, busy download sites are tried again, and the Community tab's style names, Save buttons and Summary address are tidied. |
 | 1.39.1 | 11 Dec | **Windows servers that start again after an update**: an update no longer leaves `server.jar` unreadable by its server, and upgrading repairs servers it happened to. |
 | 1.39.0 | 7 Dec | **Opening hours**: a server starts and stops by itself on the days and times you pick, warns players, and stays closed in between, with the hours on its join page and in Discord. |
 | 1.38.8 | 7 Dec | **One-click sign-in from the Windows Start menu, and invite links on every Discord button**, each saying which role it gives, with default questions for new approval links. |

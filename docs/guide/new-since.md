@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.39.2 | **Roll back on Windows** works again, downloads from Minecraft sites are **tried again** when busy, and the **Community tab** is tidied (style names, one Save, the Summary address, a picture of **A website of your own**). | [Community page](03-the-dashboard.md#community-page), [Rolling back an update](08-maintenance.md#rolling-back-an-update) |
 | 1.39.1 | **Windows: servers that can open their files again after an update** ("Unable to access jarfile"), repaired by themselves after upgrading, and `redstonepanel repair-files`. | [Command line](19-command-line.md), [Troubleshooting](20-troubleshooting.md#windows-troubleshooting) |
 | 1.39.0 | **Opening hours**: a server starts and stops by itself on the days and times you pick, warns players before it stops, and stays closed in between (sleep mode, join page Start and Discord /start say when it opens). | [Opening hours](09-backups.md#opening-hours) |
 | 1.38.8 | **One-click sign-in from the Windows Start menu**, **invite links to pick on every Discord button** (Community page and join page link buttons), each **saying which role it gives**, and **default questions** for new approval links. | [Sign in](02-sign-in.md#one-click-from-the-start-menu-windows), [Invite links](17-panel-settings.md#invite-links-136) |
