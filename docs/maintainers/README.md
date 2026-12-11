@@ -64,6 +64,11 @@ easy to miss:
   the site serves from `main`.
 - Every tag needs the maintainer's go. A release on GitHub is the `.deb` from `release.yml` plus
   the `.msi` from `windows.yml`; check that both attached.
+- Pushing the `release/...` branch runs every GitHub test on it (`release.yml`: install tests,
+  ARM64, the end-to-end scripts, the upgrade from the last release and the browser check;
+  `windows.yml`: the Windows unit tests, install test, installer and upgrade), through the
+  mirror. Merge the release MR only when both are green on its last commit; `main` then runs them
+  again. Other branches can run them by hand: Actions → release (or windows) → Run workflow.
 
 ### Branch and tag protection
 
