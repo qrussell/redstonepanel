@@ -26,7 +26,13 @@ class RSPC_Source {
 
 	public static function settings() {
 		$s = get_option( 'rspc_settings', array() );
-		return array_merge( array( 'panel_url' => '', 'backup_url' => '', 'ttl' => 30, 'style' => 'panel', 'check_updates' => 1 ), is_array( $s ) ? $s : array() );
+		$s = is_array( $s ) ? $s : array();
+		// The "Community page by RedstonePanel" link is off unless the site's admin turns it on.
+		// Sites set up before 0.1.2 showed it, so they keep it until they save the settings.
+		if ( $s && ! isset( $s['credit'] ) ) {
+			$s['credit'] = 1;
+		}
+		return array_merge( array( 'panel_url' => '', 'backup_url' => '', 'ttl' => 30, 'style' => 'panel', 'check_updates' => 1, 'credit' => 0 ), $s );
 	}
 
 	public static function status() {
@@ -77,7 +83,7 @@ class RSPC_Source {
 			@file_put_contents( $d . '/index.php', "<?php // silence\n" );
 			@file_put_contents( $d . '/.htaccess', "Require all denied\nDeny from all\n" );
 		}
-		return is_dir( $d ) && is_writable( $d ) ? $d : '';
+		return is_dir( $d ) && wp_is_writable( $d ) ? $d : '';
 	}
 
 	public static function read_copy( $which ) {

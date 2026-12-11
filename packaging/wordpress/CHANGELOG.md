@@ -4,6 +4,20 @@ The plugin has its own version, bumped only when the plugin changes. Its zip rid
 RedstonePanel release. Keep each section in step with the `== Changelog ==` entry in
 `redstonepanel-community/readme.txt`.
 
+## 0.1.2 (2026-12-11)
+
+Ready for WordPress.org (not listed there yet; the GitHub copy and its updater stay as they are).
+
+### Changes
+- **Credit link is your choice.** The "Community page by RedstonePanel" line at the bottom shows only when "Credit" is ticked in Settings > RedstonePanel Community (and the panel's own switch is on). WordPress.org requires such links to be off unless the site's admin turns them on. Sites set up before 0.1.2 keep showing it until the settings are saved.
+
+### Fixes
+- The check that the saved-copy folder is writable uses WordPress's `wp_is_writable()`.
+
+### Under the hood
+- Tested up to WordPress 7.2. Plugin Check 2.2.0 reports no errors or warnings on the WordPress.org build.
+- Directory pictures (icon, banner, screenshots) in `packaging/wordpress/.wordpress-org/`.
+
 ## 0.1.1 (2026-12-09)
 
 Shows what the panel's Community page has gained since 0.1.0, in light or dark.

@@ -213,6 +213,7 @@ class RSPC_Plugin {
 			'ttl'           => max( 10, min( 3600, (int) ( isset( $in['ttl'] ) ? $in['ttl'] : 30 ) ) ),
 			'style'         => ( isset( $in['style'] ) && 'theme' === $in['style'] ) ? 'theme' : 'panel',
 			'check_updates' => empty( $in['check_updates'] ) ? 0 : 1,
+			'credit'        => empty( $in['credit'] ) ? 0 : 1,
 		);
 	}
 
@@ -284,6 +285,8 @@ class RSPC_Plugin {
 		echo '<tr><th><label for="rpc_ttl">Refresh every (seconds)</label></th><td><input id="rpc_ttl" type="number" min="10" max="3600" name="rspc_settings[ttl]" value="' . (int) $s['ttl'] . '"></td></tr>';
 		echo '<tr><th>Look</th><td><label><input type="radio" name="rspc_settings[style]" value="panel"' . checked( 'theme' !== $s['style'], true, false ) . '> Use the panel\'s style and colour</label><br>'
 			. '<label><input type="radio" name="rspc_settings[style]" value="theme"' . checked( 'theme' === $s['style'], true, false ) . '> Match my theme</label></td></tr>';
+		echo '<tr><th>Credit</th><td><label><input type="checkbox" name="rspc_settings[credit]" value="1"' . checked( ! empty( $s['credit'] ), true, false ) . '> Show a "Community page by RedstonePanel" link at the bottom of the page</label>'
+			. '<p class="description">Off unless you tick it. It also needs the same switch on in the panel\'s Community page.</p></td></tr>';
 		if ( class_exists( 'RSPC_Updater' ) ) {
 			echo '<tr><th>Plugin updates</th><td><label><input type="checkbox" name="rspc_settings[check_updates]" value="1"' . checked( ! empty( $s['check_updates'] ), true, false ) . '> Check GitHub for new versions of this plugin (shows in Dashboard &gt; Updates)</label></td></tr>';
 		}

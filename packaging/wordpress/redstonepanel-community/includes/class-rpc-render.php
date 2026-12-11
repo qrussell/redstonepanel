@@ -233,7 +233,7 @@ class RSPC_Render {
 		if ( self::on( $a['updated'] ) ) {
 			$in .= self::updated_line( $res );
 		}
-		if ( $res['data']['referral'] && self::on( $a['credit'] ) ) {
+		if ( $res['data']['referral'] && self::on( $a['credit'] ) && ! empty( RSPC_Source::settings()['credit'] ) ) {
 			$in .= '<footer class="rpc-foot">Community page by <a href="https://redstonepanel.cielocloud.org" rel="noopener noreferrer">RedstonePanel</a>.</footer>';
 		}
 		return self::wrap( $in, $res, $a );

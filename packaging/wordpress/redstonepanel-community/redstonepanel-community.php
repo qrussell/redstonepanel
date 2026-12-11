@@ -3,7 +3,7 @@
  * Plugin Name:       RedstonePanel Community
  * Plugin URI:        https://redstonepanel.cielocloud.org
  * Description:       Shows your RedstonePanel community page (servers, status, Discord, rules, FAQ) on any WordPress page, from the panel's public JSON.
- * Version:           0.1.1
+ * Version:           0.1.2
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            RedstonePanel
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RSPC_VERSION', '0.1.1' );
+define( 'RSPC_VERSION', '0.1.2' );
 define( 'RSPC_FILE', __FILE__ );
 define( 'RSPC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RSPC_URL', plugin_dir_url( __FILE__ ) );
