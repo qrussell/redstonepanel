@@ -14,6 +14,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager as M  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 
 class Roles(unittest.TestCase):
@@ -69,6 +70,8 @@ class XuidFallback(unittest.TestCase):
         with mock.patch.object(M.subprocess, "Popen", side_effect=AssertionError("started")), \
                 mock.patch.object(M.services, "stop", side_effect=AssertionError("stopped")):
             self.assertIsNone(M.fallback_allowlist_xuid("minecraft", 'x"\nop Mallory'))
+
+    @linux_only("the minecraft account")
 
     def test_the_server_runs_as_the_game_account(self):
         d = tempfile.mkdtemp(dir=TMP)

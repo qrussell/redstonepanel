@@ -17,6 +17,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 os.environ.setdefault("RP_BACKUP_DIR", os.path.join(TMP, "backups"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import backups, manager as M, moves, transfer as T  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 try:
     from fastapi.testclient import TestClient
@@ -111,6 +112,7 @@ class Member(unittest.TestCase):
 
 
 class Transfer(Member):
+    @linux_only("fakes systemctl")
     def test_export_packs_the_whole_folder_and_blocks_start(self):
         self.server()
         exp = T.export("minecraft-java", stop=True)
@@ -204,6 +206,8 @@ class Transfer(Member):
                 T.delete_moved("minecraft-java")
             T.delete_moved("minecraft-java-2")
         self.assertEqual(deleted, ["minecraft-java-2"])
+
+    @linux_only("fakes systemctl")
 
     def test_stale_transfers_never_delete_or_start_servers(self):
         self.server()

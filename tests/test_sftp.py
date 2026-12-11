@@ -22,6 +22,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import auth as A, grants as G, manager as M, sftp as S, sshkeys as K, twofactor as T  # noqa: E402
 from core import settings as P  # noqa: E402
+from oscheck import assert_mode, linux_only# noqa: E402
 
 try:
     import paramiko
@@ -42,7 +43,7 @@ class Keys(unittest.TestCase):
         k = K.add("panel:alex", ED25519, "")
         self.assertEqual((k["type"], k["label"]), ("ssh-ed25519", "laptop"))
         self.assertTrue(k["fingerprint"].startswith("SHA256:"))
-        self.assertEqual(os.stat(K.KEYS_FILE).st_mode & 0o777, 0o600)
+        assert_mode(self, K.KEYS_FILE, 0o600)
         self.assertEqual(len(K.list_keys("panel:alex")), 1)
         self.assertNotIn("blob", K.list_keys("panel:alex")[0])
         blob = base64.b64decode(ED25519.split()[1])
@@ -86,6 +87,8 @@ class Names(unittest.TestCase):
                     "../x.minecraft"):
             self.assertIsNone(S.parse_login(bad), bad)
         self.assertEqual(S.login_name("alex", "minecraft-2"), "alex.minecraft-2")
+
+    @linux_only("apt package names")
 
     def test_settings(self):
         s = P.validate({"sftp_enabled": True, "sftp_port": "2222"})
@@ -316,7 +319,7 @@ class Server(unittest.TestCase):
         self.assertEqual((st.st_uid, st.st_gid), (os.stat(self.dir).st_uid, os.stat(self.dir).st_gid))
         self.assertEqual(int(st.st_mtime), 1_700_000_000)
         c.chmod("/new.txt", 0o4777)                           # accepted, ignored: no setuid files
-        self.assertEqual(os.stat(os.path.join(self.dir, "new.txt")).st_mode & 0o7777, 0o644)
+        assert_mode(self, os.path.join(self.dir, "new.txt"), 0o644)
 
     def test_symlinks_are_never_followed(self):
         os.symlink(self.outside, os.path.join(self.dir, "link.txt"))
@@ -361,7 +364,7 @@ class Server(unittest.TestCase):
     def test_the_host_key_is_kept(self):
         with open(S.HOST_KEY + ".pub") as f:
             pub = f.read()
-        self.assertEqual(os.stat(S.HOST_KEY).st_mode & 0o777, 0o600)
+        assert_mode(self, S.HOST_KEY, 0o600)
         S.ensure_host_key()
         with open(S.HOST_KEY + ".pub") as f:
             self.assertEqual(f.read(), pub)

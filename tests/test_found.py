@@ -13,7 +13,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import found as F  # noqa: E402
 from core import manager as M  # noqa: E402
-from core.platform.linux import system as linux_system  # noqa: E402
+from oscheck import WINDOWS, linux_only  # noqa: E402
+if not WINDOWS:                                  # core.platform.linux needs fcntl and pwd
+    from core.platform.linux import system as linux_system  # noqa: E402
 
 
 def folder(name, port=None, extra=""):
@@ -264,6 +266,7 @@ class HandOverAndBack(unittest.TestCase):
 
 
 class LinuxPrograms(unittest.TestCase):
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_reads_this_very_process(self):
         me = [p for p in linux_system.game_programs((os.path.basename(os.path.realpath(sys.executable)),))
               if p["pid"] == os.getpid()]
@@ -272,6 +275,7 @@ class LinuxPrograms(unittest.TestCase):
         self.assertTrue(me[0]["argv"])
         self.assertLess(abs(me[0]["started"] - __import__("time").time()), 3600)
 
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_nothing_called_that(self):
         self.assertEqual(linux_system.game_programs(("no-such-program-xyz",)), [])
 

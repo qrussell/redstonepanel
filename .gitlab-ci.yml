@@ -76,6 +76,8 @@ python-windows:
     - python --version
     - python -m venv .venv
     - .venv\Scripts\python -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+    # The panel's Windows folder (data, services, journal) inside the job's folder, not C:\ProgramData
+    - $env:RP_HOME = "$env:CI_PROJECT_DIR\.rp-home"
     - .venv\Scripts\python -X utf8 -m unittest discover -s tests
 
 version:

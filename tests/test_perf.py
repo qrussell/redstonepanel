@@ -13,6 +13,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager as M, notify as N, perf as P  # noqa: E402
+from oscheck import assert_mode, linux_only# noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -97,7 +98,7 @@ class Rings(unittest.TestCase):
         t = 1_700_000_000 - 1_700_000_000 % 900
         self.ring.write(t + 5, [1.5, None, 3])
         self.assertEqual(os.path.getsize(self.path), self.ring.size)
-        self.assertEqual(oct(os.stat(self.path).st_mode & 0o777), "0o600")
+        assert_mode(self, self.path, 0o600)
         self.assertEqual(self.ring.read(0, now=t + 10), [(t, [1.5, None, 3.0])])
 
     def test_wraps_and_drops_old_slots(self):
@@ -250,6 +251,8 @@ class Resources(unittest.TestCase):
         self.assertIn("leave at least 768 MB", str(e.exception))
         self.assertIn("at most 1126M", str(e.exception))
         self.assertEqual(P.system_reserve(16 * GB), GB)
+
+    @linux_only("systemctl set-property")
 
     def test_limits_dropin_and_live_change(self):
         P.set_resources("minecraft-java", memory="auto", cpu=1.5, actor="alex")

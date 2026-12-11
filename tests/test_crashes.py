@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import crashes as C  # noqa: E402
 from core import notify as N  # noqa: E402
+from oscheck import assert_mode, linux_only# noqa: E402
 
 FABRIC_MISSING = """\
 [14:02:11] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.9
@@ -121,6 +122,8 @@ class Causes(unittest.TestCase):
         self.assertIn("started with Java 17", j["text"])
         self.assertIn("port 25565", C.find_causes(PORT, {"port": "25565"})[0]["text"])
         self.assertEqual(C.find_causes(PAPER_DEP)[0]["text"], "Essentials requires Vault, which isn't installed.")
+
+    @linux_only("systemd's out-of-memory wording")
 
     def test_oom_kill_from_systemd(self):
         c = C.find_causes("", {"service_result": "oom-kill", "memory_limit": "3G"})
@@ -229,7 +232,7 @@ class Records(unittest.TestCase):
         self.assertEqual(rec["exit"], "exited 255")
         self.assertEqual(C.summary(rec), "Likely cause: the mod Sodium.")
         self.assertEqual(C.load("minecraft-fab")["server"], "minecraft-fab")
-        self.assertEqual(oct(os.stat(os.path.join(self.root, "crashes", "minecraft-fab.json")).st_mode & 0o777), "0o600")
+        assert_mode(self, os.path.join(self.root, "crashes", "minecraft-fab.json"), 0o600)
 
     def test_wrong_java_comes_from_the_journal(self):
         self.write("logs/latest.log", "[old run] [Server thread/INFO]: Stopping server\n", age=7200)
@@ -386,6 +389,8 @@ class StopRequested(unittest.TestCase):
         res = subprocess.CompletedProcess([], 0, stdout=out, stderr="")
         with mock.patch("subprocess.run", lambda *a, **k: res):
             return N.stop_requested("minecraft-x")
+
+    @linux_only("systemctl list-jobs")
 
     def test_job_types(self):
         self.assertFalse(self.jobs(""))

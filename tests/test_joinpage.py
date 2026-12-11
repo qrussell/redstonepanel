@@ -20,6 +20,7 @@ from core import joinsite as S        # noqa: E402
 from core import manager              # noqa: E402
 from core import portforward          # noqa: E402
 from core import settings as P        # noqa: E402
+from oscheck import assert_mode  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
 
@@ -148,7 +149,7 @@ class Settings(Base):
 
     def test_file_is_private_and_forget_removes_the_page(self):
         self.on()
-        self.assertEqual(os.stat(os.path.join(self.dir, J.DATA_FILE)).st_mode & 0o777, 0o600)
+        assert_mode(self, os.path.join(self.dir, J.DATA_FILE), 0o600)
         J.forget("local", "minecraft-survival")
         self.assertEqual(J.load(), {})
 

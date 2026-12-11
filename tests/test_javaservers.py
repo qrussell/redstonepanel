@@ -15,6 +15,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import javaservers as J  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 JAR = b"fake server jar"
 SHA1 = hashlib.sha1(JAR).hexdigest()
@@ -111,6 +112,7 @@ class Versions(Base):
 
 
 class Java(Base):
+    @linux_only("Java under /usr/lib/jvm")
     def test_exact_major_else_closest_newer(self):
         j21 = self.add_java("java-21-openjdk-amd64", "21.0.5")
         j25 = self.add_java("java-25-openjdk-amd64", "25.0.1")
@@ -122,6 +124,8 @@ class Java(Base):
         self.assertEqual(J.choose_java(8), j8)
         self.assertEqual(J.java_major_of(j25), 25)
 
+    @linux_only("apt package names")
+
     def test_missing_java_names_the_package(self):
         self.add_java("java-21-openjdk-amd64", "21.0.5")
         with self.assertRaises(J.MissingJavaError) as cm:
@@ -132,6 +136,8 @@ class Java(Base):
         self.assertEqual(J.java_package(16), "openjdk-17-jre-headless")
         self.assertEqual(J.java_package(21), "openjdk-21-jre-headless")
 
+    @linux_only("Java under /usr/lib/jvm")
+
     def test_requirement(self):
         self.add_java("java-25-openjdk-amd64", "25.0.1")
         r = J.requirement("1.21.4")
@@ -139,6 +145,7 @@ class Java(Base):
 
 
 class Install(Base):
+    @linux_only("Java under /usr/lib/jvm")
     def test_install_records_what_it_downloaded(self):
         java = self.add_java("java-21-openjdk-amd64", "21.0.5")
         d = tempfile.mkdtemp(dir=TMP)
@@ -155,6 +162,8 @@ class Install(Base):
         with self.assertRaises(J.MissingJavaError):
             J.install(tempfile.mkdtemp(dir=TMP), "vanilla")          # 26.3 needs Java 25
         self.assertEqual(self.downloads, [])
+
+    @linux_only("Java under /usr/lib/jvm")
 
     def test_refuses_a_downgrade(self):
         self.add_java("java-25-openjdk-amd64", "25.0.1")

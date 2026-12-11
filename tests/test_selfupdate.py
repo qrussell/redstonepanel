@@ -15,6 +15,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import host, runtimes, selfupdate as S, version  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -78,6 +79,7 @@ class Base(unittest.TestCase):
             return json.load(f)
 
 
+@linux_only("apt and systemd-run")
 class Start(Base):
     def test_starts_its_own_unit(self):
         st = S.start(actor="alex")
@@ -119,6 +121,7 @@ class Start(Base):
         forget.assert_called_once()
 
 
+@linux_only("apt and systemd-run")
 class Run(Base):
     def test_upgrade_done(self):
         S.start(actor="alex")

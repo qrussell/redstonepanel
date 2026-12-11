@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from test_move import HAVE_FASTAPI, Ends, Member  # noqa: E402
 from core import cluster, discovery, moves, transfer as T  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 
 def tree(d):
@@ -92,6 +93,8 @@ class PreCopy(Member):
         self.assertEqual(got, expected, "B ends up with exactly A's folder")
         self.assertFalse(os.path.exists(staged["staging"]), "the staging folder is gone")
         self.assertEqual(result["name"], "minecraft-java")
+
+    @linux_only("fakes systemctl")
 
     def test_the_second_archive_skips_unchanged_files(self):
         d = self.server()

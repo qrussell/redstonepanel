@@ -15,6 +15,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import notify as N  # noqa: E402
+from oscheck import assert_mode  # noqa: E402
 
 DISCORD = "https://discord.com/api/webhooks/123456/secret-token-abcd"
 
@@ -54,7 +55,7 @@ class Notify(unittest.TestCase):
         self.assertNotIn("secret-token", json.dumps(r))
         self.assertTrue(r["url_hint"].endswith("abcd"))
         self.assertEqual(r["events"], ["crashed", "backup_ok"])
-        self.assertEqual(oct(os.stat(N.CONFIG_FILE).st_mode & 0o777), "0o600")
+        assert_mode(self, N.CONFIG_FILE, 0o600)
 
     def test_saving_events_keeps_the_url(self):
         N.save(DISCORD, ["crashed"])

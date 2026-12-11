@@ -21,8 +21,10 @@ sys.path.insert(0, ROOT)
 from core import platform                                   # noqa: E402
 from core.platform import paths                             # noqa: E402
 from core.platform.windows import _win, dirfd, firewall, units   # noqa: E402
+from oscheck import WINDOWS, linux_only  # noqa: E402
 
 
+@linux_only("compares with core.platform.linux, which needs fcntl and pwd")
 class SameFunctions(unittest.TestCase):
     def test_windows_has_every_function_with_the_same_arguments(self):
         def public(mod):
@@ -245,6 +247,7 @@ class ServersDrives(unittest.TestCase):
         self.assertEqual(drives[1]["label"], "Disk01")
         self.assertEqual(drives[1]["free"], 5 << 30)
 
+    @linux_only("imports core.platform.linux")
     def test_linux_has_no_list(self):
         from core.platform.linux import system
         self.assertEqual(system.servers_drives(), [])
@@ -391,6 +394,9 @@ class NoUnixOnlyCalls(unittest.TestCase):
 
     def test_disk_kind_is_unknown_without_device_numbers(self):
         from core import perf
+        if not hasattr(perf.os, "major"):              # really on Windows
+            self.assertIsNone(perf.rotational(os.getcwd()))
+            return
         with mock.patch.object(perf.os, "major", create=True) as major:
             del perf.os.major
             self.assertIsNone(perf.rotational(os.getcwd()))
@@ -531,7 +537,8 @@ class Installers(unittest.TestCase):
             for n in ("unix_args.txt", "win_args.txt"):
                 open(os.path.join(base, n), "w").close()
             info = {"loader": "forge", "launch": "@libraries/net/minecraftforge/forge/1.21.1-52.0.1/unix_args.txt"}
-            self.assertTrue(javaservers.launch_args(d, info).endswith("/unix_args.txt"))
+            with mock.patch.object(javaservers.paths, "WINDOWS", False):
+                self.assertTrue(javaservers.launch_args(d, info).endswith("/unix_args.txt"))
             with mock.patch.object(javaservers.paths, "WINDOWS", True):
                 self.assertTrue(javaservers.launch_args(d, info).endswith("/win_args.txt"))
                 self.assertTrue(os.path.isfile(javaservers.launch_file(d, info)))
@@ -615,7 +622,8 @@ class Bedrock(unittest.TestCase):
             self.assertFalse(manager._java_properties(d))
             with mock.patch.object(manager.paths, "BEDROCK_PROGRAM", "bedrock_server.exe"):
                 self.assertTrue(manager.has_bedrock_program(d))
-            self.assertFalse(manager.has_bedrock_program(d))          # Linux needs its own program
+            with mock.patch.object(manager.paths, "BEDROCK_PROGRAM", "bedrock_server"):
+                self.assertFalse(manager.has_bedrock_program(d))      # Linux needs its own program
 
     def test_the_console_is_logged_to_server_log_for_bedrock_only(self):
         from core.platform.windows import runner
@@ -967,7 +975,7 @@ class OpenLink(unittest.TestCase):
         from core.platform.windows import system as w
         self.assertIsNone(w._program_folder())          # tests run from a checkout, not Program Files
         self.assertIsNone(w.write_open_link("http://localhost:8080/"))
-        for side in ("linux", "fake"):
+        for side in ("fake",) if WINDOWS else ("linux", "fake"):   # Linux's module needs fcntl
             mod = importlib.import_module(f"core.platform.{side}.system")
             self.assertIsNone(mod.write_open_link("http://localhost:8080/"))
 

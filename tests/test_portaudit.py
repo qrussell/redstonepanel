@@ -15,7 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager  # noqa: E402
 from core import modports as MP  # noqa: E402
 from core import portaudit as PA  # noqa: E402
-from core.platform.linux import system as linux_system  # noqa: E402
+from oscheck import WINDOWS, linux_only  # noqa: E402
+if not WINDOWS:                                  # core.platform.linux needs fcntl and pwd
+    from core.platform.linux import system as linux_system  # noqa: E402
 from core.platform.windows import system as windows_system  # noqa: E402
 
 # /proc/net/tcp and udp from a real Ubuntu 24.04 machine, trimmed: a Java server on 25565, the
@@ -92,12 +94,14 @@ class Fixture(unittest.TestCase):
 
 
 class ReadingSockets(unittest.TestCase):
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_proc_net_listening_tcp_and_bound_udp_only(self):
         self.assertEqual(linux_system._parse_proc_net(PROC_TCP, "tcp"),
                          [("0.0.0.0", 25565, 41001), ("127.0.0.1", 22, 41002)])
         self.assertEqual(linux_system._parse_proc_net(PROC_TCP6, "tcp"), [("::", 8443, 42001)])
         self.assertEqual(linux_system._parse_proc_net(PROC_UDP, "udp"), [("0.0.0.0", 24118, 43001)])
 
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_this_machine(self):
         """The real /proc of whatever runs the tests: every row has the shape, and a socket we
         open ourselves is found with our own process id."""

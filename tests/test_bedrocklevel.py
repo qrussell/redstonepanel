@@ -133,7 +133,7 @@ class InstallPack(unittest.TestCase):
         os.makedirs(self.world)
         with open(os.path.join(self.world, "level.dat"), "wb") as f:
             f.write(sample_level())
-        open(os.path.join(self.d, "bedrock_server"), "w").close()
+        open(os.path.join(self.d, manager.paths.BEDROCK_PROGRAM), "w").close()      # bedrock_server(.exe)
         with open(os.path.join(self.d, "server.properties"), "w") as f:
             f.write("level-name=Bedrock level\n")
         self.running = False
@@ -178,7 +178,7 @@ class InstallPack(unittest.TestCase):
             if action == "stop":
                 self.running = False
         with mock.patch.object(manager.services, "control", control), \
-                mock.patch.object(manager, "_unit_path", lambda name: os.path.join(self.d, "bedrock_server")), \
+                mock.patch.object(manager, "_unit_path", lambda name: os.path.join(self.d, manager.paths.BEDROCK_PROGRAM)), \
                 mock.patch("core.transfer.is_moving", lambda name: False), \
                 mock.patch("core.portaudit.start_check", lambda name: None):
             manager.control_server("minecraft-bedrock", "restart")

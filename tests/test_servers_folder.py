@@ -13,7 +13,9 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager as M  # noqa: E402
 from core import settings as S  # noqa: E402
-from core.platform.linux import system as linux_system  # noqa: E402
+from oscheck import WINDOWS, linux_only  # noqa: E402
+if not WINDOWS:                                  # core.platform.linux needs fcntl and pwd
+    from core.platform.linux import system as linux_system  # noqa: E402
 
 
 class Folders(unittest.TestCase):
@@ -98,6 +100,7 @@ class Folders(unittest.TestCase):
 
 
 class WhatLinuxAccepts(unittest.TestCase):
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_system_folders_and_odd_names_are_refused(self):
         for bad in ("minecraft", "~/minecraft", "/", "/home", "/var", "/mnt", "/etc/minecraft", "/usr/local/mc",
                     "/var/lib/redstonepanel/servers", "/var/backups/redstonepanel", "/tmp/mc", "/root/mc",
@@ -106,6 +109,7 @@ class WhatLinuxAccepts(unittest.TestCase):
             self.assertIsNone(clean, bad)
             self.assertTrue(error, bad)
 
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_a_folder_of_its_own_is_accepted_and_nothing_is_made(self):
         for good in ("/srv/minecraft-rp-test", "/mnt/disk2/minecraft-rp-test", "/home/minecraft-rp-test/servers",
                      "/opt/minecraft-rp-test/"):
@@ -113,6 +117,7 @@ class WhatLinuxAccepts(unittest.TestCase):
             self.assertEqual((clean, error), (os.path.realpath(good.rstrip("/")), ""), good)
             self.assertFalse(os.path.exists(good))
 
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_a_file_is_not_a_folder(self):
         with tempfile.NamedTemporaryFile(dir="/var/tmp") as f:
             with mock.patch.object(linux_system, "_NOT_FOR_SERVERS", ()):
@@ -120,6 +125,7 @@ class WhatLinuxAccepts(unittest.TestCase):
         self.assertIsNone(clean)
         self.assertIn("file", error)
 
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_a_noexec_or_read_only_disk_is_refused(self):
         real = os.statvfs("/")
         for flag, word in ((os.ST_RDONLY, "read-only"), (getattr(os, "ST_NOEXEC", 8), "noexec")):
@@ -152,6 +158,7 @@ class TheSetting(unittest.TestCase):
             self.check("/etc/minecraft")
         self.assertIn("/etc", str(e.exception))
 
+    @linux_only("core.platform.linux, which needs fcntl and pwd")
     def test_folders_used_before_are_kept_once(self):
         from core.platform import system
         with mock.patch.object(system, "check_servers_folder", linux_system.check_servers_folder):

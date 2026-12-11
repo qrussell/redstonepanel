@@ -24,6 +24,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import discordbot as D, grants as G, joinpage  # noqa: E402
+from oscheck import assert_mode  # noqa: E402
 REAL_APPLY = D.apply                    # setUp swaps it for a stand-in
 
 try:
@@ -65,7 +66,7 @@ class Settings(Fresh):
         self.assertNotIn(TOKEN, json.dumps(out))
         self.assertEqual(D.load()["token"], TOKEN, "a pasted 'Bot ' in front is dropped")
         if os.name == "posix":
-            self.assertEqual(stat.S_IMODE(os.stat(D.DISCORD_FILE).st_mode), 0o600)
+            assert_mode(self, D.DISCORD_FILE, 0o600)
         self.assertTrue(any("quentin turned Discord /start on for *" in line for line in self.log), self.log)
         self.assertIn("client_id=999999999999999999", out["invite"])
 

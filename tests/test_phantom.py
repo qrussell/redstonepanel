@@ -13,6 +13,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager, phantom  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 HAND_MADE = """[Service]
 ExecStart=/home/me/phantom-linux -server 127.0.0.1:19132 -bind 0.0.0.0 -bind_port 19132
@@ -79,6 +80,7 @@ def fake_download(url, allowed, algorithm, expected, size=None):
     return io.BytesIO(b"\x7fELF fake phantom")
 
 
+@linux_only("ufw and systemctl")
 class Install(unittest.TestCase):
     def setUp(self):
         self.h = Host(self, {"minecraft-island": 19140, "minecraft-cave": 19150})
@@ -197,6 +199,7 @@ class Refusals(unittest.TestCase):
         self.assertIn("riscv64", st["blocker"])
 
 
+@linux_only("ufw and systemctl")
 class NetherNet(unittest.TestCase):
     def test_nethernet_server_gets_no_phantom(self):
         h = Host(self, {"minecraft-bedrock": 19132})
@@ -221,6 +224,7 @@ class NetherNet(unittest.TestCase):
         self.assertIn("-bind_port 19302", h.unit("phantom-minecraft-island.service"))
 
 
+@linux_only("systemd units")
 class HandMade(unittest.TestCase):
     def test_same_name_unit_made_by_hand(self):
         h = Host(self, {"minecraft-island": 19140})
@@ -256,6 +260,7 @@ class HandMade(unittest.TestCase):
             phantom.control("minecraft-island", "other.service", "stop")
 
 
+@linux_only("journalctl")
 class Journal(unittest.TestCase):
     def test_colour_codes_are_stripped(self):
         out = "\x1b[90m3:01AM\x1b[0m \x1b[32mINF\x1b[0m Listener starting up: 0.0.0.0:19300\n\n"

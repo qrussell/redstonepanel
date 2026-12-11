@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from core import notify as N  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 
 class Result:
@@ -53,6 +54,8 @@ class SafeStop(unittest.TestCase):
 
     def sleep(self, s):
         self.slept += s
+
+    @linux_only("screen holds the Bedrock console")
 
     def test_bedrock_gets_stop_and_waits_for_quit(self):
         d = self.unit("minecraft-island", "bedrock")

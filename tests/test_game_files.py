@@ -5,7 +5,6 @@ real install); elsewhere game_files() does nothing and they're skipped.
 Run: python -m unittest discover -s tests
 """
 import os
-import pwd
 import shutil
 import sys
 import tempfile
@@ -13,7 +12,12 @@ import threading
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from oscheck import WINDOWS  # noqa: E402
+if WINDOWS:
+    raise unittest.SkipTest("checks Linux behaviour: the minecraft account's files (pwd, fcntl)")
+import pwd  # noqa: E402
 from core.platform.linux import system  # noqa: E402
+from oscheck import assert_mode  # noqa: E402
 
 
 def _game_account():
@@ -107,7 +111,7 @@ class GameFiles(unittest.TestCase):
         target = os.path.join(self.server, "bedrock_server")
         os.symlink(self.secret, target)
         self.assertEqual(system.make_executable(target), 1)
-        self.assertEqual(os.stat(self.secret).st_mode & 0o777, 0o600)
+        assert_mode(self, self.secret, 0o600)
 
 
 if __name__ == "__main__":

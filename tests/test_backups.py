@@ -8,6 +8,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest import mock
+from oscheck import assert_mode  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="rp-test-backups-")
 os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
@@ -99,7 +100,7 @@ class Backups(unittest.TestCase):
         self.assertNotIn("server.jar", names)
         self.assertFalse(any(n.startswith("logs") for n in names))
         self.assertTrue(info["consistent"])
-        self.assertEqual(oct(os.stat(self.backup_file("minecraft-java", info)).st_mode & 0o777), "0o600")
+        assert_mode(self, self.backup_file("minecraft-java", info), 0o600)
         self.assertTrue(B.read_status("minecraft-java")["ok"])
 
     def test_running_java_pauses_saving_over_rcon(self):

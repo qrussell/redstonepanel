@@ -18,6 +18,7 @@ from core import javaservers as J  # noqa: E402
 from core import manager as M  # noqa: E402
 from core import runtimes as R  # noqa: E402
 from core import transfer as T  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 # `apt-cache pkgnames openjdk-` on Debian 13 (trimmed) and on Ubuntu 26.10
 DEBIAN_13 = """openjdk-21-jre openjdk-25-jdk-headless openjdk-21-jre-headless openjdk-25-jre-headless
@@ -26,6 +27,7 @@ UBUNTU_2610 = """openjdk-8-jre-headless openjdk-11-jre-headless openjdk-17-jre-h
 openjdk-25-jre-headless openjdk-27-jre-headless openjdk-28-jre-headless openjdk-28-jdk"""
 
 
+@linux_only("Java from apt")
 class PackagedJava(unittest.TestCase):
     def setUp(self):
         self.out = DEBIAN_13
@@ -94,6 +96,7 @@ class PackagedJava(unittest.TestCase):
             R.package_for(22)
 
 
+@linux_only("the Linux wording for ARM machines")
 class BedrockOnArm(unittest.TestCase):
     def setUp(self):
         self.opt = tempfile.mkdtemp(dir=TMP)

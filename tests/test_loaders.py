@@ -19,6 +19,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import backups as B, deployopts as D, javaservers as J, manager as M, mods as X, modrinth, updates as U  # noqa: E402
 from core import catalog, featured  # noqa: E402
+from oscheck import linux_only  # noqa: E402
 
 MANIFEST = {"versions": [{"id": v, "type": "release", "url": f"m/{v}"} for v in
                          ("26.3", "1.21.4", "1.21.1", "1.21", "1.20.4", "1.20.2", "1.20.1", "1.16.5", "1.12.2", "1.7.10")]}
@@ -123,6 +124,8 @@ class Versions(Base):
         labels = [b["label"] for b in J.list_builds("forge", "1.20.1")]
         self.assertEqual(labels, ["47.4.29", "47.4.28 (recommended)", "47.4.0"])
 
+    @linux_only("Java under /usr/lib/jvm")
+
     def test_old_forge_needs_an_old_java(self):
         self.assertEqual((J.forge_java_max("1.12.2"), J.forge_java_max("1.16.5"), J.forge_java_max("1.17"),
                           J.forge_java_max("26.3")), (8, 11, None, None))
@@ -189,6 +192,7 @@ esac
 """
 
 
+@linux_only("Java under /usr/lib/jvm")
 class PackagedJava8(Base):
     def test_java_8_without_a_release_file_is_found(self):
         """Ubuntu's openjdk-8 has no release file and keeps java in jre/bin."""
@@ -206,6 +210,7 @@ class PackagedJava8(Base):
         self.assertEqual(J.choose_java(8, "1.12.2", 8), os.path.join(home, "bin", "java"))
 
 
+@linux_only("Java under /usr/lib/jvm")
 class Install(Base):
     def setUp(self):
         super().setUp()

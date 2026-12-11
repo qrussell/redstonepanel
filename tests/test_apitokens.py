@@ -18,6 +18,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import apitokens as T, auth, grants as G  # noqa: E402
+from oscheck import assert_mode  # noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -47,7 +48,7 @@ class Store(Fresh):
         with open(T.TOKENS_FILE) as f:
             self.assertNotIn(out["token"], f.read())
         if os.name == "posix":
-            self.assertEqual(stat.S_IMODE(os.stat(T.TOKENS_FILE).st_mode), 0o600)
+            assert_mode(self, T.TOKENS_FILE, 0o600)
         listed = T.list_tokens()
         self.assertEqual([t["name"] for t in listed], ["Discord bot"])
         self.assertNotIn("token", listed[0])
