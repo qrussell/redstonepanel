@@ -388,6 +388,10 @@ bot again** in the card.
 - **Game ports are closed.** Rules are in the **RedstonePanel** group in Windows Defender
   Firewall; **Needs attention** lists missing ones.
 - **A virtual adapter breaks UPnP or finding the router.** Update to 1.34.2.
+- **A server restarts every 20 seconds with "Unable to access jarfile server.jar"** after an update.
+  Before 1.39.1 an update could leave its files readable by administrators only. Upgrade: the first
+  start after upgrading gives every server its files back. Or run `redstonepanel repair-files NAME`
+  in a command prompt opened as administrator.
 - **The terminal doesn't exist.** It is Linux-only by design: open a command prompt on the PC.
 - **No first-sign-in page opened.** Open `first-sign-in.txt` in the panel's folder (as an
   administrator) for the first password.

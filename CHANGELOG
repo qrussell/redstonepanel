@@ -4,6 +4,12 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.39.1 (2026-12-11)
+
+Release notes: release-notes/v1.39.1.md
+
+- Windows: a server updated from the panel could no longer open its server.jar ("Unable to access jarfile server.jar") and restarted every 20 seconds, because the update's download folder gave its files to administrators only. Updates, type changes, restores and the world library now give the files the server folder's rights, and the first start after upgrading gives every server its files back. New command: redstonepanel repair-files [NAME]. Nothing changes on Linux.
+
 ## 1.39.0 (2026-12-07)
 
 Release notes: release-notes/v1.39.0.md

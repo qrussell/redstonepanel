@@ -9,6 +9,13 @@ the dashboard.
 
 ---
 
+## 1.39.1: Windows servers that start again after an update *(December 2026)*
+
+- **Fixed (Windows):** after **Update** (or a type change, restore or world from the library) a server could no longer open its `server.jar`, said *Unable to access jarfile server.jar* and restarted every 20 seconds. Its new files now get the server folder's rights.
+- **Upgrading repairs it:** the first start after upgrading gives every server its files back, by itself. `redstonepanel repair-files [NAME]` does the same on demand. See [Command line](../19-command-line.md).
+
+[Release notes](../../../release-notes/v1.39.1.md)
+
 ## 1.39.0: Opening hours *(December 2026)*
 
 - **Opening hours:** under **Maintenance → Opening Hours**, pick the days and times a server is up, for example weekdays 15:00 to 20:30 and weekends 09:00 to 22:00. It starts at the opening time and warns players, then stops at the closing time, with an optional backup after each stop.
