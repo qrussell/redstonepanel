@@ -303,6 +303,13 @@ class Install(Base):
             json.dump({"loader": "paper", "minecraft": "1.21.4", "launch": "-jar other.jar"}, f)
         self.assertEqual(J.launch_args(d), "-jar server.jar")
 
+    def test_a_staging_folder_takes_the_server_folders_rights(self):
+        # On Windows, what is made in it is moved into the server's folder with its rights
+        d, seen = tempfile.mkdtemp(dir=TMP), []
+        with mock.patch.object(M.system, "rights_from_folder_above", seen.append):
+            staging = M.game_temp_dir(d, ".redstonepanel-update-")
+        self.assertEqual(seen, [staging])
+
     def test_adopt_swaps_an_update_in(self):
         self.fake_java(17)
         d = tempfile.mkdtemp(dir=TMP)

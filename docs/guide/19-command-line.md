@@ -26,6 +26,7 @@ Everything below runs as root (`sudo`). `man redstonepanel` has the details.
 | `redstonepanel offsite-key` | Show this panel's SSH public key for backup storage. |
 | `redstonepanel check-updates` | Look for newer server versions and update the Bedrock servers set to update automatically (what the update timer runs every 6 hours). |
 | `redstonepanel notify-test` | Send a test notification. |
+| `redstonepanel repair-files [NAME]` | Windows: let every server (or one) open all the files in its folder again, such as a `server.jar` an update left to administrators only ("Unable to access jarfile"). The panel does this once by itself after upgrading. |
 | `redstonepanel ports` | The [Port check](03-the-dashboard.md#port-check) from the command line: which program holds each port, and the conflicts found (works while the panel is stopped). |
 | `redstonepanel upgrade` | Update the redstonepanel package, as the **Update** button does. |
 | `redstonepanel uninstall` | [Remove the panel safely](08-maintenance.md#removing-redstonepanel): choose what happens to each server first. |

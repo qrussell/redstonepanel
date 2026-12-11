@@ -66,6 +66,9 @@ redstonepanel \- manage the RedstonePanel Minecraft server panel
 .br
 .B redstonepanel notify-test
 .br
+.B redstonepanel repair-files
+.RI [ NAME ]
+.br
 .B redstonepanel ports
 .br
 .B redstonepanel upgrade
@@ -291,6 +294,11 @@ also while the panel is stopped. Exits 1 if an update failed.
 .TP
 .B notify-test
 Send a test message to the webhook set under Panel Settings > Notifications.
+.TP
+.B repair-files \fR[\fINAME\fR]
+Windows only: let every game server, or NAME, open all the files in its folder again (a
+\fIserver.jar\fR an update left to administrators only). The panel does this once by itself after
+upgrading. Exits 1 if a server couldn't be done.
 .TP
 .B ports
 The Port check: list every port the game servers and the panel need, which program holds

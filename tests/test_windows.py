@@ -991,5 +991,26 @@ class OpenLink(unittest.TestCase):
             self.assertIn('"open_panel.py"', f.read())  # the shortcut's helper goes into the build
 
 
+class UpdateStagingRights(unittest.TestCase):
+    """An update downloads into a folder made by tempfile.mkdtemp() inside the server's
+    folder. Python 3.13 gives that folder rights of its own (SYSTEM, Administrators, its owner),
+    and server.jar kept them when it was moved up, so the server's account couldn't open it."""
+
+    @unittest.skipUnless(sys.platform == "win32", "needs Windows rights")
+    def test_a_file_made_in_staging_takes_the_server_folders_rights(self):
+        import subprocess
+        from core.platform.windows import system as wsystem
+        users = "S-1-5-32-545"                                 # stands in for NT SERVICE\<server>
+        d = tempfile.mkdtemp(dir=TMP)
+        self.assertEqual(_win.grant(d, users, rights="RX").returncode, 0)
+        staging = tempfile.mkdtemp(prefix=".redstonepanel-update-", dir=d)
+        self.assertTrue(wsystem.rights_from_folder_above(staging))
+        with open(os.path.join(staging, "server.jar"), "wb") as f:
+            f.write(b"jar")
+        os.replace(os.path.join(staging, "server.jar"), os.path.join(d, "server.jar"))
+        out = subprocess.run(["icacls", os.path.join(d, "server.jar")], capture_output=True, text=True).stdout
+        self.assertIn("BUILTIN\\Users", out)
+
+
 if __name__ == "__main__":
     unittest.main()
