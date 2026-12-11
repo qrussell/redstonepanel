@@ -85,6 +85,11 @@ def server_account(user):
     yield
 
 
+def rights_from_folder_above(path):
+    fake.state.inheriting.append(path)
+    return True
+
+
 def take_for_game_account(path):
     fake.state.owned.append(path)
     return 0

@@ -37,6 +37,7 @@ def reset():
     state.addresses = ["192.0.2.10"]
     state.accounts = {"minecraft"}
     state.owned = []                # folders handed to the game account
+    state.inheriting = []           # folders set to take the rights of the one above
     state.deleted = []
     state.service_manager = True
     state.locks = set()             # file descriptors holding a lock

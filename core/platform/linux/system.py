@@ -213,6 +213,11 @@ def panel_files():
         _fs.uid, _fs.gid = uid, gid
 
 
+def rights_from_folder_above(path):
+    """Nothing to do: a folder made as the game account (game_files()) is already its own."""
+    return True
+
+
 def take_for_game_account(path):
     """give_to_game_account() without the activity log."""
     return quiet(["chown", "-R", "-h", f"{GAME_ACCOUNT}:{GAME_ACCOUNT}", path])

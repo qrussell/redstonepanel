@@ -157,6 +157,17 @@ def give_to_game_account(path):
     return r.returncode
 
 
+def rights_from_folder_above(path):
+    """Makes a folder the panel just made take its rights from the folder it is in. Python 3.13
+    makes a temporary folder (mkdtemp, mode 0700) with rights of its own: SYSTEM, Administrators
+    and its owner only. A file made in it keeps those when it is moved into the server's folder,
+    so the server's own account couldn't open the server.jar an update put there."""
+    try:
+        return bool(_win.inherit_rights(path))
+    except (OSError, AttributeError):
+        return False
+
+
 def take_for_game_account(path):
     """give_to_game_account() without the activity log."""
     return _grant(path)

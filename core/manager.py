@@ -1180,7 +1180,10 @@ def game_temp_dir(d, prefix):
     """A new folder inside the server folder d, made by (and for) the game account, so work
     there runs as the game account (system.game_files()). Remove it with remove_game_tree()."""
     with system.game_files():
-        return tempfile.mkdtemp(prefix=prefix, dir=d)
+        staging = tempfile.mkdtemp(prefix=prefix, dir=d)
+    # What is made here is moved into d, rights and all: let it take d's (the server's account)
+    system.rights_from_folder_above(staging)
+    return staging
 
 def remove_game_tree(path):
     """shutil.rmtree() inside a server folder, as the game account. Never raises."""
