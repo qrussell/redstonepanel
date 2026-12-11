@@ -3585,6 +3585,7 @@ def _community_address(request: Request, st):
 def _community_view(request: Request):
     st = joinsite.status(panel_settings.load())
     base = _join_base(request, st)
+    root = communitypage.public_root(community.load(), base)
     servers = []
     for key, page in joinpage.listed():
         try:
@@ -3594,15 +3595,16 @@ def _community_view(request: Request):
             continue
     return {"settings": community.load(), "templates": community.TEMPLATES, "layouts": community.LAYOUTS, "accents": community.ACCENTS,
             "servers": servers, "join_on": bool(st["enabled"]), "running": bool(st["running"]), "join_port": st["port"],
-            "url": (f"https://{community.load()['address']}/join/_community" if community.load().get("address")
-                    else f"{base}/join/_community" if base else None),
+            "url": f"{root}/join/_community" if root else None,
             "home_url": f"{base}/" if base else None,
             "bot": bool(discordbot.load().get("token")), "channels": community.channels(),
             "invite_choices": community.invite_choices(),
             "discord_auto": communitypage.discord_url(dict(community.load(), discord_link="", discord_url="")),
             "address": _community_address(request, st),
             "announce_error": community.announce_error(),
-            "json_url": f"{base}/join/_community.json" if base else None,
+            # the same address as the summary's live_json, so a site set up from here and the
+            # saved copy agree (before 1.39.2 this ignored the typed address)
+            "json_url": f"{root}/join/_community.json" if root else None,
             "sync": communitysync.status(), "logo_modes": community.LOGO_MODES,
             "logo": {"has": bool(community.logo()), "version": (community.logo() or (0, 0, 0, ""))[3],
                      "size": len((community.logo() or (b"",))[0])}}

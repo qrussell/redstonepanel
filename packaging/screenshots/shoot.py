@@ -32,7 +32,8 @@ pre-copy (1.16.13) so the picture shows how long it was down, so it runs after e
 1.38.2 and 1.38.3: backups.png runs the restore check first; dialog-confirm.png and
 dialog-prompt.png are the panel's own dialogs; activity.png is the Activity list;
 community-header.png and community-servers.png are two sections of the Community tab, with a
-logo drawn here and uploaded; sidebar-find.png is the sidebar filtered by Find a server.
+logo drawn here and uploaded (1.39.2: community-website.png is a third, the WordPress plugin box and
+the summary for a site of your own); sidebar-find.png is the sidebar filtered by Find a server.
 """
 import json
 import os
@@ -455,6 +456,8 @@ class Shooter:
             card = "#join-body > div:has(> h3:text-is('{}'))"
             self.tall_shot("community-header", card.format("The page"))
             self.tall_shot("community-servers", card.format("Servers"))
+            # 1.39.2: the WordPress plugin box and the summary for a site of your own
+            self.tall_shot("community-website", card.format("A website of your own (optional)"))
             self.scroll_to_text("Where it lives (the address)")
             shot("community-address")
             page.evaluate("ServerApp.setJoinTab('pages')")

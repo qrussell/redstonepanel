@@ -28,8 +28,8 @@ LOGO_FILE = "community-logo"
 LAYOUTS = {"auto": "Grid, as many columns as fit", "grid-1": "Grid, 1 column", "grid-2": "Grid, 2 columns",
            "grid-3": "Grid, 3 columns", "grid-4": "Grid, 4 columns", "list": "List, one row per server"}
 TEMPLATES = {
-    "redstone": "Redstone: dark, with a red glow",
-    "clean": "Clean: light and plain (dark on phones set to dark)",
+    "redstone": "Redstone: a glow of your colour at the top",
+    "clean": "Clean: plain, with the title centred",
     "compact": "Compact: one narrow column, no big header",
 }
 ACCENTS = {"red": "Red", "green": "Green", "blue": "Blue", "gold": "Gold", "purple": "Purple"}

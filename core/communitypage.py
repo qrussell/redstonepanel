@@ -263,18 +263,7 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
     out.update(nav(site))
     # where the live summary is: the site reads the saved copy first, learns this address from it
     # and then asks here, so a renamed community address only needs a change in the panel
-    try:
-        from core import cftunnel
-        # the ONE address typed on the Community tab wins; else the Cloudflare name that is set now
-        # (an applied address can be left over from a name that was since changed or removed); else
-        # the join site's own address
-        root = f"https://{cfg['address']}" if cfg.get("address") else ""
-        if not root:
-            host = (cftunnel.load().get("community_host") or "").strip()
-            root = f"https://{host}" if host and cftunnel.community_url() else ""
-        root = root or (base or "").rstrip("/")
-    except Exception:
-        root = (base or "").rstrip("/")
+    root = public_root(cfg, base)
     out["live_json"] = f"{root}/join/_community.json" if root else ""
     got = community.logo() if cfg["logo_mode"] == "image" else None
     out["logo_show_name"] = cfg["logo_show_name"]
@@ -286,3 +275,20 @@ def summary(site, cfg, views, announcements=None, live=True, base=""):
     if live:
         out["announcements"] = list(announcements or []) if cfg["show_announcements"] else []
     return out
+
+
+def public_root(cfg, base):
+    """The Community page's public root (https://name, no slash), or "" when not known.
+
+    The ONE address typed on the Community tab wins; else the Cloudflare name that is set now
+    (an applied address can be left over from a name that was since changed or removed); else
+    the join site's own address. The Community tab's links and the summary's live_json use it."""
+    try:
+        from core import cftunnel
+        root = f"https://{cfg['address']}" if cfg.get("address") else ""
+        if not root:
+            host = (cftunnel.load().get("community_host") or "").strip()
+            root = f"https://{host}" if host and cftunnel.community_url() else ""
+        return root or (base or "").rstrip("/")
+    except Exception:
+        return (base or "").rstrip("/")

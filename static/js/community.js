@@ -60,7 +60,7 @@ Object.assign(ServerApp, {
 		const msg = this.communityNote ? `<p class="text-sm ${this.communityNote.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'} mt-2">${esc(this.communityNote.text)}</p>` : '';
 		const tun = d.address.tunnel, game = d.address.game_host, sy = d.sync;
 		const clash = game && [tun.join_host, tun.panel_host, tun.host].includes(game);
-		const gameWarn = clash ? warn(`<b>${esc(game)}</b> is the name players type in Minecraft, and a Cloudflare Tunnel name has a proxied record that would stop the game ports working. Use another name for the tunnel, or serve this page on 443 through HAProxy (option 3).`) : '';
+		const gameWarn = clash ? warn(`<b>${esc(game)}</b> is the name players type in Minecraft, and a Cloudflare Tunnel name has a proxied record that would stop the game ports working. Use another name for the tunnel, or serve this page on 443 through HAProxy (way B below).`) : '';
 		const status = !d.join_on ? warn('The join pages are off, and the Community page is served by them. Turn them on under <b>Join pages</b> first.')
 			: !d.running ? warn('The join pages are on but not running. See <b>Join pages</b>.') : '';
 		const link = d.url ? `<p class="${note} mt-2">Public address: <a class="underline" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a></p>` : '';
@@ -92,6 +92,7 @@ Object.assign(ServerApp, {
 			<div class="grid sm:grid-cols-2 gap-3 mt-2">
 				<label class="${note}">Style<select id="cm-template" class="${field} mt-1">${opts(d.templates, c.template)}</select></label>
 				<label class="${note}">Colour<select id="cm-accent" class="${field} mt-1">${opts(d.accents, c.accent)}</select></label>
+				<p class="${note} sm:col-span-2 -mt-1">Every style has a light and a dark look. It follows the visitor's device, and the <b>Auto / Light / Dark</b> button at the top of the page lets them pick.</p>
 				<label class="${note}">Community name<input id="cm-name" class="${field} mt-1" maxlength="60" value="${esc(c.name)}" placeholder="RedstonePanel Minecraft"></label>
 				<label class="${note}">Tagline<input id="cm-tagline" class="${field} mt-1" maxlength="160" value="${esc(c.tagline)}" placeholder="A friendly community, run from home."></label>
 			</div>
@@ -115,7 +116,7 @@ Object.assign(ServerApp, {
 			${gameWarn}
 			<div class="flex flex-wrap items-end gap-2">
 				<label class="${note} grow">Address of this page (a host name on any domain)<input id="cm-address" class="${field} mt-1 font-mono" maxlength="253" value="${esc(c.address)}" placeholder="${esc(tun.zone ? 'community.' + tun.zone : 'community.example.org')}"></label>
-				<button onclick="ServerApp.communitySave(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button>
+				<button data-save-row onclick="ServerApp.communitySave(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button>
 				<button onclick="ServerApp.checkCommunityAddress(this)" class="px-3 py-2 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white">Check it works</button>
 			</div>
 			${this.communityCheck ? `<p class="text-sm mt-1 ${this.communityCheck.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(this.communityCheck.text)}</p>` : ''}
@@ -147,7 +148,7 @@ Object.assign(ServerApp, {
 				<p class="${note} mt-1"><a class="underline" href="https://github.com/qrussell/redstonepanel/releases/latest" target="_blank" rel="noopener">Download the plugin</a> (redstonepanel-community-&hellip;.zip on the latest release) &middot; <a class="underline" href="${HELP_BASE}guides/wordpress-plugin.md" target="_blank" rel="noopener">How to set it up</a></p>
 			</div>
 			<p class="${note} mb-2">A static site (GitHub Pages or any host) can show your community even when your servers are down. It reads this summary while the panel answers and a saved copy when it doesn't. The summary holds only what the public page shows, no keys.</p>
-			<label class="${note}">Summary address (for the site)<input readonly onclick="this.select()" class="${field} mt-1 font-mono" value="${esc(d.json_url || 'Set the join pages\' address first')}"></label>
+			<label class="${note}">Summary address (for the site)<input readonly onclick="this.select()" class="${field} mt-1 font-mono" value="${esc(d.json_url || 'Type the address above, or set the join pages\' address, first')}"></label>
 			<label class="${note} block mt-3">Sites allowed to read it, one per line<textarea id="cm-origins" rows="2" class="${field} mt-1 font-mono" placeholder="https://rp-minecraft.example.org">${esc(c.site_origins.join('\n'))}</textarea></label>
 			<div class="mt-4">
 				${box('snapshot-on', c.snapshot_on, 'Keep a saved copy in a git repository', 'The panel commits the summary when something changes. Works with GitLab, GitHub, Gitea or any host that takes an https address and an access token.')}
@@ -244,7 +245,7 @@ Object.assign(ServerApp, {
 	communityLogoExtra() {
 		const d = this.communityData, esc = t => this.escapeHtml(String(t ?? ''));
 		const n = this.communityLogoNote;
-		return `${d.logo && d.logo.has ? `<div class="flex items-center gap-3 mt-2">${d.json_url ? `<img src="${esc(d.json_url.replace('_community.json', '_community/logo'))}?v=${esc(d.logo.version)}" alt="" style="max-height:48px;max-width:160px">` : '<span class="text-xs">Uploaded.</span>'}<button onclick="ServerApp.removeCommunityLogo(this)" class="text-xs text-red-500 underline">Remove it</button></div>` : ''}
+		return `${d.logo && d.logo.has ? `<div class="flex items-center gap-3 mt-2">${d.home_url ? `<img src="${esc(d.home_url)}join/_community/logo?v=${esc(d.logo.version)}" alt="" style="max-height:48px;max-width:160px">` : '<span class="text-xs">Uploaded.</span>'}<button onclick="ServerApp.removeCommunityLogo(this)" class="text-xs text-red-500 underline">Remove it</button></div>` : ''}
 			${n ? `<p class="text-sm mt-1 ${n.ok ? 'text-green-700 dark:text-green-400' : 'text-red-500'}">${esc(n.text)}</p>` : ''}`;
 	},
 
