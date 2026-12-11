@@ -186,6 +186,57 @@ wordpress:
     - php wait-for-db.php
     - php vendor/bin/phpunit
 
+# WordPress.org's Plugin Check on the WordPress.org build of the plugin (the zip without the GitHub
+# updater: `packaging/build-wordpress.py --wporg`), so the plugin stays ready for WordPress.org even
+# though it is only released on GitHub for now. Fails on any error or warning. Plugin Check comes from
+# its GitHub tag (PLUGIN_CHECK_VERSION) and WordPress from Packagist, so wordpress.org isn't needed.
+# See packaging/wordpress/RELEASING.md.
+wordpress-plugin-check:
+  stage: check
+  image: php:8.3-cli
+  rules:
+    - if: $RELEASE_TAG
+      when: never
+    - when: on_success
+  services:
+    - name: mariadb:11
+      alias: mysql
+  variables:
+    PLUGIN_CHECK_VERSION: "2.2.0"
+    MARIADB_DATABASE: wordpress
+    MARIADB_ROOT_PASSWORD: root
+    WP_TESTS_DB_HOST: mysql
+    WP_TESTS_DB_USER: root
+    WP_TESTS_DB_PASS: root
+    COMPOSER_ALLOW_SUPERUSER: "1"
+    COMPOSER_NO_INTERACTION: "1"
+    COMPOSER_CACHE_DIR: "$CI_PROJECT_DIR/.composer-cache"
+  cache:
+    key: wordpress-composer
+    paths: [.composer-cache/]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git unzip python3 > /dev/null
+    - docker-php-ext-install mysqli > /dev/null
+    - curl -sSfL -o /usr/local/bin/composer https://getcomposer.org/download/latest-stable/composer.phar && chmod +x /usr/local/bin/composer
+  script:
+    - python3 packaging/build-wordpress.py --wporg /tmp/dist
+    - mkdir /tmp/wp && cd /tmp/wp
+    - composer require --quiet --no-progress johnpbloch/wordpress-core wp-cli/wp-cli-bundle
+    # Plugin Check skips every file under a "vendor" folder, so WordPress must not live in one
+    - mv vendor/johnpbloch/wordpress-core /tmp/site
+    - WP="vendor/bin/wp --allow-root --path=/tmp/site"
+    - php "$CI_PROJECT_DIR/packaging/wordpress/tests/integration/wait-for-db.php"
+    - $WP config create --dbname=wordpress --dbuser=root --dbpass=root --dbhost=mysql --skip-check --quiet
+    - $WP core install --url=http://localhost --title=Check --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email --quiet
+    - $WP core version
+    - git clone --quiet --depth 1 --branch "$PLUGIN_CHECK_VERSION" https://github.com/WordPress/plugin-check.git /tmp/site/wp-content/plugins/plugin-check
+    - (cd /tmp/site/wp-content/plugins/plugin-check && composer install --quiet --no-progress --no-dev)
+    - unzip -q /tmp/dist/wporg/redstonepanel-community.zip -d /tmp/site/wp-content/plugins/
+    - $WP plugin activate plugin-check redstonepanel-community
+    - $WP plugin check redstonepanel-community --include-experimental --format=csv | tee /tmp/check.txt
+    # wp plugin check exits 0 even when it finds problems
+    - if grep -qE ',(ERROR|WARNING),' /tmp/check.txt; then echo "Plugin Check found problems (above)"; exit 1; fi
+
 build-deb:
   stage: build
   image: ubuntu:24.04

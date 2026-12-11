@@ -2,9 +2,9 @@
 Contributors: qrussell
 Tags: minecraft, game server, community, discord, server status
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,9 +42,9 @@ The address must be public and use https. A panel on a home network address (suc
 
 No. The plugin reads the data from your WordPress server, not from the visitor's browser.
 
-= Can I hide the "Community page by RedstonePanel" line? =
+= Does the plugin add a link back to RedstonePanel? =
 
-Yes. On the panel's Community page, untick "Show "Community page by RedstonePanel" at the bottom", or add `credit="no"` to the shortcode.
+Not unless you want it. The "Community page by RedstonePanel" line at the bottom shows only when you tick "Credit" in Settings > RedstonePanel Community and the same switch is on in the panel's Community page. `credit="no"` on the shortcode hides it on one page.
 
 == External services ==
 
@@ -60,6 +60,11 @@ This plugin connects to services you configure; it sends no data about your site
 2. Settings > RedstonePanel Community with the status box.
 
 == Changelog ==
+
+= 0.1.2 =
+* Change: the "Community page by RedstonePanel" link is off unless you tick "Credit" in the settings (sites set up before 0.1.2 keep it until the settings are saved).
+* Fix: the saved-copy folder check uses WordPress's own file functions.
+* Under the hood: tested with WordPress 7.2; passes Plugin Check.
 
 = 0.1.1 =
 * Feature: the logo you upload in the panel now shows (with or without the name), and the text-only name style.
@@ -78,6 +83,9 @@ This plugin connects to services you configure; it sends no data about your site
 * First version.
 
 == Upgrade Notice ==
+
+= 0.1.2 =
+The "Community page by RedstonePanel" link is now a setting (Credit), off unless you tick it.
 
 = 0.1.1 =
 Shows the panel's logo, layout and ports text, adds light and dark looks, the Closed state and a Check for updates link. Settings carry over.

@@ -58,6 +58,7 @@ class RSPC_Data {
 		$host = strtolower( $p['host'] );
 		$path = isset( $p['path'] ) ? $p['path'] : '/';
 		if ( 'github.com' === $host && preg_match( '#^/([^/]+)/([^/]+)/blob/(.+)$#', $path, $m ) ) {
+			// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- the address of the admin's own JSON data file, read server-side; no images, scripts or styles.
 			return 'https://raw.githubusercontent.com/' . $m[1] . '/' . $m[2] . '/' . $m[3];
 		}
 		if ( preg_match( '#^(.*)/-/blob/(.+)$#', $path, $m ) && false !== strpos( $host, 'gitlab' ) ) {

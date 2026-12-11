@@ -1,7 +1,7 @@
 <?php
 // Plain-PHP tests (no WordPress needed): php packaging/wordpress/tests/run.php
 define( 'ABSPATH', __DIR__ . '/' );
-define( 'RSPC_VERSION', '0.1.1' );
+define( 'RSPC_VERSION', '0.1.2' );
 define( 'RSPC_FILE', __DIR__ . '/x.php' );
 define( 'HOUR_IN_SECONDS', 3600 );
 $GLOBALS['opts'] = array(); $GLOBALS['trans'] = array();
@@ -16,6 +16,9 @@ function get_site_transient( $k ) { return isset( $GLOBALS['trans'][ $k ] ) ? $G
 function set_site_transient( $k, $v, $t = 0 ) { $GLOBALS['trans'][ $k ] = $v; return true; }
 function wp_upload_dir( $a = null, $b = true ) { return array( 'basedir' => $GLOBALS['tmp'] ); }
 function wp_mkdir_p( $d ) { return @mkdir( $d, 0777, true ); }
+function wp_is_writable( $p ) { return is_writable( $p ); }
+function wp_unslash( $v ) { return $v; }
+function add_settings_error( ...$a ) {}
 function trailingslashit( $s ) { return rtrim( $s, '/' ) . '/'; }
 function wp_json_encode( $v ) { return json_encode( $v ); }
 function is_wp_error( $x ) { return false; }
@@ -188,6 +191,20 @@ ok( get_option( 'rpc_settings', 'gone' ) === 'gone' && get_option( 'rpc_status',
 $GLOBALS['opts'] = array( 'rpc_settings' => array( 'panel_url' => 'old' ), 'rspc_settings' => array( 'panel_url' => 'new' ) );
 RSPC_Plugin::migrate();
 ok( get_option( 'rspc_settings' )['panel_url'] === 'new', 'newer settings are not overwritten' );
+
+// --- 0.1.2: the "Community page by RedstonePanel" link is opt-in on the WordPress side (WordPress.org rule)
+$cr = array( 'data' => array_merge( $d, array( 'referral' => true ) ), 'at' => 1, 'source' => 'live' );
+$GLOBALS['opts'] = array();
+ok( strpos( RSPC_Render::page( $cr ), 'rpc-foot' ) === false, 'credit off on a new site' );
+$GLOBALS['opts'] = array( 'rspc_settings' => array( 'panel_url' => 'https://a.example', 'credit' => 0 ) );
+ok( strpos( RSPC_Render::page( $cr ), 'rpc-foot' ) === false, 'credit off when unticked' );
+$GLOBALS['opts'] = array( 'rspc_settings' => array( 'panel_url' => 'https://a.example', 'credit' => 1 ) );
+ok( strpos( RSPC_Render::page( $cr ), 'rpc-foot' ) !== false, 'credit shown when ticked' );
+ok( strpos( RSPC_Render::page( $cr, array( 'credit' => 'no' ) ), 'rpc-foot' ) === false, 'credit="no" still hides it' );
+ok( strpos( RSPC_Render::page( array( 'data' => array_merge( $d, array( 'referral' => false ) ), 'at' => 1, 'source' => 'live' ) ), 'rpc-foot' ) === false, 'panel switch off hides it' );
+$GLOBALS['opts'] = array( 'rspc_settings' => array( 'panel_url' => 'https://a.example' ) );
+ok( strpos( RSPC_Render::page( $cr ), 'rpc-foot' ) !== false, 'sites set up before 0.1.2 keep it until they save' );
+ok( 0 === RSPC_Plugin::sanitize( array( 'panel_url' => 'a.example' ) )['credit'] && 1 === RSPC_Plugin::sanitize( array( 'credit' => '1' ) )['credit'], 'credit setting saved' );
 
 echo "$n checks, $fail failed\n";
 exit( $fail ? 1 : 0 );

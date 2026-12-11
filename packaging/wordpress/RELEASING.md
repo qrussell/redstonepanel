@@ -48,15 +48,21 @@ Nothing here is required for a panel release. Use it once the plugin is listed (
   "Plugin updates" switch in that build.
 - **Keep them in step.** When listed, every plugin version goes to both: the zip on the panel release and
   WordPress.org SVN, same version, same changelog.
-- **Before submitting or deploying:** run Plugin Check on the --wporg build and expect 0 errors
-  (`wp plugin install plugin-check --activate && wp plugin check redstonepanel-community` in a WordPress
-  that has the --wporg build installed; the cloud can't download plugin-check, so do this where
-  wordpress.org is reachable). Check `Tested up to:` against the newest WordPress.
+- **Plugin Check runs in CI.** The GitLab job `wordpress-plugin-check` installs WordPress (from Packagist) and
+  Plugin Check (its GitHub tag, `PLUGIN_CHECK_VERSION`), installs the --wporg build and fails on any error or warning,
+  so the plugin stays ready without anyone running it by hand. To run it yourself, copy the commands from that job
+  (WordPress must not sit under a `vendor/` folder: Plugin Check skips those files). The GitHub build is expected to
+  fail it (the updater), which is why the check uses the --wporg build. Check `Tested up to:` against the newest WordPress
+  (`johnpbloch/wordpress-core` on Packagist shows it) and bump Plugin Check now and then.
+- **What WordPress.org asks that Plugin Check doesn't catch** (checked for 0.1.2, keep it so): no updater in the
+  WordPress.org build; the "Community page by RedstonePanel" credit link is off until the site's admin ticks "Credit";
+  every outside connection is listed under `== External services ==` in readme.txt; no remote scripts or styles;
+  settings and saved copies removed in `uninstall.php`; GPL licence file in the zip.
 - **Until it is approved:** after each plugin version, copy the fresh --wporg zip to project files
   `redstonepanel-community-wporg/redstonepanel-community.zip`, ready to upload.
 - **First submission** (once): upload the --wporg zip at https://wordpress.org/plugins/developers/add/
   (account qrussell). Reviewers may ask for changes; they go through a GitLab MR like any change.
-- **Directory pictures** go in `packaging/wordpress/.wordpress-org/` (see its README) and are copied to SVN `assets/`.
+- **Directory pictures** are in `packaging/wordpress/.wordpress-org/` (see its README; icon, banner and two screenshots, made for 0.1.2) and are copied to SVN `assets/`.
 - **Each listed release:** after the panel release that carries the new plugin version is tagged, run
   `packaging/wordpress/wporg-deploy.sh X.Y.Z` on a machine with `svn`. It builds the --wporg zip, updates SVN
   `trunk/`, copies it to `tags/X.Y.Z/`, syncs `assets/`, shows the changes and asks before committing.
