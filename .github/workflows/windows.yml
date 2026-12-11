@@ -222,6 +222,78 @@ jobs:
         shell: pwsh
         run: Get-Content build\stage-versions.txt -ErrorAction SilentlyContinue
 
+  # A real upgrade: the last released installer, set up and in use (its own install test, kept
+  # with --keep: a running server with backups), then this build's installer over it. The msi
+  # job above installs the same build twice; this one crosses a version, as people do.
+  upgrade:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0                       # the last release's tag, for its own install test
+      - name: The last release before this build
+        id: prev
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $new = ((Get-Content debian\changelog -TotalCount 1) -replace '.*\(([^)]+)\).*', '$1')
+          $key = { param($v) [version](($v -split '~')[0]) }
+          $prev = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" --jq '.[] | select(.draft == false and .prerelease == false) | select([.assets[].name] | any(endswith(".msi"))) | .tag_name' |
+            ForEach-Object { $_.TrimStart('v') } | Where-Object { (& $key $_) -lt (& $key $new) } |
+            Sort-Object { & $key $_ } | Select-Object -Last 1
+          if (-not $prev) { "::error::No released installer older than $new"; exit 1 }
+          "Upgrade test: $prev -> $new"
+          "prev=$prev" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          New-Item -ItemType Directory -Force prev | Out-Null
+          gh release download "v$prev" --repo $env:GITHUB_REPOSITORY --pattern "*.msi" --dir prev
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git show "v${prev}:packaging/test/test-windows.py" | Out-File -Encoding utf8 prev\test-windows.py
+      - name: Build this installer
+        shell: pwsh
+        run: |
+          wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true
+          python packaging\windows\build.py stage build\stage
+          python packaging\windows\build.py msi build\stage dist
+      - name: Install the last release
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem prev\*.msi).FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$PWD\install-prev.log`"" -Wait -PassThru
+          "msiexec exit code $($p.ExitCode)"
+          if ($p.ExitCode) { Get-Content install-prev.log -Tail 80; exit 1 }
+          "C:\Program Files\RedstonePanel" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: The last release's own install test (the server is kept)
+        shell: pwsh
+        run: |
+          python -X utf8 prev\test-windows.py --keep 2>&1 | Tee-Object test-prev.log
+          exit $LASTEXITCODE
+      - name: Upgrade to this build; the server, its backups and the accounts stay
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist\*.msi).FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$PWD\upgrade.log`"" -Wait -PassThru
+          "msiexec exit code $($p.ExitCode)"
+          Select-String -Path upgrade.log -Pattern "WixQuietExec64:|Return value 3|Error 1" | Select-Object -Last 60 | ForEach-Object { $_.Line }
+          if ($p.ExitCode) { Get-Content upgrade.log -Tail 80; exit 1 }
+          python -X utf8 packaging\test\test-windows.py --after-upgrade 2>&1 | Tee-Object test.log
+          exit $LASTEXITCODE
+      - name: What the panel wrote
+        if: always()
+        shell: pwsh
+        run: |
+          $h = "C:\ProgramData\RedstonePanel"
+          "--- panel.log"; Get-Content "$h\logs\panel.log" -Tail 60 -ErrorAction SilentlyContinue
+          "--- errors the panel printed"; Get-Content "$h\journal\redstonepanel.service\output.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match "Error|Exception|core\\" } | Select-Object -Last 20
+      - name: Remove
+        if: always()
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist\*.msi -ErrorAction SilentlyContinue).FullName
+          if ($msi) { Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /norestart" -Wait }
+
   # For a version tag: the installer that passed on both runners goes on the GitHub release
   # that release.yml makes for the .deb (it is made after the Linux tests, so this waits for it).
   publish:
