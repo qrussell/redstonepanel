@@ -4,12 +4,14 @@
 # version tags (e.g. v1.0.0) attaches the .deb to a GitHub Release whose description is
 # release-notes/<tag>.md (GitHub's generated notes if that file is missing).
 # Runs on every push to main (GitLab mirrors it here after each merge), so a broken install on
-# any supported system shows up at merge time instead of at release time; on tags; and by hand.
+# any supported system shows up at merge time instead of at release time; on every push to a
+# release/... branch, so a release is fully tested before its merge request merges; on tags; and
+# by hand (Actions -> release -> Run workflow, on any branch).
 name: release
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']     # a release branch gets every test before it merges and is tagged
     tags: ['v*']
   workflow_dispatch:
 

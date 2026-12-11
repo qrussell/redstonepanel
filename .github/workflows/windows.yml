@@ -5,7 +5,7 @@ name: windows
 
 on:
   push:
-    branches: [main, 'feature/windows-*']
+    branches: [main, 'feature/windows-*', 'release/**']
     tags: ['v*']
     paths-ignore: ['docs/**', '*.md']      # words only: nothing to test, and no reason to stop a run in progress
   workflow_dispatch:
