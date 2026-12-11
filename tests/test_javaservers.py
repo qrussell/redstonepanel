@@ -191,5 +191,88 @@ class Sniff(unittest.TestCase):
         self.assertEqual(J.sniff_jar(os.path.join(TMP, "missing.jar")), {})
 
 
+class Retries(unittest.TestCase):
+    """Mojang, PaperMC, Fabric and Forge sometimes time out or answer 429/5xx for a moment:
+    such a request is tried again; a real answer (404, 403) fails at once."""
+
+    def setUp(self):
+        self.waits = []
+        p = mock.patch.object(J.time, "sleep", self.waits.append)
+        p.start()
+        self.addCleanup(p.stop)
+        J._cache.clear()
+
+    @staticmethod
+    def http(code, headers=None):
+        import email.message
+        import urllib.error
+        msg = email.message.Message()
+        for k, v in (headers or {}).items():
+            msg[k] = v
+        return urllib.error.HTTPError("https://piston-meta.mojang.com/x", code, "x", msg, None)
+
+    def answer(self, *results):
+        """urlopen giving each result in turn (an exception is raised, bytes are the body)."""
+        import io
+        calls = []
+
+        class Body(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def urlopen(req, timeout=None):
+            r = results[len(calls)]
+            calls.append(req.full_url)
+            if isinstance(r, BaseException):
+                raise r
+            return Body(r)
+        return mock.patch.object(J.urllib.request, "urlopen", urlopen), calls
+
+    def test_a_timeout_then_an_answer(self):
+        p, calls = self.answer(TimeoutError("The read operation timed out"), b'{"ok": 1}')
+        with p:
+            self.assertEqual(J._get_json("https://piston-meta.mojang.com/a", cache=False), {"ok": 1})
+        self.assertEqual((len(calls), self.waits), (2, [J.RETRY_WAITS[0]]))
+
+    def test_429_waits_as_long_as_it_asks_up_to_a_minute(self):
+        p, calls = self.answer(self.http(429, {"Retry-After": "20"}), self.http(503), b"[]")
+        with p:
+            self.assertEqual(J._get_json("https://piston-meta.mojang.com/b", cache=False), [])
+        self.assertEqual(self.waits, [20, J.RETRY_WAITS[1]])
+
+    def test_gives_up_after_the_last_try(self):
+        p, calls = self.answer(*[ConnectionResetError("reset")] * (len(J.RETRY_WAITS) + 1))
+        with p, self.assertRaises(J.JavaServerError) as e:
+            J._get_json("https://piston-meta.mojang.com/c", cache=False)
+        self.assertIn("Couldn't reach piston-meta.mojang.com", str(e.exception))
+        self.assertEqual(len(calls), len(J.RETRY_WAITS) + 1)
+
+    def test_a_real_answer_is_not_tried_again(self):
+        for code, result in ((404, None), (403, J.JavaServerError)):
+            p, calls = self.answer(self.http(code), b"{}")
+            with p:
+                if result is None:
+                    self.assertIsNone(J._get_json(f"https://piston-meta.mojang.com/{code}", cache=False))
+                else:
+                    with self.assertRaises(result):
+                        J._get_json(f"https://piston-meta.mojang.com/{code}", cache=False)
+            self.assertEqual(len(calls), 1, code)
+        self.assertEqual(self.waits, [])
+
+    def test_a_download_that_drops_starts_again_and_is_checked(self):
+        data = b"server jar" * 1000
+        dest = os.path.join(tempfile.mkdtemp(dir=TMP), "server.jar")
+        p, calls = self.answer(ConnectionResetError("reset"), data)
+        with p:
+            J._download("https://piston-data.mojang.com/s.jar", dest, sha1=hashlib.sha1(data).hexdigest())
+        with open(dest, "rb") as f:
+            self.assertEqual(f.read(), data)
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(os.path.exists(dest + ".part"))
+
+
 if __name__ == "__main__":
     unittest.main()
