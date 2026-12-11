@@ -195,7 +195,12 @@ R=$(code POST /api/servers/deploy '{"edition":"bedrock"}')
 is "Bedrock deployed" 200 "$R"
 B=minecraft-bedrock
 BP=$(field $B port)
-if dx "test -e /proc/net/if_inet6"; then          # Bedrock over RakNet won't start without IPv6
+# Bedrock Dedicated Server 1.26.70 (Dec 2026) dropped RakNet: its how-to names only the WebRTC
+# (NetherNet) transport, transport= is gone from server.properties, and RakNet never answers in CI
+# since 9 Dec. This part needs a server version that still has RakNet
+if ! dx "grep -qi raknet /opt/$B/bedrock_server_how_to.html"; then
+    echo "SKIP  Bedrock over RakNet: this Bedrock server version only speaks NetherNet"
+elif dx "test -e /proc/net/if_inet6"; then        # Bedrock over RakNet won't start without IPv6
     # RakNet takes UDP server-port itself, so the NetherNet gameplay ports line has to go
     api POST "/api/servers/$B/action" '{"action":"stop"}' >/dev/null
     dx "sed -i '/^transport=/d; /^server-udp-ports=/d' /opt/$B/server.properties && echo transport=raknet >> /opt/$B/server.properties"
