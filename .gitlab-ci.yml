@@ -104,6 +104,65 @@ workflows:
       print("ok .github/codeql/codeql-config.yml")
       EOF
 
+# The WordPress plugin (packaging/wordpress) inside a real WordPress with a MariaDB database:
+# its plain-PHP tests, then the PHPUnit suite in packaging/wordpress/tests/integration (shortcodes,
+# blocks, live route), once without Divi and once each with the real Divi 4 and Divi 5 themes
+# active (DiviTest.php: every "Community:" module registers, renders and honours its switches).
+# Divi is a paid theme, so it is never in this repository (which mirrors to public GitHub): it
+# lives in the private project lab/wp-test-fixtures (themes/divi4/Divi.zip, themes/divi5/Divi.zip),
+# which this project's job token may clone (its CI/CD job token allowlist), so no token is stored.
+# The Divi runs happen only in lab/redstonepanel itself, and skip when a zip isn't there.
+wordpress:
+  stage: check
+  image: php:8.3-cli
+  parallel:
+    matrix:
+      - DIVI: ["none", "divi4", "divi5"]
+  rules:
+    - if: $RELEASE_TAG
+      when: never
+    - if: $DIVI != "none" && $CI_PROJECT_PATH != "lab/redstonepanel"
+      when: never
+    - when: on_success
+  services:
+    - name: mariadb:11
+      alias: mysql
+  variables:
+    MARIADB_DATABASE: wordpress_test
+    MARIADB_ROOT_PASSWORD: root
+    WP_TESTS_DB_HOST: mysql
+    WP_TESTS_DB_NAME: wordpress_test
+    WP_TESTS_DB_USER: root
+    WP_TESTS_DB_PASS: root
+    COMPOSER_ALLOW_SUPERUSER: "1"
+    COMPOSER_NO_INTERACTION: "1"
+    COMPOSER_CACHE_DIR: "$CI_PROJECT_DIR/.composer-cache"
+  cache:
+    key: wordpress-composer
+    paths: [.composer-cache/]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git unzip > /dev/null
+    - docker-php-ext-install mysqli > /dev/null
+    - curl -sSfL -o /usr/local/bin/composer https://getcomposer.org/download/latest-stable/composer.phar && chmod +x /usr/local/bin/composer
+  script:
+    - php packaging/wordpress/tests/run.php
+    - cd packaging/wordpress/tests/integration
+    - composer install --no-progress --quiet
+    - |
+      if [ "$DIVI" != "none" ]; then
+        git clone --depth 1 "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/lab/wp-test-fixtures.git" /tmp/fixtures
+        if [ ! -f "/tmp/fixtures/themes/${DIVI}/Divi.zip" ]; then
+          echo "No themes/${DIVI}/Divi.zip in lab/wp-test-fixtures: nothing to test."
+          exit 0
+        fi
+        unzip -q "/tmp/fixtures/themes/${DIVI}/Divi.zip" -d vendor/johnpbloch/wordpress-core/wp-content/themes/
+        rm -rf /tmp/fixtures
+        grep -m1 "^Version" vendor/johnpbloch/wordpress-core/wp-content/themes/Divi/style.css
+        export RSPC_TEST_THEME=Divi
+      fi
+    - php wait-for-db.php
+    - php vendor/bin/phpunit
+
 build-deb:
   stage: build
   image: ubuntu:24.04

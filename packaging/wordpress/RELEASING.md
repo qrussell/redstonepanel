@@ -24,7 +24,9 @@ Steps of the skill that don't apply here: own repository, `bin/build-zip.sh`/`bu
 
 1. Branch from GitLab `main`, change the plugin, open a GitLab MR (never on GitHub).
 2. Checks: `php packaging/wordpress/tests/run.php` and `python3 -m unittest tests.test_wordpress_plugin`.
-   Test PHP and REST changes in a real WordPress (`tests/docker/`), including Divi when the Divi parts change.
+   The GitLab job `wordpress` runs the real-WordPress tests (`tests/integration/`) without Divi and with the real
+   Divi 4 and Divi 5 (from the private lab/wp-test-fixtures project); check all three passed on the MR.
+   Browser-level checks stay manual in a real WordPress (`tests/docker/`).
    After changing a section or option, re-run `python3 packaging/wordpress/tools/gen_divi5_modules.py`.
 3. In the same MR (the plugin version is the plugin's own, so it doesn't wait for the panel's release):
    - `redstonepanel-community.php`: header `Version:` and `RSPC_VERSION`

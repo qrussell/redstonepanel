@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The plugin inside a real WordPress. See README.md in this folder. -->
+<phpunit bootstrap="bootstrap.php" colors="true" backupGlobals="false">
+    <testsuites>
+        <testsuite name="wordpress">
+            <directory suffix="Test.php">.</directory>
+            <exclude>vendor</exclude>
+        </testsuite>
+    </testsuites>
+</phpunit>
