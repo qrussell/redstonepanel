@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [test-cluster, test-cluster-phase2, test-move, test-backup-copies, test-offsite, test-bedrock-firewall, test-bedrock-update, test-bedrock-stop, test-port-forwarding, test-crashes, test-permissions-sftp, test-convert, test-loaders-modpacks, test-found, test-chat-commands, test-join-page, test-player-pack, test-game-files, test-mod-ports, test-port-check, test-needrestart, test-terminal, test-uninstall, test-sleep, test-cloudflare-tunnel, test-world-library, test-security]
+        script: [test-cluster, test-cluster-phase2, test-move, test-backup-copies, test-offsite, test-bedrock-firewall, test-bedrock-update, test-bedrock-stop, test-port-forwarding, test-crashes, test-permissions-sftp, test-convert, test-loaders-modpacks, test-found, test-chat-commands, test-join-page, test-player-pack, test-game-files, test-mod-ports, test-port-check, test-needrestart, test-terminal, test-uninstall, test-sleep, test-cloudflare-tunnel, test-world-library, test-security, test-upgrade]
     name: ${{ matrix.script }}
     steps:
       - uses: actions/checkout@v7
@@ -113,6 +113,7 @@ jobs:
         run: bash packaging/test/${{ matrix.script }}.sh
         env:
           MF_DIR: ${{ matrix.script == 'test-sleep' && '/tmp/mf' || '' }}
+          GITHUB_TOKEN: ${{ github.token }}      # test-upgrade looks up the last release
 
   release:
     needs: [test, cluster]

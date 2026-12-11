@@ -886,6 +886,10 @@ def after_upgrade(p, args):
         except OSError:
             return False
     check(f"Minecraft is listening on port {port} again", wait("listen", listening, 300, every=5))
+    code, view = p.get("/api/settings/servers-folder")
+    jar = os.path.join((view or {}).get("folder") or os.path.join(args.home, "servers"), name, "server.jar")
+    code, out = run(["icacls", jar])
+    check("the server's own account can still read its server.jar", f"NT SERVICE\\{name}".lower() in out.lower(), out[:500])
     code, ov = p.get(f"/api/servers/{name}/backups")
     check("its backups are still there", code == 200 and len(ov.get("backups", [])) >= 1, f"{code} {str(ov)[:200]}")
     args.keep = False
