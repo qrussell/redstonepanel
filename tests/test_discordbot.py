@@ -435,6 +435,8 @@ class GatewayFlow(Fresh):
         super().setUp()
         self.registered = []
         for p in (mock.patch.object(D, "register_commands", lambda token, app: self.registered.append(app)),
+                  # it asks Discord itself (GET /applications/@me): never from a test
+                  mock.patch.object(D, "check_app_flags", lambda token: None),
                   mock.patch.object(D, "BACKOFF", (0.01, 0.05)), mock.patch.object(D, "INVALID_SESSION_WAIT", 0.01)):
             p.start()
             self.addCleanup(p.stop)

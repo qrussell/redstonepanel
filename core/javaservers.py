@@ -29,9 +29,11 @@ major that matches, else the closest newer one.
 """
 import glob
 import hashlib
+import http.client
 import json
 import os
 import re
+import ssl
 import subprocess
 import tempfile
 import threading
@@ -72,6 +74,11 @@ LAUNCH_RE = re.compile(r"^(?:@libraries/[A-Za-z0-9._+/-]+/unix_args\.txt|-jar [A
 
 RELEASE_RE = re.compile(r"^[0-9]+(\.[0-9]+)+$")     # 1.21.4, 26.3 (no snapshots, -rc, -pre)
 TIMEOUT = 30
+# Mojang, PaperMC, Fabric and Forge sometimes time out, reset a connection or answer 429/5xx for a
+# moment (seen as failed deploys and updates). Such a request is tried again after these waits;
+# anything else (404, a refused redirect, a bad checksum) fails at once.
+RETRY_WAITS = (3, 10)
+TRANSIENT_HTTP = (408, 425, 429, 500, 502, 503, 504)
 CACHE_SECONDS = 600
 
 
@@ -156,6 +163,33 @@ _cache = {}
 _cache_lock = threading.Lock()
 
 
+def transient(e):
+    """True for a failure that is worth one more try: a timeout, a dropped connection, a busy server."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code in TRANSIENT_HTTP
+    # URLError wraps a failed connection (DNS, refused, TLS); the others are a connection that
+    # dropped or stalled part way. Not a full disk or a missing folder (other OSErrors).
+    return isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError, ssl.SSLError,
+                          http.client.HTTPException))
+
+
+def with_retries(fn, sleep=None):
+    """fn() again after each of RETRY_WAITS when it fails with a transient() error. A 429's
+    Retry-After is honoured up to a minute."""
+    sleep = sleep or time.sleep
+    for wait in RETRY_WAITS:
+        try:
+            return fn()
+        except Exception as e:      # noqa: BLE001 (re-raised unless it is a transient network error)
+            if not transient(e):
+                raise
+            after = getattr(e, "headers", None) and e.headers.get("Retry-After")
+            if after and str(after).isdigit():
+                wait = max(wait, min(int(after), 60))
+            sleep(wait)
+    return fn()
+
+
 def _get_json(url, cache=True):
     now = time.time()
     if cache:
@@ -164,9 +198,12 @@ def _get_json(url, cache=True):
             if hit and now - hit[0] < CACHE_SECONDS:
                 return hit[1]
     req = urllib.request.Request(url, headers={"User-Agent": _user_agent(), "Accept": "application/json"})
-    try:
+
+    def get():
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            data = json.load(r)
+            return json.load(r)
+    try:
+        data = with_retries(get)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
@@ -182,9 +219,12 @@ def _get_json(url, cache=True):
 def _get_text(url):
     """A small text file (a checksum next to a download), or None on 404."""
     req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
-    try:
+
+    def get():
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             return r.read(4096).decode("ascii", "replace").strip()
+    try:
+        return with_retries(get)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
@@ -205,9 +245,11 @@ def _host(url):
 def _download(url, dest, sha1=None, sha256=None, md5=None):
     """Downloads url to dest (atomically), checking the checksum when there is one."""
     tmp = dest + ".part"
-    h1, h256, h5 = hashlib.sha1(), hashlib.sha256(), hashlib.md5(usedforsecurity=False)
     req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
-    try:
+    hashes = {}
+
+    def get():                      # from the start each time: a half download is thrown away
+        h1, h256, h5 = hashlib.sha1(), hashlib.sha256(), hashlib.md5(usedforsecurity=False)
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r, open(tmp, "wb") as f:
             while True:
                 chunk = r.read(1 << 16)
@@ -217,9 +259,13 @@ def _download(url, dest, sha1=None, sha256=None, md5=None):
                 h256.update(chunk)
                 h5.update(chunk)
                 f.write(chunk)
+        hashes.update(h1=h1, h256=h256, h5=h5)
+    try:
+        with_retries(get)
     except (urllib.error.URLError, OSError) as e:
         _unlink(tmp)
         raise JavaServerError(f"Downloading from {_host(url)} failed: {getattr(e, 'reason', e)}")
+    h1, h256, h5 = hashes["h1"], hashes["h256"], hashes["h5"]
     if (sha1 and h1.hexdigest() != sha1.lower()) or (sha256 and h256.hexdigest() != sha256.lower()) \
             or (md5 and h5.hexdigest() != md5.lower()):
         _unlink(tmp)

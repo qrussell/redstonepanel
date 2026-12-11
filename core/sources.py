@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 
 from core import files
-from core.javaservers import _user_agent
+from core.javaservers import _user_agent, with_retries
 
 TIMEOUT = 30
 CACHE_SECONDS = 600
@@ -50,9 +50,12 @@ def get_json(url, body=None, cache=True, ttl=None):
         data = json.dumps(body).encode()
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers)
-    try:
+
+    def get():
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            out = json.load(r)
+            return json.load(r)
+    try:
+        out = with_retries(get)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
@@ -98,10 +101,13 @@ def download(url, allowed, algorithm, expected, size=None):
         raise SourceError(f"The file is over {MAX_DOWNLOAD // 1048576} MB.", 413)
     opener = urllib.request.build_opener(_Redirects(allowed))
     req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
-    h = hashlib.new(algorithm)
     out = tempfile.TemporaryFile()
-    total = 0
-    try:
+
+    def get():                      # from the start each time: a half download is thrown away
+        h = hashlib.new(algorithm)
+        out.seek(0)
+        out.truncate()
+        total = 0
         with opener.open(req, timeout=TIMEOUT) as r:
             while True:
                 chunk = r.read(1 << 16)
@@ -112,6 +118,9 @@ def download(url, allowed, algorithm, expected, size=None):
                     raise SourceError(f"The file is over {MAX_DOWNLOAD // 1048576} MB.", 413)
                 h.update(chunk)
                 out.write(chunk)
+        return h
+    try:
+        h = with_retries(get)
     except SourceError:
         out.close()
         raise
