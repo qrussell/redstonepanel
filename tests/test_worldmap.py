@@ -532,7 +532,8 @@ class MakingLand(Base):
 
     def wait(self):
         t = self.G._jobs["minecraft-java"]["thread"]
-        t.join(60)                  # a capped request makes ~1,000 squares: slow runners need longer
+        t.join(300)                 # a capped request makes ~1,000 squares, each saved to a file:
+                                    # a Windows VM with antivirus scanning took over 60 s
         self.assertFalse(t.is_alive())
 
     def test_squares_nearest_first_and_the_zoom_out_limit(self):

@@ -45,9 +45,9 @@ class Logic(unittest.TestCase):
                   "for (const e of p.entries) out = PF.setValue(out, e.line, e.value + '!', 'server.properties');"
                   "console.log(JSON.stringify({read: Object.fromEntries(p.entries.map(e => [e.key, e.value])), out}));")
         r = subprocess.run(["node", "-e", script, os.path.join(ROOT, "static", "js", "propfile.js")],
-                           input=text, capture_output=True, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
-        got = json.loads(r.stdout)
+                           input=text.encode("utf-8"), capture_output=True, timeout=60)   # bytes: no CR LF on Windows
+        self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace")[-2000:])
+        got = json.loads(r.stdout.decode("utf-8"))
         self.assertEqual(got["read"], values)
         self.assertEqual(properties.parse(got["out"]), {k: v + "!" for k, v in values.items()})
         self.assertTrue(got["out"].startswith("#header\n"))

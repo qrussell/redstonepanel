@@ -256,7 +256,8 @@ def adopt_folder(path):
 
 def found_folder_problem(folder):
     import re
-    if not re.fullmatch(r"/[A-Za-z0-9._/-]+", folder or ""):
+    # a Linux path, or a Windows one when the tests run on Windows
+    if not re.fullmatch(r"/[A-Za-z0-9._/-]+|[A-Za-z]:(\\[A-Za-z0-9._-]+)+", folder or ""):
         return f"The folder's path, {folder}, has a space or another character the panel can't put in a service."
     return getattr(fake.state, "found_folder_problem", "")
 

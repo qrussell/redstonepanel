@@ -19,6 +19,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import discordaccess as A, discordauth, discordbot as D, discordlist as L, discordwl as W  # noqa: E402
 from core import joinpage as J, manager  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 GUILD = "111111111111111111"
 APP = "999999999999999999"
@@ -198,7 +199,7 @@ class Access(Fresh):
         self.access(member_role=MEMBER, member_all=True)
         for s in self.servers:
             self.assertEqual(A.roles_for(s["key"]), [MEMBER])
-        self.assertEqual(stat.S_IMODE(os.stat(A.ACCESS_FILE).st_mode), 0o600)
+        assert_mode(self, A.ACCESS_FILE, 0o600)
 
     def test_server_roles_only(self):
         self.access(servers={"minecraft-java": {"role": JAVA_ROLE}, "minecraft-bedrock": {"role": BEDROCK_ROLE}})

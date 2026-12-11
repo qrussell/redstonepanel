@@ -508,6 +508,7 @@ def main():
     check("Restart works", code == 200 and wait("listen", listening, 300, every=5), f"{code} {r}")
     restore_notifications(p, args)
     opening_hours(p, name, listening)
+    version_change(p, args, name, listening)
 
     limits(p, args, name, listening)
     offsite_s3(p, args, name)
@@ -574,6 +575,69 @@ def opening_hours(p, name, listening):
     check("... and the service starts at boot again", "AUTO_START" in out, out[-300:])
     code, r = p.post(f"/api/servers/{name}/action", {"action": "start"}, timeout=120)
     check("the server starts again after the test", code == 200 and wait("listen", listening, 300, every=5), f"{code} {r}")
+
+
+def version_change(p, args, name, listening):
+    """1.39.1: updating a server's software downloads the new server.jar into a staging folder
+    inside the server's folder and moves it up. The moved jar must take the server folder's
+    rights, or the server's own account can't open it and the server crash-loops after an update.
+    Here: Update server (to the version it runs: the panel refuses a downgrade, and the newest is
+    already installed), check the jar's rights and that the server starts, then Roll back the
+    last update and check the same again."""
+    section("Updating the server's software, and rolling it back")
+    d = os.path.join(args.servers_dir, name)
+    jar = os.path.join(d, "server.jar")
+    account = f"NT SERVICE\\{name}".lower()
+    journal = os.path.join(args.home, "journal", f"{name}.service", "output.log")
+    code, st = p.get(f"/api/servers/{name}/convert")
+    current = ((st or {}).get("current") or {}).get("minecraft")
+    target = current
+    if not check("the panel knows which Minecraft version it runs", bool(current), str((st or {}).get("current"))):
+        return
+
+    def started_since(offset):
+        def done():
+            with open(journal, encoding="utf-8", errors="replace") as f:
+                f.seek(offset)
+                return "Done (" in f.read()
+        return wait("started", done, 300, every=5)
+
+    def jar_rights_ok(what):
+        code, out = run(["icacls", jar])
+        return check(f"{what}: the server's own account can read the new server.jar", account in out.lower(), out[:500])
+
+    offset = os.path.getsize(journal) if os.path.isfile(journal) else 0
+    code, r = p.post(f"/api/servers/{name}/update", {"version": target, "backup": True}, timeout=900)
+    check(f"Update server downloads Minecraft {target} again and swaps it in", code == 200, f"{code} {str(r)[:400]}")
+    code, st = p.get(f"/api/servers/{name}/convert")
+    check("... and the panel says it runs that version", ((st or {}).get("current") or {}).get("minecraft") == target,
+          str((st or {}).get("current")))
+    jar_rights_ok("after the update")
+    leftovers = [e for e in os.listdir(d) if e.startswith(".redstonepanel-update-")] if os.path.isdir(d) else []
+    check("no staging folder is left behind", not leftovers, str(leftovers))
+    check("the service is running", wait("svc", lambda: service_state(name) == "RUNNING", 120), str(service_state(name)))
+    check(f"Minecraft {target} starts (Done in its console)", started_since(offset))
+    check("... and listens on its port", wait("listen", listening, 300, every=5))
+
+    undo = (st or {}).get("undo") or {}
+    if not check("Roll back the last update is offered", undo.get("kind") == "update", str(undo)[:300]):
+        return
+    offset = os.path.getsize(journal) if os.path.isfile(journal) else 0
+    code, r = p.post(f"/api/servers/{name}/update/rollback", timeout=120)
+    check("rolling back starts", code == 200, f"{code} {str(r)[:300]}")
+
+    def job_done():
+        c, s2 = p.get(f"/api/servers/{name}/convert")
+        job = (s2 or {}).get("job") or {}
+        return s2 if job.get("state") in ("done", "failed") and not (s2 or {}).get("busy") else None
+    st = wait("rollback", job_done, 600, every=5) or {}
+    job = st.get("job") or {}
+    check("the roll back finished", job.get("state") == "done", json.dumps(job)[-600:])
+    check(f"... back on Minecraft {current}", (st.get("current") or {}).get("minecraft") == current, str(st.get("current")))
+    jar_rights_ok("after the roll back")
+    check("the server is running again", wait("svc", lambda: service_state(name) == "RUNNING", 120), str(service_state(name)))
+    check(f"Minecraft {current} starts again", started_since(offset))
+    check("... and listens on its port", wait("listen", listening, 300, every=5))
 
 
 def port_check(p, name, port):

@@ -25,6 +25,7 @@ TMP = tempfile.mkdtemp(prefix="rp-test-targets-")
 os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests.oscheck import assert_mode  # noqa: E402
 
 try:
     import fcntl  # noqa: F401
@@ -237,7 +238,7 @@ class Settings(Base):
         T.save_target(v["id"], self.s3_fields(name="Backblaze", secret_key="", access_key=""), "alex")
         t = T.get_target(v["id"])
         self.assertEqual((t["name"], t["secret_key"], t["access_key"]), ("Backblaze", SECRET, ACCESS))
-        self.assertEqual(stat.S_IMODE(os.stat(T.CONFIG_FILE).st_mode), 0o600)
+        assert_mode(self, T.CONFIG_FILE, 0o600)
 
     def test_bad_settings_refused(self):
         for bad in ({"endpoint": "ftp://x"}, {"endpoint": "https://x/path"}, {"bucket": "Bad_Bucket"},
