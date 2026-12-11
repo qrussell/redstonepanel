@@ -60,6 +60,24 @@ python-system:
     - python3 --version
     - python3 -m unittest discover -s tests
 
+# The unit tests on Windows, on a self-hosted runner tagged "windows" (gitlab-runner as a Windows
+# service, shell executor, Python 3.13 for all users on PATH). Tests that need Windows' own rights,
+# services and tasks (skipped elsewhere) run here before a merge. Only when the CI/CD variable
+# WINDOWS_RUNNER is set, so pipelines never wait for a runner that's switched off. GitHub's
+# .github/workflows/windows.yml runs the same tests on its own Windows runners after a merge.
+python-windows:
+  stage: check
+  tags: [windows]
+  rules:
+    - if: $RELEASE_TAG
+      when: never
+    - if: $WINDOWS_RUNNER
+  script:
+    - python --version
+    - python -m venv .venv
+    - .venv\Scripts\python -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+    - .venv\Scripts\python -X utf8 -m unittest discover -s tests
+
 version:
   stage: check
   script:
