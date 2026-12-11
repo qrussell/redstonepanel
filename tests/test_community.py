@@ -503,6 +503,22 @@ class DiscordPicker(Base):
             got.assert_called_with(None)
 
 
+try:
+    import fastapi  # noqa: F401
+    HAVE_FASTAPI = True
+except ImportError:
+    HAVE_FASTAPI = False
+
+
+class StyleNames(unittest.TestCase):
+    def test_style_names_do_not_say_dark_only(self):
+        # every style has a light and a dark look since 1.38.4
+        for text in C.TEMPLATES.values():
+            self.assertNotIn("dark", text.lower())
+            self.assertNotIn("light", text.lower())
+
+
+@unittest.skipUnless(HAVE_FASTAPI, "needs fastapi")
 class TabAddresses(Base):
     """1.39.2: the Community tab's Summary address follows the typed address, like the saved copy's
     live_json (it showed the join site's address, or "Set the join pages' address first")."""
@@ -528,9 +544,3 @@ class TabAddresses(Base):
         v = self.view("http://10.0.0.5:8444")
         self.assertEqual(v["json_url"], "http://10.0.0.5:8444/join/_community.json")
         self.assertIsNone(self.view(None)["json_url"])
-
-    def test_style_names_do_not_say_dark_only(self):
-        # every style has a light and a dark look since 1.38.4
-        for text in C.TEMPLATES.values():
-            self.assertNotIn("dark", text.lower())
-            self.assertNotIn("light", text.lower())
