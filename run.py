@@ -41,6 +41,9 @@
                                       runs this; --now draws even when the world hasn't changed)
     redstonepanel check-updates       look for newer server versions and update the Bedrock servers
                                       set to update automatically (its timer runs this every 6 hours)
+    redstonepanel repair-files [SERVER]
+                                      Windows: let each server (or one) open every file in its folder
+                                      again, such as a server.jar an update left to administrators
     redstonepanel notify-test         send a test message to the notification webhook
     redstonepanel ports               the Port check: which program holds each port the servers and
                                       the panel need, and the conflicts found (works while the
@@ -223,6 +226,11 @@ def main():
         manager.upgrade_game_folder_owners()
     except Exception as e:
         manager.write_log(f"[SYSTEM] Handing server files to the game account failed: {e}")
+    # Windows, once: files an update left to administrators only go back to their server
+    try:
+        manager.repair_server_rights_once()
+    except Exception as e:
+        manager.write_log(f"[SYSTEM] Couldn't check the servers' files: {e}")
     # Once after upgrading to 1.16.11: open TCP server-port and UDP 7551 for Bedrock servers
     # without a transport line (NetherNet by default), which only had UDP server-port
     try:
@@ -766,6 +774,27 @@ def ports_cmd():
     print(portaudit.text_report())
 
 
+def repair_files_cmd(server=None):
+    from core import manager
+    from core.platform import paths
+    if not paths.WINDOWS:
+        print("Nothing to repair: this only happens on Windows.")
+        return
+    if server:
+        try:
+            manager._check_server(server)
+        except manager.ServerError as e:
+            sys.exit(str(e))
+    fixed, failed = manager.repair_server_rights([server] if server else None)
+    for name in fixed:
+        print(f"{name}: its server can open every file in its folder.")
+    for name in failed:
+        print(f"{name}: couldn't give its files back (see the panel's log).", file=sys.stderr)
+    if not fixed and not failed:
+        print("No servers found.")
+    sys.exit(1 if failed else 0)
+
+
 def check_updates_cmd():
     from core import updates
     try:
@@ -971,6 +1000,8 @@ if __name__ == "__main__":
         check_updates_cmd()
     elif cmd == "ports" and not rest:
         ports_cmd()
+    elif cmd == "repair-files" and len(rest) <= 1:
+        repair_files_cmd(rest[0] if rest else None)
     elif cmd == "notify-test" and not rest:
         notify_test_cmd()
     elif cmd == "sftp-serve" and not rest:

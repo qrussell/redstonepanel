@@ -1185,6 +1185,55 @@ def game_temp_dir(d, prefix):
     system.rights_from_folder_above(staging)
     return staging
 
+RIGHTS_REPAIRED_FILE = os.path.join(DATA_DIR, "server-rights-repaired")
+
+def repair_server_rights(names=None):
+    """Windows: lets each server's own account open every file in its folder again, as when the
+    panel takes over a server (system.adopt_folder). Before game_temp_dir() let its folder take
+    the server folder's rights, an update (or a convert, restore or world swap) could leave files
+    to administrators only, such as server.jar ("Unable to access jarfile", exit 1). names: the
+    servers (default all). Returns (fixed, failed) lists of names; nothing to do on Linux."""
+    if not paths.WINDOWS:
+        return [], []
+    if names is None:
+        names = [u.replace(services.SUFFIX, "") for u in services.unit_files("minecraft")]
+    fixed, failed = [], []
+    for name in names:
+        try:
+            _check_server(name)
+            d = get_server_dir(name)
+            if not os.path.isdir(d):
+                continue
+            (fixed if system.adopt_folder(d) == 0 else failed).append(name)
+        except Exception:
+            failed.append(name)
+    if fixed:
+        write_log(f"[SYSTEM] Made sure every file of {', '.join(fixed)} can be opened by its server.")
+    if failed:
+        write_log(f"[WARNING] Couldn't give every file of {', '.join(failed)} back to its server.")
+    return fixed, failed
+
+def repair_server_rights_once():
+    """Once, on the first start after upgrading: repair_server_rights() for every server, in the
+    background, so a server an update broke this way starts again. Tried again at the next start
+    when a server couldn't be done. Returns the thread, or None when there's nothing to do."""
+    if not paths.WINDOWS or os.path.exists(RIGHTS_REPAIRED_FILE):
+        return None
+
+    def run():
+        _, failed = repair_server_rights()
+        if not failed:
+            try:
+                os.makedirs(DATA_DIR, exist_ok=True)
+                with open(RIGHTS_REPAIRED_FILE, "w", encoding="utf-8") as f:
+                    f.write("done\n")
+            except OSError:
+                pass
+
+    t = threading.Thread(target=run, name="server-rights-repair", daemon=True)
+    t.start()
+    return t
+
 def remove_game_tree(path):
     """shutil.rmtree() inside a server folder, as the game account. Never raises."""
     with system.game_files():
