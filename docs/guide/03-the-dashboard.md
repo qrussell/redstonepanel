@@ -304,6 +304,8 @@ only, never shown again, and given to git through its environment, not a command
 
 **On WordPress?** The free **RedstonePanel Community** plugin shows the Community page on your WordPress site (a block, a shortcode or Divi modules, with live status and a saved copy for when the panel is down). Download `redstonepanel-community-<version>.zip` from the [latest release](https://github.com/qrussell/redstonepanel/releases/latest) and follow [Show your community page on a WordPress site](guides/wordpress-plugin.md). The Community tab links to both under **A website of your own**.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/community-website.png"><img src="images/community-website.png" alt="The Community tab: A website of your own, with the WordPress plugin, the summary address and the saved copy"></picture>
+
 Guides: [the WordPress plugin](guides/wordpress-plugin.md), [a backup community page](guides/community-backup-site.md) and the [community summary (JSON) reference](guides/community-json-reference.md) for building it into another site.
 
 ## Join pages

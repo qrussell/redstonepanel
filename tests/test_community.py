@@ -501,3 +501,36 @@ class DiscordPicker(Base):
                 mock.patch("core.discordinvites.choices_for", return_value=rows) as got:
             self.assertEqual(C.invite_choices(), rows)
             got.assert_called_with(None)
+
+
+class TabAddresses(Base):
+    """1.39.2: the Community tab's Summary address follows the typed address, like the saved copy's
+    live_json (it showed the join site's address, or "Set the join pages' address first")."""
+
+    def view(self, base):
+        import main
+        from core import joinsite
+        req = mock.Mock()
+        req.url.hostname = "panel.local"
+        with mock.patch.object(joinsite, "public_base", return_value=base):
+            return main._community_view(req)
+
+    def test_typed_address_wins(self):
+        C.save({"address": "rp.example.org"}, "admin")
+        v = self.view("http://10.0.0.5:8444")
+        self.assertEqual(v["json_url"], "https://rp.example.org/join/_community.json")
+        self.assertEqual(v["url"], "https://rp.example.org/join/_community")
+        # the logo preview stays on the join site, which this machine can reach
+        self.assertEqual(v["home_url"], "http://10.0.0.5:8444/")
+
+    def test_join_site_address_without_one(self):
+        C.save({"address": ""}, "admin")
+        v = self.view("http://10.0.0.5:8444")
+        self.assertEqual(v["json_url"], "http://10.0.0.5:8444/join/_community.json")
+        self.assertIsNone(self.view(None)["json_url"])
+
+    def test_style_names_do_not_say_dark_only(self):
+        # every style has a light and a dark look since 1.38.4
+        for text in C.TEMPLATES.values():
+            self.assertNotIn("dark", text.lower())
+            self.assertNotIn("light", text.lower())
