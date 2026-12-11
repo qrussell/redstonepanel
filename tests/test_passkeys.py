@@ -21,6 +21,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import passkeys, twofactor  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 try:
     from cryptography.hazmat.primitives import hashes
@@ -168,7 +169,7 @@ class Ceremonies(unittest.TestCase):
             pk = self.add(auth, key=f"panel:u{-alg}")
             self.assertEqual(pk["name"], "Windows Hello")
             self.assertEqual(self.sign_in(auth), f"panel:u{-alg}")
-        self.assertEqual(os.stat(passkeys.PASSKEYS_FILE).st_mode & 0o777, 0o600)
+        assert_mode(self, passkeys.PASSKEYS_FILE, 0o600)
         with open(passkeys.PASSKEYS_FILE) as f:
             stored = json.load(f)
         self.assertNotIn("PRIVATE", json.dumps(stored))

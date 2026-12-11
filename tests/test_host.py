@@ -13,6 +13,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import host as H  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 MEMINFO = """MemTotal:        8000000 kB
 MemFree:          500000 kB
@@ -104,6 +105,8 @@ class Parsers(unittest.TestCase):
         text = "redstonepanel:\n  Installed: 1.10.0\n  Candidate: 1.11.0\n  Version table:\n"
         self.assertEqual(H.parse_apt_policy(text), ("1.10.0", "1.11.0"))
         self.assertEqual(H.parse_apt_policy("redstonepanel:\n  Installed: (none)\n"), ("(none)", None))
+
+    @linux_only("systemd's failed units")
 
     def test_failed_units_skip_removed_servers(self):
         out = ("minecraft-java-2.service    not-found failed failed minecraft-java-2.service\n"
@@ -227,6 +230,8 @@ class Report(unittest.TestCase):
         unused = [a for a in r["attention"] if "isn't used by any server" in a["text"]]
         self.assertEqual([a["level"] for a in unused], ["info"])
 
+    @linux_only("apt package names")
+
     def test_attention(self):
         self.disk_percent = 96.0
         self.failed = ["minecraft-other.service"]
@@ -252,6 +257,8 @@ class Report(unittest.TestCase):
         texts = [a["text"] for a in self.report()["attention"]]
         self.assertTrue(any("doesn't allow 19140/udp for minecraft-bedrock" in t for t in texts))
 
+    @linux_only("ufw commands")
+
     def test_nethernet_lan_port(self):
         self.servers = [_server("minecraft-bedrock", edition="Bedrock", port="19132", java_required=None,
                                 transport="nethernet", udp_ports="19141")]
@@ -264,6 +271,8 @@ class Report(unittest.TestCase):
         text = next(a["text"] for a in r["attention"] if "ufw" in a["text"])
         self.assertIn("consoles on your network won't find it under LAN Games", text)
         self.assertIn("sudo ufw allow 7551/udp", text)
+
+    @linux_only("ufw commands")
 
     def test_leftover_rules(self):
         # 19140/udp was a removed server's; 25565 (both protocols) is nobody's; 22 and 8080 aren't game ports

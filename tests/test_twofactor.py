@@ -18,6 +18,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import qr, twofactor  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -99,7 +100,7 @@ class Totp(unittest.TestCase):
             raw = f.read()
         for c in codes:
             self.assertNotIn(c, raw)
-        self.assertEqual(os.stat(twofactor.TOTP_FILE).st_mode & 0o777, 0o600)
+        assert_mode(self, twofactor.TOTP_FILE, 0o600)
         self.assertEqual(twofactor.status("panel:alex"), {"enabled": True, "recovery_left": 10})
 
     def test_code_window_and_replay(self):

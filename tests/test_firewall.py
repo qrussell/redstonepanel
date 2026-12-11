@@ -11,6 +11,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager as M  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 
 class Rules(unittest.TestCase):
@@ -58,6 +59,8 @@ class Changes(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    @linux_only("ufw rules")
+
     def test_switch_to_nethernet_opens_and_closes(self):
         before = {("19140", "udp")}
         after = {("19140", "tcp"), ("19141", "udp"), ("7551", "udp")}
@@ -66,6 +69,8 @@ class Changes(unittest.TestCase):
             M.properties_changed("minecraft-b", before)
         self.assertEqual(self.cmds, ["ufw allow 19140/tcp", "ufw allow 19141/udp", "ufw allow 7551/udp",
                                      "ufw delete allow 19140/udp"])
+
+    @linux_only("ufw rules")
 
     def test_shared_lan_port_stays_while_another_server_needs_it(self):
         self.servers = [{"name": "minecraft-other", "firewall_rules": [["19150", "tcp"], ["7551", "udp"]]}]
@@ -145,6 +150,8 @@ class UpgradeOnce(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    @linux_only("ufw rules")
+
     def test_opens_once(self):
         M.upgrade_bedrock_firewall()
         self.assertEqual(self.cmds, ["ufw allow 19140/tcp", "ufw allow 19140/udp", "ufw allow 7551/udp"])
@@ -201,6 +208,8 @@ class Sync(unittest.TestCase):
         with open(host.__file__, encoding="utf-8") as f:
             self.assertIn("manager.sync_firewall(ports=False)", f.read())
 
+    @linux_only("ufw rules")
+
     def test_hand_edited_port(self):
         M.firewall_record("minecraft-b", {("19132", "tcp"), ("19132", "udp"), ("7551", "udp")})
         self.serve(**{"minecraft-b": {("19140", "tcp"), ("19140", "udp"), ("7551", "udp")}})
@@ -213,6 +222,8 @@ class Sync(unittest.TestCase):
         self.assertEqual(M.sync_firewall(), [])                  # nothing more to do
         self.assertEqual(self.cmds, [])
 
+    @linux_only("ufw rules")
+
     def test_shared_rules_stay(self):
         # 7551 is still another server's; 19300 is a Phantom's
         M.firewall_record("minecraft-a", {("19132", "tcp"), ("7551", "udp"), ("19300", "udp")})
@@ -221,6 +232,8 @@ class Sync(unittest.TestCase):
         M.firewall_record("minecraft-b", {("19150", "tcp"), ("7551", "udp")})
         M.sync_firewall()
         self.assertEqual(self.cmds, ["ufw allow 19132/udp", "ufw delete allow 19132/tcp"])
+
+    @linux_only("ufw rules")
 
     def test_server_gone_without_the_panel(self):
         M.firewall_record("minecraft-gone", {("25570", "tcp")})

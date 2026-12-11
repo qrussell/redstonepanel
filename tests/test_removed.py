@@ -13,6 +13,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager as M  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 
 class RemovedServers(unittest.TestCase):
@@ -80,6 +81,8 @@ class RemovedServers(unittest.TestCase):
         finally:
             M._release_name("minecraft-java-2")
 
+    @linux_only("the Linux bedrock_server program")
+
     def test_edition_detection(self):
         self.server("minecraft-bedrock", {"bedrock_server": ""})
         self.server("minecraft-java", {"eula.txt": "eula=true"})          # binary removed (pre-1.6)
@@ -93,6 +96,8 @@ class RemovedServers(unittest.TestCase):
         self.assertEqual(found["minecraft-other"]["edition"], "Bedrock")
         self.assertEqual(found["minecraft-custom"]["edition"], "Unknown")
         self.assertFalse(found["minecraft-custom"]["can_restore"])
+
+    @linux_only("ufw and systemctl")
 
     def test_restore_keeps_port_and_saved_heap(self):
         d = self.server("minecraft-java-2", {"server.jar": "",
@@ -127,6 +132,8 @@ class RemovedServers(unittest.TestCase):
         self.assertEqual(props["query.port"], "25566")
         self.assertEqual(props["rcon.port"], "25599")
 
+    @linux_only("ufw and systemctl")
+
     def test_restore_bedrock_moves_both_ports(self):
         self.server("minecraft-bedrock", {"bedrock_server": ""}, {"server-port": 19132, "server-portv6": 19133}, unit=True)
         d = self.server("minecraft-bedrock-2", {"bedrock_server": ""}, {"server-port": 19133, "server-portv6": 19134})
@@ -150,6 +157,8 @@ class RemovedServers(unittest.TestCase):
         for name in ("minecraft-java", "minecraft-nope", "../etc"):
             with self.assertRaises(M.ServerError):
                 M.restore_server(name)
+
+    @linux_only("rm and systemctl")
 
     def test_delete_removed_server(self):
         d = self.server("minecraft-java-2", {"server.jar": ""})

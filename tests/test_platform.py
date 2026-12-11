@@ -25,6 +25,7 @@ sys.path.insert(0, ROOT)
 from core import platform                                   # noqa: E402
 from core.platform import fake, paths                       # noqa: E402
 from core.platform import services, firewall, console, packages, system   # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 # Programs only the platform layer may start
 SYSTEM_PROGRAMS = {"systemctl", "journalctl", "systemd-run", "ufw", "screen", "apt", "apt-get", "apt-cache",
@@ -115,6 +116,7 @@ class TheRule(unittest.TestCase):
 
 
 class TwoSides(unittest.TestCase):
+    @linux_only("compares with core.platform.linux")
     def test_fake_has_every_function_with_the_same_arguments(self):
         def public(mod):
             return {n: v for n, v in vars(mod).items()
@@ -129,8 +131,9 @@ class TwoSides(unittest.TestCase):
 
     def test_switching(self):
         self.addCleanup(platform.use)
-        self.assertEqual(platform.use(), "linux")
-        self.assertIs(platform.area("services"), importlib.import_module("core.platform.linux.services"))
+        here = platform.default_system()                   # linux, or windows on a Windows runner
+        self.assertEqual(platform.use(), here)
+        self.assertIs(platform.area("services"), importlib.import_module(f"core.platform.{here}.services"))
         self.assertEqual(platform.use("fake"), "fake")
         self.assertEqual(platform.name(), "fake")
         self.assertEqual(services.unit("minecraft-java"), "minecraft-java.service")   # the name imported above follows
@@ -141,9 +144,10 @@ class TwoSides(unittest.TestCase):
     def test_an_area_can_be_patched(self):
         with mock.patch.object(services, "is_active", lambda server: True):
             self.assertTrue(services.is_active("minecraft-nope"))
-        self.assertEqual(services.is_active.__module__, "core.platform.linux.services")
+        self.assertEqual(services.is_active.__module__, f"core.platform.{platform.default_system()}.services")
 
 
+@linux_only("core.platform.linux, which needs fcntl and pwd")
 class LinuxCommands(unittest.TestCase):
     """The Linux side with the programs themselves replaced: what would be run."""
 
@@ -300,7 +304,7 @@ class PanelOnTheFake(unittest.TestCase):
         from core import manager
         self.server()
         self.assertEqual(manager.get_server_dir("minecraft-java"), os.path.join(TMP, "minecraft-java"))
-        self.assertEqual(manager.get_server_dir("minecraft-unknown"), "/opt/minecraft-unknown")
+        self.assertEqual(manager.get_server_dir("minecraft-unknown"), paths.server_dir("minecraft-unknown"))
         self.assertEqual(manager.unit_heap(manager._unit_exec_start("minecraft-java")), {"xms": "1G", "xmx": "2G"})
 
     def test_firewall(self):

@@ -18,6 +18,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import backups as B, files as F, javaservers as J, manager as M, modpacks as P, modrinth  # noqa: E402
 from core.sources import SourceError  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 CDN = "https://cdn.modrinth.com/data/x/versions/y/"
 
@@ -150,7 +151,8 @@ class Stage(unittest.TestCase):
         self.assertEqual(staged["files"], ["config/x.toml", "mods/a.jar"])
         self.assertEqual(staged["overrides"], ["config/y.toml", "config/z.toml"])
         self.assertEqual(staged["properties"], {"motd": "Pack", "difficulty": "hard"})   # no port, no RCON
-        found = sorted(os.path.relpath(os.path.join(r, f), staging) for r, _, fs in os.walk(staging) for f in fs)
+        found = sorted(os.path.relpath(os.path.join(r, f), staging).replace(os.sep, "/")
+                       for r, _, fs in os.walk(staging) for f in fs)
         self.assertEqual(found, ["config/x.toml", "config/y.toml", "config/z.toml", "mods/a.jar"])
         with open(os.path.join(staging, "config", "z.toml")) as f:
             self.assertEqual(f.read(), "server z")                                  # server-overrides win
@@ -253,7 +255,8 @@ class ServerPack(unittest.TestCase):
         self.assertEqual(staged["overrides"], ["config/a.toml", "defaultconfigs/x.toml", "kubejs/server_scripts/x.js",
                                                "mods/readme.txt", "server-icon.png"])
         self.assertEqual(staged["properties"], {"motd": "Hi", "max-players": "40"})
-        found = sorted(os.path.relpath(os.path.join(r, f), staging) for r, _, fs in os.walk(staging) for f in fs)
+        found = sorted(os.path.relpath(os.path.join(r, f), staging).replace(os.sep, "/")
+                       for r, _, fs in os.walk(staging) for f in fs)
         self.assertEqual(found, sorted(staged["files"] + staged["overrides"]))
 
 
@@ -365,6 +368,8 @@ class Servers(unittest.TestCase):
             P.create("mrpack", mrpack(files=[entry("mods/a.jar", url="https://evil.example/a.jar")]), "x.mrpack", {})
         self.assertEqual(os.listdir(self.root), [])
         self.assertEqual(self.deploys, [])
+
+    @linux_only("systemctl")
 
     def test_update_swaps_the_packs_mods_and_keeps_everything_else(self):
         P.create("mrpack", self.pack({"a.jar": b"a1", "b.jar": b"b1", "old.jar": b"old"},

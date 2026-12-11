@@ -14,6 +14,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import files as F, manager as M  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 LINUX = sys.platform.startswith("linux")
 
@@ -67,7 +68,7 @@ class Files(unittest.TestCase):
         self.write(p, "echo hi\n")
         os.chmod(p, 0o750)
         F.write_text("minecraft-java", "start.sh", "echo bye\n")
-        self.assertEqual(os.stat(p).st_mode & 0o777, 0o750)
+        assert_mode(self, p, 0o750)
 
     def test_edit_conflict(self):
         r = F.read_text("minecraft-java", "server.properties")

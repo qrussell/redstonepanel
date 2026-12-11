@@ -13,6 +13,7 @@ import tempfile
 import unittest
 import zipfile
 from unittest import mock
+from tests.oscheck import assert_mode  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="rp-test-worldlib-")
 os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
@@ -178,7 +179,7 @@ class Saving(Base):
         self.assertEqual(got["source_server"], "minecraft-java")
         self.assertEqual(got["parts"], ["world", "world_nether", "world_the_end"])
         self.assertEqual(got["sha256"], hashlib.sha256(rb(W.archive_path(meta["id"]))).hexdigest())
-        self.assertEqual(os.stat(W.archive_path(meta["id"])).st_mode & 0o777, 0o600)
+        assert_mode(self, W.archive_path(meta["id"]), 0o600)
         self.assertTrue(got["consistent"])
         self.assertEqual([w["id"] for w in W.list_worlds()], [meta["id"]])
         self.assertEqual(W.summary()["count"], 1)

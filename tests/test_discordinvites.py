@@ -23,6 +23,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import discordaccess as A, discordbot as D, discordbot_inv as BI, discordinvites as I  # noqa: E402
 from core import discordwl as W, discordbot_wl as BW, joinpage  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 GUILD = "111111111111111111"
 MEMBER, APPLICANT, MOD, EXTRA = "333333333333333333", "555555555555555555", "444444444444444444", "666666666666666666"
@@ -119,7 +120,7 @@ class Links(Fresh):
     def test_made_kept_and_private(self):
         lid = self.link("auto")
         cfg = I.load()
-        self.assertEqual(stat.S_IMODE(os.stat(I.INVITES_FILE).st_mode), 0o600)
+        assert_mode(self, I.INVITES_FILE, 0o600)
         self.assertEqual(cfg["links"][lid]["type"], "auto")
         self.assertEqual(cfg["links"][lid]["channel"], WELCOME)        # the first text channel
         self.assertTrue(I.active())

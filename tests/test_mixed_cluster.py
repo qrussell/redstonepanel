@@ -30,6 +30,7 @@ os.environ.setdefault("RP_BACKUP_DIR", os.path.join(TMP, "backups"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import archive, backups, cluster, manager, moves, tls, transfer, updates, winnames  # noqa: E402
 from core.platform import paths  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 try:
     import cryptography  # noqa: F401
@@ -79,6 +80,7 @@ class WindowsNames(unittest.TestCase):
         self.assertIn("and 5 more", msg)
         self.assertIn("Rename or remove them first", msg)
 
+    @linux_only("Readme.txt next to README.txt needs a case-sensitive file system")
     def test_folder_problems_walks_a_real_folder(self):
         root = tempfile.mkdtemp(dir=TMP)
         os.makedirs(os.path.join(root, "world"))
@@ -163,6 +165,7 @@ class Export(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    @linux_only("Level.dat next to level.dat needs a case-sensitive file system")
     def test_names_are_listed_and_nothing_is_stopped(self):
         open(os.path.join(self.d, "world", "Level.dat"), "w").close()
         with self.assertRaises(transfer.TransferError) as e:
@@ -366,8 +369,8 @@ class WindowsCertificates(unittest.TestCase):
         self.assertNotEqual(wincerts.openssl(["verify", "-attime", earlier, "-CAfile", self.p("ca.crt"),
                                               self.p("n.crt")]).returncode, 0)
         san = wincerts.openssl(["x509", "-in", self.p("n.crt"), "-noout", "-ext", "subjectAltName"]).stdout.decode()
-        self.assertEqual(san, self.openssl(["x509", "-in", self.p("n.crt"), "-noout", "-ext",
-                                            "subjectAltName"]).stdout.decode())
+        real = self.openssl(["x509", "-in", self.p("n.crt"), "-noout", "-ext", "subjectAltName"]).stdout.decode()
+        self.assertEqual(san, real.replace("\r\n", "\n"))         # Windows' openssl.exe ends lines with CR LF
 
     def test_a_tampered_request_is_refused(self):
         wincerts.openssl(["ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", self.p("n.key")])
@@ -480,7 +483,8 @@ class SftpOnWindows(unittest.TestCase):
         self.assertIn("ExecStart=redstonepanel sftp-serve\n", text)
         self.assertNotIn("User=", text)
         self.assertNotIn("NoNewPrivileges", text)
-        linux = sftp._unit_text()
+        with mock.patch.object(sftp.paths, "WINDOWS", False):
+            linux = sftp._unit_text()
         self.assertIn("run.py sftp-serve", linux)
 
     def test_reading_and_writing_at_an_offset_without_pread(self):

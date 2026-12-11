@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import manager  # noqa: E402
 from core import security as S  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 FW_OFF = {"installed": False, "active": False, "rules": ""}
 FW_RCON = {"installed": True, "active": True,
@@ -297,7 +298,7 @@ class Accepting(Base):
     def test_state_file_is_private(self):
         S.accept("minecraft-survival", "whitelist", actor="quentin")
         if os.name == "posix":
-            self.assertEqual(os.stat(S.STATE).st_mode & 0o777, 0o600)
+            assert_mode(self, S.STATE, 0o600)
 
     def test_forget(self):
         S.accept("minecraft-survival", "whitelist", actor="quentin")

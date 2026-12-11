@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "packaging", "windows"))
 from core import oneclick, twofactor  # noqa: E402
 from core import settings as panel_settings  # noqa: E402
 import open_panel  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -83,6 +84,8 @@ class Tickets(Base):
         self.settings["start_menu_sign_in"] = False
         with self.assertRaisesRegex(oneclick.OneClickError, "turned off"):
             oneclick.redeem(ticket, "127.0.0.1", LOCAL)
+
+    @linux_only("imports core.platform.linux")
 
     def test_not_on_linux_or_in_the_fake_platform(self):
         with mock.patch.object(oneclick, "system", types.SimpleNamespace()):

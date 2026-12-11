@@ -450,6 +450,19 @@ class Change(Base):
             f.write("[10:06:00] appended\n")
         self.assertEqual(C._log_since(S, mark), "[10:06:00] appended\n")
 
+    def test_log_mark_works_without_os_pread(self):
+        # Windows has no os.pread; Roll back failed there with AttributeError (found by the
+        # Windows install test's update and roll back section).
+        log = os.path.join(self.d, "logs", "latest.log")
+        write(log, "[10:00:00] started\n" * 10)
+        with mock.patch.object(C.os, "pread", create=True, new=None):
+            del C.os.pread
+            mark = C._log_mark(S)
+            self.assertEqual(mark[2], ("[10:00:00] started\n" * 10)[-64:].encode())
+            with open(log, "a") as f:
+                f.write("[10:06:00] appended\n")
+            self.assertEqual(C._log_since(S, mark), "[10:06:00] appended\n")
+
     def test_paper_to_fabric_moves_world_and_sets_plugins_aside(self):
         with open(os.path.join(self.d, J.INFO_FILE), "w") as f:
             json.dump({"loader": "paper", "minecraft": "1.21.4", "build": "200", "java_required": 21}, f)

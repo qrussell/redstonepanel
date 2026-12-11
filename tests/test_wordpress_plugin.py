@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from tests.oscheck import linux_only  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WP = os.path.join(ROOT, "packaging", "wordpress")
@@ -14,6 +15,7 @@ WP = os.path.join(ROOT, "packaging", "wordpress")
 
 class WordPressPlugin(unittest.TestCase):
     @unittest.skipUnless(shutil.which("php"), "php is not installed")
+    @linux_only("one PHP check makes a folder read-only with chmod")
     def test_php_tests_and_syntax(self):
         r = subprocess.run(["php", os.path.join(WP, "tests", "run.php")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
