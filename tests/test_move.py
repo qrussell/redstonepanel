@@ -17,7 +17,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 os.environ.setdefault("RP_BACKUP_DIR", os.path.join(TMP, "backups"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import backups, manager as M, moves, transfer as T  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 try:
     from fastapi.testclient import TestClient

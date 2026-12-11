@@ -25,7 +25,7 @@ TMP = tempfile.mkdtemp(prefix="rp-test-targets-")
 os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 try:
     import fcntl  # noqa: F401

@@ -1,5 +1,5 @@
 """What differs when the unit tests run on Windows (windows.yml and the python-windows GitLab job
-run the whole suite there, from 1.39.2).
+run the whole suite there).
 
 The suite was written on Linux and mostly checks the Linux side: systemctl, ufw, apt, screen,
 the minecraft account, file modes. Those tests are skipped on Windows with linux_only(why);

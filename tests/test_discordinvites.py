@@ -23,7 +23,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import discordaccess as A, discordbot as D, discordbot_inv as BI, discordinvites as I  # noqa: E402
 from core import discordwl as W, discordbot_wl as BW, joinpage  # noqa: E402
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 GUILD = "111111111111111111"
 MEMBER, APPLICANT, MOD, EXTRA = "333333333333333333", "555555555555555555", "444444444444444444", "666666666666666666"

@@ -13,7 +13,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager, phantom  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 HAND_MADE = """[Service]
 ExecStart=/home/me/phantom-linux -server 127.0.0.1:19132 -bind 0.0.0.0 -bind_port 19132

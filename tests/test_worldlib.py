@@ -13,7 +13,7 @@ import tempfile
 import unittest
 import zipfile
 from unittest import mock
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="rp-test-worldlib-")
 os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))

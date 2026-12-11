@@ -18,7 +18,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import backups as B, files as F, javaservers as J, manager as M, modpacks as P, modrinth  # noqa: E402
 from core.sources import SourceError  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 CDN = "https://cdn.modrinth.com/data/x/versions/y/"
 

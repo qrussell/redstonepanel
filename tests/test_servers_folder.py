@@ -13,7 +13,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import manager as M  # noqa: E402
 from core import settings as S  # noqa: E402
-from oscheck import WINDOWS, linux_only  # noqa: E402
+from tests.oscheck import WINDOWS, linux_only  # noqa: E402
 if not WINDOWS:                                  # core.platform.linux needs fcntl and pwd
     from core.platform.linux import system as linux_system  # noqa: E402
 
@@ -136,6 +136,7 @@ class WhatLinuxAccepts(unittest.TestCase):
             self.assertIn(word, error)
 
 
+@linux_only("checks folders with core.platform.linux's rules")
 class TheSetting(unittest.TestCase):
     def check(self, folder):
         from core.platform import system

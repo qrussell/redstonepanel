@@ -13,7 +13,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import host as H  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 MEMINFO = """MemTotal:        8000000 kB
 MemFree:          500000 kB

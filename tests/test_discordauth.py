@@ -27,7 +27,7 @@ from core import manager              # noqa: E402
 from core import portforward          # noqa: E402
 from core import settings as P        # noqa: E402
 from core import twofactor            # noqa: E402
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 try:
     import fastapi  # noqa: F401

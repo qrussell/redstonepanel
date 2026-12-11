@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 from core import platform                                   # noqa: E402
 from core.platform import paths                             # noqa: E402
 from core.platform.windows import _win, dirfd, firewall, units   # noqa: E402
-from oscheck import WINDOWS, linux_only  # noqa: E402
+from tests.oscheck import WINDOWS, linux_only  # noqa: E402
 
 
 @linux_only("compares with core.platform.linux, which needs fcntl and pwd")

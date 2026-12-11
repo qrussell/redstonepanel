@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import found as F  # noqa: E402
 from core import manager as M  # noqa: E402
-from oscheck import WINDOWS, linux_only  # noqa: E402
+from tests.oscheck import WINDOWS, linux_only  # noqa: E402
 if not WINDOWS:                                  # core.platform.linux needs fcntl and pwd
     from core.platform.linux import system as linux_system  # noqa: E402
 

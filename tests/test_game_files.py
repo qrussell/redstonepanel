@@ -12,12 +12,12 @@ import threading
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from oscheck import WINDOWS  # noqa: E402
+from tests.oscheck import WINDOWS  # noqa: E402
 if WINDOWS:
     raise unittest.SkipTest("checks Linux behaviour: the minecraft account's files (pwd, fcntl)")
 import pwd  # noqa: E402
 from core.platform.linux import system  # noqa: E402
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 
 def _game_account():

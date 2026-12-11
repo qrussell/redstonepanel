@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from core import notify as N  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 
 class Result:

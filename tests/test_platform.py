@@ -25,7 +25,7 @@ sys.path.insert(0, ROOT)
 from core import platform                                   # noqa: E402
 from core.platform import fake, paths                       # noqa: E402
 from core.platform import services, firewall, console, packages, system   # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 # Programs only the platform layer may start
 SYSTEM_PROGRAMS = {"systemctl", "journalctl", "systemd-run", "ufw", "screen", "apt", "apt-get", "apt-cache",

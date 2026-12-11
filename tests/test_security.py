@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import manager  # noqa: E402
 from core import security as S  # noqa: E402
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 FW_OFF = {"installed": False, "active": False, "rules": ""}
 FW_RCON = {"installed": True, "active": True,

@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WP = os.path.join(ROOT, "packaging", "wordpress")

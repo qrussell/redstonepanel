@@ -20,7 +20,7 @@ from core import joinsite as S        # noqa: E402
 from core import manager              # noqa: E402
 from core import portforward          # noqa: E402
 from core import settings as P        # noqa: E402
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
 

@@ -20,7 +20,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import discordauth, discordbot as D, discordbot_wl as BW, discordwl as W  # noqa: E402
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 GUILD = "111111111111111111"
 MEMBER, MOD, APPLICANT = "333333333333333333", "444444444444444444", "555555555555555555"

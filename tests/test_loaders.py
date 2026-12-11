@@ -19,7 +19,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import backups as B, deployopts as D, javaservers as J, manager as M, mods as X, modrinth, updates as U  # noqa: E402
 from core import catalog, featured  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 MANIFEST = {"versions": [{"id": v, "type": "release", "url": f"m/{v}"} for v in
                          ("26.3", "1.21.4", "1.21.1", "1.21", "1.20.4", "1.20.2", "1.20.1", "1.16.5", "1.12.2", "1.7.10")]}

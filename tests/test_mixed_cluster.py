@@ -30,7 +30,7 @@ os.environ.setdefault("RP_BACKUP_DIR", os.path.join(TMP, "backups"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import archive, backups, cluster, manager, moves, tls, transfer, updates, winnames  # noqa: E402
 from core.platform import paths  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 try:
     import cryptography  # noqa: F401

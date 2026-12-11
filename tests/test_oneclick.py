@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "packaging", "windows"))
 from core import oneclick, twofactor  # noqa: E402
 from core import settings as panel_settings  # noqa: E402
 import open_panel  # noqa: E402
-from oscheck import linux_only  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 try:
     import fastapi  # noqa: F401

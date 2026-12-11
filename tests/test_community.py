@@ -8,7 +8,7 @@ from unittest import mock
 from tests.test_joinpage import Base, S, J, manager  # noqa: F401  (sets up the temp data folder)
 from core import community as C
 from core import communitypage as CP
-from oscheck import assert_mode  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 
 class Settings(Base):

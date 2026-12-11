@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import crashes as C  # noqa: E402
 from core import notify as N  # noqa: E402
-from oscheck import assert_mode, linux_only# noqa: E402
+from tests.oscheck import assert_mode, linux_only# noqa: E402
 
 FABRIC_MISSING = """\
 [14:02:11] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.9
