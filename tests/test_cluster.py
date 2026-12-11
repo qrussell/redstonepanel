@@ -19,6 +19,7 @@ os.environ.setdefault("RP_DATA_DIR", os.path.join(_TMP, "data"))
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import auth, settings  # noqa: E402
 from core import cluster as C  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 HAVE_OPENSSL = shutil.which("openssl") is not None
 try:
@@ -212,8 +213,8 @@ class ClusterFlow(unittest.TestCase):
         self.assertEqual(self.node_state["cluster_name"], "Home")
         with open(os.path.join(C.CLUSTER_DIR, "cluster.json")) as f:
             self.assertNotIn(self.token, f.read())
-        self.assertEqual(os.stat(C.CLUSTER_DIR).st_mode & 0o777, 0o700)
-        self.assertEqual(os.stat(C.node_key()).st_mode & 0o777, 0o600)
+        assert_mode(self, C.CLUSTER_DIR, 0o700)
+        assert_mode(self, C.node_key(), 0o600)
         subprocess.run(["openssl"] + C.verify_args(C.node_crt()), check=True, capture_output=True)
         san = subprocess.run(["openssl", "x509", "-in", C.node_crt(), "-noout", "-ext", "subjectAltName"],
                              capture_output=True, text=True).stdout
@@ -548,7 +549,7 @@ class Phase2Certificates(unittest.TestCase):
         self.assertTrue(C.set_nightly(True, "a long nightly passphrase", "alice")["enabled"])
         with open(os.path.join(C.CLUSTER_DIR, "nightly.json")) as f:
             self.assertIn("a long nightly passphrase", f.read())
-        self.assertEqual(os.stat(os.path.join(C.CLUSTER_DIR, "nightly.json")).st_mode & 0o777, 0o600)
+        assert_mode(self, os.path.join(C.CLUSTER_DIR, "nightly.json"), 0o600)
 
         day = time.mktime((2026, 11, 1, 4, 0, 0, 0, 0, -1))
         self.assertFalse(C.nightly_due(day - 2 * 3600), "not before 3:00")

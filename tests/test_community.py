@@ -8,6 +8,7 @@ from unittest import mock
 from tests.test_joinpage import Base, S, J, manager  # noqa: F401  (sets up the temp data folder)
 from core import community as C
 from core import communitypage as CP
+from tests.oscheck import assert_mode  # noqa: E402
 
 
 class Settings(Base):
@@ -261,7 +262,7 @@ class Snapshot(Base):
         self.CS.set_token("abcd1234")
         self.assertEqual(self.CS.status()["token_hint"], "1234")
         self.assertNotIn("abcd1234", json.dumps(self.CS.status()))
-        self.assertEqual(oct(os.stat(os.path.join(self.dir, "community-token")).st_mode & 0o777), "0o600")
+        assert_mode(self, os.path.join(self.dir, "community-token"), 0o600)
         C.save({"forget_snapshot_token": True}, "admin")
         self.assertFalse(self.CS.status()["has_token"])
 

@@ -27,6 +27,7 @@ from core import manager              # noqa: E402
 from core import portforward          # noqa: E402
 from core import settings as P        # noqa: E402
 from core import twofactor            # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -188,7 +189,7 @@ class Settings(Base):
         self.assertNotIn(SECRET, json.dumps(pub))
         self.assertEqual(pub["secret_hint"], SECRET[-4:])
         self.assertEqual(pub["redirects"], [PANEL + "/api/auth/discord/callback", JOIN + "/join/_discord/callback"])
-        self.assertEqual(oct(os.stat(D.SIGNIN_FILE).st_mode & 0o777), "0o600")
+        assert_mode(self, D.SIGNIN_FILE, 0o600)
         # an empty secret keeps the saved one; forgetting turns it off
         self.assertTrue(D.save_settings({"secret": ""}, "alex")["has_secret"])
         pub = D.save_settings({"forget_secret": True}, "alex")

@@ -14,6 +14,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import runtimes as R  # noqa: E402
+from tests.oscheck import linux_only  # noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -127,6 +128,7 @@ class Status(Base):
 
 
 class Install(Base):
+    @linux_only("systemctl")
     def test_installs_then_moves_waiting_servers(self):
         del self.javas[21]
         self.candidates = {"openjdk-21-jre-headless": "21.0.9"}
@@ -231,6 +233,7 @@ Remove._real_would_remove = staticmethod(R._would_remove)
 
 
 class Use(Base):
+    @linux_only("systemctl")
     def test_switch_and_restart(self):
         self.servers = [srv("minecraft-a", 21, 25)]
         self.states = {("is-active", "minecraft-a"): "active"}

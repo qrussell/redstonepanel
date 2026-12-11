@@ -38,8 +38,10 @@ python:
   stage: check
   script:
     - python -m py_compile main.py run.py https_redirect.py core/*.py core/platform/*.py core/platform/*/*.py tests/*.py packaging/*.py packaging/screenshots/*.py
-    # rsync lets tests/test_backup_targets.py really copy to its stand-in SSH storage
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends rsync >/dev/null
+    # rsync lets tests/test_backup_targets.py really copy to its stand-in SSH storage; Node.js runs
+    # the browser code's tests (tests/js, through test_propfile.py and test_chatassist.py)
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends rsync nodejs >/dev/null
+    - node --version
     # fastapi lets tests/test_cluster.py check every API route against the node-token allowlist
     - pip install --quiet --disable-pip-version-check -r requirements-dev.txt
     - python -m unittest discover -s tests -v
@@ -59,6 +61,27 @@ python-system:
     - apt-get install -y -qq --no-install-recommends python3-python-multipart >/dev/null || apt-get install -y -qq --no-install-recommends python3-multipart >/dev/null
     - python3 --version
     - python3 -m unittest discover -s tests
+
+# The unit tests on Windows, on a self-hosted runner tagged "windows" (gitlab-runner as a Windows
+# service, shell executor, Python 3.13 for all users on PATH). Tests that need Windows' own rights,
+# services and tasks (skipped elsewhere) run here before a merge. Only when the CI/CD variable
+# WINDOWS_RUNNER is set, so pipelines never wait for a runner that's switched off. GitHub's
+# .github/workflows/windows.yml runs the same tests on its own Windows runners after a merge.
+python-windows:
+  stage: check
+  tags: [windows]
+  rules:
+    - if: $RELEASE_TAG
+      when: never
+    - if: $WINDOWS_RUNNER
+  script:
+    - python --version
+    - python -m venv .venv
+    - .venv\Scripts\python -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+    # The panel's Windows folder (data, services, journal) inside the job's folder, not C:\ProgramData
+    - $env:RP_HOME = "$env:CI_PROJECT_DIR\.rp-home"
+    - $env:TMP = $env:TEMP = (New-Item -ItemType Directory -Force "$env:CI_PROJECT_DIR\.tmp").FullName
+    - .venv\Scripts\python -X utf8 -m unittest discover -s tests
 
 version:
   stage: check

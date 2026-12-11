@@ -48,7 +48,15 @@ dx "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 
 check "panel installed" wait_http
 dx "echo '$PASS_ADMIN' | redstonepanel add-user admin --role admin" >/dev/null
 login
-PAPER=$(dx "curl -s https://fill.papermc.io/v3/projects/paper" | $PY -c "import json,sys,re; d=json.load(sys.stdin); v=[x for g in d['versions'].values() for x in g if re.match(r'^[0-9]+(\.[0-9]+)+$', x)]; print(sorted(v, key=lambda s: tuple(map(int, s.split('.'))))[-1])")
+# The newest Minecraft release Paper has two stable builds for (a new release has only alpha or
+# beta builds for a while, and the panel refuses those without a build chosen)
+PAPER=""
+for v in $(dx "curl -s https://fill.papermc.io/v3/projects/paper" | $PY -c "import json,sys,re; d=json.load(sys.stdin); v=[x for g in d['versions'].values() for x in g if re.match(r'^[0-9]+(\.[0-9]+)+$', x)]; print(' '.join(sorted(v, key=lambda s: tuple(map(int, s.split('.'))), reverse=True)[:8]))"); do
+    n=$(dx "curl -s -b /tmp/jar 'http://127.0.0.1:8080/api/java/builds?loader=paper&version=$v'" | $PY -c "import json,sys; print(len([x for x in json.load(sys.stdin).get('builds', []) if '(' not in x['label']]))" 2>/dev/null)
+    [ "${n:-0}" -ge 2 ] && { PAPER=$v; break; }
+    echo "    Paper $v has no stable builds yet"
+done
+[ -n "$PAPER" ] || { bad "no recent Minecraft release with stable Paper builds"; exit 1; }
 JAVA=$(dx "curl -s -b /tmp/jar 'http://127.0.0.1:8080/api/java/requirement?version=$PAPER'" | $PY -c "import json,sys; print(json.load(sys.stdin)['package_major'])")
 dx "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends openjdk-$JAVA-jre-headless >>/tmp/install.log 2>&1" \
     && ok "Java $JAVA installed (what Minecraft $PAPER needs)" || { bad "installing Java $JAVA"; exit 1; }

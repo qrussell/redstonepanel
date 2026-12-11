@@ -15,6 +15,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import deployopts as D, javaservers as J, manager as M  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 G = 1024 ** 3
 
@@ -154,7 +155,7 @@ class Flags(unittest.TestCase):
             D.set_flags("minecraft-a", {"preset": "aikar", "extra": []})
             D.set_flags("minecraft-b", {"preset": "none", "extra": ["-XX:+UseZGC"]})
             self.assertEqual(D.get_flags("minecraft-a")["preset"], "aikar")
-            self.assertEqual(oct(os.stat(D.FLAGS_FILE).st_mode & 0o777), "0o600")
+            assert_mode(self, D.FLAGS_FILE, 0o600)
             D.set_flags("minecraft-a", {})
             self.assertIsNone(D.get_flags("minecraft-a"))
             self.assertEqual(D.get_flags("minecraft-b")["extra"], ["-XX:+UseZGC"])

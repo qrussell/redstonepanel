@@ -17,6 +17,7 @@ os.environ.setdefault("RP_LOG_FILE", os.path.join(TMP, "panel.log"))
 os.environ.setdefault("RP_DATA_DIR", os.path.join(TMP, "data"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import grants as G, host as H  # noqa: E402
+from tests.oscheck import assert_mode  # noqa: E402
 
 try:
     import fastapi  # noqa: F401
@@ -45,7 +46,7 @@ class Store(unittest.TestCase):
         saved = G.set_user("alex", {"minecraft-2": ["console"], "n-abc123/minecraft": ["files", "view"], "*": []})
         self.assertEqual(saved, {"minecraft-2": ["view", "console"], "n-abc123/minecraft": ["view", "files"]})
         self.assertEqual(G.get("alex"), saved)
-        self.assertEqual(os.stat(self.file).st_mode & 0o777, 0o600)
+        assert_mode(self, self.file, 0o600)
         self.assertEqual(G.get("nobody"), {})
 
     def test_bad_grants_are_refused(self):
