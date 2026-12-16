@@ -305,6 +305,7 @@ class RunAsSwitch(Base):
         self.assertIsNone(C.record(SERVER))
 
 
+@unittest.skipIf(os.name == "nt", "the Linux platform module needs fcntl")
 class PortOwner(unittest.TestCase):
     """A container server's own Java holds its ports: the port checks must see it as that server."""
     def test_cgroup_unit(self):
