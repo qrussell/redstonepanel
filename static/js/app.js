@@ -47,7 +47,7 @@ const HELP = {
     restarts: '09-backups.md#scheduled-restarts', hours: '09-backups.md#opening-hours', templates: '14-templates.md',
     export: '08-maintenance.md#templates-export-update-and-uninstall', modpack: '08-maintenance.md#modpack',
     update: '08-maintenance.md#templates-export-update-and-uninstall', servertype: '08-maintenance.md#changing-a-servers-type',
-    java: '08-maintenance.md#java-versions', memory: '08-maintenance.md#memory-and-limits',
+    java: '08-maintenance.md#java-versions', 'run-as': 'guides/choosing-how-a-server-runs.md', memory: '08-maintenance.md#memory-and-limits',
     remove: '08-maintenance.md#removing-redstonepanel', backups: '09-backups.md', world: '10-worlds-and-maps.md',
     files: '11-files.md', mods: '12-mods-plugins-and-add-ons.md', console: '13-console.md',
     // Panel Settings (a card's key is its id)
@@ -581,7 +581,7 @@ const ServerApp = {
         }
         document.getElementById('overview-stats').innerHTML = `
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Status</p><p class="font-bold uppercase ${srv.status === 'online' ? 'text-green-500' : srv.sleeping ? 'text-blue-600 dark:text-blue-400' : 'text-red-500'}">${srv.status === 'online' ? srv.status : srv.sleeping ? 'asleep' : srv.status}</p>${srv.sleeping ? '<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Starts when a player joins</p>' : ''}</div>
-            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Engine</p><p class="font-bold text-blue-600 dark:text-blue-400">${srv.edition}</p></div>
+            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Engine</p><p class="font-bold text-blue-600 dark:text-blue-400">${srv.edition}</p>${srv.run_as && srv.run_as !== 'service' ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">📦 In a ${srv.run_as === 'docker' ? 'Docker' : 'Podman'} container</p>` : ''}</div>
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Minecraft Version</p><p class="font-bold text-gray-900 dark:text-gray-200">${srv.version ? esc(srv.version) : 'Unknown'}</p>${versionNote}</div>
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Port (TCP/UDP)</p><p class="font-bold text-gray-900 dark:text-gray-200">${srv.port}</p></div>
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Max RAM</p><p class="font-bold text-gray-900 dark:text-gray-200">${srv.ram}</p></div>
@@ -854,7 +854,7 @@ const ServerApp = {
         }
         
         if (tabId === 'properties') this.switchConfigSubTab(this.firstConfigSubTab());
-        if (tabId === 'maintenance') { this.refreshApplyTemplates(); this.loadBoot(); this.loadSleep(); this.loadHours(); this.loadRestarts(); this.loadUpdateOptions().then(() => this.loadModpack()); this.loadAutoUpdate(); this.loadConvert(); this.loadJavaChoice(); this.loadResources(); }
+        if (tabId === 'maintenance') { this.refreshApplyTemplates(); this.loadBoot(); this.loadSleep(); this.loadHours(); this.loadRestarts(); this.loadUpdateOptions().then(() => this.loadModpack()); this.loadAutoUpdate(); this.loadConvert(); this.loadJavaChoice(); this.loadRunAs(); this.loadResources(); }
         if (tabId === 'world') { this.loadWorldName(); this.loadMap(); this.loadWorldLibraryCard(); } else this.stopMapPolling();
         if (tabId === 'backups') this.loadBackups();
         if (tabId === 'files') this.loadFiles(this.filesServer === this.serverKey(this.activeServer) ? this.filesPath : '');
@@ -2071,6 +2071,16 @@ const ServerApp = {
             </div>
             <label id="adv-snapshot-wrap" class="flex items-center gap-2 text-sm mt-2"><input id="adv-snapshot" type="checkbox" onchange="ServerApp.loadDeployVersions()"> Show snapshots and pre-releases (Vanilla)</label>
 
+            <div id="adv-run-as-wrap" class="hidden">
+            <h4 class="${head}">Run as ${helpLink('run-as')}</h4>
+            <select id="adv-run-as" class="${input}" aria-label="Run as" onchange="ServerApp.runAsChanged()">
+                <option value="">Service (default)</option>
+                <option value="docker">Docker container</option>
+                <option value="podman">Podman container</option></select>
+            <p id="adv-run-as-note" class="text-xs text-gray-500 mt-1"></p>
+            <div id="adv-run-as-install" class="mt-1"></div>
+            </div>
+
             <h4 class="${head}">Memory</h4>
             <div><label class="${label}" for="adv-heap">Heap (Java's memory)</label>
                 <select id="adv-heap" class="${input}"><option value="">Automatic (2 GB, or 1 GB on small machines)</option>
@@ -2166,7 +2176,7 @@ const ServerApp = {
         document.getElementById('adv-fields').classList.toggle('hidden', !!old);
         this.advancedTemplateHints();
         this.loadAdvancedWorlds(edition);
-        if (java) { this.loadAdvancedBuilds(); this.loadAdvancedJavas(); }
+        if (java) { this.loadAdvancedBuilds(); this.loadAdvancedJavas(); this.loadAdvancedRunAs(); }
     },
 
     // The 1.20 server types and modpacks need a node that knows them; and a line on what the
@@ -2244,6 +2254,166 @@ const ServerApp = {
         if (majors.map(String).includes(keep)) select.value = keep;
     },
 
+    // --- Run as (1.40): Service, Docker container or Podman container, per server ---
+    // The short explanation beside each choice; the guide chapter has the long one (Help link)
+    runAsHint(runtime) {
+        return {
+            service: 'An ordinary system service, as in every release so far: the simplest setup. It runs on the machine\'s Java, and a mod can read what the minecraft account can, other servers\' folders included.',
+            docker: 'Runs in its own Docker container: a mod sees only this server\'s folder, and Java comes with the container image, so nothing to install. Same folder, ports, backups and mods as a service.',
+            podman: 'Runs in its own Podman container, started by the server\'s own service (no background daemon): the same isolation as Docker, and Java comes with the image.',
+        }[runtime || 'service'];
+    },
+
+    runAsLabel(runtime) {
+        return { docker: 'Docker container', podman: 'Podman container' }[runtime] || 'Service';
+    },
+
+    // What the machine has: {supported, docker: {installed, running, usable, why}, podman: {...}}.
+    // null when the panel (or node) is older than 1.40 or the call fails.
+    async containerStatus(node, refresh = false) {
+        try {
+            const res = await api(`/api/containers${refresh ? '?refresh=1' : ''}`, { node });
+            return res.ok ? await res.json() : null;
+        } catch (e) { return null; }
+    },
+
+    // Install Docker / Install Podman buttons for what isn't installed (admins, Linux only)
+    runAsInstallHtml(info, node, after) {
+        if (!info || !info.supported || !this.isAdmin()) return '';
+        const btn = 'border border-gray-300 dark:border-gray-600 px-2 py-1 rounded text-xs font-bold text-theme mr-2 mt-1';
+        const nodeArg = node ? `'${this.escapeHtml(node)}'` : 'null';
+        return ['docker', 'podman'].filter(r => info[r] && !info[r].installed && !(r === 'docker' && info[r].snap))
+            .map(r => `<button class="${btn}" onclick="ServerApp.installRuntime('${r}', ${nodeArg}, '${after}')">Install ${r === 'docker' ? 'Docker' : 'Podman'}</button>`).join('');
+    },
+
+    async loadAdvancedRunAs() {
+        const wrap = document.getElementById('adv-run-as-wrap');
+        if (!wrap) return;
+        const node = this.deployNode || null;
+        const n = node && this.clusterNodes.find(x => x.id === node);
+        const select = document.getElementById('adv-run-as');
+        const note = document.getElementById('adv-run-as-note');
+        const inst = document.getElementById('adv-run-as-install');
+        if (n && (n.cluster_api || 1) < 12) {
+            wrap.classList.remove('hidden');
+            select.value = '';
+            select.querySelectorAll('option[value="docker"], option[value="podman"]').forEach(o => { o.disabled = true; });
+            note.innerText = `Update RedstonePanel on ${n.name} to run servers in Docker or Podman there.`;
+            inst.innerHTML = '';
+            return;
+        }
+        const info = await this.containerStatus(node);
+        if ((this.deployNode || null) !== node) return;
+        // Windows panels and 32-bit ARM run services only: the choice isn't shown there
+        wrap.classList.toggle('hidden', !info || !info.supported);
+        if (!info || !info.supported) { select.value = ''; return; }
+        this.deployContainers = info;
+        for (const r of ['docker', 'podman']) {
+            const o = select.querySelector(`option[value="${r}"]`);
+            const row = info[r] || {};
+            o.disabled = !row.usable;
+            o.textContent = this.runAsLabel(r) + (row.usable ? '' : row.installed ? ' (not running)' : ' (not installed)');
+        }
+        if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = '';
+        inst.innerHTML = this.runAsInstallHtml(info, node, 'deploy');
+        this.runAsChanged();
+    },
+
+    runAsChanged() {
+        const select = document.getElementById('adv-run-as');
+        const note = document.getElementById('adv-run-as-note');
+        if (!select || !note) return;
+        const info = this.deployContainers || {};
+        const off = ['docker', 'podman'].filter(r => info[r] && !info[r].usable).map(r => info[r].why).filter(Boolean);
+        note.innerText = this.runAsHint(select.value) + (off.length ? ' ' + off.join(' ') : '');
+        // A container's Java is the image's: the Java choice doesn't apply
+        const javaSel = document.getElementById('adv-java');
+        if (javaSel) { javaSel.disabled = !!select.value; if (select.value) javaSel.value = ''; }
+    },
+
+    // Installs Docker (docker.io) or Podman from the distribution's packages, like the Java runtimes page
+    async installRuntime(runtime, node, after) {
+        const name = runtime === 'docker' ? 'Docker' : 'Podman';
+        const pkg = runtime === 'docker' ? 'docker.io' : 'podman';
+        const where = node ? ` on ${(this.clusterNodes.find(n => n.id === node) || {}).name || 'the node'}` : '';
+        if (!await rpConfirm(`Install ${name}${where}? The panel installs the distribution's own ${pkg} package with apt (about 100 to 300 MB with what it needs)${runtime === 'docker' ? ' and starts the Docker service' : ''}. Servers already running aren't touched.`)) return;
+        this.toggleConsole(true, node);
+        const res = await api('/api/containers/install', {
+            node, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ runtime })
+        });
+        if (!res.ok) return alert(`${name} wasn't installed: ${await this.apiError(res)}`);
+        let job = await res.json();
+        const inst = document.getElementById(after === 'deploy' ? 'adv-run-as-install' : 'run-as-install');
+        if (inst) inst.innerHTML = `<p class="text-sm">⏳ Installing ${name}…</p>`;
+        try {
+            while (job && job.state === 'running') {
+                await new Promise(r => setTimeout(r, 1500));
+                const r = await api('/api/containers/job', { node });
+                if (!r.ok) throw new Error(await this.apiError(r));
+                job = (await r.json()).job;
+            }
+        } catch (e) {
+            job = { state: 'failed', error: e.message };
+        }
+        await this.containerStatus(node, true);       // drops the panel's 30-second cache
+        if (after === 'deploy') this.loadAdvancedRunAs(); else this.loadRunAs();
+        if (!job || job.state !== 'done') {
+            const tail = job && job.lines && job.lines.length ? '\n\n' + job.lines.slice(-6).join('\n') : '';
+            alert(`${name} wasn't installed: ${job ? job.error : 'the job disappeared'}${tail}`);
+        }
+    },
+
+    // Maintenance → Run as: switch a Java server between a service and a container (same folder)
+    async loadRunAs() {
+        const card = document.getElementById('run-as-card');
+        const body = document.getElementById('run-as-body');
+        const srv = this.activeServer;
+        if (!card || !srv) return;
+        const show = srv.edition === 'Java' && this.isAdmin() && 'run_as' in srv;
+        card.classList.toggle('hidden', !show);
+        if (!show) return;
+        const info = await this.containerStatus(srv.node || null);
+        if (!this.activeServer || this.activeServer.name !== srv.name) return;
+        const current = srv.run_as || 'service';
+        if ((!info || !info.supported) && current === 'service') { card.classList.add('hidden'); return; }
+        const esc = t => this.escapeHtml(String(t));
+        const input = 'bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-1 text-sm text-gray-900 dark:text-white';
+        const btn = 'bg-theme hover-bg-theme text-white px-3 py-1 rounded font-bold text-sm';
+        const opts = ['service', 'docker', 'podman'].map(r => {
+            const row = (info || {})[r];
+            const ok = r === 'service' || r === current || (row && row.usable);
+            const why = r !== 'service' && !ok ? (row && row.installed ? ' (not running)' : ' (not installed)') : '';
+            return `<option value="${r}" ${r === current ? 'selected' : ''} ${ok ? '' : 'disabled'}>${this.runAsLabel(r)}${r === current ? ' (current)' : ''}${why}</option>`;
+        }).join('');
+        body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs as a <b>${esc(this.runAsLabel(current).toLowerCase())}</b>.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint(current))}</p>
+            <div class="mt-3 flex items-center gap-2">
+                <select id="run-as-choice" class="${input}" aria-label="Run as">${opts}</select>
+                <button onclick="ServerApp.switchRunAs(document.getElementById('run-as-choice').value)" class="${btn}">Switch</button>
+            </div>
+            <p class="text-xs mt-1 text-gray-500 dark:text-gray-400">The folder, world, mods and backups stay as they are, and you can switch back at any time. A running server stops and starts again.</p>
+            <div id="run-as-install" class="mt-2">${this.runAsInstallHtml(info, srv.node || null, 'maintenance')}</div>`;
+    },
+
+    async switchRunAs(to) {
+        const srv = this.activeServer;
+        if (!srv || to === (srv.run_as || 'service')) return;
+        const java = to === 'service'
+            ? `It runs on the machine's Java again${srv.java_required ? ` (Java ${srv.java_required} or newer, installed if needed)` : ''}.`
+            : `Its Java comes from the container image from now on${srv.java_required ? ` (Java ${srv.java_required})` : ''}, downloaded first if this machine doesn't have it.`;
+        if (!await rpConfirm(`Run ${srv.name} as a ${this.runAsLabel(to).toLowerCase()}? ${java} ${srv.status === 'online' ? 'It stops now and starts again.' : ''} You can switch back at any time.`)) return;
+        const body = document.getElementById('run-as-body');
+        if (body) body.insertAdjacentHTML('beforeend', '<p class="text-sm mt-2">⏳ Switching…</p>');
+        const res = await this.withJava(await api(`/api/servers/${encodeURIComponent(srv.name)}/run-as`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run_as: to })
+        }), () => api(`/api/servers/${encodeURIComponent(srv.name)}/run-as`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run_as: to })
+        }), srv.node || null);
+        if (!res.ok) { alert(`Not switched: ${await this.apiError(res)}`); this.loadRunAs(); return; }
+        await this.loadServers();
+        this.switchTab('maintenance');
+    },
+
     // The advanced object for /api/servers/deploy: only what was filled in
     advancedPayload(edition) {
         if (!document.getElementById('deploy-advanced') || document.getElementById('adv-fields').classList.contains('hidden')) return null;
@@ -2254,7 +2424,8 @@ const ServerApp = {
         if (edition === 'java') {
             if (v('adv-build') && !document.getElementById('adv-build-wrap').classList.contains('hidden')) a.build = v('adv-build');
             if (document.getElementById('adv-snapshot').checked) a.snapshot = true;
-            if (v('adv-java')) a.java = +v('adv-java');
+            if (v('adv-run-as')) a.run_as = v('adv-run-as');
+            else if (v('adv-java')) a.java = +v('adv-java');       // a container's Java comes with its image
             if (v('adv-heap')) a.heap = v('adv-heap');
             if (v('adv-memory-limit') === 'auto') a.memory_limit = 'auto';
             const extra = v('adv-flags-extra').split(/\s+/).filter(Boolean);
@@ -2915,6 +3086,13 @@ const ServerApp = {
         if (!card || !srv) return;
         card.classList.toggle('hidden', srv.edition !== 'Java' || !this.isAdmin());
         if (srv.edition !== 'Java' || !this.isAdmin()) return;
+        if (srv.run_as && srv.run_as !== 'service') {
+            // A container server's Java comes with its image (1.40): there's nothing to pick here
+            body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs on <b>Java ${this.escapeHtml(String(srv.java_installed || '?'))}</b>
+                from the ${srv.run_as === 'docker' ? 'Docker' : 'Podman'} container image. To use the machine's Java, switch Run as to Service below.</p>`
+                + this.flagsHtml(srv);
+            return;
+        }
         const res = await api('/api/java/runtimes');
         if (!res.ok) { body.innerHTML = `<p class="text-sm text-red-500">${this.escapeHtml(await this.apiError(res))}</p>`; return; }
         const rt = await res.json();
