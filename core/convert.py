@@ -728,13 +728,13 @@ def undo_info(server, d=None, info=None):
             "to": dict(to, name=_label(to)), "available": reason is None, "reason": reason}
 
 def _unit_java(server):
-    return manager.unit_java(manager._unit_exec_start(server)) or paths.DEFAULT_JAVA
+    return manager.launch(server)["java"] or paths.DEFAULT_JAVA
 
 def _set_java(server, d, java):
-    exec_start = manager._unit_exec_start(server)
-    if os.path.realpath(manager.unit_java(exec_start) or "") != os.path.realpath(java) \
-            or f" {javaservers.launch_args(d)} " not in f"{exec_start} ":
-        manager._write_unit(server, d, "java", java=java, **manager.unit_heap(exec_start))
+    run = manager.launch(server)
+    if os.path.realpath(run["java"] or "") != os.path.realpath(java) \
+            or f" {javaservers.launch_args(d)} " not in f"{run['exec']} ":
+        manager._write_unit(server, d, "java", java=java, **manager.launch_heap(run))
 
 def _write_info(d, info):
     with system.game_files():

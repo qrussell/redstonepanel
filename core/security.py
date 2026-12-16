@@ -380,8 +380,7 @@ def checks(s, props=None, st=None, fw=None, public=None, now=None):
         fix = log4shell_fix(ver)
         if fix:
             try:
-                from core.platform import services
-                cmd = services.exec_start(name) or ""
+                cmd = manager.launch(name)["exec"]
             except Exception:
                 cmd = ""
             if not any(f in cmd for f in LOG4J_FLAGS):

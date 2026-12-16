@@ -459,8 +459,7 @@ def save_server_as_template(server_name, template_name):
     props = template_properties(read_properties(get_server_dir(server_name)))
     perms = read_permissions(server_name)
     
-    exec_start = services.exec_start(server_name)
-    edition = "Java" if "java" in exec_start else "Bedrock"
+    edition = "Java" if launch(server_name)["edition"] == "java" else "Bedrock"
     
     temp_id = str(uuid.uuid4())
     templates.append({
@@ -566,7 +565,10 @@ def server_run_as(svc_name):
     if hit and now - hit[0] < 10:
         return hit[1]
     try:
-        user = services.run_as(svc_name)
+        from core import containers
+        rec = containers.record(svc_name)
+        # A container unit has no User=, which would read as root: the record says who runs the game
+        user = rec["user"] if rec is not None else services.run_as(svc_name)
     except Exception:
         user = None
     _RUN_AS[svc_name] = (now, user)
@@ -623,7 +625,7 @@ def _exec_start(svc):
     memo = getattr(_pinned, "units", None)
     if memo is not None and svc in memo:
         return memo[svc]["exec"]
-    return services.exec_start(svc)
+    return _unit_exec_start(svc)
 
 def get_server_dir(svc_name):
     memo = getattr(_pinned, "dirs", None)
@@ -944,9 +946,10 @@ def _list_servers():
         st = _unit_state(svc)
         d = get_server_dir(svc)
         props = read_properties(d)
-        exec_start = _exec_start(svc)
-        ver = server_version(d, "java" in exec_start, svc)
-        is_bedrock = "java" not in exec_start and "bedrock" in exec_start
+        run = launch(svc, _exec_start(svc))
+        is_java = run["edition"] == "java"
+        ver = server_version(d, is_java, svc)
+        is_bedrock = run["edition"] == "bedrock"
         proxy_list = []
         transport = bedrock_transport(props) if is_bedrock else None
         udp_ports = props.get("server-udp-ports", "")
@@ -958,7 +961,7 @@ def _list_servers():
 
         try:
             from core import updates
-            update = updates.server_update(svc, d, "java" in exec_start)
+            update = updates.server_update(svc, d, is_java)
         except Exception:
             update = None                       # never let the alert break the server list
         servers.append({
@@ -968,18 +971,18 @@ def _list_servers():
             # Minecraft version of the installed server, and (Java) the Java it needs vs. what's installed
             "version": ver["version"],
             "java_required": ver["java_required"],
-            "java_installed": unit_java_major(exec_start) if "java" in exec_start else None,
-            "java_path": unit_java(exec_start) if "java" in exec_start else None,
-            "jvm_flags": _flags_of(svc) if "java" in exec_start else None,
+            "java_installed": unit_java_major(run["exec"]) if is_java else None,
+            "java_path": run["java"],
+            "jvm_flags": _flags_of(svc) if is_java else None,
             "loader": ver.get("loader"),
             "minecraft": ver.get("minecraft"),
             "status": "online" if st == "active" else "offline",
             "directory": d,
             "port": props.get("server-port", "Unknown"),
             # Bedrock chat goes through the screen session, not RCON
-            "rcon_port": props.get("rcon.port", "Not Configured") if "java" in exec_start else "Not used (Bedrock)",
-            "edition": "Java" if "java" in exec_start else "Bedrock" if "bedrock" in exec_start else "Unknown",
-            "ram": re.search(r'-Xmx([^ ]+)', exec_start).group(1) if "java" in exec_start and re.search(r'-Xmx([^ ]+)', exec_start) else "N/A",
+            "rcon_port": props.get("rcon.port", "Not Configured") if is_java else "Not used (Bedrock)",
+            "edition": "Java" if is_java else "Bedrock" if is_bedrock else "Unknown",
+            "ram": (run.get("xmx") or "N/A") if is_java else "N/A",
             "motd": props.get("motd", props.get("server-name", "Minecraft Server")),
             # Bedrock network transport. NetherNet: TCP server-port for signaling + UDP server-udp-ports for gameplay
             "transport": transport,
@@ -996,8 +999,8 @@ def _list_servers():
             "proxies": proxy_list,
             # ufw rules it needs: [[port spec, proto], ...]
             "firewall_rules": sorted([list(r) for r in firewall_rules(
-                "java" if "java" in exec_start else "bedrock", props)
-                | (mod_firewall_rules(svc) if "java" in exec_start else set())]),
+                "java" if is_java else "bedrock", props)
+                | (mod_firewall_rules(svc) if is_java else set())]),
             # Sleep mode (1.26): {"sleep": on?, "sleeping": asleep now (the panel holds its port)?}
             **_sleep_fields(svc),
             # Opening hours (1.39): None, or {"text", "closed": "Closed, opens ..." or None, "show"}
@@ -1102,6 +1105,37 @@ def get_recent_players(server_name):
 def _unit_exec_start(server_name):
     return services.exec_start(server_name)
 
+def launch(server_name, exec_start=None):
+    """How a server is started, from one place (groundwork for container servers, see
+    docs/design/docker.md): {"edition": "java", "bedrock" or None, "java": the Java program
+    (Java only), "xms"/"xmx": the heap the unit gives it (only those that are set), "runtime":
+    "service" (or "docker"/"podman"), "exec": the unit's command line}.
+
+    A service's answers come from its unit's ExecStart. A container server's unit starts
+    `docker start -a`, so its answers come from its container record (core/containers.py; "java"
+    is None there, since its Java is inside the image); that is why code asks here and never
+    reads ExecStart itself. exec_start: the command line when the caller already has it (a
+    listing that fetched every unit at once)."""
+    from core import containers
+    rec = containers.record(server_name)
+    if rec is not None:
+        out = {"edition": rec["edition"], "java": None, "runtime": rec["runtime"] or "container",
+               "exec": f"{rec['edition'] or ''} container"}
+        out.update({k: rec[k] for k in ("xms", "xmx") if k in rec})
+        return out
+    if exec_start is None:
+        exec_start = _exec_start(server_name)
+    exec_start = exec_start or ""
+    edition = "java" if "java" in exec_start else "bedrock" if "bedrock" in exec_start else None
+    out = {"edition": edition, "java": unit_java(exec_start) if edition == "java" else None,
+           "runtime": "service", "exec": exec_start}
+    out.update(unit_heap(exec_start))
+    return out
+
+def launch_heap(info):
+    """The {"xms", "xmx"} part of a launch() answer, to hand to _write_unit."""
+    return {k: info[k] for k in ("xms", "xmx") if k in info}
+
 def unit_java(exec_start):
     """The java binary a Java unit runs (from systemctl's ExecStart, or the unit line)."""
     m = re.search(r"path=(\S+)", exec_start) or re.match(r"\s*(\S+)", exec_start)
@@ -1129,8 +1163,8 @@ def update_server_binary(server_name, version=None, backup=True, actor="Update b
     the last update (core/convert.py, 1.19) can put both back."""
     _check_server(server_name)
     d = get_server_dir(server_name)
-    exec_start = _unit_exec_start(server_name)
-    is_java = "java" in exec_start
+    run = launch(server_name)
+    is_java = run["edition"] == "java"
     if not is_java:
         if version:
             raise ServerError("Bedrock servers always update to the newest release.")
@@ -1161,7 +1195,7 @@ def update_server_binary(server_name, version=None, backup=True, actor="Update b
                     if was_running:
                         services.start(server_name, elevate=True)
                     raise ServerError(f"The backup before updating failed, so nothing was changed: {e}")
-            old_java = unit_java(exec_start) or paths.DEFAULT_JAVA
+            old_java = run["java"] or paths.DEFAULT_JAVA
             convert.keep_previous(d, current)
             if current.get("loader") and current.get("minecraft"):
                 convert.remember(server_name, "update", current, info, state["pre"], old_java, actor=actor,
@@ -1245,7 +1279,7 @@ def reinstall_java(server_name, loader, version=None, build=None, current=None, 
     Doesn't stop or start the server: before_swap(info) runs once the download is ready.
     Returns (info, java path)."""
     d = get_server_dir(server_name)
-    exec_start = _unit_exec_start(server_name)
+    run = launch(server_name)
     current = javaservers.read_info(d) if current is None else current
     staging = game_temp_dir(d, ".redstonepanel-update-")
     try:
@@ -1258,9 +1292,9 @@ def reinstall_java(server_name, loader, version=None, build=None, current=None, 
         javaservers.adopt(staging, d)
     finally:
         remove_game_tree(staging)
-    if os.path.realpath(unit_java(exec_start) or "") != os.path.realpath(java) \
+    if os.path.realpath(run["java"] or "") != os.path.realpath(java) \
             or javaservers.launch_args(d, info) != before:
-        _write_unit(server_name, d, "java", java=java, **unit_heap(exec_start))
+        _write_unit(server_name, d, "java", java=java, **launch_heap(run))
     return info, java
 
 def _install_java(d, loader="vanilla", version=None, current=None, build=None, snapshot=False, java_major=None):
@@ -1502,8 +1536,8 @@ def remove_server(server_name, keep_world, note=None):
     note (a move adds moved_to)."""
     _check_server(server_name)
     d = get_server_dir(server_name)
-    exec_start = services.exec_start(server_name)
-    rules = firewall_rules("java" if "java" in exec_start else "bedrock", read_properties(d))
+    run = launch(server_name)
+    rules = firewall_rules("java" if run["edition"] == "java" else "bedrock", read_properties(d))
     from core import sleep
     sleep.forget(server_name)                   # sleep mode (1.26): let go of its port, forget the choice
     services.stop(server_name, elevate=True)
@@ -1548,9 +1582,8 @@ def remove_server(server_name, keep_world, note=None):
 
     if keep_world:
         if os.path.isdir(d):
-            info = {"edition": "java" if "java" in exec_start else "bedrock" if "bedrock" in exec_start else None,
-                    "removed_at": int(time.time())}
-            info.update(unit_heap(exec_start))
+            info = {"edition": run["edition"], "removed_at": int(time.time())}
+            info.update(launch_heap(run))
             info.update(note or {})
             try:
                 with system.game_files(), open(os.path.join(d, REMOVED_INFO), "w") as f:
@@ -2065,9 +2098,9 @@ def set_server_flags(server_name, flags, actor="admin"):
         flags = deployopts.clean_flags(flags)
     except deployopts.OptionError as e:
         raise ServerError(str(e))
-    exec_start = _unit_exec_start(server_name)
-    _write_unit(server_name, get_server_dir(server_name), "java", java=unit_java(exec_start) or paths.DEFAULT_JAVA,
-                **unit_heap(exec_start), jvm=flags)
+    run = launch(server_name)
+    _write_unit(server_name, get_server_dir(server_name), "java", java=run["java"] or paths.DEFAULT_JAVA,
+                **launch_heap(run), jvm=flags)
     write_log(f"[JAVA] {actor} set {server_name}'s startup flags: {deployopts.describe_flags(flags) or 'none'}.")
     active = services.state(server_name) == "active"
     if active:
@@ -2201,8 +2234,7 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
 
 def read_permissions(server_name):
     d = get_server_dir(server_name)
-    exec_start = services.exec_start(server_name)
-    is_java = "java" in exec_start
+    is_java = launch(server_name)["edition"] == "java"
     
     target_file = "ops.json" if is_java else "permissions.json"
     perm_file = os.path.join(d, target_file)
@@ -2214,8 +2246,7 @@ def read_permissions(server_name):
 
 def write_permissions(server_name, content):
     d = get_server_dir(server_name)
-    exec_start = services.exec_start(server_name)
-    is_java = "java" in exec_start
+    is_java = launch(server_name)["edition"] == "java"
     
     target_file = "ops.json" if is_java else "permissions.json"
     perm_file = os.path.join(d, target_file)
@@ -2392,8 +2423,7 @@ ANSI_RE = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
 CHAT_DIR = DATA_DIR
 
 def _is_java(server_name):
-    exec_start = services.exec_start(server_name)
-    return "java" in exec_start.lower()
+    return "java" in launch(server_name)["exec"].lower()
 
 def _sent_file(server_name):
     return os.path.join(CHAT_DIR, f"chat_sent_{server_name}.jsonl")
@@ -2934,8 +2964,7 @@ def export_world(server_name):
     world_name = get_active_world_name(server_name)
     
     # Bedrock stores its active world inside a 'worlds' subdirectory
-    exec_start = services.exec_start(server_name)
-    if "bedrock" in exec_start:
+    if "bedrock" in launch(server_name)["exec"]:
         world_path = os.path.join(d, "worlds", world_name)
     else:
         world_path = os.path.join(d, world_name)
@@ -2958,8 +2987,7 @@ def rename_world(server_name, new_name):
     d = get_server_dir(server_name)
     old_name = get_active_world_name(server_name)
     
-    exec_start = services.exec_start(server_name)
-    is_bedrock = "bedrock" in exec_start
+    is_bedrock = "bedrock" in launch(server_name)["exec"]
     
     base_dir = os.path.join(d, "worlds") if is_bedrock else d
     old_path = os.path.join(base_dir, old_name)

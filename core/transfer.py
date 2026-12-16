@@ -164,9 +164,8 @@ def _phantom_installed(server):
 
 
 def _meta(server, edition):
-    exec_start = manager._unit_exec_start(server)
     from core import deployopts
-    return {"name": server, "edition": edition, **manager.unit_heap(exec_start),
+    return {"name": server, "edition": edition, **manager.launch_heap(manager.launch(server)),
             "jvm": deployopts.get_flags(server) if edition == "java" else None,
             "backup": backups.get_schedule(server), "restart": restarts.get_schedule(server),
             "phantom": edition == "bedrock" and _phantom_installed(server),

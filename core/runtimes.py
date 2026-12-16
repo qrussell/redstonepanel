@@ -276,8 +276,7 @@ def _systemctl(verb, name):
 
 def _rebind(name, java):
     d = manager.get_server_dir(name)
-    exec_start = manager._unit_exec_start(name)
-    manager._write_unit(name, d, "java", java=java, **manager.unit_heap(exec_start))
+    manager._write_unit(name, d, "java", java=java, **manager.launch_heap(manager.launch(name)))
     manager.write_log(f"[JAVA] {name} now runs on {java}.")
 
 
