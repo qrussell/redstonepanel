@@ -3276,8 +3276,8 @@ backends to maintain"; on a native Linux panel a container server is still a
 
 - **Groundwork:** a spike with real images under systemd (Docker and Podman, cgroup v2, stop while
   saving, OOM, `live-restore`), one `launch()` lookup replacing the ~39 `ExecStart` readers,
-  `run_as()` from the record, and an optional systemd sandbox for service servers. *About one to one
-  and a half weeks.*
+  and `run_as()` from the record. Services stay as they are; isolation is the container choice.
+  *About a week.*
 - **1.40, create (isolation):** **Run as: Service / Docker / Podman** on New server and on a
   server's Maintenance tab (Java, Linux panels): the same folder, downloads, mods and backups, with
   Java from an official image; map and installers run in the same image. *About three weeks.*

@@ -143,15 +143,16 @@ The panel image needs `run_tool()` for every server anyway.
 
 Containers give each server **file isolation**: a mod sees only its own folder. With host
 networking (the default, choice 2) a server can still reach every port on the machine, including
-the panel's local ports and other servers' RCON. The manual says so. Two further steps toward the
+the panel's local ports and other servers' RCON. The manual says so. The further step toward the
 isolation goal:
 
 - **Isolated network** (opt-in per server, after 1.43): Docker's or Podman's own network with only the
   game ports published. It needs the Port check to understand published ports (see 1.43) and ufw's
   note, so it comes after them.
-- **A systemd sandbox for service servers** (groundwork, no Docker needed): `ProtectSystem=strict`,
-  only the server's folder writable, other servers' folders hidden (`TemporaryFileSystem=/opt` and
-  `BindPaths=`). Servers that stay services get most of the file isolation too.
+
+**Two ways to run a server** (Quentin, 16 Dec 2026): as a service, exactly as today, or isolated in a
+container (Docker or Podman, both supported). Services get no extra sandbox; isolation is what the
+container choice is for.
 
 ### What was tested for this plan (Docker)
 
@@ -449,8 +450,8 @@ own, in version order, if that suits:
    reader moves to it with no change in behaviour.
 3. **`run_as()` answers from the record** when there is one, with a test that it never answers root
    for a container server.
-4. **A systemd sandbox for service servers** (Isolation, above): optional, and the first visible
-   step toward the isolation goal.
+
+Items 2 and 3 are built in draft MR !390.
 
 ## How it is built
 
@@ -487,7 +488,7 @@ own, in version order, if that suits:
 
 | Release | What | About |
 | --- | --- | --- |
-| Groundwork | Spike, `launch()`, `run_as`, optional systemd sandbox | 1 to 1.5 weeks |
+| Groundwork | Spike, `launch()`, `run_as` | 1 week |
 | 1.40 | `containers` area with both drivers, records, slices, `run_tool`, run as, new Java servers, Maintenance switch, uninstall and doctor, cluster route | 3 weeks |
 | 1.41 | Panel image, `container` platform side, paths and the 47-place audit, socket filter, Mac install guide, image CI | 4 to 5 weeks |
 | 1.42 | Find Docker and Podman containers, import, their cluster routes | 1.5 weeks |
