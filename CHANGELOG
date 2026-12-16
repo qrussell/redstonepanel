@@ -6,6 +6,8 @@ it, are in `release-notes/` and on the releases page: https://github.com/qrussel
 
 ## 1.40.0 (2026-12-16)
 
+Release notes: release-notes/v1.40.0.md
+
 - Run as: a Java server on a Linux panel can run as a service (as before), in its own Docker container or in its own Podman container. Choose it under New server > Advanced options, or switch an existing server on its Maintenance tab (same folder, and it can be switched back). A container server sees only its own folder and gets its Java from an official Eclipse Temurin image, so the machine needs no Java.
 - Install Docker and Install Podman buttons install the distribution's own package (docker.io or podman) from the panel.
 - Memory and CPU limits, the dashboard's figures, world maps, server type changes, moves between machines, crash explanations (out of memory), the uninstall page and redstonepanel doctor all work for container servers. Clusters: a node needs 1.40 to offer the choice.
