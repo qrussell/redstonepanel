@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.39.2**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.40.0**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -11,11 +11,9 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-**Docker and Podman, as an option (proposed for 1.40 to 1.43, not built yet).** The goals: more
-places to run the panel, and servers kept apart from each other.
+**Docker and Podman, continued (proposed for 1.41 to 1.43).** 1.40 lets a Java server run in its own
+Docker or Podman container. Next:
 
-- **1.40:** run a new or existing Java server as a **Docker or Podman container** instead of a
-  service, with the same folder, mods and backups as any other.
 - **1.41:** **the panel as a Docker image**, which brings RedstonePanel to **macOS** (Docker Desktop,
   OrbStack or Podman Desktop) and to systems that can't install a .deb.
 - **1.42:** find Minecraft containers you already run and **import** one into a normal server. The
@@ -32,6 +30,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.40.0 | 16 Dec | **Servers in Docker or Podman containers**: Run as Service, Docker or Podman per Java server, with Java from the image, Install Docker / Podman buttons and a guide to choosing. |
 | 1.39.2 | 11 Dec | **Roll back on Windows, and Community tab fixes**: Roll back starts the server again, busy download sites are tried again, and the Community tab's style names, Save buttons and Summary address are tidied. |
 | 1.39.1 | 11 Dec | **Windows servers that start again after an update**: an update no longer leaves `server.jar` unreadable by its server, and upgrading repairs servers it happened to. |
 | 1.39.0 | 7 Dec | **Opening hours**: a server starts and stops by itself on the days and times you pick, warns players, and stays closed in between, with the hours on its join page and in Discord. |
