@@ -359,6 +359,20 @@ the panel could start a container that mounts the Mac user's home folder. So:
 
 ## Clusters
 
+**Mixing on one machine (Quentin asked, 16 Dec 2026).** "Run as" is chosen per server, so one
+Linux machine, master or node, can run any mix of services, Docker servers and Podman servers side
+by side. Each choice shows only where that runtime is installed on that machine, and the master
+shows each node's own choices. All of them use the host's network, so the panel hands out ports
+across the three kinds exactly as it does today, and backups, moves within the machine's folder,
+schedules and the server list treat them alike.
+
+| Machine | Service | Docker | Podman |
+| --- | --- | --- | --- |
+| Linux panel (.deb), master or node | Yes | Yes, when Docker is installed | Yes, when Podman is installed |
+| Windows panel (MSI) | Yes | Not yet (choice 3: after 1.43, with Docker Desktop) | No |
+| Panel image (1.41) | No (no systemd inside) | Yes: every server is a container | Through `podman.socket` |
+| Node on an older panel (below `CLUSTER_API` 12) | Yes | Hidden until the node is updated | Hidden until the node is updated |
+
 The node does all the work, as everywhere else. `hello()` reports `containers` (Docker and Podman:
 installed, running, version, and which of create, import and take over it supports) and
 `platform: "container"` for the panel image. `CLUSTER_API` goes up once per release, each with a
@@ -512,6 +526,10 @@ changes, how to switch back), plus troubleshooting entries. Draft of the table:
 | Memory and CPU limits | As today | As today (the panel sets them on Docker) | As today (inside the service, like a normal server) |
 | When the runtime upgrades | Not affected | Docker restarts its containers, so the server restarts | Not affected unless its service is restarted |
 | Switch back | | To Service at any time, same folder | To Service at any time, same folder |
+
+The chapter also says plainly that the choice is per server: one machine can run services, Docker
+servers and Podman servers together, and which choices a master or node offers depends on what that
+machine has installed (the table under Clusters).
 
 The panel image (1.41) gets the same treatment: a guide that explains when to install the panel
 from the image instead of the .deb or MSI (macOS, systems that can't take a .deb), what works
