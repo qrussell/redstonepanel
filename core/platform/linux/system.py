@@ -7,6 +7,7 @@ import ctypes.util
 import fcntl
 import grp
 import os
+import re
 import shutil
 import pwd
 import subprocess
@@ -17,6 +18,28 @@ from core.platform.linux._run import logged, quiet, _opt
 
 GAME_ACCOUNT = "minecraft"          # game servers run as this account and own their folders
 
+
+_RP_SLICE_RE = re.compile(r"^rp_([A-Za-z0-9_.@]+)\.slice$")
+
+
+def cgroup_unit(text, scopes=False):
+    """The service a process belongs to, from /proc/PID/cgroup: the deepest *.service in the path
+    (a Podman server's Java sits in libpod-payload-... under minecraft-NAME.service), or, for a
+    Docker server (1.40), its rp_<escaped name>.slice mapped back to minecraft-NAME.service.
+    scopes: another Docker container's docker-<id>.scope when nothing else names it. "" if none."""
+    scope = ""
+    for line in text.splitlines():
+        parts = line.strip().split(":", 2)[-1].split("/")
+        for part in reversed(parts):
+            if part.endswith(".service"):
+                return part
+            m = _RP_SLICE_RE.match(part)
+            if m:
+                name = re.sub(r"_(2d|5f)", lambda x: "-" if x.group(1) == "2d" else "_", m.group(1))
+                return f"{name}.service"
+            if scopes and not scope and part.startswith("docker-") and part.endswith(".scope"):
+                scope = part
+    return scope
 
 def addresses(timeout=None):
     """This machine's IP addresses, as `hostname -I` lists them."""
@@ -626,13 +649,8 @@ def game_programs(names=("java", "bedrock_server")):
                 user = pwd.getpwuid(st.st_uid).pw_name
             except KeyError:
                 user = str(st.st_uid)
-            service = ""
             with open(os.path.join(base, "cgroup")) as f:
-                for line in f:
-                    last = line.strip().rsplit("/", 1)[-1]
-                    if last.endswith(".service"):
-                        service = last
-                        break
+                service = cgroup_unit(f.read())
             started = None
             if boot is not None:
                 with open(os.path.join(base, "stat")) as f:
@@ -747,11 +765,9 @@ def _process(pid):
             pass
     try:
         with open(os.path.join(base, "cgroup")) as f:
-            for line in f:
-                last = line.strip().rsplit("/", 1)[-1]
-                if last.endswith(".service") or last.startswith("docker-") and last.endswith(".scope"):
-                    info["service"] = last
-                    break
+            unit = cgroup_unit(f.read(), scopes=True)
+        if unit:
+            info["service"] = unit
     except OSError:
         pass
     try:
