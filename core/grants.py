@@ -417,6 +417,7 @@ admin    DELETE  {_S}
 admin    PUT     {_S}/resources
 admin    POST    {_S}/crash/turn-off
 admin    POST    {_S}/crash/undo
+admin    POST    {_S}/run-as
 admin    POST    {_S}/security/accept
 admin    DELETE  {_S}/security/accept/{{check}}
 admin    POST    {_S}/security/fix
@@ -454,6 +455,9 @@ admin    GET     /api/java/runtimes
 admin    GET     /api/java/runtimes/job
 admin    POST    /api/java/runtimes/install
 admin    POST    /api/java/runtimes/remove
+admin    GET     /api/containers
+admin    GET     /api/containers/job
+admin    POST    /api/containers/install
 admin    GET     /api/panel/update
 admin    POST    /api/panel/update/check
 admin    POST    /api/panel/update
