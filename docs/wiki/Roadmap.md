@@ -11,15 +11,16 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-**Docker and Podman, as an option (proposed for 1.40 to 1.43, not built yet).**
+**Docker and Podman, as an option (proposed for 1.40 to 1.43, not built yet).** The goals: more
+places to run the panel, and servers kept apart from each other.
 
 - **1.40:** run a new or existing Java server as a **Docker or Podman container** instead of a
   service, with the same folder, mods and backups as any other.
-- **1.41:** find Minecraft containers you already run and **import** one into a normal server. The
+- **1.41:** **the panel as a Docker image**, which brings RedstonePanel to **macOS** (Docker Desktop,
+  OrbStack or Podman Desktop) and to systems that can't install a .deb.
+- **1.42:** find Minecraft containers you already run and **import** one into a normal server. The
   container is stopped, never deleted.
-- **1.42:** **manage** an existing container in place, with Undo.
-- **1.43:** **the panel as a Docker image**, which brings RedstonePanel to **macOS** (Docker Desktop,
-  OrbStack or Podman Desktop).
+- **1.43:** **manage** an existing container in place, with Undo.
 
 Servers without containers stay exactly as they are, and the .deb and Windows installer stay the main
 way to install. [The plan](../design/docker.md).

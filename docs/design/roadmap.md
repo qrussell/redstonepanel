@@ -3262,34 +3262,40 @@ The Start at boot unit is disabled while hours are on and `hours.after_boot` sta
 Windows Task Scheduler tasks take several triggers (`units.task_xml` list, `next_run_any`). API
 `GET/PUT /api/servers/{name}/hours`, CLI `redstonepanel hours NAME show|on|off`.
 
-### 1.40 to 1.43: servers in Docker or Podman, and the panel in Docker for Mac *(proposed, not built)*
+### 1.40 to 1.43: servers in Docker or Podman, and the panel in Docker *(proposed, not built)*
 
 **Each server runs as a service (as today), a Docker container or a Podman container; the panel
-itself can also run as a Docker image, which brings macOS.** Plan: [docker.md](docker.md).
+itself can also run as a Docker image, which brings macOS and systems that can't take a .deb.**
+Plan: [docker.md](docker.md).
 
 **Why here.** Quentin, 15 and 16 Dec 2026: deploy Minecraft servers as systemd services or in Docker or
-Podman, keep the panel native on Linux and Windows, and offer the panel in Docker for Mac. People who
-already run `itzg/minecraft-server` can't see it in the panel, and moving its world over is done by
-hand. It was under Not planned as "two backends to maintain"; on a native Linux panel a container
-server is still a `minecraft-<name>.service` unit, so there is one backend.
+Podman, keep the panel native on Linux and Windows, and offer the panel in Docker for Mac. The two
+goals are **more deployment platforms and server isolation**. It was under Not planned as "two
+backends to maintain"; on a native Linux panel a container server is still a
+`minecraft-<name>.service` unit, so there is one backend.
 
-- **1.40, create:** **Run as: Service / Docker / Podman** on New server and on a server's
-  Maintenance tab (Java, Linux panels): the same folder, downloads, mods and backups, with Java from
-  an official image. *About two and a half weeks.*
-- **1.41, import:** Found on this computer lists Docker and Podman containers; **Import** copies one
+- **Groundwork:** a spike with real images under systemd (Docker and Podman, cgroup v2, stop while
+  saving, OOM, `live-restore`), one `launch()` lookup replacing the ~39 `ExecStart` readers,
+  `run_as()` from the record, and an optional systemd sandbox for service servers. *About one to one
+  and a half weeks.*
+- **1.40, create (isolation):** **Run as: Service / Docker / Podman** on New server and on a
+  server's Maintenance tab (Java, Linux panels): the same folder, downloads, mods and backups, with
+  Java from an official image; map and installers run in the same image. *About three weeks.*
+- **1.41, panel image (platforms):** an official amd64 and arm64 image that drives Docker through its
+  socket, every server a container, host network on Linux; for macOS (Docker Desktop, OrbStack,
+  Podman Desktop, behind a socket filter) and systems that can't take a .deb. A third platform side.
+  *About four to five weeks.*
+- **1.42, import:** Found on this computer lists Docker and Podman containers; **Import** copies one
   into a normal server and leaves the container stopped, never deleted. *About a week and a half.*
-- **1.42, manage in place:** **Manage with RedstonePanel** runs an existing container from the panel,
+- **1.43, manage in place:** **Manage with RedstonePanel** runs an existing container from the panel,
   with Undo. The image keeps updating itself, so Update and Switch type stay off. *About three weeks.*
-- **1.43, panel image:** an official amd64 and arm64 image that drives Docker through its socket,
-  every server a container; for macOS (Docker Desktop, OrbStack, Podman Desktop) and systems that
-  can't take a .deb. *About three weeks.*
 
-**How.** Docker units attach with `docker start -a` and stop with `docker stop`, which waits for the
-save (systemd's own signal doesn't wait; tested with a stand-in server). Podman runs inside the unit's
-own cgroup (`--sdnotify=conmon --cgroups=split`). No image, mount or option is ever taken from a
-request. `docker.io` and `podman` are Suggests. `CLUSTER_API` 12. A day's trial with real images under
-systemd comes before 1.40 ships. Flatpak is not planned (it sandboxes desktop apps; the panel is a
-root service).
+**How.** Docker units attach with `docker start -a` and stop with `docker stop` in the unit itself,
+which waits for the save. Docker containers sit in a per-server slice so memory, CPU and limits keep
+working; Podman runs inside the unit's own cgroup (`--sdnotify=conmon --cgroups=split`). No image,
+mount or option is ever taken from a request. `docker.io` and `podman` are Suggests. `CLUSTER_API`
+12 to 15, one per release. Flatpak is not planned (it sandboxes desktop apps; the panel is a root
+service).
 
 ## Groundwork (do alongside, before promoting)
 
