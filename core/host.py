@@ -593,6 +593,7 @@ def _servers(listed, shown, unit_cpu, fw):
             "next_backup": _unix(bt.get("NextElapseUSecRealtime")) if bt.get("LoadState") == "loaded" else None,
             "next_restart": next_restart,
             "java_required": s.get("java_required"), "java_installed": s.get("java_installed"),
+            "run_as": s.get("run_as") or "service",
             "firewall_open": None if missing is None else not missing,
             "firewall_missing": missing or [],
             "reserved_ports": [{"port": p, "start": c[0], "end": c[1]} for p, c in reserved],

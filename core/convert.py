@@ -1008,10 +1008,11 @@ def start_change(server, to, minecraft=None, confirm=None, install=(), actor="?"
     if p["confirm_name"] and (confirm or "").strip() != server:
         raise ConvertError(f"This change removes things mods added to the world. Type the server's name "
                            f"({server}) to confirm.")
-    try:
-        javaservers.choose_java(p["java"]["required"], p["to"]["minecraft"])
-    except javaservers.MissingJavaError as e:
-        raise manager.JavaMissing(e)
+    if not _runtime(server):                     # a container server's Java comes with its image
+        try:
+            javaservers.choose_java(p["java"]["required"], p["to"]["minecraft"])
+        except javaservers.MissingJavaError as e:
+            raise manager.JavaMissing(e)
     wanted = {i["equivalent"]["project"] for i in p["addons"]["items"] if i.get("equivalent")}
     install = [x for x in dict.fromkeys(str(i) for i in install or ()) if x in wanted]
     job = _Job(server, "convert", actor,

@@ -415,6 +415,13 @@ def firewall_watcher(every=120, first=20):
                 routerfwd.tick()
             except Exception as e:
                 write_log(f"[ROUTER] Updating the router's forwards failed: {e}")
+            try:                               # 1.40: a Docker container running without its unit
+                from core import containers
+                with _busy_lock:
+                    busy = set(_busy)
+                containers.watch(busy)
+            except Exception as e:
+                write_log(f"[CONTAINERS] Checking the containers failed: {e}")
             try:
                 sync_firewall()
             except Exception as e:             # never let this take the panel down
@@ -2000,8 +2007,9 @@ def _reserve_like(prefer):
     return None
 
 def import_transferred(root, edition, prefer_name=None, heap=None, java=None, start=True, on_placed=None, jvm=None,
-                       boot=True, sleep_minutes=None):
+                       boot=True, sleep_minutes=None, run_as=None):
     """A server folder moved or copied from another cluster member (1.16), unpacked at root.
+    run_as (1.40): "docker" or "podman" keeps it in a container (java is then "image:N").
     Keeps prefer_name and the server's ports when they're free here, else picks others.
     on_placed(name) is called once the folder is in place, so a failure after it can be undone.
     Returns {name, port, old_port, renamed}."""
@@ -2034,7 +2042,8 @@ def import_transferred(root, edition, prefer_name=None, heap=None, java=None, st
         open_server_firewall(name, edition, mc_dir)
         ensure_minecraft_user(mc_dir)
         system.give_to_game_account(mc_dir)
-        _write_unit(name, mc_dir, edition, **heap, **({"java": java} if java else {}), jvm=jvm or {})
+        _write_unit(name, mc_dir, edition, **heap, **({"java": java} if java else {}), jvm=jvm or {},
+                    **({"run_as": run_as} if run_as else {}))
         bootstart.remember(name, boot is not False)      # Start at boot (1.25): as it was on the old member
         from core import sleep
         sleep.remember(name, sleep_minutes)             # sleep mode (1.26): the same

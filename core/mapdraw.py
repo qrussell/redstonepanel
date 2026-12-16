@@ -673,13 +673,35 @@ def _wait_for_backup(server, timeout=3600):
         return
 
 
+def _container_runner(server, d):
+    """1.40: a container server's map tools run in its Java image (the machine may have no Java).
+    None for a service server."""
+    from core import containers
+    if not containers.runtime_of(server):
+        return None
+
+    def run(srv, argv, cwd, writable=(), readable=(), timeout=DRAW_TIMEOUT):
+        with open(log_path(srv), "a", encoding="utf-8") as f:
+            f.write(f"\n$ java {' '.join(argv[1:])}\n")
+        try:
+            return containers.run_map_tool(srv, d, argv, cwd, log_path(srv), BLUEMAP["java"],
+                                           read_only=(TOOLS_DIR,), timeout=timeout)
+        except containers.ContainerError as e:
+            raise DrawError(str(e))
+    return run
+
+
 def _draw(server, d, s, now, run_tool):
     kind, _ = worldmap._kind(server)
     _wait_for_backup(server)
-    java = choose_java(server)
+    boxed = _container_runner(server, d) if run_tool is _run else None
+    if boxed:
+        java, run_tool = "java", boxed
+    else:
+        java = choose_java(server)
     jar = ensure_tool(BLUEMAP)
     base = os.path.join(d, DRAWN)
-    readable = [d, TOOLS_DIR, os.path.dirname(os.path.dirname(java))]
+    readable = [d, TOOLS_DIR] + ([os.path.dirname(os.path.dirname(java))] if not boxed else [])
     last = status(server).get("stamp")
     if kind == "bedrock":
         src = bedrock_world(d)

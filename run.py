@@ -450,7 +450,12 @@ def token_cmd(args):
 def doctor_cmd():
     """One report to read or paste into a support request (core/doctor.py). Changes nothing."""
     from core import doctor, host
-    print("\n".join(doctor.render(host.report())))
+    rep = host.report()
+    try:
+        rep["containers"] = doctor.container_checks()
+    except Exception as e:
+        rep["containers"] = [{"name": "containers", "ok": False, "text": f"couldn't check: {e}"}]
+    print("\n".join(doctor.render(rep)))
 
 
 def sleep_cmd(args):

@@ -376,15 +376,23 @@ def forget_server(server):
 # ---------------------------------------------------------------------------
 # Java tools beside a container server (installers, map tools)
 # ---------------------------------------------------------------------------
-def tool_args(server, folder, major, argv, workdir=None, memory=None):
-    """`run --rm` options for a Java tool on a container server's folder, as the game account."""
+def tool_args(server, folder, major, argv, workdir=None, memory=None, mount_at=None, read_only=(),
+              low_priority=False):
+    """`run --rm` options for a Java tool on a container server's folder, as the game account.
+    The folder is mounted at /data, or at mount_at (its own path, for tools whose config files
+    hold host paths); read_only: more folders mounted read-only at their own paths."""
     uid, gid = game_ids()
+    at = mount_at or paths.CONTAINER_DATA
     args = ["--network", "host", "--user", f"{uid}:{gid}", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges", "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777",
-            "-e", f"HOME={paths.CONTAINER_DATA}", "-v", f"{folder}:{paths.CONTAINER_DATA}",
-            "-w", workdir or paths.CONTAINER_DATA, "--label", f"redstonepanel.tool={server}"]
+            "-e", f"HOME={at}", "-v", f"{folder}:{at}"]
+    for extra in read_only:
+        args += ["-v", f"{extra}:{extra}:ro"]
+    args += ["-w", workdir or at, "--label", f"redstonepanel.tool={server}"]
     if memory:
         args += ["--memory", str(memory)]
+    if low_priority:
+        args += ["--cpu-shares", "2"]          # like nice 19: the game never waits for it
     return args + [image_for(major), *argv]
 
 
@@ -399,6 +407,24 @@ def inside(path, folder):
 def run_tool(runtime, server, folder, major, argv, log_path=None, timeout=None, workdir=None):
     pull(runtime, major)
     return rt.run_tool(runtime, tool_args(server, folder, major, argv, workdir), log_path=log_path, timeout=timeout)
+
+
+def run_map_tool(server, folder, argv, cwd, log_path, need, read_only=(), timeout=None):
+    """1.40: the map renderer or converter for a container server, in the newest Java image that
+    is at least `need`, with the server's folder at its own path (BlueMap's config files hold
+    paths) and the tools folder read-only. argv[0] (a host java) becomes the image's java.
+    Returns the CompletedProcess; raises ContainerError."""
+    runtime = runtime_of(server)
+    if not runtime:
+        raise ContainerError(f"{server} isn't a container server.")
+    fit = sorted(m for m in images() if m >= int(need))
+    if not fit:
+        raise ContainerError(f"There's no Java {need} image for drawing the map.")
+    major = fit[-1]
+    pull(runtime, major)
+    args = tool_args(server, folder, major, ["java", *argv[1:]], workdir=cwd, mount_at=folder,
+                     read_only=tuple(read_only), low_priority=True)
+    return rt.run_tool(runtime, args, log_path=log_path, timeout=timeout)
 
 
 # ---------------------------------------------------------------------------
@@ -426,6 +452,30 @@ def running_detached(server):
     except (CommandError, OSError):
         return False
     return bool(((data or {}).get("State") or {}).get("Running"))
+
+
+def watch(busy=()):
+    """1.40, from the panel's two-minute check: a Docker server whose container runs while its
+    unit doesn't is taken back under its unit (the start stops that container cleanly first, with
+    the same 90 seconds to save the world). Returns the servers taken back."""
+    from core.platform import services
+    done = []
+    for server, runtime in sorted(servers().items()):
+        if runtime != "docker" or server in busy:
+            continue
+        try:
+            if services.state(server, timeout=10) in ("active", "activating", "deactivating", "reloading"):
+                continue
+            if not running_detached(server):
+                continue
+            _log(f"[CONTAINERS] {server}'s Docker container was running without its service "
+                 "(Docker restarted it, or it was started by hand): starting the service so the panel "
+                 "manages it again.")
+            services.start(server, quiet=True)
+            done.append(server)
+        except (CommandError, OSError) as e:
+            _log(f"[CONTAINERS] Checking {server}'s container failed: {e}")
+    return done
 
 
 # ---------------------------------------------------------------------------

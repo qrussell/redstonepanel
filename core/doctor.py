@@ -52,12 +52,47 @@ def render(rep, now=None):
         check = ("no backup checked yet" if not test else
                  f"newest backup {'restores' if test.get('ok') else 'WOULD NOT RESTORE: ' + str(test.get('error'))}"
                  f" (checked {_when(test.get('t'))})")
-        lines.append(f"{s.get('name')}: {s.get('status')}, {s.get('edition') or ''} {s.get('version') or ''}, "
+        where = f" in {s['run_as'].capitalize()}" if s.get("run_as") not in (None, "service") else ""
+        lines.append(f"{s.get('name')}: {s.get('status')}, {s.get('edition') or ''} {s.get('version') or ''}{where}, "
                      f"port {s.get('port')}; {check}")
     if not servers:
         lines.append("(no servers)")
+    if rep.get("containers"):
+        lines += ["", "Containers", "----------"]
+        lines += [f"{c['name']}: {c['text']}" for c in rep["containers"]]
     lines += ["", "Needs attention", "---------------"]
     att = rep.get("attention", [])
     lines += [f"[{a['level']}] {a['text']}" for a in att] or ["Nothing."]
     lines += ["", "To roll back a bad update: see docs/guide/guides/server-maintenance.md (section 4, Updates)."]
     return lines
+
+
+def container_checks():
+    """1.40: for each Docker or Podman server, whether its runtime is ready, its container exists
+    (Docker keeps one between starts) and Docker won't restart it on its own. [{name, ok, text}]"""
+    from core import containers
+    from core.platform import containers as rt
+    out = []
+    found = containers.servers()
+    if not found:
+        return out
+    info = containers.available(refresh=True)
+    for name, runtime in sorted(found.items()):
+        row = info.get(runtime) or {}
+        if not row.get("usable"):
+            out.append({"name": name, "ok": False, "text": f"PROBLEM: {row.get('why') or runtime + ' is not ready'}"})
+            continue
+        try:
+            data = rt.inspect(runtime, name)
+        except Exception:
+            data = None
+        if not data:
+            out.append({"name": name, "ok": True, "text": f"{containers.LABELS[runtime]} ready; no container "
+                        "right now (made again at its next start)"})
+            continue
+        policy = ((data.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name") or "no"
+        state = (data.get("State") or {}).get("Status") or "?"
+        ok = policy in ("no", "")
+        out.append({"name": name, "ok": ok, "text": f"{containers.LABELS[runtime]} container {state}, restart "
+                    f"policy {policy}" + ("" if ok else " (PROBLEM: should be 'no'; the service restarts it)")})
+    return out

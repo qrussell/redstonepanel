@@ -8721,7 +8721,7 @@ const ServerApp = {
 			const fresh = s.last_backup && (Date.now() / 1000 - s.last_backup) < d.recent_backup_hours * 3600;
 			return `<div class="py-2 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center gap-2">
 				<div class="min-w-0 flex-1 text-sm text-gray-900 dark:text-gray-200">
-					<b>${esc(s.name)}</b> <span class="${note}">${esc(s.edition || '')} · port ${esc(s.port || '?')} · ${state}</span><br>
+					<b>${esc(s.name)}</b> <span class="${note}">${esc(s.edition || '')}${s.run_as && s.run_as !== 'service' ? ` · in a ${s.run_as === 'docker' ? 'Docker' : 'Podman'} container` : ''} · port ${esc(s.port || '?')} · ${state}</span><br>
 					<span class="${note}">Last backup: ${s.last_backup ? esc(this.fmtWhen(s.last_backup)) : '<span class="text-red-500">never</span>'}${fresh ? ' ✓' : ''}</span>
 				</div>
 				<select data-uninstall="${esc(s.name)}" onchange="ServerApp.uninstallChoiceChanged()" aria-label="What happens to ${esc(s.name)}" class="${field} sm:w-72">

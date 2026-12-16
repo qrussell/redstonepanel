@@ -83,7 +83,10 @@ def servers():
         name = s["name"]
         out.append({"name": name, "edition": s.get("edition"), "running": s.get("status") == "online",
                     "enabled": _enabled(name), "port": s.get("port"), "directory": s.get("directory"),
-                    "last_backup": _last_backup(name)})
+                    "last_backup": _last_backup(name),
+                    # 1.40: Docker or Podman. Kept running, it still needs that runtime; Stop also
+                    # removes its container (the folder stays)
+                    "run_as": s.get("run_as") or "service"})
     return out
 
 
