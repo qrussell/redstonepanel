@@ -1,6 +1,6 @@
 # Containers: Minecraft servers in Docker or Podman, and the panel in Docker for Mac
 
-Status: **plan, revised 16 Dec 2026 after review**, not built (waits for Quentin's go) · Slots
+Status: **plan, revised 16 Dec 2026 after review; go given 16 Dec 2026** (groundwork first, recommended choices) · Slots
 **1.40 to 1.43** (after 1.39.2), with groundwork first · Free core
 
 Asked for by Quentin:
@@ -413,6 +413,9 @@ gets a normal service, and the move's summary says so.
   instead: Silverblue and Bazzite ship Podman, whose `podman.socket` speaks the Docker API.
 
 ## Choices for Quentin
+
+**Decided 16 Dec 2026:** Quentin gave his go on the groundwork and the recommended option of each
+choice below.
 
 1. **Order: groundwork, then create (1.40), panel image (1.41), import (1.42), manage in place (1.43)
    (recommended), or the earlier order with the panel image last.** It follows the two goals:
