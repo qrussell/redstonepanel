@@ -281,18 +281,25 @@ def run_detached(name, command, description=None, low_priority=False, no_block=F
 # ---------------------------------------------------------------------------
 # Limits
 # ---------------------------------------------------------------------------
-def set_runtime_limits(server, memory_max=None, cpu=None):
+def set_runtime_limits(server, memory_max=None, cpu=None, unit_name=None, swap_off=False):
     """Applies a memory cap (bytes) and CPU share (cores, e.g. 1.5) to a running server now,
-    without a restart. None lifts that limit."""
-    return _quiet(["systemctl", "set-property", "--runtime", unit(server),
-                   f"MemoryMax={memory_max or 'infinity'}",
-                   f"CPUQuota={int(round(cpu * 100)) if cpu else ''}{'%' if cpu else ''}"])
+    without a restart. None lifts that limit. unit_name: where its game runs when that isn't its
+    service (a Docker container server's slice, 1.40); swap_off: no swap past the cap (containers)."""
+    props = [f"MemoryMax={memory_max or 'infinity'}",
+             f"CPUQuota={int(round(cpu * 100)) if cpu else ''}{'%' if cpu else ''}"]
+    if swap_off:
+        props.append(f"MemorySwapMax={0 if memory_max else 'infinity'}")
+    return _quiet(["systemctl", "set-property", "--runtime", unit_name or unit(server), *props])
 
 
-def limit_counters(server):
+def limit_counters(server, unit_name=None):
     """How the server's hard limits held it back (cgroup v2 counters): {"throttled_usec": time
-    its CPU quota held it back, "memory_max_events": times it hit MemoryMax=, "oom_kills"}."""
-    base = os.path.join(paths.CGROUP_ROOT, f"{unit(server)}")
+    its CPU quota held it back, "memory_max_events": times it hit MemoryMax=, "oom_kills"}.
+    unit_name: a Docker container server's slice (1.40), which sits at the top of the tree."""
+    if unit_name and unit_name.endswith(".slice"):
+        base = os.path.join(os.path.dirname(paths.CGROUP_ROOT), unit_name)
+    else:
+        base = os.path.join(paths.CGROUP_ROOT, unit_name or f"{unit(server)}")
     cpu, mem = _kv(os.path.join(base, "cpu.stat")), _kv(os.path.join(base, "memory.events"))
     return {"throttled_usec": cpu.get("throttled_usec"), "memory_max_events": mem.get("max"),
             "oom_kills": mem.get("oom_kill")}

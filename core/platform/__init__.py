@@ -24,6 +24,7 @@ What each area is for:
     certs      making and checking certificates
     terminal   the panel's terminal (1.21.10): checking an account's password, a login shell
     tunnel     cloudflared (1.29): finding its service, restarting it, checking its file
+    containers Docker and Podman (1.40): pulling images, making and inspecting containers
     paths      where things live (core/platform/paths.py)
 
 Rules for code outside this package:
@@ -41,7 +42,7 @@ from core.platform import paths            # noqa: F401  (re-exported)
 CommandError = (OSError, subprocess.SubprocessError)
 TimeoutExpired = subprocess.TimeoutExpired
 
-AREAS = ("services", "firewall", "console", "packages", "system", "certs", "terminal", "tunnel")
+AREAS = ("services", "firewall", "console", "packages", "system", "certs", "terminal", "tunnel", "containers")
 SYSTEMS = ("linux", "windows", "fake")
 
 _state = {"name": None, "areas": {}}
@@ -122,6 +123,7 @@ system = _Area("system")
 certs = _Area("certs")
 terminal = _Area("terminal")
 tunnel = _Area("tunnel")
+containers = _Area("containers")
 
-__all__ = ["services", "firewall", "console", "packages", "system", "certs", "terminal", "tunnel", "paths",
+__all__ = ["services", "firewall", "console", "packages", "system", "certs", "terminal", "tunnel", "containers", "paths",
            "CommandError", "TimeoutExpired", "use", "name", "area", "on_before_start", "before_start"]

@@ -58,6 +58,11 @@ def reset():
     state.tunnel_configs = []           # the files cloudflared reads when its service names none
     state.tunnel_program = ""           # where cloudflared is installed ("" = not installed)
     state.tunnel_install_error = ""     # installing cloudflared fails with this
+    state.runtimes = {}                 # "docker"/"podman" -> {"installed", "running", "version", "snap"} (1.40)
+    state.containers = {}               # (runtime, name) -> {"args", "state", "oom", "exit"}
+    state.images = set()                # {(runtime, image)} already pulled
+    state.pull_error = ""               # a pull fails with this
+    state.tool_exit = 0                 # what run_tool() returns
     state.tunnel_service_error = ""     # `cloudflared service install` fails with this
     return state
 

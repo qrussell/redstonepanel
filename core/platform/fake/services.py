@@ -210,8 +210,8 @@ def run_detached(name, command, description=None, low_priority=False, no_block=F
     return done()
 
 
-def set_runtime_limits(server, memory_max=None, cpu=None):
-    fake.record("services.set_runtime_limits", server, memory_max, cpu)
+def set_runtime_limits(server, memory_max=None, cpu=None, unit_name=None, swap_off=False):
+    fake.record("services.set_runtime_limits", server, memory_max, cpu, *((unit_name,) if unit_name else ()))
     fake.state.limits[server] = (memory_max, cpu)
     return done()
 
@@ -234,6 +234,6 @@ def run_log(server, invocation=None, lines=300, timeout=10):
 assert paths      # the fake keeps the real path names; tests point them at temp folders
 
 
-def limit_counters(server):
+def limit_counters(server, unit_name=None):
     return dict(fake.state.servers.get(server, {}).get("limit_counters")
                 or {"throttled_usec": None, "memory_max_events": None, "oom_kills": None})

@@ -750,7 +750,7 @@ def _as_minecraft(cmd):
     return system.as_game_account(cmd)
 
 
-def _run_installer(d, target, java):
+def _run_installer(d, target, java, container=None):
     """Downloads the loader's installer into d, checks it, runs it there as the minecraft user
     and clears up after it. Returns what the unit starts (see launch_args)."""
     loader, mc = target["loader"], target["minecraft"]
@@ -768,7 +768,18 @@ def _run_installer(d, target, java):
         system.take_for_game_account(d)
     env = dict(os.environ, HOME=d)
     try:
-        r = system.run_program(_as_minecraft([java, "-jar", jar] + args), cwd=d, env=env, timeout=INSTALLER_TIMEOUT)
+        if container:
+            # 1.40: in the server's Java image, as the game account, only this folder mounted
+            from core import containers
+            inside = [a.replace(d, paths.CONTAINER_DATA) for a in args]
+            try:
+                r = containers.run_tool(container, os.path.basename(d), d, image_java_major(java),
+                                        ["java", "-jar", containers.inside(jar, d)] + inside, timeout=INSTALLER_TIMEOUT)
+            except containers.ContainerError as e:
+                raise JavaServerError(f"Couldn't run the {LOADERS[loader]} installer: {e}")
+            r.stdout, r.stderr = r.stdout or "", r.stderr or ""
+        else:
+            r = system.run_program(_as_minecraft([java, "-jar", jar] + args), cwd=d, env=env, timeout=INSTALLER_TIMEOUT)
     except TimeoutExpired:
         raise JavaServerError(f"The {LOADERS[loader]} installer didn't finish in "
                               f"{INSTALLER_TIMEOUT // 60} minutes; nothing was changed.")
@@ -857,18 +868,45 @@ def _older(target, current):
         return False
 
 
-def install(d, loader, minecraft=None, current=None, build=None, snapshot=False, java_major=None):
+IMAGE_JAVA = "image:"           # what install() returns as the "java" of a container server (1.40)
+
+
+def image_java_major(java):
+    """21 for "image:21" (a container server's Java, from install()), else None."""
+    if isinstance(java, str) and java.startswith(IMAGE_JAVA) and java[len(IMAGE_JAVA):].isdigit():
+        return int(java[len(IMAGE_JAVA):])
+    return None
+
+
+def install(d, loader, minecraft=None, current=None, build=None, snapshot=False, java_major=None, container=None):
     """Downloads the server jar into d (as server.jar) and records what it is.
     current: the folder's existing info, to refuse a Minecraft downgrade.
     build/snapshot: see resolve(). java_major: run on this installed Java instead of the
     closest one (refused if it's older than the version needs).
+    container: "docker" or "podman" for a container server (1.40): its Java comes from an
+    image, not the machine, and an installer runs in that image; the "java" returned is then
+    "image:<major>".
     Checks for the Java it needs before downloading. Returns (info, path to java)."""
     target = resolve(loader, minecraft, build=build, snapshot=snapshot)
     if current and current.get("minecraft") and _older(target["minecraft"], current["minecraft"]):
         raise JavaServerError(f"This server runs Minecraft {current['minecraft']}; worlds can't be moved "
                               f"back to {target['minecraft']}. Choose {current['minecraft']} or newer.")
     java_max = target.get("java_max")
-    if java_major:
+    if container:
+        from core import containers
+        try:
+            if java_major:
+                major = int(java_major)
+                if major < int(target["java_required"] or 8) or (java_max and major > int(java_max)):
+                    raise JavaServerError(f"Minecraft {target['minecraft']} can't run on Java {major}.")
+                containers.image_for(major)
+            else:
+                major = containers.image_major(target["java_required"], java_max)
+            containers.pull(container, major)
+        except containers.ContainerError as e:
+            raise JavaServerError(str(e))
+        java = f"{IMAGE_JAVA}{major}"
+    elif java_major:
         java = choose_exact_java(java_major, target["java_required"], target["minecraft"], java_max)
     else:
         java = choose_java(target["java_required"], target["minecraft"], java_max)
@@ -878,7 +916,7 @@ def install(d, loader, minecraft=None, current=None, build=None, snapshot=False,
         os.makedirs(d, exist_ok=True)
         info = {k: target[k] for k in ("loader", "minecraft", "build", "java_required")}
         if loader in INSTALLER_LOADERS:
-            info["launch"] = _run_installer(d, target, java)
+            info["launch"] = _run_installer(d, target, java, container)
             if java_max:
                 info["java_max"] = java_max
         else:
