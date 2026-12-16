@@ -129,6 +129,8 @@ your distribution's own package with `apt` (`docker.io` or `podman`), never a sc
 internet, and starts Docker afterwards. The panel shows that it's installing, and the result goes
 to the log. On a cluster the master's admins can do this for a node from the same place.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/new-server-run-as.png"><img src="../images/new-server-run-as.png" width="620" alt="New server's Advanced options: the Run as choice of Service, Docker or Podman, with the Install buttons"></picture>
+
 The button isn't offered on Windows panels, and refuses when the snap version of Docker is
 installed (remove it first with `sudo snap remove docker`). Removing Docker or Podman is a
 terminal job; don't remove a runtime that servers still use.
@@ -136,7 +138,11 @@ terminal job; don't remove a runtime that servers still use.
 ## 8. Switching a server
 
 On the server's **Maintenance** tab, **Run as** shows how it runs now. Pick another option and
-press **Switch**. The panel:
+press **Switch**.
+
+<picture><source media="(prefers-color-scheme: light)" srcset="../images/light/run-as.png"><img src="../images/run-as.png" width="620" alt="The Maintenance tab's Run as card: how the server runs now, the choice and the Switch button"></picture>
+
+The panel:
 
 1. downloads the container image first, if needed (nothing changes if that fails),
 2. stops the server (saving the world),
