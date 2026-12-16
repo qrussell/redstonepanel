@@ -834,6 +834,28 @@ class Shooter:
             shot("modpack-card", element="#modpack-card")
         step("modpack", modpack)
 
+        # 1.40: Maintenance > Run as (the demo machines have no Docker or Podman: the card shows
+        # Service with the Install buttons) and the Run as choice on New server's Advanced options
+        def run_as():
+            self.open_server("minecraft-java", tab="maintenance")
+            page.wait_for_selector("#run-as-card:not(.hidden) #run-as-choice", timeout=15000)
+            page.evaluate("document.getElementById('run-as-card').scrollIntoView({block: 'center'})")
+            page.wait_for_timeout(500)
+            shot("run-as", element="#run-as-card")
+            page.evaluate("ServerApp.openDeployModal()")
+            page.wait_for_timeout(2500)
+            page.select_option("#deploy-where", index=0)
+            page.select_option("#deploy-loader", "paper")
+            page.evaluate("ServerApp.loadDeployVersions(); ServerApp.refreshAdvanced()")
+            page.wait_for_timeout(3000)
+            page.evaluate("document.getElementById('deploy-advanced').open = true")
+            page.wait_for_selector("#adv-run-as-wrap:not(.hidden)", timeout=15000)
+            page.evaluate("document.getElementById('adv-run-as-wrap').scrollIntoView({block: 'center'})")
+            page.wait_for_timeout(500)
+            shot("new-server-run-as", element="#adv-run-as-wrap")
+            self.close_modals()
+        step("run as", run_as)
+
         def startup_flags():
             self.open_server("minecraft-java", tab="maintenance")   # chosen, not saved: no restart
             page.wait_for_selector("#flags-preset", timeout=15000)
