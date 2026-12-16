@@ -1,0 +1,175 @@
+# Choosing how a server runs
+
+From 1.40, every Java server on a Linux panel can run in one of three ways: as a **service**
+(the way every server has run so far), in a **Docker container**, or in a **Podman container**.
+You choose under **New server → Advanced options → Run as**, and you can change it later on the
+server's **Maintenance** tab. The choice is per server, so one machine can run all three side by
+side.
+
+**Contents**
+
+1. [The three options at a glance](#1-the-three-options-at-a-glance)
+2. [Service (default)](#2-service-default)
+3. [Docker container](#3-docker-container)
+4. [Podman container](#4-podman-container)
+5. [Docker or Podman?](#5-docker-or-podman)
+6. [Mixing them on one machine and on a cluster](#6-mixing-them-on-one-machine-and-on-a-cluster)
+7. [Installing Docker or Podman from the panel](#7-installing-docker-or-podman-from-the-panel)
+8. [Switching a server](#8-switching-a-server)
+9. [Troubleshooting](#9-troubleshooting)
+
+---
+
+## 1. The three options at a glance
+
+| | Service (default) | Docker container | Podman container |
+| --- | --- | --- | --- |
+| What it is | The server is an ordinary system service, as in every release so far | The server runs inside a container that Docker manages | The server runs inside a container that the server's own service starts |
+| Pick it when | You want the simplest setup, or you're on Windows | You want each server kept apart from the others and already use Docker | You want each server kept apart and use Podman (Fedora, RHEL, Silverblue, Bazzite) or prefer no background daemon |
+| Isolation | None: a mod can read what the `minecraft` account can, including other servers' folders | Files: a mod sees only its own server's folder | Files, the same as Docker |
+| Java | The machine's Java, installed by the panel | Comes with the container image; nothing to install | The same as Docker |
+| Needs | Nothing extra | Docker installed and running (not the snap) | Podman (4.4 or later recommended) |
+| Memory and CPU limits | As before | As before (the panel puts them on the container's slice) | As before (inside the service, like a normal server) |
+| When the runtime upgrades | Not affected | Docker restarts, so the server restarts | Not affected until its service restarts |
+| Switch back | | To Service at any time, same folder | To Service at any time, same folder |
+
+Everything else is the same whichever you pick: the server's folder in `/opt` (or your servers
+folder), its ports and firewall rules, backups, updates, mods and plugins, the console, live chat,
+sleep mode, opening hours, world maps and moves between machines.
+
+## 2. Service (default)
+
+**What it is.** The server is a `minecraft-<name>.service` systemd unit that runs Java directly as
+the `minecraft` account. This is how RedstonePanel has always worked, and on Windows panels it is
+the only option (each server is a Windows service).
+
+**When to pick it.** When you run your own servers for yourself and friends, and the mods you add
+are ones you trust. It needs nothing extra and uses the least memory.
+
+**What you need.** Nothing: the panel installs the Java each server needs (Panel Settings → Java).
+
+**Isolation.** Every server runs as the same `minecraft` account, so a mod or plugin on one server
+can read and change the files of the others. If that worries you, pick a container.
+
+## 3. Docker container
+
+**What it is.** The server still has its own `minecraft-<name>.service`, but the service starts the
+game inside a Docker container. The container is made from the official Eclipse Temurin Java image
+(pinned to an exact version the panel was tested with), sees only that server's folder, and has no
+extra privileges.
+
+**When to pick it.** When you want each server walled off from the others (a modpack from someone
+you don't know, a server you run for other people), or when you already use Docker on the machine.
+
+**What you need.** Docker from your distribution (`docker.io` on Ubuntu and Debian), running. The
+snap version of Docker isn't supported, because it can't reach `/opt`. The panel can install
+Docker for you (section 7).
+
+**What changes.**
+
+- Java comes with the container image, so you don't install Java for this server. Creating or
+  switching the server downloads the image (about 100 to 200 MB) once per Java version.
+- The server uses the host's network, so its ports, the firewall, port forwarding and the port
+  check work exactly as for a service.
+- Map drawing, installers (Forge, NeoForge) and type changes run in the same image, so the machine
+  doesn't need Java at all if all its servers are in containers.
+- When Docker itself is upgraded or restarted, its containers stop, so the server restarts. The
+  panel saves the world first, as it does for any stop.
+
+## 4. Podman container
+
+**What it is.** The same container as Docker, but started by the server's own service with
+Podman. Podman has no background daemon: the container belongs to the service, and systemd sees
+it like a normal server.
+
+**When to pick it.** When you want the same isolation as Docker and your system uses Podman
+(Fedora, RHEL, AlmaLinux, Rocky, Silverblue, Bazzite), or you prefer not to run Docker's daemon.
+
+**What you need.** Podman from your distribution, 4.4 or later recommended (Ubuntu 24.04 has 4.9).
+The panel can install it for you (section 7).
+
+**What changes.** The same as Docker, except that upgrading Podman doesn't restart your servers:
+the new version is used at each server's next start.
+
+## 5. Docker or Podman?
+
+Both give the same isolation, run the same image and work the same way in the panel. The
+difference is who looks after the container:
+
+- **Docker** runs a background service (`docker.service`) that owns every container. Many people
+  already have it for other things. Restarting or upgrading Docker restarts the servers.
+- **Podman** has no background service. Each server's own service starts its container directly,
+  so an upgrade or a problem with one container never touches the others.
+
+If you already use one of them, pick that one. If you use neither, Podman is slightly simpler to
+live with; Docker is the one more guides on the internet talk about.
+
+## 6. Mixing them on one machine and on a cluster
+
+**On one machine.** The choice is per server. A Linux machine can run some servers as services,
+some in Docker and some in Podman at the same time, as long as it has Docker and Podman
+installed. Each server keeps its own port and folder whichever way it runs.
+
+**On a cluster.** Each master and node offers only what that machine has:
+
+| Machine | Service | Docker | Podman |
+| --- | --- | --- | --- |
+| Linux panel (.deb) | Yes | When Docker is installed and running | When Podman is installed |
+| Windows panel (MSI) | Yes | No | No |
+| Node on RedstonePanel older than 1.40 | Yes | No (update the node) | No (update the node) |
+
+A server moved to another machine keeps running in its container when the new machine has the
+same runtime ready; otherwise it becomes a service there, and the move's log says so.
+
+## 7. Installing Docker or Podman from the panel
+
+When Docker or Podman is missing, admins see **Install Docker** and **Install Podman** buttons
+under **Run as** (New server → Advanced options, and the Maintenance tab). The button installs
+your distribution's own package with `apt` (`docker.io` or `podman`), never a script from the
+internet, and starts Docker afterwards. The panel shows that it's installing, and the result goes
+to the log. On a cluster the master's admins can do this for a node from the same place.
+
+The button isn't offered on Windows panels, and refuses when the snap version of Docker is
+installed (remove it first with `sudo snap remove docker`). Removing Docker or Podman is a
+terminal job; don't remove a runtime that servers still use.
+
+## 8. Switching a server
+
+On the server's **Maintenance** tab, **Run as** shows how it runs now. Pick another option and
+press **Switch**. The panel:
+
+1. downloads the container image first, if needed (nothing changes if that fails),
+2. stops the server (saving the world),
+3. writes its new service and moves its memory and CPU limits along,
+4. starts it again if it was running.
+
+The folder, world, mods, backups and settings don't change, so you can switch back at any time.
+Switching to **Service** uses the machine's Java again; the panel offers to install it if it's
+missing.
+
+## 9. Troubleshooting
+
+**"Docker isn't installed on this machine" / the option is greyed out.** Install it with the
+button (section 7) or `sudo apt install docker.io`, then reopen New server.
+
+**"Docker is installed but not running."** Start it: `sudo systemctl enable --now docker`.
+
+**"Docker from the snap store isn't supported."** Remove it (`sudo snap remove docker`) and install
+the distribution's package instead.
+
+**Creating or switching takes a while, or says it couldn't download the image.** The panel
+downloads the Java image from Docker Hub the first time. Docker Hub limits anonymous downloads;
+wait a few minutes and try again. Nothing is half made: the server keeps its previous setup.
+
+**The server stopped and the Overview says it ran out of memory.** The container reached the
+server's hard memory limit. Raise the limit or lower the heap in Maintenance → Memory and limits.
+
+**`redstonepanel doctor` says a container's restart policy isn't `no`.** Something changed the
+container by hand. Stop and start the server from the panel: the container is made again with the
+right settings at every start.
+
+**The panel log says a container was running without its service.** Docker started the container
+on its own (for example someone ran `docker start`). The panel starts the server's service, which
+stops that container cleanly and starts it again under the panel's control.
+
+More: [Chapter 8: Maintenance](../08-maintenance.md), [Chapter 20: Troubleshooting](../20-troubleshooting.md).

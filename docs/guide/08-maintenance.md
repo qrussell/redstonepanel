@@ -314,6 +314,15 @@ Both also remove the server's backup and restart timers, close its game ports in
 clear it from systemd's list of failed units. Failed units left behind by servers removed
 with older versions are cleared the next time the dashboard loads.
 
+## Run as
+
+*(1.40, Java servers on Linux panels)* Shows whether the server runs as a **service**, in a
+**Docker container** or in a **Podman container**, and switches it: pick another option and press
+**Switch**. The folder, world, mods and backups stay; a running server stops and starts again; you
+can switch back at any time. A container server's Java comes with its image, so the **Java** card
+shows that Java and offers no other. What each option means, and when to pick which:
+[Choosing how a server runs](guides/choosing-how-a-server-runs.md).
+
 ## Removing RedstonePanel
 
 Don't just uninstall the package (`apt remove`) or the Windows app. Game servers that are
