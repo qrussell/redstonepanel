@@ -494,6 +494,31 @@ Items 2 and 3 are built in draft MR !390.
 | 1.42 | Find Docker and Podman containers, import, their cluster routes | 1.5 weeks |
 | 1.43 | Take over and undo, limits and performance, Port check, drift, their cluster routes | 3 weeks |
 
+## Explaining the choices (Quentin, 16 Dec 2026)
+
+Every option gets a clear, plain explanation in the docs, and the same short version beside the
+choice in the panel (a hint under **Run as**, with a Help link to the guide chapter). 1.40 adds a
+guide chapter, `docs/guide/` "Choosing how a server runs", that starts with this table and then
+gives each option its own section (what it is, when to pick it, what you need installed, what
+changes, how to switch back), plus troubleshooting entries. Draft of the table:
+
+| | Service (default) | Docker container | Podman container |
+| --- | --- | --- | --- |
+| What it is | The server is an ordinary system service, as in every release so far | The server runs inside a container that Docker manages | The server runs inside a container that the server's own service starts |
+| Pick it when | You want the simplest setup, or you're on Windows | You want each server kept apart from the others and already use Docker | You want each server kept apart and use Podman (Fedora, RHEL, Silverblue, Bazzite) or prefer no background daemon |
+| Isolation | None: a mod can read what the `minecraft` account can, including other servers' folders | Files: a mod sees only its own server's folder | Files, the same as Docker |
+| Java | The machine's Java, installed by the panel | Comes with the container image; nothing to install | The same as Docker |
+| Needs | Nothing extra | Docker installed and running (not the snap) | Podman 4.4 or later recommended |
+| Memory and CPU limits | As today | As today (the panel sets them on Docker) | As today (inside the service, like a normal server) |
+| When the runtime upgrades | Not affected | Docker restarts its containers, so the server restarts | Not affected unless its service is restarted |
+| Switch back | | To Service at any time, same folder | To Service at any time, same folder |
+
+The panel image (1.41) gets the same treatment: a guide that explains when to install the panel
+from the image instead of the .deb or MSI (macOS, systems that can't take a .deb), what works
+differently there (the table in Part 2) and how to update it. Import (1.42) and Manage in place
+(1.43) each explain the difference between them ("copy into a normal server" versus "keep the
+container, the panel drives it") in the guide and on the confirm.
+
 ## Docs in each release
 
 Each release's own MR updates what still says the panel has no Docker: `README.md` (the intro and
