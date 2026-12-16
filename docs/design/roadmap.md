@@ -3280,7 +3280,8 @@ backends to maintain"; on a native Linux panel a container server is still a
   *About a week.*
 - **1.40, create (isolation):** **Run as: Service / Docker / Podman** on New server and on a
   server's Maintenance tab (Java, Linux panels): the same folder, downloads, mods and backups, with
-  Java from an official image; map and installers run in the same image. *About three weeks.*
+  Java from an official image; map and installers run in the same image; **Install Docker** and
+  **Install Podman** buttons so nobody needs a terminal. *About three and a half weeks.*
 - **1.41, panel image (platforms):** an official amd64 and arm64 image that drives Docker through its
   socket, every server a container, host network on Linux; for macOS (Docker Desktop, OrbStack,
   Podman Desktop, behind a socket filter) and systems that can't take a .deb. A third platform side.

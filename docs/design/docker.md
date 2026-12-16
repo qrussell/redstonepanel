@@ -216,6 +216,15 @@ so a switch is a stop, a new unit and a start, and it can be turned back. The co
 server's Java changes from the machine's to the image's, and the Java runtimes page counts the
 server under the image, not the package.
 
+**Install Docker / Install Podman** (Quentin, 16 Dec 2026). When a runtime is missing, the **Run
+as** hint offers a button to install it, admins only, so nobody needs a terminal. It works like the
+Java runtimes page (`core/runtimes.py`): one apt job (`docker.io`, or `podman`), its progress in the
+panel, the result logged. The confirm says what will be installed and its size. It installs only
+the distribution's own package, never a script from the internet; it refuses when snap Docker is
+present (it says why) and is hidden on Windows and in the panel image. On a cluster the master's
+admins can run it on a node through the same route as the node's other jobs (`CLUSTER_API` 12).
+Removing a runtime stays a terminal job, and the panel refuses to while any server uses it.
+
 Container servers are listed on "Remove RedstonePanel safely" (keep running, or stop and remove the
 container; the folder follows the existing choices) and checked by `redstonepanel doctor` (runtime
 present, container exists, restart policy `no`).
@@ -503,7 +512,7 @@ Items 2 and 3 are built in draft MR !390.
 | Release | What | About |
 | --- | --- | --- |
 | Groundwork | Spike, `launch()`, `run_as` | 1 week |
-| 1.40 | `containers` area with both drivers, records, slices, `run_tool`, run as, new Java servers, Maintenance switch, uninstall and doctor, cluster route | 3 weeks |
+| 1.40 | `containers` area with both drivers, records, slices, `run_tool`, run as, new Java servers, Maintenance switch, Install Docker / Podman buttons, uninstall and doctor, cluster route | 3.5 weeks |
 | 1.41 | Panel image, `container` platform side, paths and the 47-place audit, socket filter, Mac install guide, image CI | 4 to 5 weeks |
 | 1.42 | Find Docker and Podman containers, import, their cluster routes | 1.5 weeks |
 | 1.43 | Take over and undo, limits and performance, Port check, drift, their cluster routes | 3 weeks |
