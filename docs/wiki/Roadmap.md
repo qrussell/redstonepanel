@@ -11,8 +11,14 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-Nothing is scheduled yet. The proposed additions in [docs/design/roadmap.md](../design/roadmap.md)
-are picked from when the next release is planned.
+**Docker, as an option (proposed for 1.40 to 1.42, not built yet).** On any Linux machine in your cluster:
+
+- **1.40:** find Minecraft containers you already run and **import** one into a normal server. The
+  container is stopped, never deleted.
+- **1.41:** **manage** an existing container in place, with Undo.
+- **1.42:** **run a Java server in a container**, with the same folder, mods and backups as any other.
+
+Servers without Docker stay exactly as they are. [The plan](../design/docker.md).
 
 ## Recently shipped
 
@@ -88,7 +94,7 @@ close the gaps people most often notice when choosing a panel.
 
 | Idea | Why not |
 | --- | --- |
-| Docker mode | Running servers as plain systemd services is the reason the panel exists. |
+| Requiring Docker, editing Compose files, or running any image | Servers stay systemd services and Docker stays optional. Portainer already manages Docker in general. |
 | Load balancing or auto-migration | A Minecraft server is one stateful process; moving a server by choice (1.16) covers the real need. |
 | Converting worlds between Java and Bedrock | Converters lose blocks and redstone behaviour. Geyser and Floodgate let Bedrock players join Java servers instead. |
 | Downgrading a world to an older Minecraft version | Minecraft doesn't support it; 1.19 rolls back to the backup from before an update instead. |

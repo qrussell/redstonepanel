@@ -7,7 +7,7 @@ step when either changes.
 
 This is the working plan for what to build next and in what order. It replaces an earlier
 generic draft. Each item says why it matters, how it fits the panel's design (Ubuntu package,
-systemd units, no Docker, no database), and roughly how big it is. Version numbers are
+systemd units, Docker never required, no database), and roughly how big it is. Version numbers are
 targets, not promises.
 
 ## Guiding rules
@@ -3262,6 +3262,28 @@ The Start at boot unit is disabled while hours are on and `hours.after_boot` sta
 Windows Task Scheduler tasks take several triggers (`units.task_xml` list, `next_run_any`). API
 `GET/PUT /api/servers/{name}/hours`, CLI `redstonepanel hours NAME show|on|off`.
 
+### 1.40 to 1.42: Docker on panel machines *(proposed 15 Dec 2026, not built)*
+
+**Bring in, manage or create Minecraft servers that run in Docker, on any Linux machine in the cluster.**
+Plan: [docker.md](docker.md).
+
+**Why here.** Quentin, 15 Dec 2026: support Docker on panel nodes. People who already run
+`itzg/minecraft-server` can't see it in the panel, and moving its world over is done by hand. It was
+under Not planned as "two backends to maintain"; here a container server is still a
+`minecraft-<name>.service` unit, so there is one backend.
+
+- **1.40, import:** Found on this computer lists Minecraft containers; **Import** copies one into a
+  normal server and leaves the container stopped, never deleted. *About a week and a half.*
+- **1.41, manage in place:** **Manage with RedstonePanel** runs an existing container from the panel,
+  with Undo. The image keeps updating itself, so Update and Switch type stay off. *About three weeks.*
+- **1.42, create:** **Run in a container** on New server and on existing Java servers: the same folder,
+  downloads, mods and backups, with Java from an official image. *About two weeks.*
+
+**How.** The unit runs `docker start -a`, and the stop hook runs `docker stop` and waits for the save
+(systemd's own signal doesn't wait; tested with a stand-in server). No image, mount or Docker option
+is ever taken from a request. `docker.io` is a Suggests. Linux only; `CLUSTER_API` 12. A day's trial
+with a real image under systemd comes before 1.41.
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
@@ -3428,7 +3450,7 @@ until it's agreed.
 
 | Idea | Why not |
 | --- | --- |
-| Docker mode | Contradicts the reason the panel exists; two backends to maintain. |
+| Docker as a requirement, Compose editing, images of your choice | Servers stay systemd units and Docker stays optional ([docker.md](docker.md)). Choosing images or options is root on the machine, and Portainer already does it. |
 | SPA framework rewrite | The UI is already one page with JavaScript; weeks of work for no visible gain. |
 | Load balancing / auto-migration | A Minecraft server is one stateful process; there's nothing to balance. "Move server to node" covers the real need. |
 | Converting worlds between Java and Bedrock | Different world formats; converters lose blocks, entities and redstone behaviour, and a bad conversion looks fine until players find the damage. Geyser and Floodgate (one click in the catalog) let Bedrock players join Java servers instead. |
