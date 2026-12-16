@@ -171,7 +171,37 @@ def _meta(server, edition):
             "phantom": edition == "bedrock" and _phantom_installed(server),
             "boot": bootstart.wanted(server),
             "sleep": _sleep_minutes(server),
-            "hours": _hours(server)}
+            "hours": _hours(server),
+            "run_as": _run_as(server) if edition == "java" else None}
+
+
+def _run_as(server):
+    """Docker or Podman (1.40) when the server runs in a container, else None (older members
+    ignore it and make it a service)."""
+    from core import containers
+    return containers.runtime_of(server)
+
+
+def _container_here(meta, root, actor):
+    """(run_as, java) for a moved container server: the same runtime when this machine has it
+    ready, with its Java image pulled; (None, None) when it becomes a service here."""
+    from core import containers
+    runtime = meta.get("run_as")
+    if meta.get("edition") != "java" or runtime not in containers.RUNTIMES:
+        return None, None
+    row = containers.available().get(runtime) or {}
+    if not row.get("usable"):
+        manager.write_log(f"[MOVE] {meta.get('name')} ran in {containers.LABELS[runtime]}, which isn't ready "
+                          f"here ({row.get('why') or 'not available'}): it runs as a service on this machine.")
+        return None, None
+    try:
+        major = containers.image_major(manager.java_required_for_folder(root))
+        containers.pull(runtime, major)
+    except containers.ContainerError as e:
+        manager.write_log(f"[MOVE] Couldn't get the Java image ({e}): it runs as a service on this machine.")
+        return None, None
+    from core import javaservers
+    return runtime, f"{javaservers.IMAGE_JAVA}{major}"
 
 
 def _hours(server):
@@ -725,7 +755,9 @@ def install(tid, keep_name=True, start=True, carry=True, actor="master"):
                 staging, root = archive.unpack(archive_path(tid), manager._made_servers_root())
             except archive.ArchiveError as e:
                 raise TransferError(str(e))
-        java = _java_for(root, actor) if meta["edition"] == "java" else None
+        run_as, java = _container_here(meta, root, actor)
+        if not java:
+            java = _java_for(root, actor) if meta["edition"] == "java" else None
 
         def placed(name):
             rec["installed"] = name
@@ -733,7 +765,8 @@ def install(tid, keep_name=True, start=True, carry=True, actor="master"):
         result = manager.import_transferred(root, meta["edition"], prefer_name=meta.get("name") if keep_name else None,
                                             heap={k: meta[k] for k in ("xms", "xmx") if k in meta}, java=java,
                                             start=start, on_placed=placed, jvm=meta.get("jvm") or {},
-                                            boot=meta.get("boot", True), sleep_minutes=meta.get("sleep"))
+                                            boot=meta.get("boot", True), sleep_minutes=meta.get("sleep"),
+                                            **({"run_as": run_as} if run_as else {}))
         if start:
             checked = time.time()
             _stays_running(result["name"])

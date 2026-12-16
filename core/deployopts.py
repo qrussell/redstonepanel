@@ -205,7 +205,7 @@ def validate(advanced, edition, loader="vanilla", is_admin=True):
     a = {k: v for k, v in advanced.items() if v not in (None, "")}
     known = {"name", "port", "build", "snapshot", "java", "heap", "memory_limit", "cpu", "flags", "seed", "level_type", "level_name",
              "motd", "gamemode", "difficulty", "max_players", "online_mode", "whitelist", "whitelist_players",
-             "ops"}
+             "ops", "run_as"}
     unknown = sorted(set(a) - known)
     if unknown:
         raise OptionError(f"Unknown advanced option: {', '.join(unknown)}.")
@@ -229,6 +229,16 @@ def validate(advanced, edition, loader="vanilla", is_admin=True):
         plan["name"] = f"minecraft-{name}"
     if "port" in a:
         plan["port"] = _num(a["port"], 1024, 65535 if java else 65534, "The game port")
+    if "run_as" in a:
+        # 1.40: Service (as always), or isolated in a Docker or Podman container. Whether this
+        # machine has the runtime is checked in manager.deploy_server().
+        run_as = str(a["run_as"]).strip().lower()
+        if run_as not in ("service", "docker", "podman"):
+            raise OptionError("Run as is Service, Docker or Podman.")
+        if run_as != "service" and not java:
+            raise OptionError("Bedrock servers run as a service for now; containers are for Java servers.")
+        if run_as != "service":
+            plan["run_as"] = run_as
     if java and "build" in a:
         if loader not in ("paper", "purpur", "fabric", "quilt", "forge", "neoforge"):
             raise OptionError("Vanilla servers have no builds to choose.")
@@ -362,6 +372,8 @@ def summary(plan):
                      ("level_type", "world type"), ("gamemode", "game mode"), ("difficulty", "difficulty")):
         if k in plan:
             bits.append(f"{label} {plan[k]}")
+    if plan.get("run_as"):
+        bits.append(f"runs in {'Docker' if plan['run_as'] == 'docker' else 'Podman'}")
     if plan.get("snapshot"):
         bits.append("snapshots allowed")
     if plan.get("memory_limit"):

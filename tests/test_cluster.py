@@ -627,7 +627,10 @@ class RouteCoverage(unittest.TestCase):
                 ("GET", "/api/library/{world_id}"), ("PUT", "/api/library/{world_id}"),
                 ("DELETE", "/api/library/{world_id}"), ("GET", "/api/library/{world_id}/file"),
                 ("GET", "/api/library/{world_id}/zip"), ("POST", "/api/library/{world_id}/load"),
-                ("POST", "/api/library/{world_id}/storage"), ("PUT", "/api/cluster/world-library/in/{world_id}")}
+                ("POST", "/api/library/{world_id}/storage"), ("PUT", "/api/cluster/world-library/in/{world_id}"),
+                # 1.40: a node's Docker/Podman status and the Install Docker / Install Podman job
+                ("GET", "/api/containers"), ("GET", "/api/containers/job"),
+                ("POST", "/api/containers/install")}
     NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/cluster/overview",
              "/api/cluster/nodes", "/api/cluster/join", "/api/templates/", "/api/cluster/backup-copies",
              "/api/port-forwarding/settings", "/api/port-forwarding/lookup", "/api/port-forwarding/check",

@@ -33,3 +33,17 @@ updates:
     open-pull-requests-limit: 0
     commit-message:
       prefix: "ci"
+
+  # core/images/Dockerfile: the Java images container servers run on (1.40). Never built; the
+  # panel reads its digests. New digests bring Java security fixes between panel releases.
+  - package-ecosystem: "docker"
+    directory: "/core/images"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      java-images:
+        patterns: ["*"]
+    commit-message:
+      prefix: "images"

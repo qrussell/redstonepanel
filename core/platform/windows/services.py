@@ -835,7 +835,7 @@ def run_as_helper(name, argv, cwd, readable=(), writable=(), env=None, timeout=N
 # ---------------------------------------------------------------------------
 # Limits
 # ---------------------------------------------------------------------------
-def set_runtime_limits(server, memory_max=None, cpu=None):
+def set_runtime_limits(server, memory_max=None, cpu=None, unit_name=None, swap_off=False):
     """Applies a memory cap (bytes) and processor share (cores, e.g. 1.5) to a running server now,
     without a restart: the runner's Job Object, opened by its name (jobs.py). None lifts that
     limit. The drop-in (core/perf.py) is what the next start reads."""
@@ -853,7 +853,7 @@ def set_runtime_limits(server, memory_max=None, cpu=None):
     return _done()
 
 
-def limit_counters(server):
+def limit_counters(server, unit_name=None):
     """How the server's hard limits held it back while running: {"throttled_usec": None (Windows
     doesn't count time held back by its processor cap), "memory_max_events": times it reached its
     memory limit (0 or 1 per run), "oom_kills": None}."""

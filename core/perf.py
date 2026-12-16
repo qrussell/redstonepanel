@@ -30,7 +30,7 @@ UNIT_DIR = paths.UNIT_DIR
 CGROUP_ROOT = paths.CGROUP_ROOT
 DROPIN_NAME = "redstonepanel-limits.conf"
 RUNTIME_CONTROL = paths.RUNTIME_CONTROL   # where `systemctl set-property --runtime` writes
-RUNTIME_FILES = ("50-MemoryMax.conf", "50-CPUQuota.conf")
+RUNTIME_FILES = ("50-MemoryMax.conf", "50-CPUQuota.conf", "50-MemorySwapMax.conf")
 NAME_RE = re.compile(r"^minecraft[A-Za-z0-9_.-]*$")
 
 SAMPLE_EVERY = 60
@@ -341,7 +341,8 @@ def parse_kv(text):
 def cgroup_stats(server):
     """CPU throttling and memory-limit counters of a running server (the cgroup's on Linux, the
     Job Object's on Windows)."""
-    return services.limit_counters(server)
+    unit = _limit_unit(server)
+    return services.limit_counters(server, unit) if unit.endswith(".slice") else services.limit_counters(server)
 
 
 def addon_count(d, loader):
@@ -412,8 +413,14 @@ def get_limits(server):
     return out
 
 
-def _dropin_path(server):
-    return os.path.join(UNIT_DIR, f"{server}.service.d", DROPIN_NAME)
+def _limit_unit(server):
+    """Where the server's limits live: its service, or a Docker container server's slice (1.40)."""
+    from core import containers
+    return containers.limit_unit(server)
+
+
+def _dropin_path(server, unit=None):
+    return os.path.join(UNIT_DIR, f"{unit or _limit_unit(server)}.d", DROPIN_NAME)
 
 
 def _memory_max(limits, xmx):
@@ -422,11 +429,15 @@ def _memory_max(limits, xmx):
     return limits["memory"] if isinstance(limits["memory"], int) else None
 
 
-def dropin_text(memory_max, cpu):
+def dropin_text(memory_max, cpu, section="Service", swap_off=False):
+    """swap_off (container servers, 1.40): with only MemoryMax= a container's game went to swap
+    instead of being stopped at the limit (docs/design/docker.md, the spike)."""
     lines = ["# Written by RedstonePanel (Maintenance > Memory and limits). Changes here are overwritten.",
-             "[Service]"]
+             f"[{section}]"]
     if memory_max:
         lines.append(f"MemoryMax={memory_max}")
+        if swap_off:
+            lines.append("MemorySwapMax=0")
     if cpu:
         lines.append(f"CPUQuota={int(round(cpu * 100))}%")
     return "\n".join(lines) + "\n"
@@ -436,12 +447,16 @@ def _apply_limits(server, limits, xmx, running):
     """Writes (or removes) the drop-in and, for a running server, sets the same limits on its
     cgroup now, so they apply without a restart."""
     memory_max = _memory_max(limits, xmx)
-    path = _dropin_path(server)
+    unit = _limit_unit(server)
+    from core import containers
+    container = containers.runtime_of(server) is not None
+    path = _dropin_path(server, unit)
     if memory_max or limits["cpu"]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
         with open(tmp, "w") as f:
-            f.write(dropin_text(memory_max, limits["cpu"]))
+            f.write(dropin_text(memory_max, limits["cpu"], "Slice" if unit.endswith(".slice") else "Service",
+                                swap_off=container))
         os.replace(tmp, path)
     else:
         try:
@@ -450,7 +465,10 @@ def _apply_limits(server, limits, xmx, running):
         except OSError:
             pass
     if running:
-        services.set_runtime_limits(server, memory_max, limits["cpu"])
+        if container:
+            services.set_runtime_limits(server, memory_max, limits["cpu"], unit_name=unit, swap_off=True)
+        else:
+            services.set_runtime_limits(server, memory_max, limits["cpu"])
     # set-property's runtime files outrank the drop-in until the next boot; the cgroup already
     # has the values, so take them away and let the drop-in be the only place limits live
     _clear_runtime(server)
@@ -458,8 +476,8 @@ def _apply_limits(server, limits, xmx, running):
     return memory_max
 
 
-def _clear_runtime(server):
-    d = os.path.join(RUNTIME_CONTROL, f"{server}.service.d")
+def _clear_runtime(server, unit=None):
+    d = os.path.join(RUNTIME_CONTROL, f"{unit or _limit_unit(server)}.d")
     for name in RUNTIME_FILES:
         try:
             os.remove(os.path.join(d, name))

@@ -1,15 +1,22 @@
-"""Servers that run in a Docker or Podman container: their records (groundwork for 1.40).
+"""Servers that run in a Docker or Podman container (1.40). Plan: docs/design/docker.md.
 
-Plan: docs/design/docker.md. A container server is still a `minecraft-<name>.service` unit, but
-its unit starts `docker start -a NAME` (or `podman run ...`), so the unit can't say which account
-the game runs as, which edition it is, or what heap it has. The panel keeps that in a record per
-server, DATA_DIR/containers/<name>.json, written only by the panel (root):
+A container server is still a `minecraft-<name>.service` unit: systemd starts, stops, restarts
+and schedules it exactly as any other server, and the server's folder stays where it is. What
+differs is the unit's command, which runs the server's Java in an official Java image instead of
+the machine's Java, with only the server's own folder mounted (file isolation).
 
-    {"runtime": "docker" | "podman", "container": "<id>", "edition": "java" | "bedrock",
-     "user": "minecraft", "xms": "1G", "xmx": "4G"}
+    Docker   the unit stops any old container, creates a fresh one and attaches to it
+             (`docker start -a`). The container sits in a per-server slice so the panel's memory,
+             CPU and limits read and set that slice.
+    Podman   the unit runs `podman run --rm --replace` itself (no daemon); the game stays in the
+             unit's own cgroup, so limits work as for a service.
 
-Nothing in this release writes records; manager.launch() and manager.server_run_as() already
-read them, so that the code which reads a server's Java, heap and account asks one place.
+The panel keeps a record per server, DATA_DIR/containers/<name>.json, written only by the panel
+(root): {"runtime", "edition", "user", "java" (the image's Java major), "xms", "xmx"}.
+
+Nothing here ever takes an image, a mount or an option from a request: images come from
+core/images/Dockerfile (pinned by digest), the only mount is the server's folder, and the
+options are fixed below. A request can only name a server and pick a runtime from RUNTIMES.
 
 Safety rule: a container unit has no User=, and an empty User= means root. A record that exists
 but can't be read must therefore never let the panel fall back to the unit's answer: it is read
@@ -18,29 +25,47 @@ as a container server running as the `minecraft` account.
 import json
 import os
 import re
+import threading
+import time
 
-from core.platform import paths
+from core.platform import containers as rt, paths, packages
+from core.platform import CommandError
 
 DIR = os.path.join(paths.DATA_DIR, "containers")
+IMAGES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images", "Dockerfile")
 RUNTIMES = ("docker", "podman")
+LABELS = {"docker": "Docker", "podman": "Podman"}
 EDITIONS = ("java", "bedrock")
 DEFAULT_USER = "minecraft"
+STOP_WAIT = 90                       # seconds docker/podman stop waits for the save
+PIDS_LIMIT = 4096
+LOG_MAX = ("10m", "2")              # Docker's own copy of the output (the journal has the real one)
 
 _NAME_RE = re.compile(r"^minecraft[A-Za-z0-9_.@-]*$")
 _USER_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
 _HEAP_RE = re.compile(r"^[0-9]{1,6}[KkMmGg]$")
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+_FROM_RE = re.compile(r"^FROM\s+(docker\.io/library/eclipse-temurin):([0-9]+)-jre@(sha256:[0-9a-f]{64})\s+AS\s+java([0-9]+)\s*$")
+_FLAG_RE = re.compile(r"^-[A-Za-z0-9:+=._/%,-]+$")          # what deployopts lets into a unit
+_LAUNCH_RE = re.compile(r"^(?:@libraries/[A-Za-z0-9._+/-]+/unix_args\.txt|-jar [A-Za-z0-9._+-]+\.jar)$")
 
 
+class ContainerError(ValueError):
+    """Something about containers that can't be done (message is safe to show)."""
+
+
+# ---------------------------------------------------------------------------
+# Records
+# ---------------------------------------------------------------------------
 def record_path(server):
     return os.path.join(DIR, f"{server}.json")
 
 
 def record(server):
-    """The server's container record, cleaned: {"runtime", "container", "edition", "user", and
-    "xms"/"xmx" when set}; None when the server isn't a container server. A record that is
-    there but unreadable or malformed comes back as {"runtime": None, "user": "minecraft",
-    "broken": True}, never as None (see the safety rule above)."""
+    """The server's container record, cleaned: {"runtime", "container", "edition", "user",
+    "java" and "xms"/"xmx" when set}; None when the server isn't a container server. A record
+    that is there but unreadable or malformed comes back with "broken": True and the minecraft
+    account, never as None (see the safety rule above)."""
     if not _NAME_RE.fullmatch(server or ""):
         return None
     path = record_path(server)
@@ -59,6 +84,8 @@ def record(server):
            "edition": raw.get("edition") if raw.get("edition") in EDITIONS else None,
            "user": raw.get("user") if isinstance(raw.get("user"), str) and _USER_RE.fullmatch(raw["user"])
            and raw["user"] != "root" else DEFAULT_USER}
+    if isinstance(raw.get("java"), int) and 8 <= raw["java"] <= 99:
+        out["java"] = raw["java"]
     for key in ("xms", "xmx"):
         v = raw.get(key)
         if isinstance(v, str) and _HEAP_RE.fullmatch(v):
@@ -66,3 +93,470 @@ def record(server):
     if out["runtime"] is None:
         out["broken"] = True
     return out
+
+
+def write_record(server, runtime, edition="java", java=None, xms=None, xmx=None):
+    if not _NAME_RE.fullmatch(server or "") or runtime not in RUNTIMES or edition not in EDITIONS:
+        raise ContainerError("That isn't a server and runtime the panel can record.")
+    data = {"runtime": runtime, "container": server, "edition": edition, "user": DEFAULT_USER}
+    if java:
+        data["java"] = int(java)
+    for key, v in (("xms", xms), ("xmx", xmx)):
+        if v and _HEAP_RE.fullmatch(str(v)):
+            data[key] = str(v)
+    os.makedirs(DIR, mode=0o700, exist_ok=True)
+    tmp = record_path(server) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp, record_path(server))
+    return record(server)
+
+
+def delete_record(server):
+    if not _NAME_RE.fullmatch(server or ""):
+        return
+    try:
+        os.remove(record_path(server))
+    except FileNotFoundError:
+        pass
+
+
+def runtime_of(server):
+    """"docker", "podman" or None (a service, or a record too broken to say)."""
+    rec = record(server)
+    return rec.get("runtime") if rec else None
+
+
+def servers():
+    """{server: runtime} for every container server on this machine."""
+    out = {}
+    try:
+        names = os.listdir(DIR)
+    except OSError:
+        return out
+    for n in names:
+        if n.endswith(".json"):
+            server = n[:-5]
+            rec = record(server)
+            if rec and rec.get("runtime"):
+                out[server] = rec["runtime"]
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Images (core/images/Dockerfile)
+# ---------------------------------------------------------------------------
+_images_cache = {}
+
+
+def images():
+    """{java major: "docker.io/library/eclipse-temurin:21-jre@sha256:..."} from the pins file."""
+    try:
+        mtime = os.path.getmtime(IMAGES_FILE)
+    except OSError:
+        return {}
+    if _images_cache.get("mtime") == mtime:
+        return dict(_images_cache["images"])
+    out = {}
+    with open(IMAGES_FILE, encoding="utf-8") as f:
+        for line in f:
+            m = _FROM_RE.match(line.strip())
+            if m and m.group(2) == m.group(4):
+                out[int(m.group(2))] = f"{m.group(1)}:{m.group(2)}-jre@{m.group(3)}"
+    _images_cache.update(mtime=mtime, images=out)
+    return dict(out)
+
+
+def image_major(required, maximum=None):
+    """The image's Java major for a server needing Java `required` (at most `maximum`): that
+    major, or the closest newer one there is an image for."""
+    required = int(required or 8)
+    fit = sorted(m for m in images() if m >= required and (not maximum or m <= int(maximum)))
+    if not fit:
+        raise ContainerError(f"There's no Java image for Java {required}"
+                             + (f" to {maximum}" if maximum else "") + " yet; run this server as a service.")
+    return fit[0]
+
+
+def image_for(major):
+    img = images().get(int(major))
+    if not img:
+        raise ContainerError(f"There's no Java {major} image.")
+    return img
+
+
+# ---------------------------------------------------------------------------
+# What's on this machine
+# ---------------------------------------------------------------------------
+_info_cache = {"at": 0, "value": None}
+INFO_TTL = 30
+
+
+def supported_machine():
+    """Container servers need Linux with systemd on amd64 or arm64."""
+    import platform as _pf
+    from core import platform as _platform
+    return _platform.name() in ("linux", "fake") and _pf.machine().lower() in ("x86_64", "amd64", "aarch64", "arm64")
+
+
+def available(refresh=False):
+    """{"docker": {"installed", "running", "version", "snap", "usable", "why"}, "podman": {...},
+    "supported": bool}. usable: New server and Run as may offer it."""
+    now = time.monotonic()
+    if not refresh and _info_cache["value"] is not None and now - _info_cache["at"] < INFO_TTL:
+        return json.loads(json.dumps(_info_cache["value"]))
+    supported = supported_machine()
+    try:
+        found = rt.info(timeout=10) if supported else {r: {"installed": False, "running": False, "version": None,
+                                                          "snap": False} for r in RUNTIMES}
+    except CommandError:
+        found = {r: {"installed": False, "running": False, "version": None, "snap": False} for r in RUNTIMES}
+    out = {"supported": supported}
+    for r in RUNTIMES:
+        row = dict(found.get(r) or {})
+        why = None
+        if not supported:
+            why = "Container servers need a Linux panel on a 64-bit PC or ARM machine."
+        elif row.get("snap") and not row.get("installed"):
+            why = "Docker from the snap store isn't supported; install the distribution's docker.io package."
+        elif not row.get("installed"):
+            why = f"{LABELS[r]} isn't installed on this machine."
+        elif not row.get("running"):
+            why = f"{LABELS[r]} is installed but not running." + (" Start it with: sudo systemctl start docker"
+                                                                   if r == "docker" else "")
+        row.update(usable=why is None, why=why)
+        out[r] = row
+    _info_cache.update(at=now, value=out)
+    return json.loads(json.dumps(out))
+
+
+def require(runtime):
+    if runtime not in RUNTIMES:
+        raise ContainerError("Run as must be Service, Docker or Podman.")
+    row = available()[runtime]
+    if not row["usable"]:
+        raise ContainerError(row["why"])
+
+
+def pull(runtime, major):
+    """Makes sure the Java image is on this machine (pulls it by digest). Raises ContainerError."""
+    img = image_for(major)
+    if rt.has_image(runtime, img):
+        return img
+    _log(f"[CONTAINERS] Downloading the Java {major} image for {LABELS[runtime]} ...")
+    try:
+        r = rt.pull(runtime, img)
+    except (CommandError, OSError) as e:
+        raise ContainerError(f"Couldn't download the Java {major} image: {e}")
+    if r.returncode != 0:
+        msg = (r.stderr or r.stdout or "").strip().splitlines()
+        text = msg[-1][:300] if msg else f"exit code {r.returncode}"
+        if "toomanyrequests" in text.lower() or "rate limit" in text.lower():
+            text += " (Docker Hub limits downloads; try again in a few hours)"
+        raise ContainerError(f"Couldn't download the Java {major} image: {text}")
+    return img
+
+
+# ---------------------------------------------------------------------------
+# Units
+# ---------------------------------------------------------------------------
+def slice_name(server):
+    """The per-server slice a Docker container sits in. A dash in a slice name means nesting,
+    so the name has none: "-" and "_" are written as _2d and _5f (unambiguous)."""
+    return "rp_" + server.replace("_", "_5f").replace("-", "_2d") + ".slice"
+
+
+def limit_unit(server):
+    """Where a server's memory and CPU are read and limited: its slice for Docker, else its service."""
+    return slice_name(server) if runtime_of(server) == "docker" else f"{server}.service"
+
+
+def _java_argv(xms, xmx, flags, launch):
+    if not (_HEAP_RE.fullmatch(xms or "") and _HEAP_RE.fullmatch(xmx or "")):
+        raise ContainerError("The memory setting isn't valid.")
+    if not _LAUNCH_RE.fullmatch(launch or ""):
+        raise ContainerError("The server's start command isn't one the panel knows.")
+    for f in flags:
+        if not _FLAG_RE.fullmatch(f):
+            raise ContainerError(f"The startup flag {f!r} can't be used in a container.")
+    return ["java", f"-Xms{xms}", f"-Xmx{xmx}", *flags, *launch.split(" "), "nogui"]
+
+
+def container_args(runtime, server, folder, major, uid, gid):
+    """The fixed options every container server gets (the walls around it)."""
+    args = ["--name", server, "--init", "--network", "host", "--user", f"{int(uid)}:{int(gid)}",
+            "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
+            "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777", "-e", "HOME=/tmp",
+            "--pids-limit", str(PIDS_LIMIT), "--stop-timeout", str(STOP_WAIT),
+            "-v", f"{folder}:{paths.CONTAINER_DATA}", "-w", paths.CONTAINER_DATA,
+            "--label", f"redstonepanel.server={server}"]
+    if runtime == "docker":
+        args += ["--restart", "no", "--cgroup-parent", slice_name(server),
+                 "--log-driver", "json-file", "--log-opt", f"max-size={LOG_MAX[0]}", "--log-opt", f"max-file={LOG_MAX[1]}"]
+    else:
+        args += ["--cgroups", "split", "--sdnotify", "conmon", "--log-driver", "passthrough"]
+    return args + [image_for(major)]
+
+
+def _quote(arg):
+    """One argument as systemd reads it from ExecStart (no shell; quotes and % escaped)."""
+    a = str(arg).replace("%", "%%")
+    if re.fullmatch(r"[A-Za-z0-9_@%+=:,./-]+", a):
+        return a
+    return '"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def unit_text(runtime, server, folder, major, xms, xmx, flags, launch, uid, gid):
+    """The minecraft-<name>.service unit of a container server."""
+    if runtime not in RUNTIMES:
+        raise ContainerError("Unknown runtime.")
+    prog = paths.DOCKER if runtime == "docker" else paths.PODMAN
+    argv = _java_argv(xms, xmx, flags, launch)
+    opts = container_args(runtime, server, folder, major, uid, gid)
+    line = lambda parts: " ".join(_quote(p) for p in parts)
+    head = f"""[Unit]
+Description=Minecraft Server ({server}, {LABELS[runtime]} container)
+After=network.target{' ' + paths.DOCKER_SERVICE if runtime == 'docker' else ''}
+"""
+    if runtime == "docker":
+        head += f"Requires={paths.DOCKER_SERVICE}\nPartOf={paths.DOCKER_SERVICE}\n"
+        body = f"""
+[Service]
+WorkingDirectory={folder}
+ExecStartPre=-{prog} stop -t {STOP_WAIT} {server}
+ExecStartPre=-{prog} rm {server}
+ExecStartPre={line([prog, 'create', *opts, *argv])}
+ExecStart={prog} start -a {server}
+ExecStop={prog} stop -t {STOP_WAIT} {server}
+ExecStopPost=-{prog} stop -t {STOP_WAIT} {server}
+"""
+    else:
+        body = f"""
+[Service]
+Type=notify
+NotifyAccess=all
+Delegate=yes
+WorkingDirectory={folder}
+ExecStart={line([prog, 'run', '--rm', '--replace', *opts, *argv])}
+ExecStop={prog} stop -t {STOP_WAIT} {server}
+"""
+    body += f"""SuccessExitStatus=143
+TimeoutStartSec=600
+TimeoutStopSec={STOP_WAIT * 2}
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target
+"""
+    return head + body
+
+
+def game_ids():
+    ids = rt.game_ids()
+    if not ids:
+        raise ContainerError("The minecraft account doesn't exist yet.")
+    return ids
+
+
+def forget_server(server):
+    """The server left the panel or became a plain service: its container (Docker keeps a
+    stopped one between starts), its slice's limits and its record go. Never raises."""
+    runtime = runtime_of(server)
+    if runtime == "docker":
+        try:
+            rt.remove(runtime, server)
+        except (CommandError, OSError):
+            pass
+    import shutil
+    shutil.rmtree(os.path.join(paths.UNIT_DIR, slice_name(server) + ".d"), ignore_errors=True)
+    delete_record(server)
+
+
+# ---------------------------------------------------------------------------
+# Java tools beside a container server (installers, map tools)
+# ---------------------------------------------------------------------------
+def tool_args(server, folder, major, argv, workdir=None, memory=None, mount_at=None, read_only=(),
+              low_priority=False):
+    """`run --rm` options for a Java tool on a container server's folder, as the game account.
+    The folder is mounted at /data, or at mount_at (its own path, for tools whose config files
+    hold host paths); read_only: more folders mounted read-only at their own paths."""
+    uid, gid = game_ids()
+    at = mount_at or paths.CONTAINER_DATA
+    args = ["--network", "host", "--user", f"{uid}:{gid}", "--cap-drop", "ALL",
+            "--security-opt", "no-new-privileges", "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777",
+            "-e", f"HOME={at}", "-v", f"{folder}:{at}"]
+    for extra in read_only:
+        args += ["-v", f"{extra}:{extra}:ro"]
+    args += ["-w", workdir or at, "--label", f"redstonepanel.tool={server}"]
+    if memory:
+        args += ["--memory", str(memory)]
+    if low_priority:
+        args += ["--cpu-shares", "2"]          # like nice 19: the game never waits for it
+    return args + [image_for(major), *argv]
+
+
+def inside(path, folder):
+    """A path in the server's folder as the container sees it."""
+    rel = os.path.relpath(path, folder)
+    if rel.startswith(".."):
+        raise ContainerError("That file isn't in the server's folder.")
+    return paths.CONTAINER_DATA if rel == "." else f"{paths.CONTAINER_DATA}/{rel.replace(os.sep, '/')}"
+
+
+def run_tool(runtime, server, folder, major, argv, log_path=None, timeout=None, workdir=None):
+    pull(runtime, major)
+    return rt.run_tool(runtime, tool_args(server, folder, major, argv, workdir), log_path=log_path, timeout=timeout)
+
+
+def run_map_tool(server, folder, argv, cwd, log_path, need, read_only=(), timeout=None):
+    """1.40: the map renderer or converter for a container server, in the newest Java image that
+    is at least `need`, with the server's folder at its own path (BlueMap's config files hold
+    paths) and the tools folder read-only. argv[0] (a host java) becomes the image's java.
+    Returns the CompletedProcess; raises ContainerError."""
+    runtime = runtime_of(server)
+    if not runtime:
+        raise ContainerError(f"{server} isn't a container server.")
+    fit = sorted(m for m in images() if m >= int(need))
+    if not fit:
+        raise ContainerError(f"There's no Java {need} image for drawing the map.")
+    major = fit[-1]
+    pull(runtime, major)
+    args = tool_args(server, folder, major, ["java", *argv[1:]], workdir=cwd, mount_at=folder,
+                     read_only=tuple(read_only), low_priority=True)
+    return rt.run_tool(runtime, args, log_path=log_path, timeout=timeout)
+
+
+# ---------------------------------------------------------------------------
+# After a stop: was it out of memory?
+# ---------------------------------------------------------------------------
+def oom_killed(server):
+    """True when the server's Docker or Podman container was stopped for using too much memory."""
+    runtime = runtime_of(server)
+    if not runtime:
+        return False
+    try:
+        data = rt.inspect(runtime, server)
+    except (CommandError, OSError):
+        return False
+    return bool(((data or {}).get("State") or {}).get("OOMKilled"))
+
+
+def running_detached(server):
+    """A Docker container that runs while its unit doesn't (the daemon crashed with
+    live-restore on, or someone restarted the container by hand)."""
+    if runtime_of(server) != "docker":
+        return False
+    try:
+        data = rt.inspect("docker", server)
+    except (CommandError, OSError):
+        return False
+    return bool(((data or {}).get("State") or {}).get("Running"))
+
+
+def watch(busy=()):
+    """1.40, from the panel's two-minute check: a Docker server whose container runs while its
+    unit doesn't is taken back under its unit (the start stops that container cleanly first, with
+    the same 90 seconds to save the world). Returns the servers taken back."""
+    from core.platform import services
+    done = []
+    for server, runtime in sorted(servers().items()):
+        if runtime != "docker" or server in busy:
+            continue
+        try:
+            if services.state(server, timeout=10) in ("active", "activating", "deactivating", "reloading"):
+                continue
+            if not running_detached(server):
+                continue
+            _log(f"[CONTAINERS] {server}'s Docker container was running without its service "
+                 "(Docker restarted it, or it was started by hand): starting the service so the panel "
+                 "manages it again.")
+            services.start(server, quiet=True)
+            done.append(server)
+        except (CommandError, OSError) as e:
+            _log(f"[CONTAINERS] Checking {server}'s container failed: {e}")
+    return done
+
+
+# ---------------------------------------------------------------------------
+# Install Docker / Install Podman (an apt job, like the Java runtimes page)
+# ---------------------------------------------------------------------------
+PACKAGES = {"docker": "docker.io", "podman": "podman"}
+APT_OPTS = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
+APT_ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+_job = {}
+_lock = threading.Lock()
+
+
+def job():
+    with _lock:
+        return dict(_job, lines=list(_job.get("lines", []))[-40:]) if _job else None
+
+
+def _line(text):
+    with _lock:
+        _job.setdefault("lines", []).append(text[:400])
+        del _job["lines"][:-400]
+
+
+def install(runtime, actor="admin"):
+    """Starts installing Docker (docker.io) or Podman from the distribution's packages."""
+    from core import platform as _platform
+    if runtime not in PACKAGES:
+        raise ContainerError("Choose Docker or Podman.")
+    if not supported_machine() or _platform.name() == "windows":
+        raise ContainerError("Docker and Podman can be installed from the panel on Linux panels only.")
+    info = available(refresh=True)[runtime]
+    if info.get("installed"):
+        raise ContainerError(f"{LABELS[runtime]} is already installed.")
+    if runtime == "docker" and info.get("snap"):
+        raise ContainerError("Docker from the snap store is installed. Remove it (sudo snap remove docker) "
+                             "before installing the docker.io package.")
+    with _lock:
+        if _job.get("state") == "running":
+            raise ContainerError(f"Already installing {LABELS[_job['runtime']]}; wait for it to finish.")
+        _job.clear()
+        _job.update(runtime=runtime, package=PACKAGES[runtime], actor=actor, state="running",
+                    started=int(time.time()), finished=None, error=None, lines=[])
+        snapshot = dict(_job)
+    threading.Thread(target=_run_install, args=(runtime,), daemon=True, name=f"install-{runtime}").start()
+    _log(f"[CONTAINERS] {actor} is installing {LABELS[runtime]} ({PACKAGES[runtime]}).")
+    return snapshot
+
+
+def _apt(args):
+    cmd = packages.manager_command(APT_OPTS, args)
+    _line("$ " + " ".join(cmd))
+    p = packages.start(cmd, env=APT_ENV)
+    for raw in p.stdout:
+        if raw.strip():
+            _line(raw.rstrip())
+    return p.wait()
+
+
+def _run_install(runtime):
+    error = None
+    try:
+        code = _apt(["update"])
+        if code != 0:
+            raise ContainerError("Couldn't update the package lists.")
+        code = _apt(["install", "-y", PACKAGES[runtime]])
+        if code != 0:
+            raise ContainerError(f"apt-get couldn't install {PACKAGES[runtime]} (exit code {code}).")
+        if runtime == "docker":
+            from core.platform import services
+            try:
+                services.other_control(paths.DOCKER_SERVICE, "start")
+            except Exception:
+                pass
+    except Exception as e:
+        error = str(e) or type(e).__name__
+    with _lock:
+        _job.update(state="failed" if error else "done", error=error, finished=int(time.time()))
+    available(refresh=True)
+    _log(f"[CONTAINERS] Installing {LABELS[runtime]} " + (f"failed: {error}" if error else "finished."))
+
+
+def _log(text):
+    from core import manager
+    manager.write_log(text)

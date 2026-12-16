@@ -727,6 +727,15 @@ def undo_info(server, d=None, info=None):
             "from": dict(rec.get("from") or {}, name=_label(rec.get("from"))),
             "to": dict(to, name=_label(to)), "available": reason is None, "reason": reason}
 
+def _runtime(server):
+    """"docker"/"podman" for a container server (1.40): its installers run in its Java image."""
+    from core import containers
+    return containers.runtime_of(server)
+
+def _container_kw(server):
+    runtime = _runtime(server)
+    return {"container": runtime} if runtime else {}
+
 def _unit_java(server):
     return manager.launch(server)["java"] or paths.DEFAULT_JAVA
 
@@ -855,7 +864,8 @@ def put_back(server, d, rec, start, sleep=time.sleep):
         staging = manager.game_temp_dir(d, ".redstonepanel-convert-")
         try:
             javaservers.install(staging, old["loader"], old.get("minecraft"),
-                                build=str(old.get("build") or "").replace("loader ", "") or None)
+                                build=str(old.get("build") or "").replace("loader ", "") or None,
+                                **_container_kw(server))
         except (javaservers.JavaServerError, javaservers.MissingJavaError, OSError) as e:
             manager.remove_game_tree(staging)
             raise ConvertError(f"{_label(old)} couldn't be downloaded again, so nothing was put back: {e}")
@@ -998,10 +1008,11 @@ def start_change(server, to, minecraft=None, confirm=None, install=(), actor="?"
     if p["confirm_name"] and (confirm or "").strip() != server:
         raise ConvertError(f"This change removes things mods added to the world. Type the server's name "
                            f"({server}) to confirm.")
-    try:
-        javaservers.choose_java(p["java"]["required"], p["to"]["minecraft"])
-    except javaservers.MissingJavaError as e:
-        raise manager.JavaMissing(e)
+    if not _runtime(server):                     # a container server's Java comes with its image
+        try:
+            javaservers.choose_java(p["java"]["required"], p["to"]["minecraft"])
+        except javaservers.MissingJavaError as e:
+            raise manager.JavaMissing(e)
     wanted = {i["equivalent"]["project"] for i in p["addons"]["items"] if i.get("equivalent")}
     install = [x for x in dict.fromkeys(str(i) for i in install or ()) if x in wanted]
     job = _Job(server, "convert", actor,
@@ -1026,7 +1037,8 @@ def run_change(server, p, install, actor, job, sleep=time.sleep):
     try:
         job.step("download")
         try:
-            info, java = javaservers.install(staging, to["loader"], to["minecraft"], current=old_info)
+            info, java = javaservers.install(staging, to["loader"], to["minecraft"], current=old_info,
+                                             **_container_kw(server))
         except (javaservers.JavaServerError, javaservers.MissingJavaError, OSError) as e:
             raise ConvertError(f"Downloading {_label(to)} failed, so nothing was changed: {e}")
         job.step("stop")

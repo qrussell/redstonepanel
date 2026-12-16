@@ -415,6 +415,13 @@ def firewall_watcher(every=120, first=20):
                 routerfwd.tick()
             except Exception as e:
                 write_log(f"[ROUTER] Updating the router's forwards failed: {e}")
+            try:                               # 1.40: a Docker container running without its unit
+                from core import containers
+                with _busy_lock:
+                    busy = set(_busy)
+                containers.watch(busy)
+            except Exception as e:
+                write_log(f"[CONTAINERS] Checking the containers failed: {e}")
             try:
                 sync_firewall()
             except Exception as e:             # never let this take the panel down
@@ -971,7 +978,9 @@ def _list_servers():
             # Minecraft version of the installed server, and (Java) the Java it needs vs. what's installed
             "version": ver["version"],
             "java_required": ver["java_required"],
-            "java_installed": unit_java_major(run["exec"]) if is_java else None,
+            "java_installed": (run.get("java_major") if run["runtime"] != "service" else unit_java_major(run["exec"]))
+                              if is_java else None,
+            "run_as": run["runtime"],
             "java_path": run["java"],
             "jvm_flags": _flags_of(svc) if is_java else None,
             "loader": ver.get("loader"),
@@ -1120,7 +1129,7 @@ def launch(server_name, exec_start=None):
     rec = containers.record(server_name)
     if rec is not None:
         out = {"edition": rec["edition"], "java": None, "runtime": rec["runtime"] or "container",
-               "exec": f"{rec['edition'] or ''} container"}
+               "exec": f"{rec['edition'] or ''} container", "java_major": rec.get("java")}
         out.update({k: rec[k] for k in ("xms", "xmx") if k in rec})
         return out
     if exec_start is None:
@@ -1285,7 +1294,10 @@ def reinstall_java(server_name, loader, version=None, build=None, current=None, 
     try:
         # Download next to the server first, so a failed download leaves it untouched
         # (Quilt, Forge and NeoForge run their installer there, as the minecraft user)
-        info, java = _install_java(staging, loader, version, current, build=build)
+        from core import containers
+        runtime = containers.runtime_of(server_name)
+        info, java = _install_java(staging, loader, version, current, build=build,
+                                   **({"container": runtime} if runtime else {}))
         if before_swap:
             before_swap(info)
         before = javaservers.launch_args(d, current)
@@ -1297,13 +1309,15 @@ def reinstall_java(server_name, loader, version=None, build=None, current=None, 
         _write_unit(server_name, d, "java", java=java, **launch_heap(run))
     return info, java
 
-def _install_java(d, loader="vanilla", version=None, current=None, build=None, snapshot=False, java_major=None):
-    """Downloads a Java server's jar into d. Returns (info, java path)."""
+def _install_java(d, loader="vanilla", version=None, current=None, build=None, snapshot=False, java_major=None,
+                  container=None):
+    """Downloads a Java server's jar into d. Returns (info, java path; "image:<major>" for a
+    container server, see javaservers.install)."""
     write_log(f"[SYSTEM] Downloading {javaservers.LOADERS.get(loader, loader)} {version or '(newest)'}"
               + (f" build {build}" if build else "") + " ...")
     try:
         info, java = javaservers.install(d, loader, version, current, build=build, snapshot=snapshot,
-                                         java_major=java_major)
+                                         java_major=java_major, **({"container": container} if container else {}))
     except javaservers.MissingJavaError as e:
         write_log(f"[WARNING] {e}")
         raise JavaMissing(e)
@@ -1314,6 +1328,17 @@ def _install_java(d, loader="vanilla", version=None, current=None, build=None, s
               + (f" (build {info['build']})" if info.get("build") else "")
               + f"; it needs Java {info['java_required']}, using {java}.")
     return info, java
+
+def java_required_for_folder(d):
+    """The Java major an existing Java server folder needs (8 when nothing says)."""
+    info = javaservers.read_info(d)
+    need = info.get("java_required") or (_java_jar_info(os.path.join(d, "server.jar")) or {}).get("java_required")
+    if not need and info.get("minecraft"):
+        try:
+            need = javaservers.mojang_version(info["minecraft"])["java_required"]
+        except javaservers.JavaServerError:
+            need = None
+    return int(need or 8)
 
 def java_for_folder(d):
     """The java to run an existing Java server folder with (import, restore)."""
@@ -1395,15 +1420,47 @@ def default_heap(meminfo=os.path.join(paths.PROC, "meminfo")):
         kb = 0
     return {"xms": "512M", "xmx": "1G"} if 0 < kb <= 3 * 1024 * 1024 else {"xms": "1G", "xmx": "2G"}
 
-def _write_unit(svc_name, mc_dir, edition, xms=None, xmx=None, java=paths.DEFAULT_JAVA, jvm=None):
+def _write_unit(svc_name, mc_dir, edition, xms=None, xmx=None, java=paths.DEFAULT_JAVA, jvm=None, run_as=None):
     """Writes the game server's systemd unit and reloads systemd (doesn't enable or start it).
     A Java server without a heap given gets default_heap().
     jvm: startup flags ({"preset", "extra"}, see core/deployopts.py) to store and use; None keeps
-    the ones stored for this server, {} removes them."""
-    from core import deployopts
+    the ones stored for this server, {} removes them.
+    run_as (1.40): "docker" or "podman" makes it a container server, "service" a plain one; None
+    keeps what it is. A container server's Java is its image's: java is then "image:<major>",
+    or a machine path that is ignored (the record keeps the major)."""
+    from core import deployopts, containers
     if not (xms and xmx):
         heap = default_heap()
         xms, xmx = xms or heap["xms"], xmx or heap["xmx"]
+    rec = containers.record(svc_name)
+    runtime = run_as if run_as in containers.RUNTIMES else None if run_as == "service" else (rec or {}).get("runtime")
+    if run_as == "service" and rec:
+        containers.delete_record(svc_name)
+    if runtime and edition == "java":
+        if jvm is not None:
+            deployopts.set_flags(svc_name, jvm)
+        flags = deployopts.get_flags(svc_name)
+        if flags and flags.get("preset") == "aikar":
+            xms = xmx
+        info = javaservers.read_info(mc_dir)
+        major = javaservers.image_java_major(java) or (rec or {}).get("java")
+        if not major:
+            try:
+                major = containers.image_major(info.get("java_required") or java_required_for_folder(mc_dir),
+                                               info.get("java_max"))
+            except containers.ContainerError as e:
+                raise ServerError(str(e))
+        uid, gid = containers.game_ids()
+        try:
+            text = containers.unit_text(runtime, svc_name, mc_dir, major, xms, xmx,
+                                        deployopts.unit_flags(flags, xmx), javaservers.launch_args(mc_dir, info), uid, gid)
+        except containers.ContainerError as e:
+            raise ServerError(str(e))
+        containers.write_record(svc_name, runtime, "java", major, xms, xmx)
+        with open(_unit_path(svc_name), "w") as f:
+            f.write(text)
+        services.reload()
+        return
     if edition == "bedrock":
         exec_start = console.start_command(svc_name, mc_dir, "./" + paths.BEDROCK_PROGRAM, paths.SCREEN)
         env_vars = "Environment=\"LD_LIBRARY_PATH=.\""
@@ -1542,6 +1599,8 @@ def remove_server(server_name, keep_world, note=None):
     sleep.forget(server_name)                   # sleep mode (1.26): let go of its port, forget the choice
     services.stop(server_name, elevate=True)
     services.disable(server_name, elevate=True)
+    from core import containers                  # 1.40: its container and record go with the unit
+    containers.forget_server(server_name)
 
     if os.path.exists(_unit_path(server_name)):
         os.remove(_unit_path(server_name))
@@ -1948,8 +2007,9 @@ def _reserve_like(prefer):
     return None
 
 def import_transferred(root, edition, prefer_name=None, heap=None, java=None, start=True, on_placed=None, jvm=None,
-                       boot=True, sleep_minutes=None):
+                       boot=True, sleep_minutes=None, run_as=None):
     """A server folder moved or copied from another cluster member (1.16), unpacked at root.
+    run_as (1.40): "docker" or "podman" keeps it in a container (java is then "image:N").
     Keeps prefer_name and the server's ports when they're free here, else picks others.
     on_placed(name) is called once the folder is in place, so a failure after it can be undone.
     Returns {name, port, old_port, renamed}."""
@@ -1982,7 +2042,8 @@ def import_transferred(root, edition, prefer_name=None, heap=None, java=None, st
         open_server_firewall(name, edition, mc_dir)
         ensure_minecraft_user(mc_dir)
         system.give_to_game_account(mc_dir)
-        _write_unit(name, mc_dir, edition, **heap, **({"java": java} if java else {}), jvm=jvm or {})
+        _write_unit(name, mc_dir, edition, **heap, **({"java": java} if java else {}), jvm=jvm or {},
+                    **({"run_as": run_as} if run_as else {}))
         bootstart.remember(name, boot is not False)      # Start at boot (1.25): as it was on the old member
         from core import sleep
         sleep.remember(name, sleep_minutes)             # sleep mode (1.26): the same
@@ -2145,6 +2206,13 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
     if edition == "bedrock":
         require_bedrock_machine()
         require_console()
+    run_as = plan.get("run_as")
+    if run_as:
+        from core import containers
+        try:
+            containers.require(run_as)
+        except containers.ContainerError as e:
+            raise ServerError(str(e))
 
     if plan.get("name") or plan.get("port"):
         svc_name, port = _reserve_chosen(edition, plan.get("name"), plan.get("port"))
@@ -2166,7 +2234,8 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
         if edition == "java":
             try:
                 info, java = _install_java(mc_dir, loader, version, build=plan.get("build"),
-                                           snapshot=plan.get("snapshot", False), java_major=plan.get("java"))
+                                           snapshot=plan.get("snapshot", False), java_major=plan.get("java"),
+                                           **({"container": run_as} if run_as else {}))
             except (DependencyError, ServerError):
                 shutil.rmtree(mc_dir, ignore_errors=True)    # nothing useful in it yet
                 raise
@@ -2206,7 +2275,7 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
             half = max(512, deployopts.heap_bytes(plan["heap"]) // 1024 ** 2 // 2)
             heap = {"xms": f"{half}M" if half % 1024 else f"{half // 1024}G", "xmx": plan["heap"]}
         _write_unit(svc_name, mc_dir, edition, **heap, **({"java": java} if java else {}),
-                    jvm=plan.get("flags") or {})
+                    jvm=plan.get("flags") or {}, run_as=run_as)
         if template_id:
             # After daemon-reload, so systemd already knows the new unit's working directory
             apply_template_to_server(svc_name, template_id, edition=edition)
@@ -2231,6 +2300,56 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
         return svc_name
     finally:
         _release_name(svc_name)
+
+RUN_AS = ("service", "docker", "podman")
+
+def set_run_as(server_name, to, actor="admin"):
+    """Maintenance > Run as (1.40): runs a Java server as a plain service or isolated in a Docker
+    or Podman container. The folder doesn't change, so it is a stop, a new unit and a start (if
+    it was running), and it can be switched back. Returns {"run_as", "java"}."""
+    from core import containers, perf
+    _check_server(server_name)
+    if to not in RUN_AS:
+        raise ServerError("Run as is Service, Docker or Podman.")
+    run = launch(server_name)
+    if run["edition"] != "java":
+        raise ServerError("Bedrock servers run as a service for now; containers are for Java servers.")
+    current = containers.runtime_of(server_name) or "service"
+    if current == to:
+        raise ServerError(f"{server_name} already runs as {'a service' if to == 'service' else containers.LABELS[to]}.")
+    from core import transfer
+    if transfer.is_moving(server_name):
+        raise ServerError(f"{server_name} is being moved; switch it once the move is done.")
+    d = get_server_dir(server_name)
+    try:
+        if to == "service":
+            java = java_for_folder(d)                 # JavaMissing: the panel offers to install it
+        else:
+            containers.require(to)
+            info = javaservers.read_info(d)
+            major = containers.image_major(java_required_for_folder(d), info.get("java_max"))
+            containers.pull(to, major)                # before stopping anything
+            java = f"{javaservers.IMAGE_JAVA}{major}"
+    except containers.ContainerError as e:
+        raise ServerError(str(e))
+    was_running = services.is_active(server_name)
+    write_log(f"[CONTAINERS] {actor} is switching {server_name} from "
+              f"{'a service' if current == 'service' else containers.LABELS[current]} to "
+              f"{'a service' if to == 'service' else containers.LABELS[to]}.")
+    perf.on_server_removed(server_name, purged=False)     # its limits move to the new unit below
+    if was_running:
+        services.stop(server_name, elevate=True)
+    heap = launch_heap(run)
+    if current != "service":
+        containers.forget_server(server_name)
+    _write_unit(server_name, d, "java", java=java, **heap, run_as=to)
+    perf.on_server_restored(server_name)
+    bootstart.apply(server_name)
+    if was_running:
+        services.start(server_name)
+    write_log(f"[CONTAINERS] {server_name} now runs as {'a service' if to == 'service' else 'a ' + containers.LABELS[to] + ' container'}"
+              f"{' on ' + java if to == 'service' else ' with Java ' + java[len(javaservers.IMAGE_JAVA):]}.")
+    return {"run_as": to, "java": java}
 
 def read_permissions(server_name):
     d = get_server_dir(server_name)

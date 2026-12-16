@@ -537,7 +537,22 @@ def _voice_context(server, sources):
     return {"voice_users": users, "voice_config": mine["path"] if mine else None,
             "voice_moved": moved["new"] if moved and moved.get("old") == port else None}
 
+def _container_oom(server, env):
+    """1.40: a Docker server's memory limit is on its slice, so systemd reports a plain exit
+    (status 137) for the unit; the container itself says whether it was out of memory."""
+    env = env or {}
+    if env.get("SERVICE_RESULT") in (None, "", "success", "oom-kill") or not NAME_RE.fullmatch(server or ""):
+        return env
+    try:
+        from core import containers
+        if containers.oom_killed(server):
+            return dict(env, SERVICE_RESULT="oom-kill")
+    except Exception:
+        pass
+    return env
+
 def analyze(server, base, edition=None, env=None, now=None):
+    env = _container_oom(server, env)
     sources, bedrock = gather(server, base, edition, env, now)
     return analyze_texts(server, sources, env, now,
                          installed=None if bedrock else _installed(server),

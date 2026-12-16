@@ -47,6 +47,7 @@ are checked before anything is downloaded, so a taken name or port fails straigh
 | --- | --- |
 | **Server** | The name (it becomes `minecraft-NAME`) and the game port. |
 | **Software** (Java) | **Build**: a specific Paper or Purpur build, or Fabric, Quilt, Forge or NeoForge version, instead of the newest stable one, for when a plugin or mod needs a known one. **Show snapshots and pre-releases** (Vanilla) lists the current test versions in **Minecraft Version**. **Java**: an installed Java to run on, never older than the version needs. |
+| **Run as** (Java, Linux, 1.40) | **Service** (the default), **Docker container** or **Podman container**: whether the server runs as an ordinary service or walled off in its own container, with Java from the container image. A choice is greyed out until that runtime is installed and running; admins get **Install Docker** / **Install Podman** buttons. See [Choosing how a server runs](guides/choosing-how-a-server-runs.md). |
 | **Memory** (Java) | **Heap**: Java's memory. Refused if it would leave less than 1 GB for the system. |
 | **Hard limits** | A hard memory limit (Automatic for Java: the heap plus room for Java) and a CPU limit in cores, the same as **Maintenance → Memory and limits**. |
 | **Startup flags** (Java) | **Aikar's flags**, the usual tuning for Paper, and for admins extra flags: `-XX:` options, `-D` properties and `-Xss` only. |

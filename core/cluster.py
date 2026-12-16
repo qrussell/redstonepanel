@@ -38,16 +38,18 @@ from core.platform import certs, paths
 
 CLUSTER_DIR = os.path.join(DATA_DIR, "cluster")
 
-CLUSTER_API = 11                # the master<->node contract version (see hello()); 3: moving servers (1.16),
+CLUSTER_API = 12                # the master<->node contract version (see hello()); 3: moving servers (1.16),
                                 # 4: backup copies on another member (1.16.8), 5: pre-copy moves (1.16.13),
                                 # 6: New server's Advanced options and moves that keep startup flags (1.17.2),
                                 # 7: Purpur, Quilt, Forge, NeoForge and modpacks (1.20),
                                 # 8: the terminal, through the master (1.21.10),
                                 # 9: Windows members; moves to Windows check file names first (1.24),
                                 # 10: the master's admins open a node's panel signed in (1.25),
-                                # 11: the master's admins check for updates and update a node (1.35.2)
+                                # 11: the master's admins check for updates and update a node (1.35.2),
+                                # 12: servers in Docker or Podman: Run as, installing a runtime (1.40)
 MIXED_API = 9                   # a node needs this to be told a move goes to Windows (export for_windows)
 UPDATE_API = 11                 # a node needs this for Check for updates / Update now from the master
+CONTAINERS_API = 12             # a node needs this for Run as: Docker / Podman and Install Docker / Podman
 SIGN_IN_API = 10                # a node needs this for Open dashboard (signed in) from the master
 TERMINAL_API = 8                # a node needs this for a terminal from the master
 LOADERS_API = 7                 # a node needs this for the 1.20 server types and modpacks
@@ -103,6 +105,9 @@ NODE_ROUTES = (
     ("POST", r"/api/cluster/templates"),
     ("GET", r"/api/java/(versions|requirement|runtimes|runtimes/job)"),
     ("POST", r"/api/java/runtimes/(install|remove)"),
+    # 1.40: Docker and Podman on the node (what it has, installing them); Run as is a server route
+    ("GET", r"/api/containers(/job)?"),
+    ("POST", r"/api/containers/install"),
     # 1.16: moving and copying servers between members (cluster plumbing: never proxied)
     ("POST", r"/api/cluster/transfers/(export|import)"),
     ("GET|PUT", r"/api/cluster/transfers/[0-9a-f]{32}/archive"),
@@ -567,8 +572,18 @@ def hello():
     cert = s["cert_file"] if s["https_mode"] == "custom" else node_crt()
     return {"name": panel_settings.display_name(s), "version": panel_version(), "cluster_api": CLUSTER_API,
             "platform": this_system(), "machine": platform.machine(), "cluster_id": st.get("cluster_id"), "cert_expires": cert_expires(cert),
-            "https_mode": s["https_mode"], "terminal": terminal.node_fields(),
+            "https_mode": s["https_mode"], "terminal": terminal.node_fields(), "containers": _containers_hello(),
             "master_sign_in": s.get("master_sign_in") is not False}
+
+
+def _containers_hello():
+    """1.40: which runtimes this member can run servers in ({"docker": bool, "podman": bool})."""
+    try:
+        from core import containers
+        info = containers.available()
+        return {r: bool(info[r]["usable"]) for r in containers.RUNTIMES}
+    except Exception:
+        return {"docker": False, "podman": False}
 
 
 def this_system():

@@ -199,13 +199,37 @@ def parse_show(text):
     return units
 
 
+# What a Docker container server's slice answers instead of its service (1.40): the service only
+# holds the `docker start -a` client, the game runs in the slice (docs/design/docker.md)
+SLICE_PROPS = ("MemoryCurrent", "CPUUsageNSec", "MemoryMax", "CPUQuotaPerSecUSec")
+
+
 def systemctl_show(units, props=UNIT_PROPS):
     if not units:
         return {}
+    slices = {}
     try:
-        return parse_show(services.show_many(units, props, timeout=10))
+        from core import containers
+        docker = {s for s, r in containers.servers().items() if r == "docker"}
+        slices = {u: containers.slice_name(u[:-len(".service")]) for u in units
+                  if u.endswith(".service") and u[:-len(".service")] in docker}
+    except Exception:
+        slices = {}
+    wanted = [p for p in props if p in SLICE_PROPS]
+    ask = list(units) + (sorted(set(slices.values())) if wanted else [])
+    if wanted and "Id" not in props:
+        props = ("Id",) + tuple(props)
+    try:
+        shown = parse_show(services.show_many(ask, props, timeout=10))
     except CommandError:
         return {}
+    for unit_name, slice_unit in slices.items():
+        row, sl = shown.get(unit_name), shown.pop(slice_unit, None)
+        if row is not None and sl:
+            for p in wanted:
+                if p in sl:
+                    row[p] = sl[p]
+    return shown
 
 
 def failed_units():
@@ -569,6 +593,7 @@ def _servers(listed, shown, unit_cpu, fw):
             "next_backup": _unix(bt.get("NextElapseUSecRealtime")) if bt.get("LoadState") == "loaded" else None,
             "next_restart": next_restart,
             "java_required": s.get("java_required"), "java_installed": s.get("java_installed"),
+            "run_as": s.get("run_as") or "service",
             "firewall_open": None if missing is None else not missing,
             "firewall_missing": missing or [],
             "reserved_ports": [{"port": p, "start": c[0], "end": c[1]} for p, c in reserved],

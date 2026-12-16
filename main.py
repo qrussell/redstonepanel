@@ -11,6 +11,7 @@ import core.files as files
 import core.mods as mods
 import core.catalog as catalog
 import core.runtimes as runtimes
+import core.containers as containers
 import core.selfupdate as selfupdate
 import core.phantom as phantom
 import core.host as host
@@ -1942,6 +1943,45 @@ def remove_java_runtime(request: Request, req: JavaChoice):
 @app.post("/api/servers/{server_name}/java")
 def choose_server_java(request: Request, server_name: str, req: JavaChoice):
     return _runtime_call(request, runtimes.use, server_name, req.major, actor=request.state.user["username"])
+
+# 1.40: servers in Docker or Podman (docs/design/docker.md). Only a runtime from a fixed list and a
+# server name ever reach core/containers.py: never an image, mount or option.
+class RuntimeChoice(BaseModel):
+    runtime: str
+
+class RunAsChoice(BaseModel):
+    run_as: str
+
+def _containers_call(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except containers.ContainerError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except manager.ServerError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.get("/api/containers")
+def containers_status(request: Request):
+    """What New server and Run as may offer on this machine, and the Java images (1.40)."""
+    info = containers.available(refresh=request.query_params.get("refresh") == "1")
+    info["images"] = sorted(containers.images())
+    info["servers"] = containers.servers()
+    return info
+
+@app.get("/api/containers/job")
+def containers_job(request: Request):
+    _require_admin(request, "install Docker or Podman")
+    return {"job": containers.job()}
+
+@app.post("/api/containers/install")
+def containers_install(request: Request, req: RuntimeChoice):
+    _require_admin(request, "install Docker or Podman")
+    return _containers_call(containers.install, req.runtime, actor=request.state.user["username"])
+
+@app.post("/api/servers/{server_name}/run-as")
+def server_run_as_api(request: Request, server_name: str, req: RunAsChoice):
+    _require_admin(request, "change how a server runs")
+    return _containers_call(manager.set_run_as, server_name, req.run_as, actor=request.state.user["username"])
 
 class JvmFlags(BaseModel):
     preset: str = "none"

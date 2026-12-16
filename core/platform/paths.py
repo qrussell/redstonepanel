@@ -51,6 +51,13 @@ SCREEN = "/usr/bin/screen"                           # holds the Bedrock console
 BEDROCK_PROGRAM = "bedrock_server"                   # Bedrock Dedicated Server's program in its folder
 BEDROCK_DOWNLOAD = "serverBedrockLinux"              # its downloadType in Mojang's download-links API
 
+# Containers (1.40): servers in Docker or Podman, docs/design/docker.md
+DOCKER = "/usr/bin/docker"                           # the distribution's docker.io package
+PODMAN = "/usr/bin/podman"
+SNAP_DOCKER = "/snap/bin/docker"                     # snap Docker: not supported (its service has another name)
+DOCKER_SERVICE = "docker.service"
+CONTAINER_DATA = "/data"                             # where a server's folder is mounted inside its container
+
 # The machine
 PROC = "/proc"
 OS_RELEASE = "/etc/os-release"
