@@ -309,19 +309,19 @@ class PortOwner(unittest.TestCase):
     """A container server's own Java holds its ports: the port checks must see it as that server."""
     def test_cgroup_unit(self):
         from core.platform.linux import system as L
-        self.assertEqual(L.cgroup_unit("0::/system.slice/minecraft-java.service\n"), "minecraft-java.service")
-        self.assertEqual(L.cgroup_unit("0::/system.slice/minecraft-p.service/libpod-payload-0123\n"),
+        self.assertEqual(L._cgroup_unit("0::/system.slice/minecraft-java.service\n"), "minecraft-java.service")
+        self.assertEqual(L._cgroup_unit("0::/system.slice/minecraft-p.service/libpod-payload-0123\n"),
                          "minecraft-p.service")
-        self.assertEqual(L.cgroup_unit("0::/rp_minecraft_2dmy_5fsrv.slice/docker-0123.scope\n", scopes=True),
+        self.assertEqual(L._cgroup_unit("0::/rp_minecraft_2dmy_5fsrv.slice/docker-0123.scope\n", scopes=True),
                          "minecraft-my_srv.service")
-        self.assertEqual(L.cgroup_unit("0::/system.slice/docker-0123.scope\n", scopes=True), "docker-0123.scope")
-        self.assertEqual(L.cgroup_unit("0::/system.slice/docker-0123.scope\n"), "")
-        self.assertEqual(L.cgroup_unit("0::/rp_minecraft_2djava.slice/docker-1.scope\n"), "minecraft-java.service")
+        self.assertEqual(L._cgroup_unit("0::/system.slice/docker-0123.scope\n", scopes=True), "docker-0123.scope")
+        self.assertEqual(L._cgroup_unit("0::/system.slice/docker-0123.scope\n"), "")
+        self.assertEqual(L._cgroup_unit("0::/rp_minecraft_2djava.slice/docker-1.scope\n"), "minecraft-java.service")
 
     def test_slice_round_trip(self):
         from core.platform.linux import system as L
         for name in ("minecraft-java", "minecraft-my_srv-2", "minecraft-a_2d"):
-            self.assertEqual(L.cgroup_unit(f"0::/{C.slice_name(name)}/docker-x.scope"), f"{name}.service")
+            self.assertEqual(L._cgroup_unit(f"0::/{C.slice_name(name)}/docker-x.scope"), f"{name}.service")
 
 
 class DeployOptions(unittest.TestCase):

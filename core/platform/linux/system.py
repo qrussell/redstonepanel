@@ -22,7 +22,7 @@ GAME_ACCOUNT = "minecraft"          # game servers run as this account and own t
 _RP_SLICE_RE = re.compile(r"^rp_([A-Za-z0-9_.@]+)\.slice$")
 
 
-def cgroup_unit(text, scopes=False):
+def _cgroup_unit(text, scopes=False):
     """The service a process belongs to, from /proc/PID/cgroup: the deepest *.service in the path
     (a Podman server's Java sits in libpod-payload-... under minecraft-NAME.service), or, for a
     Docker server (1.40), its rp_<escaped name>.slice mapped back to minecraft-NAME.service.
@@ -650,7 +650,7 @@ def game_programs(names=("java", "bedrock_server")):
             except KeyError:
                 user = str(st.st_uid)
             with open(os.path.join(base, "cgroup")) as f:
-                service = cgroup_unit(f.read())
+                service = _cgroup_unit(f.read())
             started = None
             if boot is not None:
                 with open(os.path.join(base, "stat")) as f:
@@ -765,7 +765,7 @@ def _process(pid):
             pass
     try:
         with open(os.path.join(base, "cgroup")) as f:
-            unit = cgroup_unit(f.read(), scopes=True)
+            unit = _cgroup_unit(f.read(), scopes=True)
         if unit:
             info["service"] = unit
     except OSError:
