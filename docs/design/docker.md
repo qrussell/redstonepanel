@@ -65,13 +65,18 @@ WorkingDirectory=/opt/minecraft-java-2
 ExecStart=/usr/bin/docker start -a minecraft-java-2
 ExecStop=/usr/bin/docker stop -t 90 minecraft-java-2
 ExecStopPost=-/usr/bin/docker stop -t 90 minecraft-java-2
+SuccessExitStatus=143
 TimeoutStopSec=180
 Restart=on-failure
 RestartSec=20
 ```
 
-The container itself is created once with `--restart no` (systemd is the only supervisor) and
-`--cgroup-parent=minecraft-java-2.slice` (see "Memory, CPU and limits" below).
+The container itself is created once with `--restart no` (systemd is the only supervisor),
+`--init` (Java must not be PID 1: without an init it ignored SIGTERM after a restart by hand and
+was killed without saving, see the spike), `--tmpfs /tmp:exec` (Paper loads native libraries from
+`/tmp`) and `--cgroup-parent=<escaped name>.slice` (see "Memory, CPU and limits" below).
+`SuccessExitStatus=143` is in the unit itself, not only in the package's drop-in, so it still holds
+after the panel is removed.
 
 **The stop lives in the unit, not in the panel.** The package's drop-in runs `redstonepanel
 stop-unit` first (it types Bedrock's `stop`), then the unit's own `ExecStop` runs `docker stop`,
@@ -86,14 +91,21 @@ The waits are one budget: Bedrock's 75 s in stop-unit plus `docker stop -t 90` m
 [Service]
 Type=notify
 NotifyAccess=all
+Delegate=yes
 WorkingDirectory=/opt/minecraft-java-2
 ExecStart=/usr/bin/podman run --rm --replace --name minecraft-java-2 --sdnotify=conmon \
-    --cgroups=split --network host --user <minecraft uid>:<gid> ... <image>
+    --cgroups=split --init --tmpfs /tmp:exec --network host --user <minecraft uid>:<gid> ... <image>
 ExecStop=/usr/bin/podman stop -t 90 minecraft-java-2
+SuccessExitStatus=143
 TimeoutStopSec=180
 Restart=on-failure
 RestartSec=20
 ```
+
+`Delegate=yes` is required: without it, `systemctl set-property` (how the panel applies limits
+live) strips the controllers from Podman's sub-cgroup and its stats stop working (spike, case 8).
+Podman's "ready" means the container started, not the server: a server that fails at once still
+shows a successful start, so crash detection must not trust the start result alone.
 
 Podman fits systemd better: the game stays inside the unit's own cgroup, so memory and CPU limits,
 the performance card and `limit_counters` work unchanged. With Docker they must be read and set on
@@ -113,13 +125,19 @@ near zero and the limits would cap the client, not the game.
 
 So both runtimes are made to put the game in a cgroup systemd knows:
 
-- **Podman:** `--cgroups=split` already keeps the game inside the unit's cgroup. Nothing changes.
-- **Docker:** the container is created with `--cgroup-parent=minecraft-<name>.slice` (Docker's
+- **Podman:** `--cgroups=split` with `Delegate=yes` keeps the game inside the unit's cgroup.
+  Nothing changes for the panel (spike: service 1.41 GB, `podman stats` 1.39 GB).
+- **Docker:** the container is created with `--cgroup-parent=<escaped name>.slice` (Docker's
   systemd cgroup driver, the default on cgroup v2). The panel reads numbers and sets limits on that
-  slice instead of the service, through `services`, so callers don't change.
-- If the spike (below) shows the slice doesn't work on a supported system, `services.show_many`
-  merges `docker stats` into the same fields and limits use `docker update`. Either way no caller
-  outside `core/platform` learns about Docker.
+  slice instead of the service, through `services`, so callers don't change (spike: slice 1.82 GB,
+  service 10 MB; a slice `MemoryMax` applied at once).
+- The slice name is the server name escaped with `systemd-escape`, because a dash in a slice name
+  means nesting: unescaped, one server's slice can sit inside another's and inherit its limits.
+- Every `MemoryMax` comes with `MemorySwapMax=0`: with only a slice limit the game went to swap
+  instead of being stopped (spike, case 7).
+- Servers the panel didn't make (1.43) have no slice; for them `services.show_many` merges `docker
+  stats` into the same fields and limits use `docker update`. Either way no caller outside
+  `core/platform` learns about Docker.
 
 ### Java, heap and flags: one lookup
 
@@ -154,10 +172,29 @@ isolation goal:
 container (Docker or Podman, both supported). Services get no extra sandbox; isolation is what the
 container choice is for.
 
-### What was tested for this plan (Docker)
+### The spike with a real server (16 Dec 2026)
 
-15 Dec 2026, Docker 29.10.1 with a small stand-in server that saves on SIGTERM or `stop`. **Not yet
-tested:** real Minecraft images, the unit under systemd, and cgroup v2 (the test machine had v1).
+Ubuntu 24.04 with systemd 255 and cgroup v2 (a throwaway systemd container on Superman's Docker
+Desktop), Docker 29.1.3 and Podman 4.9.3, Paper 1.21.11 build 133 on `eclipse-temurin:21-jre`.
+**Both save the world on a normal stop, on a reboot and when the server crashes, and a per-server
+slice carries Docker's memory and CPU.** The units above already include its fixes.
+
+| # | Case | Docker | Podman | So the design |
+| --- | --- | --- | --- | --- |
+| 1 | `systemctl stop` | Saved in 2 s, exit 143, unit succeeds | Saved in 2 s, but the unit ended failed (143) | `SuccessExitStatus=143` in both units |
+| 2 | The unit's main process killed (-9) | The container kept running; `ExecStopPost` stopped it with a save; restarted after 20 s | Main process is conmon; killing it: systemd stopped Java with a save, restarted | As planned |
+| 3 | Restart by hand (`docker restart` / `podman stop`) | **Without `--init`: the new server ignored SIGTERM and was killed after 90 s without saving (2 of 2).** With `--init`: saved at once, but the server stays down | Saved, restarted after 20 s | `--init` in both. The panel restarts a Docker server stopped this way (see 6 below) |
+| 4 | Docker daemon restarted | Saved (`PartOf=` stops the unit first), back in about 8 s | n/a | As planned |
+| 5 | `live-restore` on | Planned daemon restart: as 4. **Daemon crash: Java kept running, the unit stuck in "auto-restart"**; a start re-attached | n/a | The panel watches for "container running, unit not active" |
+| 6 | Crash (SEGV, missing jar) | 139 and 1, unit restarts | 139 and 1, but `systemctl start` reported success | Crash detection reads the exit, not the start result |
+| 7 | Out of memory | 137, `OOMKilled=true` (with `--memory` and with the slice's `MemoryMax`) | `--memory`: `Result=oom-kill`, 137. **Slice `MemoryMax` alone: no OOM, 1.3 GB went to swap** | Every `MemoryMax` comes with `MemorySwapMax=0` |
+| 8 | Memory and CPU numbers | Slice 1.82 GB, service 10 MB, `docker stats` 1.61 GiB. Slice `MemoryMax=900M` applied at once | Service 1.41 GB, `podman stats` 1.39 GB. Without `Delegate=yes`, `set-property` broke stats | Docker reads the slice, Podman the service; `Delegate=yes` |
+| 9 | Reboot | Saved, back up, world intact | Saved, back up, world intact | As planned |
+
+Slice names are escaped (`systemd-escape`): a dash nests a slice, so `minecraft-spike-p.slice`
+landed inside `minecraft-spike.slice` and would have inherited its limits.
+
+The earlier test with a stand-in server (15 Dec 2026, Docker 29.10.1, cgroup v1):
 
 | Test | Result | So the design |
 | --- | --- | --- |
@@ -173,19 +210,10 @@ tested:** real Minecraft images, the unit under systemd, and cgroup v2 (the test
 | A file in a named volume, read as its owner | **Permission denied**: `/var/lib/docker` is closed to everyone but root | Named volumes are bind-mounted into the servers folder (tested: readable) |
 
 
-Podman needs the same table, and both need the rows below, in the spike that comes **before** 1.40
-is built (see "Groundwork"), because the answers decide the unit design:
-
-- exit codes through `docker start -a` (not only `docker run`), including the server's crash code;
-- an out-of-memory kill: the client returns 137, so crash explanations must ask `docker inspect`
-  for `State.OOMKilled` instead of systemd's result;
-- `--cgroup-parent=<name>.slice`: the slice's memory, CPU and limits really cover the game;
-- the daemon restarted with `live-restore` on: the containers keep running but the client
-  detaches, so `PartOf=` stops the unit and its stop hook would stop the game; the unit must
-  re-attach instead, or the panel refuses `live-restore`;
-- snap Docker (Ubuntu's installer offers it): its service is `snap.docker.dockerd.service` and its
-  program `/snap/bin/docker`, so `Requires=docker.service` fails. Refused with a reason unless the
-  spike shows a clean way to support it.
+Still to check before 1.40 ships: snap Docker (Ubuntu's installer offers it; its service is
+`snap.docker.dockerd.service` and its program `/snap/bin/docker`, so `Requires=docker.service`
+fails): refused with a reason for now. A Bedrock server in a container is tested before Bedrock is
+offered (choice 5).
 
 ### Release 1.40: new servers in a container
 
@@ -204,7 +232,7 @@ and the walls around it:
 - `--network host`: ports, ufw, RCON on 127.0.0.1, port forwarding and the port check stay exactly
   as they are.
 - Only the server's folder is mounted. `--user` the `minecraft` account, `--cap-drop ALL`,
-  `--security-opt no-new-privileges`, `--read-only` with a `/tmp` in memory, `HOME` set to that
+  `--security-opt no-new-privileges`, `--read-only` with a `/tmp` in memory (`exec` allowed: Paper loads native libraries there), `--init`, `HOME` set to that
   `/tmp` (the account has no home in the image; Java's preferences and some mods write there), and a
   process limit.
 - Logs go to the journal only (`--log-driver none` for Docker, `passthrough` for Podman), so no second
@@ -464,11 +492,8 @@ choice below.
 None of this needs Docker on anyone's machine, and each piece can ship in a small release of its
 own, in version order, if that suits:
 
-1. **The spike** (a day or two): the tested table above, for Podman too, plus the extra rows (exit
-   codes through `docker start -a`, OOM, `--cgroup-parent`, `live-restore`, snap Docker), with a real
-   Paper server under systemd on Ubuntu 24.04 with cgroup v2, stopped, killed, rebooted and with the
-   runtime upgraded under it. If the world isn't saved every time, the units change before 1.40 is
-   built.
+1. **The spike**: done 16 Dec 2026 (the table above). Docker and Podman both saved the world every
+   time once the units had the fixes now in them.
 2. **`manager.launch(server)`**: the one lookup for Java, heap, flags and runtime; every `ExecStart`
    reader moves to it with no change in behaviour.
 3. **`run_as()` answers from the record** when there is one, with a test that it never answers root
@@ -492,7 +517,11 @@ Items 2 and 3 are built in draft MR !390.
   `docker update`, as the spike decides).
 - Container units carry their own `docker stop` / `podman stop`. `run.py` `stop-unit` (with
   `core/notify.py`) keeps typing Bedrock's `stop` first.
-- `core/crashes.py`: exit 137 checked against `State.OOMKilled`.
+- `core/crashes.py`: exit 137 checked against `State.OOMKilled`; a Podman start that "succeeded"
+  is not taken as a running server.
+- A watcher (in the panel's existing minute check): a container running while its unit is not
+  active (Docker daemon crash with `live-restore`, a restart by hand) gets its unit started, which
+  re-attaches, and the event is logged.
 - `core/mapdraw.py`, `core/convert.py`: Java tools through `containers.run_tool()` for container
   servers.
 - `core/portaudit.py`: published ports of taken-over containers count as taken (1.43).
