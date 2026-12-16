@@ -189,7 +189,7 @@ class Resources(unittest.TestCase):
             mock.patch.object(P, "LIMITS_FILE", os.path.join(self.root, "limits.json")),
             mock.patch.object(P, "METRICS_DIR", os.path.join(self.root, "metrics")),
             mock.patch.object(P.subprocess, "run", run),
-            mock.patch.object(P, "_exec_start", lambda s: self.exec.get(s, "")),
+            mock.patch.object(P, "_launch", lambda s: P.manager.launch(s, self.exec.get(s, ""))),
             mock.patch.object(P, "_host_total", lambda: self.total),
             mock.patch.object(P.manager, "list_servers", lambda: [dict(s) for s in self.servers]),
             mock.patch.object(P.manager, "_check_server", lambda s: None),

@@ -477,8 +477,9 @@ def _unit_props(server):
     return shown.get(f"{server}.service", {})
 
 
-def _exec_start(server):
-    return services.exec_start(server)
+def _launch(server):
+    """How the server is started (manager.launch(): Java, heap, edition)."""
+    return manager.launch(server)
 
 
 def _host_total():
@@ -509,7 +510,7 @@ def resources(server, srv=None):
     """What Maintenance > Memory and limits shows."""
     srv = srv or _find(server)
     java = srv["edition"] == "Java"
-    heap = manager.unit_heap(_exec_start(server)) if java else {}
+    heap = manager.launch_heap(_launch(server)) if java else {}
     xmx = to_bytes(heap.get("xmx"))
     limits = get_limits(server)
     total = _host_total()
@@ -551,7 +552,7 @@ def set_resources(server, xms=None, xmx=None, memory=None, cpu=None, restart=Fal
             raise PerfError(f"With the other running servers ({_gb(view['others_running'])} together) that leaves "
                             f"under {_reserve_text(total)} of this machine's {_gb(total)} for the system. Lower this or another server, "
                             "or move one to another cluster member.")
-        java = manager.unit_java(_exec_start(server)) or paths.DEFAULT_JAVA
+        java = _launch(server)["java"] or paths.DEFAULT_JAVA
         manager._write_unit(server, srv["directory"], "java", xms=xms, xmx=xmx, java=java)
         new_xmx = xmx_b
         changed.append(f"memory {xms}-{xmx}")
@@ -654,7 +655,7 @@ def on_server_restored(server):
         return
     limits = get_limits(server)
     if limits != {"memory": "off", "cpu": None}:
-        xmx = to_bytes(manager.unit_heap(_exec_start(server)).get("xmx"))
+        xmx = to_bytes(_launch(server).get("xmx"))
         _apply_limits(server, limits, xmx, False)
 
 

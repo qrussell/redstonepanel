@@ -364,7 +364,7 @@ def choose_java(server, need=None):
     own = None
     try:
         if manager._is_java(server):
-            own = manager.unit_java(manager._unit_exec_start(server))
+            own = manager.launch(server)["java"]
     except Exception:
         own = None
     for major, path in javas.items():
