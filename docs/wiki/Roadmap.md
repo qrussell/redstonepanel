@@ -11,14 +11,18 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-**Docker, as an option (proposed for 1.40 to 1.42, not built yet).** On any Linux machine in your cluster:
+**Docker and Podman, as an option (proposed for 1.40 to 1.43, not built yet).**
 
-- **1.40:** find Minecraft containers you already run and **import** one into a normal server. The
+- **1.40:** run a new or existing Java server as a **Docker or Podman container** instead of a
+  service, with the same folder, mods and backups as any other.
+- **1.41:** find Minecraft containers you already run and **import** one into a normal server. The
   container is stopped, never deleted.
-- **1.41:** **manage** an existing container in place, with Undo.
-- **1.42:** **run a Java server in a container**, with the same folder, mods and backups as any other.
+- **1.42:** **manage** an existing container in place, with Undo.
+- **1.43:** **the panel as a Docker image**, which brings RedstonePanel to **macOS** (Docker Desktop,
+  OrbStack or Podman Desktop).
 
-Servers without Docker stay exactly as they are. [The plan](../design/docker.md).
+Servers without containers stay exactly as they are, and the .deb and Windows installer stay the main
+way to install. [The plan](../design/docker.md).
 
 ## Recently shipped
 
@@ -94,7 +98,8 @@ close the gaps people most often notice when choosing a panel.
 
 | Idea | Why not |
 | --- | --- |
-| Requiring Docker, editing Compose files, or running any image | Servers stay systemd services and Docker stays optional. Portainer already manages Docker in general. |
+| Requiring Docker, editing Compose files, or running any image | Containers stay optional. Portainer already manages Docker in general. |
+| Flatpak | Flatpak is for sandboxed desktop apps, and the panel is a system service. The panel's Docker image covers systems where Flatpak is the usual way to install. |
 | Load balancing or auto-migration | A Minecraft server is one stateful process; moving a server by choice (1.16) covers the real need. |
 | Converting worlds between Java and Bedrock | Converters lose blocks and redstone behaviour. Geyser and Floodgate let Bedrock players join Java servers instead. |
 | Downgrading a world to an older Minecraft version | Minecraft doesn't support it; 1.19 rolls back to the backup from before an update instead. |
