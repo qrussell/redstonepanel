@@ -1980,6 +1980,45 @@ def containers_install(request: Request, req: RuntimeChoice):
     _require_admin(request, "install Docker or Podman")
     return _containers_call(containers.install, req.runtime, actor=request.state.user["username"])
 
+# 1.42: Minecraft containers the panel didn't make, imported into normal servers (core/dockerimport.py).
+# A request names only a runtime, a container ID the runtime itself listed, and Run as.
+class FoundContainer(BaseModel):
+    runtime: str
+    id: str
+    run_as: Optional[str] = None
+
+def _import_call(fn, *args, **kw):
+    from core import dockerimport
+    try:
+        return fn(*args, **kw)
+    except (dockerimport.ContainerImportError, containers.ContainerError, manager.ServerError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.get("/api/containers/found")
+def containers_found(request: Request):
+    _require_admin(request, "see the Minecraft containers on this machine")
+    from core import dockerimport
+    return {**dockerimport.scan(), "job": dockerimport.job()}
+
+@app.post("/api/containers/found/preview")
+def containers_found_preview(request: Request, req: FoundContainer):
+    _require_admin(request, "import a Minecraft container")
+    from core import dockerimport
+    return _import_call(dockerimport.preview, req.runtime, req.id)
+
+@app.post("/api/containers/found/import")
+def containers_found_import(request: Request, req: FoundContainer):
+    _require_admin(request, "import a Minecraft container")
+    from core import dockerimport
+    return _import_call(dockerimport.start_import, req.runtime, req.id, req.run_as,
+                        actor=request.state.user["username"])
+
+@app.get("/api/containers/found/job")
+def containers_found_job(request: Request):
+    _require_admin(request, "import a Minecraft container")
+    from core import dockerimport
+    return {"job": dockerimport.job()}
+
 @app.post("/api/servers/{server_name}/run-as")
 def server_run_as_api(request: Request, server_name: str, req: RunAsChoice):
     _require_admin(request, "change how a server runs")

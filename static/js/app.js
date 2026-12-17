@@ -2035,6 +2035,7 @@ const ServerApp = {
             </div>` : ''}
             <div id="removed-servers" class="mb-6">${this.removedServersHtml()}</div>
             <div id="found-servers" class="mb-6">${this.foundServersHtml()}</div>
+            <div id="found-containers" class="mb-6"></div>
             <button onclick="document.getElementById('modal-overlay').classList.add('hidden')" class="w-full px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-gray-900 dark:text-white transition">Cancel</button>
         `;
         modal.classList.remove('hidden');
@@ -2043,6 +2044,7 @@ const ServerApp = {
         this.refreshAdvanced();
         if (this.deployNode) this.loadRemovedServers();
         this.loadFoundServers();
+        this.loadFoundContainers();
     },
 
     // --- New server's Advanced options (1.17.2): everything optional, checked again by the panel ---
@@ -2493,6 +2495,8 @@ const ServerApp = {
         const version = document.getElementById('deploy-version');
         if (version) this.showJavaRequirement(version.value || version.dataset.newest, 'deploy-java-note');
         this.loadRemovedServers();
+        this.loadFoundServers();
+        this.loadFoundContainers();
     },
 
     onDeployEditionChange(edition) {
@@ -5797,6 +5801,181 @@ const ServerApp = {
         if (!res.ok) return this.loadFoundServers(await this.apiError(res), false);
         await this.loadFoundServers(`${name} was handed back.`, true);
         if (this.loadServers) this.loadServers();
+    },
+
+    // --- Found containers (1.42): Minecraft containers in Docker or Podman, imported into normal servers ---
+    foundContainers: null,
+    foundContainersNode: null,
+    containerPreview: {},
+    containerTimer: null,
+
+    // The master offers it for a node from CLUSTER_API 14 on; New server's "Where" picks the machine
+    foundContainersApiOk() {
+        const node = this.deployNode && this.clusterNodes.find(n => n.id === this.deployNode);
+        return !this.deployNode || !!(node && (node.cluster_api || 1) >= 14);
+    },
+
+    async loadFoundContainers(message, ok) {
+        const node = this.deployNode || null;
+        let d = null;
+        try {
+            const res = this.isAdmin() && this.foundContainersApiOk() ? await api('/api/containers/found', { node }) : { ok: false };
+            d = res.ok ? await res.json() : null;
+        } catch (e) {
+            d = null;
+        }
+        if ((this.deployNode || null) !== node) return;
+        this.foundContainers = d;
+        this.foundContainersNode = node;
+        this.containerPreview = {};
+        const box = document.getElementById('found-containers');
+        if (box) box.innerHTML = this.foundContainersHtml(message, ok);
+        if (d && d.job && d.job.state === 'running') this.watchContainerImport();
+    },
+
+    foundContainersHtml(message, ok) {
+        const d = this.foundContainers;
+        if (!d || !(d.containers.length || d.imported.length || (d.job && d.job.state === 'running') || message)) return '';
+        const esc = t => this.escapeHtml(t == null ? '' : String(t));
+        const button = 'px-3 py-1 rounded text-sm font-bold whitespace-nowrap disabled:opacity-50';
+        const where = this.deployNode ? ` on ${esc(this.nodeName(this.deployNode))}` : '';
+        const rt = r => r === 'podman' ? 'Podman' : 'Docker';
+        const rows = d.containers.map((c, i) => {
+            const what = [c.type || c.edition, c.version].filter(Boolean).join(' ');
+            const data = c.data ? (c.data.volume ? `volume ${esc(c.data.volume)}` : `folder ${esc(c.data.folder)}`) + ` at ${esc(c.data.at)}` : 'no mounted data';
+            const p = this.containerPreview[i];
+            return `
+                <div class="p-2 mb-2 rounded border border-gray-200 dark:border-gray-700">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm text-gray-900 dark:text-white"><b>${esc(c.name)}</b> <span class="text-xs text-gray-500">${rt(c.runtime)}${c.running ? '' : ', stopped'}</span></div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">${esc(what)} on port ${esc(c.port)}${c.world ? `, world “${esc(c.world)}”` : ''}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">${esc(c.image)}; ${data}</div>
+                            ${c.compose ? `<div class="text-xs text-gray-500 dark:text-gray-400">Compose project ${esc(c.compose.project)}${c.compose.service ? ', service ' + esc(c.compose.service) : ''}</div>` : ''}
+                            ${c.can_import ? '' : `<div class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">${esc(c.why)}</div>`}
+                        </div>
+                        ${c.can_import && !p ? `<button onclick="ServerApp.previewContainer(${i}, this)" class="${button} bg-theme hover-bg-theme text-white">Import…</button>` : ''}
+                    </div>
+                    ${p ? this.containerPreviewHtml(c, i, p) : ''}
+                </div>`;
+        }).join('');
+        const imported = d.imported.map(r => `
+                <div class="p-2 mb-2 rounded border border-dashed border-gray-300 dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400">
+                    <b class="text-gray-700 dark:text-gray-300">${esc(r.name)}</b> (${rt(r.runtime)}) was imported as <b>${esc(r.server)}</b>${r.at ? ' on ' + new Date(r.at * 1000).toLocaleDateString() : ''}.
+                    The container and its data are still there, stopped${r.policy_set ? ' with restart policy “no”' : ''}; delete them yourself when you no longer need them.
+                </div>`).join('');
+        const job = d.job && (d.job.state === 'running' || message) ? this.containerJobHtml(d.job) : '';
+        const notes = (d.notes || []).map(n => `<p class="text-xs text-gray-500 mb-2">${esc(n)}</p>`).join('');
+        const none = !rows ? `<p class="text-sm text-gray-500 dark:text-gray-400 mb-2">No other Minecraft containers were found${where}.</p>` : '';
+        return `
+            <hr class="border-gray-200 dark:border-gray-700 my-4" />
+            <label class="block text-sm text-gray-400 mb-1">Containers found${where || ' on this computer'}</label>
+            <p class="text-xs text-gray-500 mb-2">Minecraft servers in Docker or Podman containers that weren't made by RedstonePanel. Import copies one into a normal server: the container is stopped, its files are copied, the panel installs the same server type and version, and the new server starts on the same port. The container and its data are never deleted. <a href="${HELP_BASE}guides/import-docker-containers.md" target="_blank" rel="noopener" class="underline">How importing works</a></p>
+            ${message ? `<p class="text-sm ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mb-2">${esc(message)}</p>` : ''}
+            ${job}${none}${rows}${imported}${notes}`;
+    },
+
+    containerPreviewHtml(c, i, p) {
+        const esc = t => this.escapeHtml(t == null ? '' : String(t));
+        if (p.loading) return '<p class="text-xs text-gray-500 mt-2">Measuring its files…</p>';
+        if (p.error) return `<p class="text-xs text-red-500 mt-2">${esc(p.error)}</p>`;
+        const d = this.foundContainers;
+        const size = p.size == null ? 'an unknown amount' : this.fmtBytes(p.size);
+        const free = p.free == null ? '' : `, and ${this.fmtBytes(p.free)} is free in ${esc(p.folder)}`;
+        const low = p.enough === false ? `<p class="text-xs text-red-500 mt-1">There isn't enough free space for the copy.</p>` : '';
+        const runtimes = (d.runtimes || []);
+        const choice = c.edition === 'Java' && !d.image_only ? `
+            <label class="block text-xs text-gray-500 mt-2">Run the imported server as</label>
+            <select id="container-import-runas-${i}" class="bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-1 text-sm text-gray-900 dark:text-white">
+                <option value="service">Service (systemd)</option>
+                ${runtimes.map(r => `<option value="${esc(r)}">${r === 'podman' ? 'Podman' : 'Docker'} container</option>`).join('')}
+            </select>` : '';
+        return `
+            <div class="mt-2 p-2 rounded bg-gray-50 dark:bg-gray-900/40 text-xs text-gray-600 dark:text-gray-300">
+                <p>${esc(size)} will be copied${free}.${c.running ? ` ${esc(c.name)} is stopped first, so players are disconnected; it is started again if the import fails.` : ''}</p>
+                ${low}${choice}
+                <div class="flex gap-2 mt-2">
+                    <button onclick="ServerApp.importContainer(${i}, this)" ${p.enough === false ? 'disabled' : ''} class="px-3 py-1 rounded text-sm font-bold bg-theme hover-bg-theme text-white disabled:opacity-50">Import</button>
+                    <button onclick="ServerApp.cancelContainerPreview(${i})" class="px-3 py-1 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Cancel</button>
+                </div>
+            </div>`;
+    },
+
+    containerJobHtml(job) {
+        const esc = t => this.escapeHtml(t == null ? '' : String(t));
+        const head = job.state === 'running' ? `Importing ${esc(job.container)}…`
+            : job.state === 'done' ? `Imported ${esc(job.container)} as ${esc(job.server)}.` : `Importing ${esc(job.container)} failed: ${esc(job.error)}`;
+        const color = job.state === 'failed' ? 'text-red-500' : job.state === 'done' ? 'text-green-600 dark:text-green-400' : 'text-gray-700 dark:text-gray-300';
+        return `
+            <div class="p-2 mb-2 rounded border border-gray-200 dark:border-gray-700">
+                <p class="text-sm font-bold ${color}">${head}</p>
+                <div class="text-xs text-gray-500 dark:text-gray-400 font-mono max-h-32 overflow-y-auto">${(job.lines || []).map(esc).join('<br>')}</div>
+                ${(job.notes || []).map(n => `<p class="text-xs text-gray-600 dark:text-gray-300 mt-1">${esc(n)}</p>`).join('')}
+            </div>`;
+    },
+
+    async previewContainer(i, button) {
+        const c = this.foundContainers && this.foundContainers.containers[i];
+        if (!c) return;
+        const node = this.foundContainersNode;
+        this.containerPreview[i] = { loading: true };
+        this.redrawFoundContainers();
+        try {
+            const res = await api('/api/containers/found/preview', { node, method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ runtime: c.runtime, id: c.id }) });
+            this.containerPreview[i] = res.ok ? await res.json() : { error: await this.apiError(res) };
+        } catch (e) {
+            this.containerPreview[i] = { error: 'The panel didn\'t answer.' };
+        }
+        this.redrawFoundContainers();
+    },
+
+    cancelContainerPreview(i) {
+        delete this.containerPreview[i];
+        this.redrawFoundContainers();
+    },
+
+    redrawFoundContainers(message, ok) {
+        const box = document.getElementById('found-containers');
+        if (box) box.innerHTML = this.foundContainersHtml(message, ok);
+    },
+
+    async importContainer(i, button) {
+        const c = this.foundContainers && this.foundContainers.containers[i];
+        if (!c) return;
+        const node = this.foundContainersNode;
+        const pick = document.getElementById(`container-import-runas-${i}`);
+        button.disabled = true; button.innerText = 'Starting…';
+        const res = await api('/api/containers/found/import', { node, method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ runtime: c.runtime, id: c.id, run_as: pick ? pick.value : null }) });
+        if (!res.ok) return this.loadFoundContainers(await this.apiError(res), false);
+        const job = await res.json();
+        this.foundContainers.job = job;
+        this.containerPreview = {};
+        this.redrawFoundContainers();
+        this.watchContainerImport();
+    },
+
+    watchContainerImport() {
+        clearTimeout(this.containerTimer);
+        const node = this.foundContainersNode;
+        this.containerTimer = setTimeout(async () => {
+            if (!document.getElementById('found-containers') || (this.deployNode || null) !== node) return;
+            let job = null;
+            try {
+                const res = await api('/api/containers/found/job', { node });
+                job = res.ok ? (await res.json()).job : null;
+            } catch (e) { job = null; }
+            if (!job) return;
+            if (job.state === 'running') {
+                this.foundContainers.job = job;
+                this.redrawFoundContainers();
+                return this.watchContainerImport();
+            }
+            await this.loadFoundContainers(job.state === 'done' ? `Imported ${job.container} as ${job.server}.` : `Import failed: ${job.error}`, job.state === 'done');
+            if (this.foundContainers) { this.foundContainers.job = job; this.redrawFoundContainers(job.state === 'done' ? 'Done.' : 'The container was put back as it was.', job.state === 'done'); }
+            if (job.state === 'done' && this.loadServers) this.loadServers();
+        }, 2000);
     },
 
     // --- Removed servers: uninstalled with "Keep World", files still in /opt ---

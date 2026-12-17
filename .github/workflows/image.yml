@@ -1,14 +1,15 @@
 # The panel image (1.41): RedstonePanel in Docker, for macOS, NAS boxes and any machine with
 # Docker. packaging/docker/Dockerfile, guide docs/guide/guides/run-the-panel-in-docker.md.
 # On main and release/... branches: build it and run packaging/test/test-image.sh (a server made,
-# RCON, a backup, a panel restart, the Mac socket filter). On a version tag: the same test, then
+# RCON, a backup, a panel restart, the Mac socket filter) and packaging/test/test-import.sh
+# (1.42: a Minecraft container found and imported). On a version tag: the same test, then
 # the multi-arch image (amd64 and arm64, so Apple silicon runs it natively) goes to
 # ghcr.io/qrussell/redstonepanel as X.Y.Z, X.Y, X and latest.
 name: image
 
 on:
   push:
-    branches: [main, 'release/**', 'feature/panel-image-*']
+    branches: [main, 'release/**', 'feature/panel-image-*', 'feature/container-import-*']
     tags: ['v*']
     paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
@@ -30,6 +31,8 @@ jobs:
           persist-credentials: false
       - name: Build and test the image
         run: bash packaging/test/test-image.sh
+      - name: Import a Minecraft container (1.42)
+        run: bash packaging/test/test-import.sh redstonepanel:test
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')

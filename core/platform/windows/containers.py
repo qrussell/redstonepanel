@@ -43,3 +43,31 @@ def run_tool(runtime, args, log_path=None, timeout=None):
 
 def game_ids(account="minecraft"):
     return None
+
+
+def listing(runtime, timeout=60):
+    return []
+
+
+def stop(runtime, name, timeout=150):
+    raise FileNotFoundError(_NOT)
+
+
+def start(runtime, name, timeout=120):
+    raise FileNotFoundError(_NOT)
+
+
+def update_restart(runtime, name, policy, timeout=60):
+    raise FileNotFoundError(_NOT)
+
+
+def copy_mount(runtime, mount, dest, timeout=None):
+    raise FileNotFoundError(_NOT)
+
+
+def mount_size(runtime, mount, timeout=300):
+    return None
+
+
+def read_mount_file(runtime, mount, rel, limit=65536):
+    return None
