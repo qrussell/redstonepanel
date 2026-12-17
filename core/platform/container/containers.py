@@ -180,3 +180,20 @@ def read_mount_file(runtime, mount, rel, limit=65536):
     """None: reading a file of the machine needs a helper container, too slow for a list. The
     import checks the copy instead."""
     return None
+
+
+def update_limits(runtime, name, memory_max=None, cpu=None, timeout=60):
+    args = ["update"]
+    if memory_max:
+        args += ["--memory", str(int(memory_max)), "--memory-swap", str(int(memory_max))]
+    args += ["--cpus", f"{cpu:g}" if cpu else "0"]
+    return _run(runtime, args + [name], timeout=timeout)
+
+
+def security_options(runtime, timeout=20):
+    try:
+        r = _run(runtime, ["info", "--format", "{{json .SecurityOptions}}"], timeout=timeout)
+        data = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    return [str(x) for x in data] if isinstance(data, list) else []

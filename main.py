@@ -1997,8 +1997,8 @@ def _import_call(fn, *args, **kw):
 @app.get("/api/containers/found")
 def containers_found(request: Request):
     _require_admin(request, "see the Minecraft containers on this machine")
-    from core import dockerimport
-    return {**dockerimport.scan(), "job": dockerimport.job()}
+    from core import dockerimport, takeover
+    return {**takeover.scan_rows(), "job": dockerimport.job()}
 
 @app.post("/api/containers/found/preview")
 def containers_found_preview(request: Request, req: FoundContainer):
@@ -2012,6 +2012,28 @@ def containers_found_import(request: Request, req: FoundContainer):
     from core import dockerimport
     return _import_call(dockerimport.start_import, req.runtime, req.id, req.run_as,
                         actor=request.state.user["username"])
+
+# 1.43: managing a found container in place, and handing it back (core/takeover.py)
+@app.post("/api/containers/found/manage")
+def containers_found_manage(request: Request, req: FoundContainer):
+    _require_admin(request, "hand a Minecraft container to the panel")
+    from core import takeover
+    try:
+        return takeover.manage(req.runtime, req.id, actor=request.state.user["username"])
+    except Exception as e:
+        from core import dockerimport
+        if isinstance(e, (takeover.TakeoverError, dockerimport.ContainerImportError, manager.ServerError)):
+            raise HTTPException(status_code=400, detail=str(e))
+        raise
+
+@app.post("/api/containers/adopted/{server_name}/undo")
+def containers_adopted_undo(request: Request, server_name: str):
+    _require_admin(request, "hand a Minecraft container back")
+    from core import takeover
+    try:
+        return takeover.undo(server_name, actor=request.state.user["username"])
+    except (takeover.TakeoverError, manager.ServerError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.get("/api/containers/found/job")
 def containers_found_job(request: Request):
@@ -2135,10 +2157,19 @@ def uninstall_server(request: Request, server_name: str, keep_world: bool = True
         stamp = time.strftime("%Y-%m-%d", time.gmtime())
         _lib_call(worldlib.save_from_server, server_name, f"{server_name} (removed {stamp})",
                   f"Kept when {server_name} was removed on {stamp}.", request.state.user["username"], "removed")
-    try:
-        manager.remove_server(server_name, keep_world)
-    except manager.ServerError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    from core import takeover
+    if takeover.record(server_name):
+        # 1.43: a container taken over is handed back; its container and files are never deleted
+        try:
+            takeover.undo(server_name, actor=request.state.user["username"])
+        except takeover.TakeoverError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        keep_world = True
+    else:
+        try:
+            manager.remove_server(server_name, keep_world)
+        except manager.ServerError as e:
+            raise HTTPException(status_code=400, detail=str(e))
     if not keep_world:
         playerlog.forget(server_name)
         joinpage.forget("local", server_name)

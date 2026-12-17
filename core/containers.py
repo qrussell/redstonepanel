@@ -296,6 +296,10 @@ def slice_name(server):
 
 def limit_unit(server):
     """Where a server's memory and CPU are read and limited: its slice for Docker, else its service."""
+    from core import takeover
+    scope = takeover.scope_unit(server)               # 1.43: a container taken over: its scope
+    if scope:
+        return scope
     return slice_name(server) if runtime_of(server) == "docker" else f"{server}.service"
 
 
@@ -460,6 +464,14 @@ def run_map_tool(server, folder, argv, cwd, log_path, need, read_only=(), timeou
 # ---------------------------------------------------------------------------
 def oom_killed(server):
     """True when the server's Docker or Podman container was stopped for using too much memory."""
+    from core import takeover
+    adopted = takeover.record(server)                 # 1.43: a container taken over, by its ID
+    if adopted:
+        try:
+            data = rt.inspect(adopted["runtime"], adopted["id"])
+        except (CommandError, OSError):
+            return False
+        return bool(((data or {}).get("State") or {}).get("OOMKilled"))
     runtime = runtime_of(server)
     if not runtime:
         return False

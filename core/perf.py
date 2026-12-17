@@ -447,8 +447,15 @@ def _apply_limits(server, limits, xmx, running):
     """Writes (or removes) the drop-in and, for a running server, sets the same limits on its
     cgroup now, so they apply without a restart."""
     memory_max = _memory_max(limits, xmx)
+    from core import containers, takeover
+    if takeover.record(server):
+        # 1.43: a container taken over keeps its limits itself (`update`); its game isn't in a
+        # unit or slice of the panel's, and Compose's own values win again after `up`
+        r = takeover.set_limits(server, memory_max, limits["cpu"])
+        if r.returncode != 0:
+            raise PerfError(f"The container refused the limits: {(r.stderr or '').strip()[-200:]}")
+        return memory_max
     unit = _limit_unit(server)
-    from core import containers
     container = containers.runtime_of(server) is not None
     path = _dropin_path(server, unit)
     if memory_max or limits["cpu"]:

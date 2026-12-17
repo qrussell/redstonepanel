@@ -184,3 +184,32 @@ def read_mount_file(runtime, mount, rel, limit=65536):
             return f.read(limit)
     except OSError:
         return None
+
+
+# ---------------------------------------------------------------------------
+# 1.43: containers taken over in place
+# ---------------------------------------------------------------------------
+def update_limits(runtime, name, memory_max=None, cpu=None, timeout=60):
+    """A memory cap (bytes, None for none) and CPU share (cores, None for none) on a container
+    the panel took over: they live on the container (`update`), since the game isn't in the
+    unit's cgroup. Docker can't lift a memory cap without a value, so "none" is the machine's."""
+    args = ["update"]
+    if memory_max:
+        args += ["--memory", str(int(memory_max)), "--memory-swap", str(int(memory_max))]
+    args += ["--cpus", f"{cpu:g}" if cpu else "0"]
+    return _run(runtime, args + [name], timeout=timeout)
+
+
+def security_options(runtime, timeout=20):
+    """The engine's security options ("name=userns" when user namespaces are remapped, "name=rootless")."""
+    try:
+        r = _run(runtime, ["info", "--format", "{{json .SecurityOptions}}" if runtime == "docker"
+                           else "{{json .Host.Security}}"], timeout=timeout)
+        data = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    if isinstance(data, list):
+        return [str(x) for x in data]
+    if isinstance(data, dict):                    # Podman: {"rootless": false, ...}
+        return [f"name={k}" for k, v in data.items() if v is True]
+    return []

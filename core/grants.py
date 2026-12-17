@@ -462,6 +462,8 @@ admin    GET     /api/containers/found
 admin    POST    /api/containers/found/preview
 admin    POST    /api/containers/found/import
 admin    GET     /api/containers/found/job
+admin    POST    /api/containers/found/manage
+admin    POST    /api/containers/adopted/{{server_name}}/undo
 admin    GET     /api/panel/update
 admin    POST    /api/panel/update/check
 admin    POST    /api/panel/update

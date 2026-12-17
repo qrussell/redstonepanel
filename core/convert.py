@@ -575,6 +575,10 @@ def target_versions(loader, current):
 def plan(server, to, minecraft=None):
     """Everything the preview shows for changing `server` to type `to` (and, optionally, a
     newer Minecraft version). Raises ConvertError when the question itself makes no sense."""
+    from core import takeover
+    why = takeover.image_decides(server, "switching its server type")
+    if why:
+        raise ConvertError(why)
     d, info = _java_server(server)
     frm, current = info.get("loader"), info.get("minecraft")
     if to not in javaservers.LOADERS:

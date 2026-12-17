@@ -354,6 +354,10 @@ def export(server, stop, precopy=False, base=None, for_windows=False):
     for_windows=True (1.24: the target is a Windows member) first refuses, with the list, a
     folder holding names Windows can't, before the server is stopped."""
     manager._check_server(server)
+    from core import takeover
+    if takeover.record(server):
+        raise TransferError(f"{server} runs in its own container on this machine, which the panel manages in place. "
+                            "Undo, Import it as a normal server, then move that.")
     if for_windows:
         found = windows_problems(server)
         if found:

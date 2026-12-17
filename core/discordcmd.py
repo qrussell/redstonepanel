@@ -492,7 +492,8 @@ def run_local(server, command):
     if str(props.get("enable-rcon", "false")).lower() != "true" or not props.get("rcon.password") or not port.isdigit():
         raise CommandError("RCON isn't set up on this server yet: send one message from Live Chat in the panel first.")
     try:
-        out = rcon.command("127.0.0.1", int(port), props["rcon.password"], command)
+        from core import takeover
+        out = rcon.command(takeover.rcon_host(d), int(port), props["rcon.password"], command)
     except rcon.RconError as e:
         raise CommandError(f"RCON didn't answer ({e}). Is the server running?")
     return discordchat.ANSI_RE.sub("", out or "").strip()

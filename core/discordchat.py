@@ -824,7 +824,8 @@ def _send_local(server, command):
     if str(props.get("enable-rcon", "false")).lower() != "true" or not props.get("rcon.password") or not port.isdigit():
         raise ChatBridgeError("RCON isn't set up yet: send one message from Live Chat in the panel to set it up")
     try:
-        rcon.command("127.0.0.1", int(port), props["rcon.password"], command)
+        from core import takeover
+        rcon.command(takeover.rcon_host(d), int(port), props["rcon.password"], command)
     except rcon.RconError as e:
         raise ChatBridgeError(f"RCON didn't answer ({e})")
 

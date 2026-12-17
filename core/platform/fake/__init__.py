@@ -66,6 +66,7 @@ def reset():
     state.found = {}                    # 1.42: (runtime, name) -> inspect dict of a container the panel didn't make
     state.found_files = {}              # 1.42: mount Source/Name -> {relative path: text} copy_mount() writes
     state.found_policy_error = ""       # 1.42: update_restart() fails with this
+    state.security_options = []         # 1.43: the engine's security options ("name=userns")
     state.tunnel_service_error = ""     # `cloudflared service install` fails with this
     return state
 

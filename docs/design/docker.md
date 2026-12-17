@@ -437,6 +437,28 @@ the panel could start a container that mounts the Mac user's home folder. So:
 - CLUSTER_API 14 (`IMPORT_API`): the master's New server lists and imports a node's containers
   through the proxy. `packaging/test/test-import.sh` (in image.yml) tests it with real Docker.
 
+### 1.43 as built (MR for feature/container-takeover-1.43)
+
+- `core/takeover.py`. Linux panels, root's Docker or Podman, Java only; refused with a reason for
+  the panel image, Bedrock, root-owned files or a uid without an account, userns-remap/rootless.
+- The data folder is bind-mounted at `SERVERS_ROOT/minecraft-<name>` by a systemd mount unit
+  (`/var/lib/docker` is 0710, so the files' owner couldn't reach a volume's `_data` there); the
+  panel works on it as the files' owner (`server_run_as` answers the record's `user`).
+  `system.is_mount_point` reads mountinfo (`os.path.ismount` misses same-filesystem bind mounts).
+- Unit: `ExecStart=docker start -a ID`, `ExecStop=docker stop -t 90 ID`, `Requires=` the mount (and
+  docker.service). `launch()` says runtime `"adopted"`; `_write_unit`, `reinstall_java`,
+  `update_server_binary`, `set_run_as`, convert and transfer export refuse with the image message.
+- RCON: `takeover.rcon_host(folder)` at the four RCON call sites. Limits: `docker update`
+  (`perf._apply_limits`); readings from the `docker-ID.scope` / `libpod-ID.scope` unit (systemd
+  cgroup driver; with cgroupfs the unit's own small numbers stay). OOM by ID.
+- Published ports count in `_used_ports`. Remove and uninstall hand it back (`undo`), never delete.
+- Compose drift in the two-minute check (`takeover.watch`): same project and service, or same name,
+  and the same data folder: re-attach and set `no` again; otherwise a "Needs attention" log line.
+- Not done (follow-ups): env-locked `server.properties` keys in the editor, `docker stats` when there
+  is no scope, the map renderer as the files' owner, Bedrock (`send-command`).
+- CLUSTER_API 15 (`TAKEOVER_API`). `packaging/test/test-takeover.sh`: 12 checks on a .deb panel with
+  Docker (also covers 1.42's native import).
+
 ## Clusters
 
 **Mixing on one machine (Quentin asked, 16 Dec 2026).** "Run as" is chosen per server, so one
