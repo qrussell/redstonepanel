@@ -8,6 +8,7 @@ panel's own bind mount, or the panel's volume with a sub-path (Docker Engine 26 
 """
 import json
 import os
+import posixpath
 import re
 import shutil
 import socket
@@ -112,12 +113,13 @@ class NotMounted(OSError):
 def host_mount(source, target, read_only=False, rows=None):
     """The create/run options that mount the panel's folder `source` at `target` in a sibling."""
     rows = mounts() if rows is None else rows
-    source = os.path.normpath(source)
+    # The image is Linux: these are POSIX paths, also when the tests run on Windows
+    source = posixpath.normpath(source)
     for m in rows:
-        dest = os.path.normpath(m["Destination"])
+        dest = posixpath.normpath(m["Destination"])
         if source != dest and not source.startswith(dest.rstrip("/") + "/"):
             continue
-        rel = os.path.relpath(source, dest)
+        rel = posixpath.relpath(source, dest)
         if m.get("Type") == "bind":
             host = m.get("Source") or ""
             host = host if rel == "." else host.rstrip("/") + "/" + rel
