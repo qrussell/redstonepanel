@@ -239,6 +239,8 @@ class Services(unittest.TestCase):
         self.assertRegex(services.next_run(timer), r"^\w{3} \d{4}-\d\d-\d\d \d\d:05:00$")
         import datetime
         due = datetime.datetime.now().replace(minute=5, second=30, microsecond=0)
+        if due > datetime.datetime.now():          # the last :05 that has passed, so a run now counts
+            due -= datetime.timedelta(hours=1)
         with mock.patch.object(services, "_get", wraps=services._get):
             row = services._load()["timers"][timer]
             row["since"] = (due - datetime.timedelta(minutes=10)).timestamp()
