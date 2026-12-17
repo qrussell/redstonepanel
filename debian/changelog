@@ -1,3 +1,25 @@
+redstonepanel (1.41.0) noble; urgency=medium
+
+  * The panel in Docker: an official image (ghcr.io/qrussell/redstonepanel,
+    amd64 and arm64) runs RedstonePanel on macOS with Docker Desktop or
+    OrbStack, on NAS boxes and on Linux systems that can't take a .deb.
+    Every server runs in its own Docker container next to it; one volume
+    holds settings, servers and backups. On a Mac a socket filter stands
+    between the panel and Docker. Guide: Run the panel in Docker.
+  * Import a Minecraft container: New server lists Minecraft containers
+    in Docker or Podman that the panel didn't make (such as
+    itzg/minecraft-server), with their type, version, port and volume.
+    Import copies one into a normal server with the same type, version
+    and port; the container is stopped and kept, never deleted.
+  * Manage in place (Linux panels, Java): the panel runs an existing
+    container where it is, starts, stops, limits and backs it up, and
+    Undo hands it back as it was. The image keeps choosing the server
+    type and version. Guide: Import from a Docker or Podman container.
+  * Clusters: a node needs 1.41 to offer import and Manage in place, and
+    a panel in Docker joins only a master on 1.41 or later.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Thu, 17 Dec 2026 17:00:00 +0000
+
 redstonepanel (1.40.0) noble; urgency=medium
 
   * Run as: a Java server on a Linux panel can run as a service (as

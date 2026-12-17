@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.40.0**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.41.0**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -11,17 +11,10 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-**Docker and Podman, continued (proposed for 1.41 to 1.43).** 1.40 lets a Java server run in its own
-Docker or Podman container. Next:
-
-- **1.41:** **the panel as a Docker image**, which brings RedstonePanel to **macOS** (Docker Desktop,
-  OrbStack or Podman Desktop) and to systems that can't install a .deb.
-- **1.42:** find Minecraft containers you already run and **import** one into a normal server. The
-  container is stopped, never deleted.
-- **1.43:** **manage** an existing container in place, with Undo.
-
-Servers without containers stay exactly as they are, and the .deb and Windows installer stay the main
-way to install. [The plan](../design/docker.md).
+**Docker and Podman, next steps (not scheduled).** 1.40 runs a Java server in its own container and
+1.41 brings the panel image, import and manage in place. Ideas after that: a published-ports network
+mode for the panel image, Bedrock in containers, and Docker Desktop on Windows panels.
+[The plan](../design/docker.md).
 
 ## Recently shipped
 
@@ -30,6 +23,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.41.0 | 17 Dec | **The panel in Docker, import and manage in place**: an official image for Mac, NAS and any Docker host, Minecraft containers imported into normal servers, or managed where they are with Undo. |
 | 1.40.0 | 16 Dec | **Servers in Docker or Podman containers**: Run as Service, Docker or Podman per Java server, with Java from the image, Install Docker / Podman buttons and a guide to choosing. |
 | 1.39.2 | 11 Dec | **Roll back on Windows, and Community tab fixes**: Roll back starts the server again, busy download sites are tried again, and the Community tab's style names, Save buttons and Summary address are tidied. |
 | 1.39.1 | 11 Dec | **Windows servers that start again after an update**: an update no longer leaves `server.jar` unreadable by its server, and upgrading repairs servers it happened to. |

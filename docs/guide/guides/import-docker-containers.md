@@ -1,6 +1,6 @@
 # Import a Minecraft server from a Docker or Podman container
 
-*New in 1.42.* For anyone who already runs a Minecraft server in a container, such as one made
+*New in 1.41.* For anyone who already runs a Minecraft server in a container, such as one made
 from the popular `itzg/minecraft-server` image with Docker Compose, and wants RedstonePanel to run
 it from now on.
 
@@ -10,7 +10,7 @@ Java, backups, the map and everything else work as for any other server. Your ol
 its data are kept, stopped, until you delete them yourself.
 
 > Want to keep the container and have the panel start, stop and back it up where it is? That is
-> **Manage in place** (1.43), below. Importing makes a copy and leaves the container alone;
+> **Manage in place**, below. Importing makes a copy and leaves the container alone;
 > managing in place changes nothing about where the files are.
 
 ## Before you start
@@ -32,6 +32,8 @@ its data are kept, stopped, until you delete them yourself.
 2. Scroll to **Containers found on this computer**. Each Minecraft container is listed with its
    image, type and version, world, port, its volume or folder, and the Compose project it belongs
    to. Containers made by RedstonePanel itself aren't listed.
+
+   <picture><source media="(prefers-color-scheme: light)" srcset="../images/light/containers-found.png"><img src="../images/containers-found.png" width="400" alt="New server's Containers found list: a container with Manage in place and Import buttons, one managed in place with Undo, and one already imported"></picture>
 3. Click **Import…** on the one you want. The panel measures its data and shows the size and the
    free space.
 4. On a Linux panel, pick how the imported server runs: **Service** (systemd, as usual), or in a
@@ -85,7 +87,7 @@ On a Mac with the socket filter (`compose.mac.yaml`), only **volumes** can be re
 refuses to mount folders of the machine. Move a bind-mounted world into a volume first, or run the
 panel without the filter on Linux.
 
-## Manage in place instead (1.43)
+## Manage in place instead
 
 **Manage in place**, next to **Import…**, keeps the container and its data where they are. Use it
 when you want to keep your Compose file and image (for example the image's own mod-pack handling)
