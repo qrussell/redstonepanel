@@ -1,0 +1,11 @@
+# Only what the image copies (build context: the top of the repository)
+*
+!main.py
+!run.py
+!https_redirect.py
+!core/
+!static/
+!debian/changelog
+!packaging/redstonepanel
+**/__pycache__
+**/*.pyc

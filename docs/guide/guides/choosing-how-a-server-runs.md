@@ -20,6 +20,10 @@ side.
 
 ---
 
+> **The panel itself in Docker (1.41).** When the whole panel runs as a Docker image (on a Mac, a
+> NAS, or any Linux), there is no choice: every server runs in its own Docker container. See
+> [Run the panel in Docker](run-the-panel-in-docker.md).
+
 ## 1. The three options at a glance
 
 | | Service (default) | Docker container | Podman container |

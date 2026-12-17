@@ -1,0 +1,40 @@
+# RedstonePanel in Docker on a Mac (Docker Desktop 4.34 or later with host networking turned on,
+# or OrbStack). Guide: docs/guide/guides/run-the-panel-in-docker.md#on-a-mac
+#
+#   docker compose -f compose.mac.yaml up -d
+#   docker logs redstonepanel        (the first account's password, the first time)
+#
+# Docker Desktop shares your Mac's folders (/Users, /Volumes, ...) with containers, so the panel
+# never gets Docker's socket itself: the socket filter holds it and passes only what the panel
+# does with its servers. It refuses a container that mounts a folder of your Mac, is privileged
+# or adds capabilities. Everything the panel keeps stays in the redstonepanel volume, inside
+# Docker Desktop's disk.
+services:
+  socket-filter:
+    image: ghcr.io/qrussell/redstonepanel:1
+    container_name: redstonepanel-socket-filter
+    command: ["socket-filter"]
+    restart: unless-stopped
+    network_mode: none
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - redstonepanel-socket:/run/rp-docker
+
+  redstonepanel:
+    image: ghcr.io/qrussell/redstonepanel:1
+    container_name: redstonepanel
+    restart: unless-stopped
+    network_mode: host
+    depends_on: [socket-filter]
+    environment:
+      RP_SELF: redstonepanel
+      DOCKER_HOST: unix:///run/rp-docker/docker.sock
+      TZ: America/New_York              # your time zone
+    volumes:
+      - redstonepanel:/var/lib/redstonepanel
+      - redstonepanel-socket:/run/rp-docker
+
+volumes:
+  redstonepanel:
+    name: redstonepanel
+  redstonepanel-socket:

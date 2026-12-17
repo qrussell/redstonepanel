@@ -88,7 +88,8 @@ class CodesAndRules(unittest.TestCase):
         self.assertTrue(code.startswith("rpjoin1:"))
         # line breaks picked up when pasting are ignored
         d = C.decode_code(code[:20] + "\n  " + code[20:])
-        self.assertEqual(d, {"u": "https://192.168.1.10:8443", "s": "rpj_abcd1234xyz", "ca": "sha256:00ff"})
+        self.assertEqual(d, {"u": "https://192.168.1.10:8443", "s": "rpj_abcd1234xyz", "ca": "sha256:00ff",
+                             "a": C.CLUSTER_API})
 
     def test_bad_join_codes(self):
         for bad in ("", "hello", "rpjoin1:!!!", "rpjoin1:" + C._b64(b'{"u":"http://x","s":"rpj_1","ca":"sha256:1"}'),

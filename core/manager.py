@@ -1313,6 +1313,9 @@ def _install_java(d, loader="vanilla", version=None, current=None, build=None, s
                   container=None):
     """Downloads a Java server's jar into d. Returns (info, java path; "image:<major>" for a
     container server, see javaservers.install)."""
+    from core import containers
+    if container is None and containers.image_only():
+        container = "docker"                          # 1.41: the panel in Docker has no Java of its own
     write_log(f"[SYSTEM] Downloading {javaservers.LOADERS.get(loader, loader)} {version or '(newest)'}"
               + (f" build {build}" if build else "") + " ...")
     try:
@@ -1351,6 +1354,12 @@ def java_for_folder(d):
             need = javaservers.mojang_version(info["minecraft"])["java_required"]
         except javaservers.JavaServerError:
             need = None
+    from core import containers
+    if containers.image_only():                       # 1.41: its Java is an image's, never the panel's
+        try:
+            return f"{javaservers.IMAGE_JAVA}{containers.image_major(need or 8, java_max)}"
+        except containers.ContainerError as e:
+            raise ServerError(str(e))
     if not need:
         return paths.DEFAULT_JAVA
     try:
@@ -1436,6 +1445,11 @@ def _write_unit(svc_name, mc_dir, edition, xms=None, xmx=None, java=paths.DEFAUL
     runtime = run_as if run_as in containers.RUNTIMES else None if run_as == "service" else (rec or {}).get("runtime")
     if run_as == "service" and rec:
         containers.delete_record(svc_name)
+    if containers.image_only():                       # 1.41: every server of the panel in Docker is a container
+        try:
+            runtime = containers.run_as_here(runtime, edition)
+        except containers.ContainerError as e:
+            raise ServerError(str(e))
     if runtime and edition == "java":
         if jvm is not None:
             deployopts.set_flags(svc_name, jvm)
@@ -2203,12 +2217,16 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
                               f"{perf.heap_text(xmx + perf.LIMIT_HEADROOM)}, or Automatic.")
     if template_id:
         get_checked_template(template_id, edition)   # fail before downloading anything
+    run_as = plan.get("run_as")
+    from core import containers
+    try:
+        run_as = containers.run_as_here(run_as, edition)   # 1.41: the panel in Docker: always Docker
+    except containers.ContainerError as e:
+        raise ServerError(str(e))
     if edition == "bedrock":
         require_bedrock_machine()
         require_console()
-    run_as = plan.get("run_as")
-    if run_as:
-        from core import containers
+    if run_as and run_as != "service":
         try:
             containers.require(run_as)
         except containers.ContainerError as e:
@@ -2311,6 +2329,8 @@ def set_run_as(server_name, to, actor="admin"):
     _check_server(server_name)
     if to not in RUN_AS:
         raise ServerError("Run as is Service, Docker or Podman.")
+    if containers.image_only():
+        raise ServerError(containers.IMAGE_ONLY_WHY)
     run = launch(server_name)
     if run["edition"] != "java":
         raise ServerError("Bedrock servers run as a service for now; containers are for Java servers.")

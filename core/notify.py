@@ -231,6 +231,8 @@ def describe_stop(env, requested=False):
     code, status = env.get("EXIT_CODE", ""), env.get("EXIT_STATUS", "")
     how = {"exited": f"exit status {status}", "killed": f"killed by SIG{status}",
            "dumped": f"crashed with SIG{status}"}.get(code, result)
+    if paths.CONTAINER:                         # 1.41: the panel in Docker: Docker's restart policy
+        return "crashed", f"crashed ({how}). Docker starts it again."
     return "crashed", f"crashed ({how}). systemd starts it again in 20 seconds."
 
 def _unit_text(server):

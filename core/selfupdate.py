@@ -129,7 +129,13 @@ def status():
             "upgrade": dict(st, lines=_log_tail()) if st else None}
 
 
+IMAGE_UPDATE = ("The panel runs in Docker: update it by pulling the new image and starting the container again, "
+                "e.g. docker compose pull && docker compose up -d (your servers keep running; the data volume stays).")
+
+
 def _require_package():
+    if paths.CONTAINER:
+        raise UpdateError(IMAGE_UPDATE)
     if not PACKAGED:
         raise UpdateError("This panel runs from a source checkout, not the redstonepanel package; update it with git.")
     if not packages.available() or not services.can_detach():

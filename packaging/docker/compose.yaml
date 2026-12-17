@@ -1,0 +1,25 @@
+# RedstonePanel in Docker on Linux (a NAS, Fedora Silverblue, Bazzite, or any Linux with Docker).
+# Guide: docs/guide/guides/run-the-panel-in-docker.md
+#
+#   docker compose up -d
+#   docker logs redstonepanel        (the first account's password, the first time)
+#
+# Host networking: Minecraft servers, sleep mode, the Port check and Open on router work as on a
+# panel installed from the .deb. The Docker socket lets the panel start each server in a
+# container of its own; that is root over Docker, as the .deb panel is root on the machine.
+services:
+  redstonepanel:
+    image: ghcr.io/qrussell/redstonepanel:1
+    container_name: redstonepanel
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      RP_SELF: redstonepanel            # the panel finds its own volume through this name
+      TZ: Etc/UTC                       # your time zone (backups and restarts run on its clock)
+    volumes:
+      - redstonepanel:/var/lib/redstonepanel
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  redstonepanel:
+    name: redstonepanel

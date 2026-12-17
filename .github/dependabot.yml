@@ -47,3 +47,14 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "images"
+
+  # packaging/docker/Dockerfile: the panel image's base (1.41, Debian slim). A new base brings
+  # Debian's security fixes to the next image.
+  - package-ecosystem: "docker"
+    directory: "/packaging/docker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "image"

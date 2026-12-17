@@ -187,9 +187,16 @@ def _container_here(meta, root, actor):
     ready, with its Java image pulled; (None, None) when it becomes a service here."""
     from core import containers
     runtime = meta.get("run_as")
+    if containers.image_only():                   # 1.41: the panel in Docker runs every server in Docker
+        try:
+            runtime = containers.run_as_here(runtime, meta.get("edition") or "java")
+        except containers.ContainerError as e:
+            raise TransferError(str(e))
     if meta.get("edition") != "java" or runtime not in containers.RUNTIMES:
         return None, None
     row = containers.available().get(runtime) or {}
+    if not row.get("usable") and containers.image_only():
+        raise TransferError(row.get("why") or containers.IMAGE_ONLY_WHY)
     if not row.get("usable"):
         manager.write_log(f"[MOVE] {meta.get('name')} ran in {containers.LABELS[runtime]}, which isn't ready "
                           f"here ({row.get('why') or 'not available'}): it runs as a service on this machine.")
@@ -198,6 +205,8 @@ def _container_here(meta, root, actor):
         major = containers.image_major(manager.java_required_for_folder(root))
         containers.pull(runtime, major)
     except containers.ContainerError as e:
+        if containers.image_only():
+            raise TransferError(str(e))
         manager.write_log(f"[MOVE] Couldn't get the Java image ({e}): it runs as a service on this machine.")
         return None, None
     from core import javaservers
