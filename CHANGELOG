@@ -4,6 +4,15 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.41.0 (2026-12-17)
+
+Release notes: release-notes/v1.41.0.md
+
+- The panel in Docker: an official image (ghcr.io/qrussell/redstonepanel, amd64 and arm64) runs RedstonePanel on macOS with Docker Desktop or OrbStack, on NAS boxes and on Linux systems that can't take a .deb. Every server runs in its own Docker container next to it; one volume holds settings, servers and backups. On a Mac a socket filter stands between the panel and Docker. Guide: Run the panel in Docker.
+- Import a Minecraft container: New server lists Minecraft containers in Docker or Podman that the panel didn't make (such as itzg/minecraft-server), with their type, version, port and volume. Import copies one into a normal server with the same type, version and port; the container is stopped and kept, never deleted.
+- Manage in place (Linux panels, Java): the panel runs an existing container where it is, starts, stops, limits and backs it up, and Undo hands it back as it was. The image keeps choosing the server type and version. Guide: Import from a Docker or Podman container.
+- Clusters: a node needs 1.41 to offer import and Manage in place, and a panel in Docker joins only a master on 1.41 or later.
+
 ## 1.40.0 (2026-12-16)
 
 Release notes: release-notes/v1.40.0.md

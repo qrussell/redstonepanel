@@ -9,6 +9,14 @@ the dashboard.
 
 ---
 
+## 1.41.0: The panel in Docker, and Minecraft containers you already run *(December 2026)*
+
+- **The panel in Docker:** an official image runs RedstonePanel on a **Mac** (Docker Desktop or OrbStack), a **NAS** or any Linux machine with Docker, on Intel, AMD and ARM. Every server gets its own Docker container next to it. See [Run the panel in Docker](run-the-panel-in-docker.md).
+- **Import a container:** **New server** lists Minecraft containers the panel didn't make, such as `itzg/minecraft-server`. **Import** copies one into a normal server with the same type, version and port; the container is stopped and kept.
+- **Manage in place** (Linux panels): the panel runs the container where it is, with start, stop, limits and backups, and **Undo** hands it back. See [Import from a Docker or Podman container](import-docker-containers.md).
+
+[Release notes](../../../release-notes/v1.41.0.md)
+
 ## 1.40.0: Servers in Docker or Podman containers *(December 2026)*
 
 - **Run as:** a Java server on a Linux panel can run as a **service** (as before), in its own **Docker container** or in its own **Podman container**. Pick it under **New server → Advanced options**, or switch an existing server on its **Maintenance** tab; the folder, world, mods and backups stay, and you can switch back.

@@ -70,6 +70,8 @@ class PreCopy(Member):
             # The world keeps changing while the pre-copy travels
             region = os.path.join(d, "world", "region", "r.0.0.mca")
             open(region, "r+b").write(b"Y" * 5000)        # same size, new content
+            st = os.stat(region)                             # saved later, as a real save is: Windows'
+            os.utime(region, ns=(st.st_atime_ns, st.st_mtime_ns + 2_000_000_000))  # clock ticks are 15.6 ms
             open(os.path.join(d, "world", "region", "r.1.0.mca"), "wb").write(b"new")
             os.remove(os.path.join(d, "logs", "latest.log"))
             os.remove(os.path.join(d, "plugins", "old", "a.yml"))

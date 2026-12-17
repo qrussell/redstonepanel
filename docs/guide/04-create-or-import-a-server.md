@@ -138,7 +138,7 @@ backup…** lists every backup there, from every panel that copies to it. Pick o
 if it's free here, its server software is downloaded again, and it starts. Add the storage under
 [Backup storage](17-panel-settings.md#backup-storage) first.
 
-**A server in a Docker or Podman container** (admins, 1.42)
+**A server in a Docker or Podman container** (admins, 1.41)
 
 Minecraft containers on the machine that RedstonePanel didn't make, such as one from the
 `itzg/minecraft-server` image, are listed under **Containers found on this computer** with their
@@ -146,7 +146,7 @@ image, type, version, port, volume and Compose project. **Import…** shows how 
 copied and the free space; **Import** stops the container, copies its data into a normal server,
 installs the same type and version with the panel's installer and starts it on the same port.
 The container and its volume are kept, stopped with restart policy `no`. **Manage in place**
-(1.43, Linux panels) keeps the container instead: the panel starts, stops and backs it up where it
+(1.41, Linux panels) keeps the container instead: the panel starts, stops and backs it up where it
 is, the image keeps deciding its type and version, and **Undo** hands it back. Step by step:
 [Import from a Docker or Podman container](guides/import-docker-containers.md).
 

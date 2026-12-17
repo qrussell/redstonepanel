@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.41
+
+**1.41.0** brings the panel to **macOS**, NAS boxes and any machine with Docker as an official Docker image, finds Minecraft containers you already run and **imports** one into a normal server, or **manages it in place** with Undo. See [Run the panel in Docker](docs/guide/guides/run-the-panel-in-docker.md) and [Import from a Docker or Podman container](docs/guide/guides/import-docker-containers.md).
+
 ## What's new in 1.40
 
 **1.40.0** lets any Java server run in its own Docker or Podman container instead of as a service: it sees only its own folder and brings its own Java. Pick **Run as** on New server or a server's Maintenance tab; the panel can install Docker or Podman for you. See [Choosing how a server runs](docs/guide/guides/choosing-how-a-server-runs.md).

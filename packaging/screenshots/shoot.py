@@ -34,6 +34,10 @@ dialog-prompt.png are the panel's own dialogs; activity.png is the Activity list
 community-header.png and community-servers.png are two sections of the Community tab, with a
 logo drawn here and uploaded (1.39.2: community-website.png is a third, the WordPress plugin box and
 the summary for a site of your own); sidebar-find.png is the sidebar filtered by Find a server.
+
+1.41: containers-found.png is New server's Containers found list, from canned answers (the demo
+machines have no Docker): a container to import or manage in place, one managed in place and one
+imported.
 """
 import json
 import os
@@ -855,6 +859,33 @@ class Shooter:
             shot("new-server-run-as", element="#adv-run-as-wrap")
             self.close_modals()
         step("run as", run_as)
+
+        # 1.41: New server's Containers found (canned: the demo machines have no Docker), with a
+        # container to import or manage in place, one managed in place (Undo) and one imported
+        def containers_found():
+            found = {
+                "containers": [{
+                    "runtime": "docker", "id": "4f2a9c1e7b3d", "name": "mc-family", "running": True,
+                    "image": "itzg/minecraft-server:java21", "edition": "Java", "type": "Paper",
+                    "version": "1.21.11", "port": 25570, "world": "family",
+                    "data": {"volume": "mc-family-data", "at": "/data"},
+                    "compose": {"project": "minecraft", "service": "family"},
+                    "can_import": True, "why": None, "can_manage": True, "why_manage": None}],
+                "adopted": [{"server": "minecraft-creative-old", "runtime": "docker",
+                             "container": "mc-creative", "source": "itzg/minecraft-server:java21; volume mc-creative-data"}],
+                "imported": [{"name": "mc-survival-2024", "runtime": "docker", "server": "minecraft-survival-2024",
+                              "at": time.time() - 3 * 86400, "policy_set": True}],
+                "runtimes": ["docker"], "notes": [], "job": None, "image_only": False}
+
+            def take():
+                page.evaluate("ServerApp.openDeployModal()")
+                page.wait_for_selector("#found-containers button", timeout=15000)
+                page.evaluate("document.getElementById('found-containers').scrollIntoView({block: 'center'})")
+                page.wait_for_timeout(500)
+                shot("containers-found", element="#found-containers")
+                self.close_modals()
+            canned({"**/api/containers/found*": found}, take)
+        step("containers found", containers_found)
 
         def startup_flags():
             self.open_server("minecraft-java", tab="maintenance")   # chosen, not saved: no restart
