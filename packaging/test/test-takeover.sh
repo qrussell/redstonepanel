@@ -44,8 +44,8 @@ stand_in() {   # name volume host-port
 }
 stand_in survival mc-survival 25570
 stand_in creative mc-creative 25571
-for _ in $(seq 120); do docker logs creative 2>&1 | grep -q 'Done (' && docker logs survival 2>&1 | grep -q 'Done (' && break; sleep 2; done
-docker logs survival 2>&1 | grep -q 'Done (' || { docker logs survival | tail; fail "the stand-ins start"; }
+for _ in $(seq 120); do docker logs creative 2>&1 | grep 'Done (' >/dev/null && docker logs survival 2>&1 | grep 'Done (' >/dev/null && break; sleep 2; done
+docker logs survival 2>&1 | grep 'Done (' >/dev/null || { docker logs survival | tail; fail "the stand-ins start"; }
 ok "two stand-in Minecraft containers run (vanilla 1.21.11, user 1000, ports 25570 and 25571)"
 
 echo 'Takeover-test-pw-1' | redstonepanel add-user tk-admin >/dev/null 2>&1 || true
@@ -76,7 +76,7 @@ mountpoint -q /opt/minecraft-survival || fail "its data is mounted at /opt/minec
 ok "managed in place: unit runs the same container, restart no, data bind-mounted, owner kept"
 
 SINCE="$(docker inspect survival --format '{{.State.StartedAt}}')"
-for _ in $(seq 90); do docker logs --since "$SINCE" survival 2>&1 | grep -q 'Done (' && break; sleep 2; done
+for _ in $(seq 90); do docker logs --since "$SINCE" survival 2>&1 | grep 'Done (' >/dev/null && break; sleep 2; done
 (cd /usr/share/redstonepanel && python3 -c 'from core import takeover; print("rcon host:", takeover.rcon_host("/opt/minecraft-survival"))')
 reply="$(api -d '{"message":"/list"}' "$B/api/servers/minecraft-survival/chat" || true)"
 echo "$reply" | grep -qi "players online" || fail "RCON at the container's address: $reply"
