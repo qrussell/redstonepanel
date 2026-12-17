@@ -15,6 +15,7 @@ from tests.test_dockerimport import CID, itzg
 TMP = tempfile.gettempdir()
 
 
+@unittest.skipIf(os.name == "nt", "managing a container in place is for Linux panels")
 class Base(unittest.TestCase):
     def setUp(self):
         platform.use("fake")

@@ -23,7 +23,6 @@ Linux panels only, Java servers only, root's Docker or Podman only.
 """
 import json
 import os
-import pwd
 import re
 import time
 
@@ -203,7 +202,8 @@ def _write(path, text):
 # Can it be managed in place?
 # ---------------------------------------------------------------------------
 def _owner(source):
-    """(account name, uid) owning the data folder, or (None, uid)."""
+    """(account name, uid) owning the data folder, or (None, uid). Linux only (why_not checks)."""
+    import pwd
     try:
         st = os.stat(source)
     except OSError:

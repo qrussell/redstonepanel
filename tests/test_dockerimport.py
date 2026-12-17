@@ -121,6 +121,7 @@ class Scan(Base):
             D.preview("lxc", CID)
 
 
+@unittest.skipIf(os.name == "nt", "imports run on Linux panels and the panel image")
 class Import(Base):
     def setUp(self):
         super().setUp()
