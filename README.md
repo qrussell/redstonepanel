@@ -108,6 +108,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.40
+
+**1.40.0** lets any Java server run in its own Docker or Podman container instead of as a service: it sees only its own folder and brings its own Java. Pick **Run as** on New server or a server's Maintenance tab; the panel can install Docker or Podman for you. See [Choosing how a server runs](docs/guide/guides/choosing-how-a-server-runs.md).
+
 ## What's new in 1.39
 
 **1.39.2** fixes Roll back on Windows, retries busy Minecraft download sites, and tidies the Community tab.

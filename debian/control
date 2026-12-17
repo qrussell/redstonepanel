@@ -27,7 +27,7 @@ Depends: ${misc:Depends},
          screen,
          sudo
 Recommends: ufw, rsync, openssh-client, python3-paramiko
-Suggests: openjdk-25-jre-headless
+Suggests: openjdk-25-jre-headless, docker.io | podman
 Description: web panel to install and manage Minecraft servers
  RedstonePanel deploys and manages Minecraft Java Edition and Bedrock Dedicated
  Server instances as systemd services on this host: start/stop, updates, live

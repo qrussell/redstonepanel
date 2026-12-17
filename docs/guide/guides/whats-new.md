@@ -9,6 +9,16 @@ the dashboard.
 
 ---
 
+## 1.40.0: Servers in Docker or Podman containers *(December 2026)*
+
+- **Run as:** a Java server on a Linux panel can run as a **service** (as before), in its own **Docker container** or in its own **Podman container**. Pick it under **New server → Advanced options**, or switch an existing server on its **Maintenance** tab; the folder, world, mods and backups stay, and you can switch back.
+- **Kept apart:** a container server sees only its own folder, runs without extra privileges and gets its Java from an official image, so the machine needs no Java for it.
+- **Install Docker / Install Podman** buttons install your distribution's own package from the panel.
+- Limits, maps, type changes, moves, crash explanations, Remove RedstonePanel and `redstonepanel doctor` all know about container servers.
+- New guide: [Choosing how a server runs](choosing-how-a-server-runs.md).
+
+[Release notes](../../../release-notes/v1.40.0.md)
+
 ## 1.39.2: Roll back on Windows, and Community tab fixes *(December 2026)*
 
 - **Fixed (Windows):** **Roll back** after an update stopped with *module 'os' has no attribute 'pread'* and left the server stopped. It now starts the server again on the version it had.
