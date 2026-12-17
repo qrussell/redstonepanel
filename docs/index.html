@@ -659,7 +659,7 @@
                             REDSTONE<span class="redstone-glow-text">PANEL</span>
                         </span>
                         <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-pixel bg-redstone/20 text-redstone-bright border border-redstone/50 rounded w-fit">
-                            v1.39.2
+                            v1.40.0
                         </span>
                     </div>
                 </a>
@@ -772,7 +772,7 @@
             <!-- Status Pill -->
             <div class="inline-flex items-center gap-2.5 mc-slot rounded-full px-4 py-1.5 mb-7">
                 <span class="w-2.5 h-2.5 rounded-sm redstone-lamp"></span>
-                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.39.2</span>
+                <span class="text-xs font-mono text-gray-300">Ubuntu &bull; Debian &bull; Raspberry Pi &bull; Windows &bull; Release v1.40.0</span>
             </div>
 
             <!-- Main Headline -->
@@ -782,7 +782,7 @@
 
             <!-- Subheadline -->
             <p class="mt-6 text-base sm:text-lg text-gray-300 max-w-2xl mx-auto leading-relaxed">
-                APT-native control for Java &amp; Bedrock servers on Ubuntu, Debian and Raspberry Pi, plus a Windows installer. Multi-node architecture, granular resource limits, and zero Docker bloat.
+                APT-native control for Java &amp; Bedrock servers on Ubuntu, Debian and Raspberry Pi, plus a Windows installer. Multi-node architecture, granular resource limits, and no Docker required, or run each Java server in its own Docker or Podman container.
             </p>
 
             <!-- Primary CTA Buttons -->
@@ -1238,16 +1238,37 @@
                     <!-- Vertical Redstone Wire Rail -->
                     <div class="absolute left-3 sm:left-5 top-2 bottom-2 w-1.5 rounded-full redstone-rail transition-all duration-300"></div>
 
-                    <!-- v1.39.2 -->
+                    <!-- v1.40 -->
                     <div class="relative">
                         <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] redstone-lamp"></div>
 
                         <div class="mc-panel redstone-wire-border rounded-xl p-6">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.39.2 &mdash; Opening hours, Windows update and roll back fixes, a tidier Community tab</h3>
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.40.0 &mdash; Servers in Docker or Podman containers</h3>
                                 <span class="px-2.5 py-1 text-[10px] font-pixel bg-emerald-500/20 text-emerald-400 border-emerald-500/40 border rounded">
                                     SHIPPING NOW
                                 </span>
+                            </div>
+                            <ul class="space-y-2 text-sm text-gray-300">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Run as Service, Docker or Podman (1.40.0):</strong> each Java server on a Linux panel runs as a service as before, or in its own Docker or Podman container that sees only its own folder and brings its own Java. Switch on the Maintenance tab and back at any time; one machine can mix all three.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-redstone-bright font-mono mt-0.5">&#9632;</span>
+                                    <span><strong>Install Docker or Podman from the panel (1.40.0):</strong> one button installs your distribution&rsquo;s own package; limits, maps, moves, crash explanations and doctor all know about container servers, and a new guide explains which to choose.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- v1.34 to v1.39 -->
+                    <div class="relative">
+                        <div class="absolute -left-[29px] sm:-left-[37px] top-5 w-5 h-5 rounded-sm border-2 border-[#090a0d] bg-[#232734]"></div>
+
+                        <div class="mc-panel redstone-wire-border rounded-xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="font-pixel text-lg sm:text-xl text-white">v1.34 to v1.39 &mdash; Discord chat and commands, invite links, the Community page, opening hours</h3>
                             </div>
                             <ul class="space-y-2 text-sm text-gray-300">
                                 <li class="flex items-start gap-2.5">
