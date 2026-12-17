@@ -22,7 +22,7 @@ pass=0
 ok() { pass=$((pass + 1)); echo "ok $pass - $*"; }
 fail() { echo "not ok - $*"; docker logs "$NAME" 2>&1 | tail -30; exit 1; }
 cleanup() {
-    docker rm -f "$NAME" rp-import-mc rp-import-odd minecraft-rp-import-mc >/dev/null 2>&1 || true
+    docker rm -f -v "$NAME" rp-import-mc rp-import-odd minecraft-rp-import-mc >/dev/null 2>&1 || true
     docker volume rm "$VOL" "$SRC" "$SRC2" >/dev/null 2>&1 || true
     docker rmi "$FAKE" >/dev/null 2>&1 || true
     rm -f "$CK"
@@ -142,7 +142,7 @@ j = json.load(sys.stdin)["job"]
 assert j["state"] == "failed" and "MOHIST" in j["error"], j' || fail "unknown type: $job"
 [ "$(docker inspect rp-import-odd --format '{{.State.Running}} {{.HostConfig.RestartPolicy.Name}}')" = "true unless-stopped" ] \
     || fail "the container is running again, as it was"
-docker exec "$NAME" sh -c 'ls -A /var/lib/redstonepanel/servers' | grep -q '^\.rp-import-' && fail "nothing is left behind"
+docker exec "$NAME" sh -c 'ls -A /var/lib/redstonepanel/servers' | grep '^\.rp-import-' >/dev/null && fail "nothing is left behind"
 ok "a type the panel can't install: refused, the container running again as it was, nothing left behind"
 
 echo "All $pass checks passed."
