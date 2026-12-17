@@ -71,3 +71,11 @@ def mount_size(runtime, mount, timeout=300):
 
 def read_mount_file(runtime, mount, rel, limit=65536):
     return None
+
+
+def update_limits(runtime, name, memory_max=None, cpu=None, timeout=60):
+    raise FileNotFoundError(_NOT)
+
+
+def security_options(runtime, timeout=20):
+    return []

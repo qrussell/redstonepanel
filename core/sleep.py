@@ -215,6 +215,11 @@ def turn(server, on, mins=None, actor="?"):
     manager._check_server(server)
     if on:
         why = why_not(server)
+        from core import takeover
+        rec = takeover.record(server)
+        if not why and rec and rec.get("autopause"):
+            why = ("Its image pauses or stops the server by itself (ENABLE_AUTOPAUSE or ENABLE_AUTOSTOP); "
+                   "turn that off on the container to use sleep mode.")
         if why:
             raise SleepError(why)
     m = _minutes(mins if mins is not None else minutes(server))

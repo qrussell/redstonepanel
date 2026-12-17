@@ -9,9 +9,9 @@ and port. The panel installed its own copy of the same server type and version, 
 Java, backups, the map and everything else work as for any other server. Your old container and
 its data are kept, stopped, until you delete them yourself.
 
-> Want to keep the container and have the panel only start and stop it? That is
-> **Manage with RedstonePanel**, planned for 1.43. Importing makes a copy and leaves the container
-> alone; managing in place would change nothing about where the files are.
+> Want to keep the container and have the panel start, stop and back it up where it is? That is
+> **Manage in place** (1.43), below. Importing makes a copy and leaves the container alone;
+> managing in place changes nothing about where the files are.
 
 ## Before you start
 
@@ -84,6 +84,48 @@ The panel reads the container's volume through a short-lived helper container wi
 On a Mac with the socket filter (`compose.mac.yaml`), only **volumes** can be read: the filter
 refuses to mount folders of the machine. Move a bind-mounted world into a volume first, or run the
 panel without the filter on Linux.
+
+## Manage in place instead (1.43)
+
+**Manage in place**, next to **Import…**, keeps the container and its data where they are. Use it
+when you want to keep your Compose file and image (for example the image's own mod-pack handling)
+but have the panel run the rest. Linux panels only; Java servers only.
+
+What happens:
+
+1. The container's data folder (its volume's folder, or the folder you mounted) is mounted at
+   `/opt/minecraft-<name>` too, so the panel's file manager, backups and world tools reach it.
+   They work with the rights of the account that owns the files (user 1000 for the itzg image).
+2. Its restart policy is noted and set to `no`.
+3. A `minecraft-<name>` service starts the **same** container and attaches to it, and stops it with
+   90 seconds to save. Start, Stop, scheduled restarts, opening hours, backups and Start at boot
+   work as for any server. Players are disconnected for a moment while it is restarted under the
+   panel.
+
+What works differently:
+
+- **Console and Live Chat** talk to the server over RCON at the container's own address (looked
+  up on every connect), so RCON doesn't need to be published.
+- **Update, server type, Java and memory flags** are the image's: the panel refuses them and
+  says so. Change `TYPE` or `VERSION` where the container is defined and recreate it.
+- **Memory and CPU limits** are set on the container (`docker update`). Compose's own values win
+  again after `docker compose up`.
+- **Ports** the container publishes count as taken, so the panel never gives them to another server.
+- **Firewall:** ufw doesn't apply to ports Docker publishes; Docker opens them itself.
+- **Sleep mode** is refused while the image's own `ENABLE_AUTOPAUSE` or `ENABLE_AUTOSTOP` is on.
+- **Moving** it to another machine: Undo, Import it, then move the normal server.
+- **Docker Compose:** when `docker compose up` replaces the container with a new one that uses the
+  same data folder, the panel attaches to the new one within two minutes and sets its restart
+  policy to `no` again. If the container is gone and nothing replaced it, the panel log says it
+  needs attention.
+
+**Undo** (on the server's Maintenance tab under **Run as**, or in the found containers list), and
+**Remove** on the server, hand it back: the panel's service and the extra mount go, the old restart
+policy comes back, and the container is started again if it was running. Its data is never touched.
+
+The panel says why when it can't manage one in place: its files belong to root or to a user ID with
+no account on this machine, Docker remaps user IDs (`userns-remap`) or runs rootless, it is a
+Bedrock server, or the panel itself runs in Docker. **Import** works for all of these.
 
 ## What isn't shown
 

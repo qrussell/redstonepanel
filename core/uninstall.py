@@ -169,8 +169,13 @@ def apply(choices, actor="admin", confirm=None, delete_backups=False):
     check(choices, confirm)
     from core import backups
     done = {"stopped": [], "kept": [], "deleted": []}
+    from core import takeover
     for name, choice in sorted(choices.items()):
-        if choice == "stop":
+        if choice in ("stop", "delete") and takeover.record(name):
+            # 1.43: a container taken over is handed back as it was, never deleted
+            takeover.undo(name, actor=actor)
+            done["stopped"].append(name)
+        elif choice == "stop":
             manager.remove_server(name, keep_world=True)
             done["stopped"].append(name)
         elif choice == "delete":

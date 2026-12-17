@@ -213,6 +213,11 @@ def systemctl_show(units, props=UNIT_PROPS):
         docker = {s for s, r in containers.servers().items() if r == "docker"}
         slices = {u: containers.slice_name(u[:-len(".service")]) for u in units
                   if u.endswith(".service") and u[:-len(".service")] in docker}
+        from core import takeover                   # 1.43: containers taken over: their scope
+        for u in units:
+            scope = takeover.scope_unit(u[:-len(".service")]) if u.endswith(".service") else None
+            if scope:
+                slices[u] = scope
     except Exception:
         slices = {}
     wanted = [p for p in props if p in SLICE_PROPS]

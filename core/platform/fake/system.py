@@ -318,3 +318,8 @@ LOCAL_SIGNIN = False
 def serve_local_signin(ask, log=print):
     """Tests call core.oneclick.ask() themselves."""
     return False
+
+
+def is_mount_point(path):
+    import os
+    return os.path.isdir(path)

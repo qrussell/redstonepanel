@@ -133,3 +133,12 @@ def mount_size(runtime, mount, timeout=300):
 def read_mount_file(runtime, mount, rel, limit=65536):
     t = (fake.state.found_files.get(_key(mount)) or {}).get(rel)
     return t if isinstance(t, str) else None
+
+
+def update_limits(runtime, name, memory_max=None, cpu=None, timeout=60):
+    fake.record("containers.update_limits", runtime, name, memory_max, cpu)
+    return done()
+
+
+def security_options(runtime, timeout=20):
+    return list(fake.state.security_options)

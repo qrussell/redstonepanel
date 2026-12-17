@@ -884,3 +884,20 @@ LOCAL_SIGNIN = False
 def serve_local_signin(ask, log=print):
     """Windows serves a local pipe for the Start menu's one-click sign-in; nothing here."""
     return False
+
+
+def is_mount_point(path):
+    """True when something is mounted at path (1.43: a container's data folder bind-mounted into
+    the servers folder). os.path.ismount can't see a bind mount from the same file system."""
+    want = os.path.realpath(path)
+    try:
+        with open(os.path.join(paths.PROC, "self", "mountinfo"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                parts = line.split(" ")
+                if len(parts) > 4:
+                    point = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), parts[4])
+                    if point == want:
+                        return True
+    except OSError:
+        return os.path.ismount(path)
+    return False

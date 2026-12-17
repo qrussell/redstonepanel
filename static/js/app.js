@@ -586,7 +586,7 @@ const ServerApp = {
         }
         document.getElementById('overview-stats').innerHTML = `
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Status</p><p class="font-bold uppercase ${srv.status === 'online' ? 'text-green-500' : srv.sleeping ? 'text-blue-600 dark:text-blue-400' : 'text-red-500'}">${srv.status === 'online' ? srv.status : srv.sleeping ? 'asleep' : srv.status}</p>${srv.sleeping ? '<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Starts when a player joins</p>' : ''}</div>
-            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Engine</p><p class="font-bold text-blue-600 dark:text-blue-400">${srv.edition}</p>${srv.run_as && srv.run_as !== 'service' ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">📦 In a ${srv.run_as === 'docker' ? 'Docker' : 'Podman'} container</p>` : ''}</div>
+            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Engine</p><p class="font-bold text-blue-600 dark:text-blue-400">${srv.edition}</p>${srv.run_as && srv.run_as !== 'service' ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">📦 ${this.containerLabel(srv)}</p>` : ''}</div>
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Minecraft Version</p><p class="font-bold text-gray-900 dark:text-gray-200">${srv.version ? esc(srv.version) : 'Unknown'}</p>${versionNote}</div>
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Port (TCP/UDP)</p><p class="font-bold text-gray-900 dark:text-gray-200">${srv.port}</p></div>
             <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded shadow-sm"><p class="text-gray-500 dark:text-gray-400 text-xs">Max RAM</p><p class="font-bold text-gray-900 dark:text-gray-200">${srv.ram}</p></div>
@@ -2380,6 +2380,16 @@ const ServerApp = {
         const show = srv.edition === 'Java' && this.isAdmin() && 'run_as' in srv;
         card.classList.toggle('hidden', !show);
         if (!show) return;
+        const esc0 = t => this.escapeHtml(t == null ? '' : String(t));
+        if (srv.run_as === 'adopted') {
+            // 1.43: a container managed in place: the image decides how it runs; Undo hands it back
+            const a = srv.adopted || {};
+            body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs in its own <b>${a.runtime === 'podman' ? 'Podman' : 'Docker'} container ${esc0(a.container)}</b>, managed in place.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Image ${esc0(a.image)}${a.type ? ', type ' + esc0(a.type) : ''}${a.version ? ', version ' + esc0(a.version) : ''}. Its data stays in ${esc0(a.source)}${a.compose && a.compose.project ? `; Compose project ${esc0(a.compose.project)}` : ''}.
+                The image decides the server type, version and Java: change TYPE or VERSION where the container is defined and recreate it, and the panel attaches to the new one.</p>
+                <div class="mt-3"><button onclick="ServerApp.undoAdopted(${this.jsArg(srv.name)}, this)" class="px-3 py-1 rounded text-sm font-bold bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Undo: hand it back</button></div>`;
+            return;
+        }
         const info = await this.containerStatus(srv.node || null);
         if (!this.activeServer || this.activeServer.name !== srv.name) return;
         const current = srv.run_as || 'service';
@@ -3101,6 +3111,10 @@ const ServerApp = {
         if (!card || !srv) return;
         card.classList.toggle('hidden', srv.edition !== 'Java' || !this.isAdmin());
         if (srv.edition !== 'Java' || !this.isAdmin()) return;
+        if (srv.run_as === 'adopted') {
+            body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Its Java comes with its own container's image. Change it where the container is defined.</p>`;
+            return;
+        }
         if (srv.run_as && srv.run_as !== 'service') {
             // A container server's Java comes with its image (1.40): there's nothing to pick here
             body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs on <b>Java ${this.escapeHtml(String(srv.java_installed || '?'))}</b>
@@ -5835,7 +5849,7 @@ const ServerApp = {
 
     foundContainersHtml(message, ok) {
         const d = this.foundContainers;
-        if (!d || !(d.containers.length || d.imported.length || (d.job && d.job.state === 'running') || message)) return '';
+        if (!d || !(d.containers.length || d.imported.length || (d.adopted || []).length || (d.job && d.job.state === 'running') || message)) return '';
         const esc = t => this.escapeHtml(t == null ? '' : String(t));
         const button = 'px-3 py-1 rounded text-sm font-bold whitespace-nowrap disabled:opacity-50';
         const where = this.deployNode ? ` on ${esc(this.nodeName(this.deployNode))}` : '';
@@ -5853,8 +5867,11 @@ const ServerApp = {
                             <div class="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">${esc(c.image)}; ${data}</div>
                             ${c.compose ? `<div class="text-xs text-gray-500 dark:text-gray-400">Compose project ${esc(c.compose.project)}${c.compose.service ? ', service ' + esc(c.compose.service) : ''}</div>` : ''}
                             ${c.can_import ? '' : `<div class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">${esc(c.why)}</div>`}
+                            ${c.can_import && c.why_manage && this.foundContainersTakeoverOk() ? `<div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Manage in place: ${esc(c.why_manage)}</div>` : ''}
                         </div>
-                        ${c.can_import && !p ? `<button onclick="ServerApp.previewContainer(${i}, this)" class="${button} bg-theme hover-bg-theme text-white">Import…</button>` : ''}
+                        ${c.can_import && !p ? `<div class="flex gap-2">
+                            ${this.foundContainersTakeoverOk() && c.can_manage ? `<button onclick="ServerApp.manageContainer(${i}, this)" title="Keep the container and its data where they are; the panel starts and stops it" class="${button} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Manage in place</button>` : ''}
+                            <button onclick="ServerApp.previewContainer(${i}, this)" class="${button} bg-theme hover-bg-theme text-white">Import…</button></div>` : ''}
                     </div>
                     ${p ? this.containerPreviewHtml(c, i, p) : ''}
                 </div>`;
@@ -5864,15 +5881,23 @@ const ServerApp = {
                     <b class="text-gray-700 dark:text-gray-300">${esc(r.name)}</b> (${rt(r.runtime)}) was imported as <b>${esc(r.server)}</b>${r.at ? ' on ' + new Date(r.at * 1000).toLocaleDateString() : ''}.
                     The container and its data are still there, stopped${r.policy_set ? ' with restart policy “no”' : ''}; delete them yourself when you no longer need them.
                 </div>`).join('');
+        const adopted = (d.adopted || []).map(a => `
+                <div class="p-2 mb-2 rounded border border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center gap-2">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm text-gray-900 dark:text-white"><b>${esc(a.server)}</b> <span class="text-xs text-gray-500">runs ${rt(a.runtime)} container ${esc(a.container)} in place</span></div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">${esc(a.source)}</div>
+                    </div>
+                    <button onclick="ServerApp.undoAdopted(${this.jsArg(a.server)}, this)" class="${button} bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white">Undo</button>
+                </div>`).join('');
         const job = d.job && (d.job.state === 'running' || message) ? this.containerJobHtml(d.job) : '';
         const notes = (d.notes || []).map(n => `<p class="text-xs text-gray-500 mb-2">${esc(n)}</p>`).join('');
         const none = !rows ? `<p class="text-sm text-gray-500 dark:text-gray-400 mb-2">No other Minecraft containers were found${where}.</p>` : '';
         return `
             <hr class="border-gray-200 dark:border-gray-700 my-4" />
             <label class="block text-sm text-gray-400 mb-1">Containers found${where || ' on this computer'}</label>
-            <p class="text-xs text-gray-500 mb-2">Minecraft servers in Docker or Podman containers that weren't made by RedstonePanel. Import copies one into a normal server: the container is stopped, its files are copied, the panel installs the same server type and version, and the new server starts on the same port. The container and its data are never deleted. <a href="${HELP_BASE}guides/import-docker-containers.md" target="_blank" rel="noopener" class="underline">How importing works</a></p>
+            <p class="text-xs text-gray-500 mb-2">Minecraft servers in Docker or Podman containers that weren't made by RedstonePanel. Import copies one into a normal server: the container is stopped, its files are copied, the panel installs the same server type and version, and the new server starts on the same port. Manage in place keeps the container and its data where they are: the panel starts, stops and backs it up, the image keeps deciding its type and version, and Undo hands it back. The container and its data are never deleted. <a href="${HELP_BASE}guides/import-docker-containers.md" target="_blank" rel="noopener" class="underline">How importing works</a></p>
             ${message ? `<p class="text-sm ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'} mb-2">${esc(message)}</p>` : ''}
-            ${job}${none}${rows}${imported}${notes}`;
+            ${job}${none}${rows}${adopted}${imported}${notes}`;
     },
 
     containerPreviewHtml(c, i, p) {
@@ -5912,6 +5937,49 @@ const ServerApp = {
                 <div class="text-xs text-gray-500 dark:text-gray-400 font-mono max-h-32 overflow-y-auto">${(job.lines || []).map(esc).join('<br>')}</div>
                 ${(job.notes || []).map(n => `<p class="text-xs text-gray-600 dark:text-gray-300 mt-1">${esc(n)}</p>`).join('')}
             </div>`;
+    },
+
+    // Manage in place (1.43) from CLUSTER_API 15 on
+    foundContainersTakeoverOk() {
+        const node = this.deployNode && this.clusterNodes.find(n => n.id === this.deployNode);
+        return !this.deployNode || !!(node && (node.cluster_api || 1) >= 15);
+    },
+
+    containerLabel(srv) {
+        if (srv.run_as === 'adopted') {
+            const a = srv.adopted || {};
+            return `Its own ${a.runtime === 'podman' ? 'Podman' : 'Docker'} container${a.container ? ' ' + a.container : ''}, managed in place`;
+        }
+        return `In a ${srv.run_as === 'docker' ? 'Docker' : 'Podman'} container`;
+    },
+
+    async manageContainer(i, button) {
+        const c = this.foundContainers && this.foundContainers.containers[i];
+        if (!c) return;
+        const node = this.foundContainersNode;
+        if (!await rpConfirm(`Let RedstonePanel manage ${c.name} in place?\n\n${c.running ? 'It is stopped and started again under the panel, so players are disconnected for a moment. ' : ''}Nothing is copied: its data stays in its ${c.data && c.data.volume ? 'volume ' + c.data.volume : 'folder'}, and only its restart policy is changed (to no; the panel starts it at boot instead). The image keeps deciding the server type, version and Java. Undo hands it back as it was.`)) return;
+        button.disabled = true; button.innerText = 'Taking over…';
+        const res = await api('/api/containers/found/manage', { node, method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ runtime: c.runtime, id: c.id }) });
+        if (!res.ok) return this.loadFoundContainers(await this.apiError(res), false);
+        const d = await res.json();
+        await this.loadFoundContainers(`${d.name} now runs ${c.name} in place.${(d.notes || []).length ? ' ' + d.notes.join(' ') : ''}`, true);
+        if (this.loadServers) this.loadServers();
+    },
+
+    async undoAdopted(name, button) {
+        if (!await rpConfirm(`Hand ${name} back?\n\nThe panel's service for it and its backup and restart schedules are removed. The container gets its old restart policy back and is started again if it is running now. Its data is not touched.`)) return;
+        button.disabled = true; button.innerText = 'Handing back…';
+        const node = document.getElementById('found-containers') ? this.foundContainersNode : (this.activeServer && this.activeServer.node) || null;
+        const res = await api(`/api/containers/adopted/${encodeURIComponent(name)}/undo`, { node, method: 'POST' });
+        if (!res.ok) {
+            const msg = await this.apiError(res);
+            if (document.getElementById('found-containers')) return this.loadFoundContainers(msg, false);
+            button.disabled = false; button.innerText = 'Undo: hand it back';
+            return rpAlert(msg);
+        }
+        if (document.getElementById('found-containers')) await this.loadFoundContainers(`${name} was handed back.`, true);
+        if (this.loadServers) this.loadServers();
     },
 
     async previewContainer(i, button) {
@@ -8911,7 +8979,7 @@ const ServerApp = {
 			const fresh = s.last_backup && (Date.now() / 1000 - s.last_backup) < d.recent_backup_hours * 3600;
 			return `<div class="py-2 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center gap-2">
 				<div class="min-w-0 flex-1 text-sm text-gray-900 dark:text-gray-200">
-					<b>${esc(s.name)}</b> <span class="${note}">${esc(s.edition || '')}${s.run_as && s.run_as !== 'service' ? ` · in a ${s.run_as === 'docker' ? 'Docker' : 'Podman'} container` : ''} · port ${esc(s.port || '?')} · ${state}</span><br>
+					<b>${esc(s.name)}</b> <span class="${note}">${esc(s.edition || '')}${s.run_as && s.run_as !== 'service' ? ` · ${this.containerLabel(s).toLowerCase()}` : ''} · port ${esc(s.port || '?')} · ${state}</span><br>
 					<span class="${note}">Last backup: ${s.last_backup ? esc(this.fmtWhen(s.last_backup)) : '<span class="text-red-500">never</span>'}${fresh ? ' ✓' : ''}</span>
 				</div>
 				<select data-uninstall="${esc(s.name)}" onchange="ServerApp.uninstallChoiceChanged()" aria-label="What happens to ${esc(s.name)}" class="${field} sm:w-72">

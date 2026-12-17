@@ -634,7 +634,9 @@ class RouteCoverage(unittest.TestCase):
                 ("POST", "/api/containers/install"),
                 # 1.42: a node's Minecraft containers, imported into servers there
                 ("GET", "/api/containers/found"), ("GET", "/api/containers/found/job"),
-                ("POST", "/api/containers/found/preview"), ("POST", "/api/containers/found/import")}
+                ("POST", "/api/containers/found/preview"), ("POST", "/api/containers/found/import"),
+                # 1.43: managing a node's container in place, and handing it back
+                ("POST", "/api/containers/found/manage"), ("POST", "/api/containers/adopted/{server_name}/undo")}
     NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/cluster/overview",
              "/api/cluster/nodes", "/api/cluster/join", "/api/templates/", "/api/cluster/backup-copies",
              "/api/port-forwarding/settings", "/api/port-forwarding/lookup", "/api/port-forwarding/check",

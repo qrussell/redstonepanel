@@ -335,7 +335,8 @@ def _java_rcon(d):
     password = props.get("rcon.password", "")
     if str(props.get("enable-rcon", "false")).lower() != "true" or not password or not port.isdigit():
         return None
-    return lambda cmd, timeout=10: rcon.command("127.0.0.1", int(port), password, cmd, timeout=timeout)
+    from core import takeover          # 1.43: a container taken over answers at its own address
+    return lambda cmd, timeout=10: rcon.command(takeover.rcon_host(d), int(port), password, cmd, timeout=timeout)
 
 def _screen(server, cmd):
     r = console.send(server, cmd)

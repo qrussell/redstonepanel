@@ -1375,3 +1375,7 @@ def serve_local_signin(ask, log=print):
     (core/platform/windows/localsignin.py). ask(account) -> (kind, text)."""
     from core.platform.windows import localsignin
     return localsignin.serve(ask, log)
+
+
+def is_mount_point(path):
+    return os.path.ismount(path)

@@ -420,6 +420,8 @@ def firewall_watcher(every=120, first=20):
                 with _busy_lock:
                     busy = set(_busy)
                 containers.watch(busy)
+                from core import takeover          # 1.43: containers taken over, replaced by Compose
+                takeover.watch(busy)
             except Exception as e:
                 write_log(f"[CONTAINERS] Checking the containers failed: {e}")
             try:
@@ -572,10 +574,13 @@ def server_run_as(svc_name):
     if hit and now - hit[0] < 10:
         return hit[1]
     try:
-        from core import containers
+        from core import containers, takeover
         rec = containers.record(svc_name)
+        adopted = takeover.record(svc_name)
         # A container unit has no User=, which would read as root: the record says who runs the game
-        user = rec["user"] if rec is not None else services.run_as(svc_name)
+        # (1.43: for a container taken over, the account that owns its files)
+        user = adopted.get("user") or None if adopted is not None else \
+            rec["user"] if rec is not None else services.run_as(svc_name)
     except Exception:
         user = None
     _RUN_AS[svc_name] = (now, user)
@@ -745,6 +750,11 @@ def _used_ports(exclude_dir=None, mods=True):
             used |= portaudit.learned_ports(exclude=skip_server)
         except Exception:
             pass
+    try:                                       # 1.43: ports published for containers taken over
+        from core import takeover
+        used |= takeover.published_ports()
+    except Exception:
+        pass
     skip = os.path.realpath(exclude_dir) if exclude_dir else None
     in_use = _unit_dirs()
     with _busy_lock:
@@ -938,6 +948,13 @@ def list_servers():
     with pinned_dirs():           # 1.34.2: the same few systemctl calls for 4 servers or 40
         return _list_servers()
 
+def _adopted_summary(svc):
+    try:
+        from core import takeover
+        return takeover.summary(svc)
+    except Exception:
+        return None
+
 def _list_servers():
     servers = []
     names = [u.replace(services.SUFFIX, "") for u in services.unit_files("minecraft")]
@@ -981,6 +998,7 @@ def _list_servers():
             "java_installed": (run.get("java_major") if run["runtime"] != "service" else unit_java_major(run["exec"]))
                               if is_java else None,
             "run_as": run["runtime"],
+            "adopted": _adopted_summary(svc) if run["runtime"] == "adopted" else None,
             "java_path": run["java"],
             "jvm_flags": _flags_of(svc) if is_java else None,
             "loader": ver.get("loader"),
@@ -1125,7 +1143,11 @@ def launch(server_name, exec_start=None):
     is None there, since its Java is inside the image); that is why code asks here and never
     reads ExecStart itself. exec_start: the command line when the caller already has it (a
     listing that fetched every unit at once)."""
-    from core import containers
+    from core import containers, takeover
+    adopted = takeover.record(server_name)
+    if adopted is not None:               # 1.43: a container taken over in place; its image runs the game
+        return {"edition": "java", "java": None, "runtime": "adopted", "exec": "java (its own container)",
+                "java_major": None}
     rec = containers.record(server_name)
     if rec is not None:
         out = {"edition": rec["edition"], "java": None, "runtime": rec["runtime"] or "container",
@@ -1171,6 +1193,8 @@ def update_server_binary(server_name, version=None, backup=True, actor="Update b
     backup (Java): take a "Before update" backup first and keep the old server.jar, so Roll back
     the last update (core/convert.py, 1.19) can put both back."""
     _check_server(server_name)
+    from core import takeover
+    takeover.refuse(server_name, "updating its server software")
     d = get_server_dir(server_name)
     run = launch(server_name)
     is_java = run["edition"] == "java"
@@ -1287,6 +1311,8 @@ def reinstall_java(server_name, loader, version=None, build=None, current=None, 
     the newest) and swaps it in, rewriting the unit when the Java or what it starts changed.
     Doesn't stop or start the server: before_swap(info) runs once the download is ready.
     Returns (info, java path)."""
+    from core import takeover
+    takeover.refuse(server_name, "updating or changing its server software")
     d = get_server_dir(server_name)
     run = launch(server_name)
     current = javaservers.read_info(d) if current is None else current
@@ -1437,7 +1463,8 @@ def _write_unit(svc_name, mc_dir, edition, xms=None, xmx=None, java=paths.DEFAUL
     run_as (1.40): "docker" or "podman" makes it a container server, "service" a plain one; None
     keeps what it is. A container server's Java is its image's: java is then "image:<major>",
     or a machine path that is ignored (the record keeps the major)."""
-    from core import deployopts, containers
+    from core import deployopts, containers, takeover
+    takeover.refuse(svc_name, "its start command, memory, startup flags and Java")
     if not (xms and xmx):
         heap = default_heap()
         xms, xmx = xms or heap["xms"], xmx or heap["xmx"]
@@ -1606,6 +1633,10 @@ def remove_server(server_name, keep_world, note=None):
     later; keep_world=False deletes the folder too. note: more fields for the removed-server
     note (a move adds moved_to)."""
     _check_server(server_name)
+    from core import takeover
+    adopted = takeover.record(server_name) is not None
+    if adopted:
+        keep_world = True             # 1.43: its files are the container's; never deleted, never marked
     d = get_server_dir(server_name)
     run = launch(server_name)
     rules = firewall_rules("java" if run["edition"] == "java" else "bedrock", read_properties(d))
@@ -1653,7 +1684,9 @@ def remove_server(server_name, keep_world, note=None):
     except Exception as e:      # never block removing the server
         write_log(f"[PHANTOM] Couldn't remove the Phantom of {server_name}: {e}")
 
-    if keep_world:
+    if adopted:
+        write_log(f"[REMOVE] {server_name} left the panel; its container's files weren't touched.")
+    elif keep_world:
         if os.path.isdir(d):
             info = {"edition": run["edition"], "removed_at": int(time.time())}
             info.update(launch_heap(run))
@@ -2331,6 +2364,8 @@ def set_run_as(server_name, to, actor="admin"):
         raise ServerError("Run as is Service, Docker or Podman.")
     if containers.image_only():
         raise ServerError(containers.IMAGE_ONLY_WHY)
+    from core import takeover
+    takeover.refuse(server_name, "how it runs")
     run = launch(server_name)
     if run["edition"] != "java":
         raise ServerError("Bedrock servers run as a service for now; containers are for Java servers.")
@@ -2783,7 +2818,8 @@ def send_chat_message(server_name, message):
             return "restarting"
 
         try:
-            output = rcon.command("127.0.0.1", int(rcon_port), rcon_pass, command)
+            from core import takeover
+            output = rcon.command(takeover.rcon_host(d), int(rcon_port), rcon_pass, command)
         except rcon.RconError as e:
             write_log(f"[ERROR] RCON to {server_name} failed: {e}")
             if isinstance(e, rcon.RconAuthError):
