@@ -27,7 +27,9 @@ itself with **Update now**.
 
   Ubuntu 25.04 and 25.10 still install but no longer get updates from Ubuntu. Debian 12 (and
   the Raspberry Pi OS built on it), Linux Mint 21 and older, LMDE, 32-bit systems and other
-  distributions aren't supported: the installer says so and stops. On Linux Mint 21, upgrade to
+  distributions aren't supported by the installer: it says so and stops. On those, on a Mac or
+  on a NAS, run the panel as a Docker image instead (1.41): see
+  [Run the panel in Docker](run-the-panel-in-docker.md). On Linux Mint 21, upgrade to
   Mint 22 first; its Ubuntu 22.04 base has too old a Python.
 - **Bedrock servers need x86-64.** Mojang only makes Bedrock Dedicated Server for 64-bit Intel
   and AMD machines, so on ARM64 (a Raspberry Pi, an ARM VPS) the panel runs Java servers only.

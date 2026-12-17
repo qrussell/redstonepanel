@@ -903,6 +903,8 @@ def me_api(request: Request):
     # Which system the panel runs on (Windows since 1.22; everything works there since 1.24, except
     # the terminal, which is Linux-only by design)
     user["system"] = "windows" if paths.WINDOWS else "linux"
+    # 1.41: the panel image (no terminal, no machine accounts, updates by pulling the image)
+    user["in_docker"] = paths.CONTAINER
     # Admins get told when HTTPS was requested but the panel had to fall back to HTTP
     if user["role"] == "admin":
         user["https_error"] = panel_settings.RUNTIME.get("https_error")

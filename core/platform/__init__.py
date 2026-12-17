@@ -43,14 +43,15 @@ CommandError = (OSError, subprocess.SubprocessError)
 TimeoutExpired = subprocess.TimeoutExpired
 
 AREAS = ("services", "firewall", "console", "packages", "system", "certs", "terminal", "tunnel", "containers")
-SYSTEMS = ("linux", "windows", "fake")
+SYSTEMS = ("linux", "windows", "container", "fake")
 
 _state = {"name": None, "areas": {}}
 
 
 def default_system():
-    """The system this machine runs: "windows" (from 1.22) or "linux"."""
-    return "windows" if os.name == "nt" else "linux"
+    """The system this machine runs: "windows" (from 1.22), "container" (the panel image, 1.41:
+    RP_PLATFORM=container, set by the image and never guessed) or "linux"."""
+    return paths.SYSTEM
 
 
 def use(name=None):
@@ -64,7 +65,7 @@ def use(name=None):
 
 
 def name():
-    """"linux", "windows" or "fake"."""
+    """"linux", "windows", "container" or "fake"."""
     if _state["name"] is None:
         use()
     return _state["name"]

@@ -137,7 +137,12 @@ const ServerApp = {
 
     // A cluster member's system as people say it (1.24: members report it; older ones are Linux)
     systemName(platform) {
-        return platform === 'windows' ? 'Windows' : 'Linux';
+        return platform === 'windows' ? 'Windows' : platform === 'container' ? 'Docker' : 'Linux';
+    },
+
+    // 1.41: the panel runs in Docker (the panel image): every server is a Docker container there
+    inDocker() {
+        return !!(this.currentUser && this.currentUser.in_docker);
     },
 
     onWindows() {
@@ -2279,7 +2284,7 @@ const ServerApp = {
 
     // Install Docker / Install Podman buttons for what isn't installed (admins, Linux only)
     runAsInstallHtml(info, node, after) {
-        if (!info || !info.supported || !this.isAdmin()) return '';
+        if (!info || !info.supported || info.image_only || !this.isAdmin()) return '';
         const btn = 'border border-gray-300 dark:border-gray-600 px-2 py-1 rounded text-xs font-bold text-theme mr-2 mt-1';
         const nodeArg = node ? `'${this.escapeHtml(node)}'` : 'null';
         return ['docker', 'podman'].filter(r => info[r] && !info[r].installed && !(r === 'docker' && info[r].snap))
@@ -2304,9 +2309,10 @@ const ServerApp = {
         }
         const info = await this.containerStatus(node);
         if ((this.deployNode || null) !== node) return;
-        // Windows panels and 32-bit ARM run services only: the choice isn't shown there
-        wrap.classList.toggle('hidden', !info || !info.supported);
-        if (!info || !info.supported) { select.value = ''; return; }
+        // Windows panels and 32-bit ARM run services only, the panel in Docker containers only (1.41):
+        // the choice isn't shown there
+        wrap.classList.toggle('hidden', !info || !info.supported || !!info.image_only);
+        if (!info || !info.supported || info.image_only) { select.value = ''; return; }
         this.deployContainers = info;
         for (const r of ['docker', 'podman']) {
             const o = select.querySelector(`option[value="${r}"]`);
@@ -2377,6 +2383,11 @@ const ServerApp = {
         const current = srv.run_as || 'service';
         if ((!info || !info.supported) && current === 'service') { card.classList.add('hidden'); return; }
         const esc = t => this.escapeHtml(String(t));
+        if (info && info.image_only) {
+            body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs as a <b>docker container</b>.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint('docker'))} This panel runs in Docker, so every server it makes runs in a container of the Docker engine it uses.</p>`;
+            return;
+        }
         const input = 'bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-1 text-sm text-gray-900 dark:text-white';
         const btn = 'bg-theme hover-bg-theme text-white px-3 py-1 rounded font-bold text-sm';
         const opts = ['service', 'docker', 'podman'].map(r => {

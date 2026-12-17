@@ -208,9 +208,19 @@ class Members(unittest.TestCase):
     def test_hello_reports_the_system(self):
         with mock.patch.object(cluster, "state", lambda: {"role": "node", "cluster_id": "c"}), \
                 mock.patch.object(cluster, "cert_expires", lambda p: None), \
-                mock.patch.object(cluster.paths, "WINDOWS", True):
+                mock.patch.object(cluster.paths, "SYSTEM", "windows"):
             h = cluster.hello()
         self.assertEqual(h["platform"], "windows")
+
+    def test_the_panel_in_docker_is_its_own_system(self):
+        """1.41: a member running the panel image says "container", and the master keeps it."""
+        self.assertEqual(cluster.clean_system("container"), "container")
+        with mock.patch.object(cluster, "state", lambda: {"role": "node", "cluster_id": "c"}), \
+                mock.patch.object(cluster, "cert_expires", lambda p: None), \
+                mock.patch.object(cluster.paths, "SYSTEM", "container"):
+            self.assertEqual(cluster.hello()["platform"], "container")
+        self.assertEqual(cluster.leave_command("container"), "docker exec redstonepanel redstonepanel leave")
+        self.assertIn("docker exec redstonepanel redstonepanel join", cluster.join_commands("rpjoin1:abc")["container"])
 
 
 class RemoteEnd(unittest.TestCase):

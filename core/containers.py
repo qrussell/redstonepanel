@@ -193,10 +193,33 @@ INFO_TTL = 30
 
 
 def supported_machine():
-    """Container servers need Linux with systemd on amd64 or arm64."""
+    """Container servers need Linux with systemd, or the panel in Docker (1.41), on amd64 or arm64."""
     import platform as _pf
     from core import platform as _platform
-    return _platform.name() in ("linux", "fake") and _pf.machine().lower() in ("x86_64", "amd64", "aarch64", "arm64")
+    return _platform.name() in ("linux", "container", "fake") \
+        and _pf.machine().lower() in ("x86_64", "amd64", "aarch64", "arm64")
+
+
+def image_only():
+    """1.41: the panel runs in Docker, so every server is a container of the engine behind its
+    socket ("docker"): no services, no Podman next to it, no Bedrock yet."""
+    from core import platform as _platform
+    return _platform.name() == "container"
+
+
+IMAGE_ONLY_WHY = "When the panel runs in Docker, every server runs in a container of the Docker engine it uses."
+
+
+def run_as_here(requested, edition="java"):
+    """What a new or arriving server runs as on this panel: `requested` ("service", "docker",
+    "podman" or None), except in the panel image, where a Java server is always "docker" and a
+    Bedrock server can't be made yet. Raises ContainerError."""
+    if not image_only():
+        return requested
+    if edition != "java":
+        raise ContainerError("Bedrock servers aren't available when the panel runs in Docker yet; "
+                             "make a Java server, or run the panel from the .deb or the Windows installer.")
+    return "docker"
 
 
 def available(refresh=False):
@@ -211,12 +234,17 @@ def available(refresh=False):
                                                           "snap": False} for r in RUNTIMES}
     except CommandError:
         found = {r: {"installed": False, "running": False, "version": None, "snap": False} for r in RUNTIMES}
-    out = {"supported": supported}
+    out = {"supported": supported, "image_only": image_only()}
     for r in RUNTIMES:
         row = dict(found.get(r) or {})
         why = None
         if not supported:
             why = "Container servers need a Linux panel on a 64-bit PC or ARM machine."
+        elif image_only() and r == "podman":
+            why = IMAGE_ONLY_WHY + " Podman works through its Docker-compatible socket (podman.socket)."
+        elif image_only() and not row.get("running"):
+            why = ("The panel can't reach Docker. Start the panel's container with the Docker socket: "
+                   "-v /var/run/docker.sock:/var/run/docker.sock")
         elif row.get("snap") and not row.get("installed"):
             why = "Docker from the snap store isn't supported; install the distribution's docker.io package."
         elif not row.get("installed"):
@@ -504,7 +532,7 @@ def install(runtime, actor="admin"):
     from core import platform as _platform
     if runtime not in PACKAGES:
         raise ContainerError("Choose Docker or Podman.")
-    if not supported_machine() or _platform.name() == "windows":
+    if not supported_machine() or _platform.name() in ("windows", "container"):
         raise ContainerError("Docker and Podman can be installed from the panel on Linux panels only.")
     info = available(refresh=True)[runtime]
     if info.get("installed"):

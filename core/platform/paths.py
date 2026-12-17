@@ -14,6 +14,8 @@ import os
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WINDOWS = os.name == "nt"
+# 1.41: the panel image (packaging/docker) sets RP_PLATFORM=container; never guessed
+CONTAINER = not WINDOWS and os.environ.get("RP_PLATFORM") == "container"
 
 # The panel's code: an installed package lives under PACKAGE_PREFIX; a copy anywhere else keeps
 # its data, certificates and log next to the code.
@@ -56,6 +58,8 @@ DOCKER = "/usr/bin/docker"                           # the distribution's docker
 PODMAN = "/usr/bin/podman"
 SNAP_DOCKER = "/snap/bin/docker"                     # snap Docker: not supported (its service has another name)
 DOCKER_SERVICE = "docker.service"
+DOCKER_SOCKET_FILE = "/var/run/docker.sock"          # the engine's socket (1.41: the Mac socket filter holds it)
+FILTER_SOCKET_FILE = "/run/rp-docker/docker.sock"   # the socket the filter gives the panel (compose.mac.yaml)
 CONTAINER_DATA = "/data"                             # where a server's folder is mounted inside its container
 
 # The machine
@@ -132,11 +136,45 @@ def windows_layout(home, app_dir=APP_DIR, environ=os.environ, python=None):
     }
 
 
+# ---------------------------------------------------------------------------
+# The panel image (1.41): Linux inside a container, no systemd, servers as sibling containers
+# ---------------------------------------------------------------------------
+def container_layout(environ=os.environ):
+    """The Linux names with what the panel image keeps on its one data volume (mounted at
+    /var/lib/redstonepanel): its files, the unit files it writes and reads itself, what those
+    units printed, the servers and their backups. One volume holds everything, so one
+    `docker run -v` (or one Compose volume) keeps a panel and its worlds."""
+    data = environ.get("RP_DATA_DIR") or "/var/lib/redstonepanel"
+    j = os.path.join
+    return {
+        "PACKAGED": True,
+        "DATA_DIR": data,
+        "TLS_DIR": environ.get("RP_TLS_DIR") or j(data, "tls"),
+        "LOG_FILE": environ.get("RP_LOG_FILE") or j(data, "logs", "panel.log"),
+        "PHANTOM_DIR": environ.get("RP_PHANTOM_DIR") or j(data, "phantom"),
+        "MAPTOOLS_DIR": environ.get("RP_MAPTOOLS_DIR") or j(data, "maptools"),
+        "SERVERS_ROOT": environ.get("RP_SERVERS_DIR") or j(data, "servers"),
+        "BACKUP_ROOT": environ.get("RP_BACKUP_DIR") or j(data, "backups"),
+        "UNIT_DIR": j(data, "units"),                 # the same unit files; services reads them
+        "JOURNAL_DIR": j(data, "journal"),            # what panel-run units printed, schedules
+        "SERVICE_MANAGER_DIR": j(data, "units"),
+        "RUNTIME_CONTROL": j(data, "units"),
+        "DOCKER_SOCKET": environ.get("DOCKER_HOST") or "unix:///var/run/docker.sock",
+        "SELF": environ.get("RP_SELF") or "",        # the panel's own container (name or id)
+    }
+
+
 JOURNAL_DIR = "/var/log/journal"                     # Linux: the journal is systemd's, not ours
 HOME = "/"
+DOCKER_SOCKET = "unix:///var/run/docker.sock"
+SELF = ""
 
 if WINDOWS:
     globals().update(windows_layout(windows_home()))
+elif CONTAINER:
+    globals().update(container_layout())
+
+SYSTEM = "windows" if WINDOWS else "container" if CONTAINER else "linux"
 
 
 def server_dir(name):
@@ -150,7 +188,7 @@ def unit_file(unit):
 
 
 def journal_dir(unit):
-    """Windows: the folder holding what a unit printed (output.log) and its state (status.json)."""
+    """Windows and the panel image: the folder holding what a unit printed (output.log) and its state (status.json)."""
     return os.path.join(JOURNAL_DIR, unit)
 
 

@@ -3,6 +3,8 @@
 
     redstonepanel                     start the panel the way settings.json says
                                       (HTTP by default; HTTPS when an admin turned it on)
+    redstonepanel container-start     the panel image's entry point (1.41): first account, then the panel
+    redstonepanel socket-filter       the panel image on a Mac: pass only what the panel does to Docker
     redstonepanel status              show the address, HTTPS/sign-in mode and panel users
     redstonepanel doctor              one report of versions, disk, services, servers and what needs attention
     redstonepanel add-user NAME [--role admin|user]
@@ -305,6 +307,53 @@ def main():
     except Exception as e:
         manager.write_log(f"[PORTS] Couldn't start asking the nodes for their addresses: {e}")
     uvicorn.run(app, host="0.0.0.0", port=port, timeout_graceful_shutdown=5, **ssl_args)
+
+
+def container_start():
+    """1.41, the panel image's entry point (packaging/docker): the folders on the data volume, the
+    first account the first time (there are no machine accounts to sign in with), the services
+    monitor that runs schedules, then the panel."""
+    import secrets
+    from core import auth, firstsignin
+    from core.platform import services
+    for d in (paths.DATA_DIR, os.path.dirname(paths.LOG_FILE), paths.SERVERS_ROOT, paths.BACKUP_ROOT):
+        os.makedirs(d, exist_ok=True)
+    s = settings.load()
+    port = s["https_port"] if s["https_mode"] != "off" else s["http_port"]
+    scheme = "https" if s["https_mode"] != "off" else "http"
+    url = f"{scheme}://<this machine's address>:{port}"
+    note = os.path.join(paths.DATA_DIR, "first-sign-in.txt")
+    if not auth.list_panel_users():
+        password = "-".join(secrets.token_hex(3) for _ in range(3))
+        auth.create_panel_user("admin", password, "admin")
+        token = firstsignin.create("admin")
+        with open(note, "w", encoding="utf-8") as f:
+            f.write(f"RedstonePanel\n\nOpen:      {url}\nUser name: admin\nPassword:  {password}\n\n"
+                    f"Or choose your own password (once, for 7 days): {url}/static/login.html#first={token}\n")
+        os.chmod(note, 0o600)
+        print("[redstonepanel] First start: made the account 'admin'.", flush=True)
+        print(f"[redstonepanel]   Password: {password}", flush=True)
+        print(f"[redstonepanel]   Or choose your own password: {url}/static/login.html#first={token}", flush=True)
+        print(f"[redstonepanel]   (also in {note}; change the password after signing in, then delete that file)",
+              flush=True)
+    elif firstsignin.pending():
+        token = firstsignin.create(firstsignin.pending())
+        print(f"[redstonepanel] Choose the first account's password at: {url}/static/login.html#first={token}",
+              flush=True)
+    try:
+        services.prepare()
+    except Exception as e:
+        print(f"[redstonepanel] Couldn't start the services monitor: {e}", file=sys.stderr)
+    print(f"[redstonepanel] RedstonePanel {_version()} in Docker, at {url}", flush=True)
+    main()
+
+
+def _version():
+    try:
+        from core.version import panel_version
+        return panel_version()
+    except Exception:
+        return "?"
 
 
 def status():
@@ -965,6 +1014,11 @@ if __name__ == "__main__":
     cmd, rest = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else (None, [])
     if cmd is None:
         main()
+    elif cmd == "container-start" and not rest:
+        container_start()
+    elif cmd == "socket-filter" and not rest:
+        from core import sockfilter               # 1.41: the Mac Compose file's guard in front of Docker
+        sockfilter.serve()
     elif cmd == "reset-security" and not rest:
         reset_security()
     elif cmd == "reset-2fa" and len(rest) == 1:

@@ -394,6 +394,26 @@ the panel could start a container that mounts the Mac user's home folder. So:
 - The Mac guide tells people to trim Docker Desktop's file sharing to what they need.
 - The same rule as Part 1: no request can pass an image, mount or Docker option.
 
+### 1.41 as built (MR for feature/panel-image-1.41)
+
+- `core/platform/container/` re-exports the Linux side and replaces services (Docker units read
+  from the same unit files, kept under the data volume; the panel's own units and timers run in
+  the panel), containers (folders translated to the daemon's view: a sub-path of the panel's
+  volume, `volume-subpath`, Docker Engine 26+, or the matching part of a bind mount), console
+  (no Bedrock yet), terminal (off), tunnel (cloudflared as its own container) and packages.
+  It drives the `docker` program (Debian's docker-cli) over the socket instead of raw HTTP: the
+  1.40 drivers already speak it, and it works with podman.socket too.
+- **One volume** holds settings, servers and backups (`/var/lib/redstonepanel`).
+- **Host networking only** for now, on Docker Desktop too (4.34+ setting) and OrbStack. A
+  published-ports mode is a follow-up: RCON, maps, sleep mode and join pages assume 127.0.0.1.
+- Restart policy follows Start at boot (`unless-stopped`, else `on-failure`); crashes Docker
+  restarts are noticed by the panel's monitor (StartedAt changes) and notified.
+- The socket filter is `core/sockfilter.py`, run from the same image (`socket-filter`).
+- First start makes `admin` with a random password and a choose-your-password link in the log.
+- CLUSTER_API 13: join codes carry the master's API; the image refuses a master below 13.
+- CI: `.github/workflows/image.yml` runs `packaging/test/test-image.sh` and publishes the
+  multi-arch image to ghcr.io on tags. (GitLab rc images: later.)
+
 ## Clusters
 
 **Mixing on one machine (Quentin asked, 16 Dec 2026).** "Run as" is chosen per server, so one

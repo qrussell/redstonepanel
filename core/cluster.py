@@ -38,7 +38,7 @@ from core.platform import certs, paths
 
 CLUSTER_DIR = os.path.join(DATA_DIR, "cluster")
 
-CLUSTER_API = 12                # the master<->node contract version (see hello()); 3: moving servers (1.16),
+CLUSTER_API = 13                # the master<->node contract version (see hello()); 3: moving servers (1.16),
                                 # 4: backup copies on another member (1.16.8), 5: pre-copy moves (1.16.13),
                                 # 6: New server's Advanced options and moves that keep startup flags (1.17.2),
                                 # 7: Purpur, Quilt, Forge, NeoForge and modpacks (1.20),
@@ -46,10 +46,12 @@ CLUSTER_API = 12                # the master<->node contract version (see hello(
                                 # 9: Windows members; moves to Windows check file names first (1.24),
                                 # 10: the master's admins open a node's panel signed in (1.25),
                                 # 11: the master's admins check for updates and update a node (1.35.2),
-                                # 12: servers in Docker or Podman: Run as, installing a runtime (1.40)
+                                # 12: servers in Docker or Podman: Run as, installing a runtime (1.40),
+                                # 13: members that are the panel in Docker ("container"); join codes say the API (1.41)
 MIXED_API = 9                   # a node needs this to be told a move goes to Windows (export for_windows)
 UPDATE_API = 11                 # a node needs this for Check for updates / Update now from the master
 CONTAINERS_API = 12             # a node needs this for Run as: Docker / Podman and Install Docker / Podman
+IMAGE_API = 13                  # a master needs this before the panel in Docker may join it as a node
 SIGN_IN_API = 10                # a node needs this for Open dashboard (signed in) from the master
 TERMINAL_API = 8                # a node needs this for a terminal from the master
 LOADERS_API = 7                 # a node needs this for the 1.20 server types and modpacks
@@ -309,7 +311,10 @@ def new_token(prefix):
 
 
 def encode_code(url, secret, ca_fp):
-    return CODE_PREFIX + _b64(json.dumps({"u": url, "s": secret, "ca": ca_fp}, separators=(",", ":")).encode())
+    """1.41: "a" is the master's CLUSTER_API, so a node can refuse a master too old for it before
+    anything is written on either side."""
+    return CODE_PREFIX + _b64(json.dumps({"u": url, "s": secret, "ca": ca_fp, "a": CLUSTER_API},
+                                         separators=(",", ":")).encode())
 
 
 def decode_code(code):
@@ -587,24 +592,28 @@ def _containers_hello():
 
 
 def this_system():
-    """The system this panel runs on, as members report it: "linux" or "windows" (1.24)."""
-    return "windows" if paths.WINDOWS else "linux"
+    """The system this panel runs on, as members report it: "linux", "windows" (1.24) or
+    "container" (the panel in Docker, 1.41)."""
+    return paths.SYSTEM
 
 
 def clean_system(value):
-    """A member's reported system: "windows", or "linux" (also for anything else, since only Linux
-    panels could join before 1.24)."""
-    return "windows" if str(value or "").strip().lower() == "windows" else "linux"
+    """A member's reported system: "windows", "container", or "linux" (also for anything else,
+    since only Linux panels could join before 1.24)."""
+    v = str(value or "").strip().lower()
+    return v if v in ("windows", "container") else "linux"
 
 
 def join_commands(code):
     """How to join from a prompt on each system. The code has no spaces or quotes in it."""
     return {"linux": f"sudo redstonepanel join '{code}'",
-            "windows": f"redstonepanel join {code}"}
+            "windows": f"redstonepanel join {code}",
+            "container": f"docker exec redstonepanel redstonepanel join '{code}'"}
 
 
 def leave_command(system):
-    return "redstonepanel leave" if system == "windows" else "sudo redstonepanel leave"
+    return {"windows": "redstonepanel leave",
+            "container": "docker exec redstonepanel redstonepanel leave"}.get(system, "sudo redstonepanel leave")
 
 
 def clean_terminal(value):
@@ -841,6 +850,9 @@ def join(code, actor, client):
         if custom and not public:
             raise ClusterError("This panel's own certificate names no host, so the master couldn't check it. "
                                "Use a certificate for this server's public name, or switch to self-signed HTTPS.")
+        if paths.SYSTEM == "container" and not (isinstance(c.get("a"), int) and c["a"] >= IMAGE_API):
+            raise ClusterError("The master runs an older RedstonePanel. Update it to 1.41 or later, make a new "
+                               "join code there, and join with that one: the panel in Docker needs it.")
         ca_pem = client.fetch_master_ca(c["u"])
         if ca_fingerprint(ca_pem) != c["ca"]:
             raise ClusterError("The master's certificate doesn't match the join code. Check the address, "
