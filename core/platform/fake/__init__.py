@@ -63,6 +63,9 @@ def reset():
     state.images = set()                # {(runtime, image)} already pulled
     state.pull_error = ""               # a pull fails with this
     state.tool_exit = 0                 # what run_tool() returns
+    state.found = {}                    # 1.42: (runtime, name) -> inspect dict of a container the panel didn't make
+    state.found_files = {}              # 1.42: mount Source/Name -> {relative path: text} copy_mount() writes
+    state.found_policy_error = ""       # 1.42: update_restart() fails with this
     state.tunnel_service_error = ""     # `cloudflared service install` fails with this
     return state
 

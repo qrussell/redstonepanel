@@ -458,6 +458,10 @@ admin    POST    /api/java/runtimes/remove
 admin    GET     /api/containers
 admin    GET     /api/containers/job
 admin    POST    /api/containers/install
+admin    GET     /api/containers/found
+admin    POST    /api/containers/found/preview
+admin    POST    /api/containers/found/import
+admin    GET     /api/containers/found/job
 admin    GET     /api/panel/update
 admin    POST    /api/panel/update/check
 admin    POST    /api/panel/update

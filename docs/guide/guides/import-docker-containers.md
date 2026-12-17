@@ -1,0 +1,94 @@
+# Import a Minecraft server from a Docker or Podman container
+
+*New in 1.42.* For anyone who already runs a Minecraft server in a container, such as one made
+from the popular `itzg/minecraft-server` image with Docker Compose, and wants RedstonePanel to run
+it from now on.
+
+**What you end up with:** a normal RedstonePanel server with the same world, settings, players
+and port. The panel installed its own copy of the same server type and version, so updates,
+Java, backups, the map and everything else work as for any other server. Your old container and
+its data are kept, stopped, until you delete them yourself.
+
+> Want to keep the container and have the panel only start and stop it? That is
+> **Manage with RedstonePanel**, planned for 1.43. Importing makes a copy and leaves the container
+> alone; managing in place would change nothing about where the files are.
+
+## Before you start
+
+- The container's world must be in a **volume** or a **mounted folder** (for the itzg image, the
+  one at `/data`). A world that only exists inside the container can't be found; add a volume, or
+  copy the files out with `docker cp`, first.
+- There must be room for a copy of its data in the panel's servers folder. The panel shows both
+  sizes before it starts.
+- The server type must be one the panel installs: Vanilla, Paper, Purpur, Fabric, Quilt, Forge or
+  NeoForge. For a modpack image, the panel recognises an installed Forge, NeoForge or Fabric folder.
+- Players are disconnected while it is copied: the container is stopped first so the world is
+  saved and complete.
+
+## Steps
+
+1. Open **New server** (the **+** on the dashboard). On a cluster, pick the machine the container
+   is on under **Where**.
+2. Scroll to **Containers found on this computer**. Each Minecraft container is listed with its
+   image, type and version, world, port, its volume or folder, and the Compose project it belongs
+   to. Containers made by RedstonePanel itself aren't listed.
+3. Click **Import…** on the one you want. The panel measures its data and shows the size and the
+   free space.
+4. On a Linux panel, pick how the imported server runs: **Service** (systemd, as usual), or in a
+   **Docker** or **Podman** container of the panel's own (see
+   [Choosing how a server runs](choosing-how-a-server-runs.md)). When the panel itself runs in
+   Docker, it is always a Docker container.
+5. Click **Import** and watch the steps:
+   1. the container is stopped (it gets 90 seconds to save the world);
+   2. its data is copied next to your other servers; links are copied as links, and a link that
+      points out of the server's folder is left out;
+   3. the panel downloads the same type and version with its own installer;
+   4. the new server starts on the same port (the port the container published, so players use
+      the same address);
+   5. once it is up, the container's restart policy is set to `no`, so it doesn't come back after
+      a reboot and take the port.
+6. The new server appears on the dashboard, named after the container (a container called
+   `survival` becomes `minecraft-survival`).
+
+## If something goes wrong
+
+The panel undoes everything by itself: the copy is removed and the container is started again if
+it was running. The message says why, for example:
+
+- *Its server type MOHIST isn't one the panel installs*: import a backup of its folder instead
+  (**Import Existing**), and choose the type in Maintenance afterwards.
+- *The panel can't tell which Minecraft version it runs*: set `VERSION` on the container (for
+  example `1.21.4`), start it once, then import it.
+- *It's part of a Docker Swarm service*, *run by Kubernetes*, or *started by the systemd unit ...*:
+  something else would start it again; stop that first, or import a copy of its files.
+
+## Afterwards
+
+- **The old container** is stopped with restart policy `no`. It is listed under the found
+  containers as imported. When you're happy with the new server, delete it yourself:
+  `docker rm <name>`, and its volume with `docker volume rm <volume>`.
+- **Docker Compose:** `docker compose up` would start the old container again (and it would fight
+  the new server for the port). Take the service out of your `compose.yaml`, or run
+  `docker compose down` in its folder. The panel never edits a Compose file.
+- **Podman before 5.1** can't change a container's restart policy; the panel says so. The
+  container stays stopped unless something starts it.
+- **Settings from environment variables** (`MOTD`, `DIFFICULTY`, `OPS` and so on) were already
+  written into `server.properties` and the other files by the image, so they come along. Change
+  them in the panel from now on.
+- **Mods and plugins the image downloaded by itself** (`MODRINTH_PROJECTS`, `PLUGINS` and the
+  like) were copied, and are now kept up to date from the server's Mods and Plugins tabs.
+
+## When the panel runs in Docker
+
+The panel reads the container's volume through a short-lived helper container with no network.
+On a Mac with the socket filter (`compose.mac.yaml`), only **volumes** can be read: the filter
+refuses to mount folders of the machine. Move a bind-mounted world into a volume first, or run the
+panel without the filter on Linux.
+
+## What isn't shown
+
+Podman containers that a user started without `sudo` (rootless) belong to that user; the panel
+runs as root and can't see them. The list says so when Podman is installed.
+
+See also: [Create or import a server](../04-create-or-import-a-server.md) ·
+[Run the panel in Docker](run-the-panel-in-docker.md)

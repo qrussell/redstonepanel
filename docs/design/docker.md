@@ -414,6 +414,29 @@ the panel could start a container that mounts the Mac user's home folder. So:
 - CI: `.github/workflows/image.yml` runs `packaging/test/test-image.sh` and publishes the
   multi-arch image to ghcr.io on tags. (GitLab rc images: later.)
 
+### 1.42 as built (MR for feature/container-import-1.42)
+
+- `core/dockerimport.py` looks (`scan`, `preview`) and imports (`start_import`, one job at a
+  time, `job()` for progress). Every containers area got `listing`, `stop`, `start`,
+  `update_restart`, `copy_mount`, `mount_size` and `read_mount_file`. A request names only a
+  runtime, a container ID the runtime itself listed, and Run as.
+- A container counts when a mount holds `server.properties` (Linux panels read it), or its image
+  names Minecraft (or `EULA=TRUE`) and it mounts `/data`. The panel's own servers and tools
+  (`redstonepanel.server`, `redstonepanel.tool` labels) are left out. Refused with a reason: no
+  mounted data, Swarm, Kubernetes, Podman Quadlet/`generate systemd` units, Bedrock in the image.
+- Type and version from the itzg `TYPE`, `VERSION` and build variables, else from the copied jars
+  (`sniff_jar`) or libraries (`sniff_folder`); a type the panel can't install, or no version, is
+  refused (the container is started again). The port is the published one, else the server's own.
+- Links are copied as links; any that point out of the copy are dropped. The copy goes through
+  `manager.import_transferred`, so ports, firewall, unit, Start at boot are as for a move.
+- In the panel image the data is read by a throwaway container of the panel's own image (no
+  network, `/from` read-only, the copy target translated like a server folder). Behind the Mac
+  socket filter only volumes can be read.
+- Podman below 5.1 has no `update --restart`; the result says so. Records in
+  `DATA_DIR/containers/imported.json` keep the container's old restart policy (1.43's Undo needs it).
+- CLUSTER_API 14 (`IMPORT_API`): the master's New server lists and imports a node's containers
+  through the proxy. `packaging/test/test-import.sh` (in image.yml) tests it with real Docker.
+
 ## Clusters
 
 **Mixing on one machine (Quentin asked, 16 Dec 2026).** "Run as" is chosen per server, so one

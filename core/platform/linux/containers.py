@@ -113,3 +113,74 @@ def game_ids(account="minecraft"):
     except KeyError:
         return None
     return pw.pw_uid, pw.pw_gid
+
+
+# ---------------------------------------------------------------------------
+# 1.42: Minecraft containers the panel didn't make (found, then imported)
+# ---------------------------------------------------------------------------
+def listing(runtime, timeout=60):
+    """`inspect` of every container of this runtime, running or stopped (root's only: users'
+    rootless Podman containers aren't visible to root). [] when the runtime isn't usable."""
+    if not program(runtime):
+        return []
+    try:
+        r = _run(runtime, ["ps", "-a", "-q", "--no-trunc"], timeout=timeout)
+        ids = [i for i in r.stdout.split() if i] if r.returncode == 0 else []
+        if not ids:
+            return []
+        r = _run(runtime, ["inspect", "--type", "container", *ids[:200]], timeout=timeout)
+        data = json.loads(r.stdout) if r.returncode == 0 or r.stdout.strip().startswith("[") else []
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    return [d for d in data if isinstance(d, dict)] if isinstance(data, list) else []
+
+
+def stop(runtime, name, timeout=150):
+    """`stop -t 90`: the server inside gets 90 seconds to save the world."""
+    return _run(runtime, ["stop", "-t", "90", name], timeout=timeout)
+
+
+def start(runtime, name, timeout=120):
+    return _run(runtime, ["start", name], timeout=timeout)
+
+
+def update_restart(runtime, name, policy, timeout=60):
+    """Sets the container's restart policy (Podman needs 5.1 or newer for this)."""
+    return _run(runtime, ["update", "--restart", policy, name], timeout=timeout)
+
+
+def copy_mount(runtime, mount, dest, timeout=None):
+    """Copies the contents of a container's mount (a row of inspect's Mounts) into the folder dest,
+    links copied as links (never followed). On Linux the mount's Source is a folder of this
+    machine (a bind mount, or the volume's _data folder)."""
+    src = mount.get("Source") or ""
+    if not src.startswith("/") or not os.path.isdir(src):
+        raise FileNotFoundError(f"The container's data folder {src or '(none)'} isn't on this machine.")
+    return quiet(["cp", "-a", "--no-dereference", "--", src.rstrip("/") + "/.", dest], timeout=timeout)
+
+
+def mount_size(runtime, mount, timeout=300):
+    """Bytes in a container's mount, or None when they can't be counted."""
+    src = mount.get("Source") or ""
+    if not src.startswith("/") or not os.path.isdir(src):
+        return None
+    try:
+        r = quiet(["du", "-s", "-B1", "--", src], timeout=timeout)
+        return int(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def read_mount_file(runtime, mount, rel, limit=65536):
+    """A small text file from a container's mount (server.properties), or None."""
+    src = mount.get("Source") or ""
+    if not src.startswith("/") or ".." in rel.split("/"):
+        return None
+    path = os.path.join(src, rel)
+    try:
+        if os.path.islink(path) or not os.path.isfile(path):
+            return None
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read(limit)
+    except OSError:
+        return None

@@ -631,7 +631,10 @@ class RouteCoverage(unittest.TestCase):
                 ("POST", "/api/library/{world_id}/storage"), ("PUT", "/api/cluster/world-library/in/{world_id}"),
                 # 1.40: a node's Docker/Podman status and the Install Docker / Install Podman job
                 ("GET", "/api/containers"), ("GET", "/api/containers/job"),
-                ("POST", "/api/containers/install")}
+                ("POST", "/api/containers/install"),
+                # 1.42: a node's Minecraft containers, imported into servers there
+                ("GET", "/api/containers/found"), ("GET", "/api/containers/found/job"),
+                ("POST", "/api/containers/found/preview"), ("POST", "/api/containers/found/import")}
     NEVER = ("/api/users", "/api/settings", "/api/auth", "/api/cluster/overview",
              "/api/cluster/nodes", "/api/cluster/join", "/api/templates/", "/api/cluster/backup-copies",
              "/api/port-forwarding/settings", "/api/port-forwarding/lookup", "/api/port-forwarding/check",
