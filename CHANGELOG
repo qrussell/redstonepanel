@@ -4,6 +4,15 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.41.1 (2026-12-18)
+
+Release notes: release-notes/v1.41.1.md
+
+- Update now for the panel in Docker: the dashboard and the master's node card show new releases; Update now pulls the new image and a helper container swaps the panel's container for one with the same settings, starting the old one again if the new one fails.
+- The panel image on Podman: each server's container gets only its own folder (Podman's API ignored volume sub-paths and mounted the whole volume). Tested on rootful Podman 4.9 and 5.4.
+- New server: changing Where at the top now updates Run as and Containers found at once for the chosen machine, with "checking..." while it asks, and a Try again button when a node doesn't answer. Before, Install Docker / Install Podman only showed after picking a server on that machine first.
+- New Java servers get RCON from the start, on a port no other server on the machine uses. Before, the second Java server on a machine got RCON only when Live Chat first needed it, which restarted the server and made the first commands fail with "Connection refused".
+
 ## 1.41.0 (2026-12-17)
 
 Release notes: release-notes/v1.41.0.md

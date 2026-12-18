@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.41.1 | **Update now for the panel in Docker**, **New server follows Where** (Run as, Install Docker and Containers found ask the picked machine) and **RCON from the start** for new Java servers. | [Run the panel in Docker](guides/run-the-panel-in-docker.md#6-updating), [Create or import a server](04-create-or-import-a-server.md), [Live Chat](06-live-chat.md) |
 | 1.41.0 | **The panel in Docker** (Mac, NAS, any Docker host), **Import** a Minecraft container into a normal server, and **Manage in place** with Undo. | [Run the panel in Docker](guides/run-the-panel-in-docker.md), [Import from a Docker or Podman container](guides/import-docker-containers.md), [Create or import a server](04-create-or-import-a-server.md) |
 | 1.40.0 | **Run as**: a Java server can run as a service, in its own **Docker** container or in its own **Podman** container, with **Install Docker** / **Install Podman** buttons. | [Choosing how a server runs](guides/choosing-how-a-server-runs.md), [Advanced options](04-create-or-import-a-server.md), [Run as](08-maintenance.md#run-as) |
 | 1.39.2 | **Roll back on Windows** works again, downloads from Minecraft sites are **tried again** when busy, and the **Community tab** is tidied (style names, one Save, the Summary address, a picture of **A website of your own**). | [Community page](03-the-dashboard.md#community-page), [Rolling back an update](08-maintenance.md#rolling-back-an-update) |

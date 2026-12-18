@@ -9,6 +9,15 @@ the dashboard.
 
 ---
 
+## 1.41.1: Update now in Docker, New server follows Where, RCON from the start *(December 2026)*
+
+- **The panel image on Podman:** each server gets only its own folder; tested on Podman 4.9 and 5.4.
+- **Update now for the panel in Docker:** new releases show on the dashboard and the master's node card, and one click swaps in the new image. See [Updating](run-the-panel-in-docker.md#6-updating).
+- **New server** asks the machine you pick under **Where** whether it has Docker or Podman, so **Run as**, **Install Docker** and **Containers found** are that machine's.
+- New Java servers have **RCON** on their own port from the start, so **Live Chat** and Discord commands work on the first try.
+
+[Release notes](../../../release-notes/v1.41.1.md)
+
 ## 1.41.0: The panel in Docker, and Minecraft containers you already run *(December 2026)*
 
 - **The panel in Docker:** an official image runs RedstonePanel on a **Mac** (Docker Desktop or OrbStack), a **NAS** or any Linux machine with Docker, on Intel, AMD and ARM. Every server gets its own Docker container next to it. See [Run the panel in Docker](run-the-panel-in-docker.md).

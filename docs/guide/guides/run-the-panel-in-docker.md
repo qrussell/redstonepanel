@@ -96,8 +96,18 @@ default, Settings > Resources > Advanced). Worlds and backups count against it, 
 them in Finder: use the panel's file manager and backups, and set up
 [off-site backups](backups-and-restore.md) so a copy lives somewhere else.
 
+**Starting when the Mac starts.** Turn on **Start at login** in OrbStack (Settings > General), or
+**Start Docker Desktop when you sign in to your computer** in Docker Desktop (Settings > General).
+When it starts, the panel and the socket filter start with it (the Compose file gives both
+`restart: unless-stopped`), and the panel starts the servers that have **Start at boot** on.
+macOS starts OrbStack or Docker Desktop only once someone signs in, so for a Mac that runs on its
+own, turn on automatic login (System Settings > Users & Groups > Automatically log in as; not
+offered while FileVault is on) and keep it awake (below).
+
 **Sleep.** While the Mac sleeps, its servers stop answering. For a server people play on day and
 night, a machine that doesn't sleep is a better home.
+To keep it awake: System Settings > Battery (or Energy) > **Prevent automatic sleeping when
+the display is off**, and on a laptop keep it plugged in.
 
 ## 4. The first sign-in
 
@@ -213,6 +223,7 @@ servers get the Java images RedstonePanel pins, and only their own folder.
 | "The panel can't reach Docker" | The container has no Docker socket: add `-v /var/run/docker.sock:/var/run/docker.sock` (Linux) or use the Mac Compose file. |
 | A server won't start: "isn't on a volume or folder mounted into the panel's container" | Keep servers under the panel's volume (the default). A servers folder elsewhere must be mounted into the panel's container too. |
 | A server won't start: "volume-subpath" unknown | Docker is older than 26 (Docker Desktop older than 4.29): update Docker. |
+| Join (or anything to another machine at home) times out on a Mac | macOS asks once whether Docker Desktop or OrbStack may reach your local network: click **Allow**. If you missed it, turn it on in **System Settings > Privacy & Security > Local Network**, restart Docker Desktop or OrbStack, and try again. |
 | Players can't join from other machines (Mac) | Turn on host networking in Docker Desktop (step 2 above), and allow Docker in the Mac's firewall. |
 | Scheduled backups didn't run | They run while the panel's container runs. Check `docker ps`; the Compose files restart it with Docker. |
 | Forgot the admin password | `docker exec -it redstonepanel redstonepanel reset-password admin` |
