@@ -1,10 +1,13 @@
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="static/img/redstonepanel-logo-dark.svg"><img src="static/img/redstonepanel-logo.svg" alt="RedstonePanel" width="328" height="64"></picture></h1>
 
 **A free, self-hosted web panel for Minecraft Java and Bedrock servers on your own Ubuntu or
-Debian machine, a Raspberry Pi, or a Windows PC.** Create servers in a couple of clicks, add mods and plugins from a catalog, keep
-your worlds backed up, and manage several machines from one place. No Docker, no database:
-every game server is a plain systemd service, and the panel installs and updates with `apt`.
-On Windows it is one installer, and every game server is a Windows service.
+Debian machine, a Raspberry Pi, a Windows PC, or anywhere Docker runs (a Mac, a NAS).** Create
+servers in a couple of clicks, add mods and plugins from a catalog, keep your worlds backed up,
+and manage several machines from one place. No database, and Docker is optional: on Linux every
+game server is a plain systemd service by default, or its own Docker or Podman container if you
+want it kept apart, and the panel installs and updates with `apt`. On Windows it is one
+installer, and every game server is a Windows service. On a Mac or a NAS, the panel itself runs
+as a Docker image.
 
 [![Latest release](https://img.shields.io/github/v/release/qrussell/redstonepanel?label=latest)](https://github.com/qrussell/redstonepanel/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -12,6 +15,7 @@ On Windows it is one installer, and every game server is a Windows service.
 ![Debian 13](https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white)
 ![Raspberry Pi 4 and 5](https://img.shields.io/badge/Raspberry%20Pi-4%20%7C%205%20(64--bit)-C51A4A?logo=raspberrypi&logoColor=white)
 ![Windows 11 and Server 2022/2025](https://img.shields.io/badge/Windows-11%20%7C%20Server%202022%2F2025-0078D4)
+![Docker image for macOS and NAS](https://img.shields.io/badge/Docker-macOS%20%7C%20NAS%20%7C%20any%20Linux-2496ED?logo=docker&logoColor=white)
 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/guide/images/light/dashboard.png"><img src="docs/guide/images/dashboard.png" alt="The RedstonePanel dashboard on a cluster master"></picture>
 
@@ -26,7 +30,8 @@ From a fresh Ubuntu, Debian or 64-bit Raspberry Pi OS machine (see
 [Supported systems](#supported-systems)) to players joining, in about five minutes. On a
 Windows PC, download `RedstonePanel-<version>-x64.msi` from the
 [latest release](https://github.com/qrussell/redstonepanel/releases/latest) instead and follow
-[On Windows](docs/guide/guides/installation.md#on-windows).
+[On Windows](docs/guide/guides/installation.md#on-windows). On a Mac, a NAS or another Linux
+system, run the panel as a Docker image: see [In Docker](#in-docker-mac-nas-and-other-linux).
 
 **1. Install the panel.**
 
@@ -356,6 +361,15 @@ and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
 ## All features
 
 - create, start, stop and update servers
+- run each Java server on a Linux panel as a **service**, or in its own **Docker** or **Podman**
+  container that sees only its own folder and brings its own Java (1.40), with **Install Docker**
+  and **Install Podman** buttons; see
+  [Choosing how a server runs](docs/guide/guides/choosing-how-a-server-runs.md)
+- the panel itself as a **Docker image** (1.41) for macOS, NAS boxes and Linux systems that
+  can't take a `.deb`; every server runs in its own container next to it
+- Minecraft containers you already run (such as `itzg/minecraft-server`): **import** one into
+  a normal server, or **manage it in place** with Undo (1.41); see
+  [Import from a Docker or Podman container](docs/guide/guides/import-docker-containers.md)
 - a server list grouped by machine and edition, with headings that fold and show how many
   servers are online
 - Java servers as **Vanilla**, **Paper** or **Purpur** (plugins), or **Fabric**, **Quilt**,
@@ -495,6 +509,29 @@ Download `RedstonePanel-<version>-x64.msi` from the
 **http://localhost:8080**. The steps, what works differently on Windows, and where things are
 kept: [On Windows](docs/guide/guides/installation.md#on-windows).
 
+### In Docker (Mac, NAS and other Linux)
+
+From 1.41 the panel also comes as an official image, `ghcr.io/qrussell/redstonepanel`
+(x86-64 and ARM64). Every server runs in its own Docker container next to it, and one volume
+holds settings, servers and backups. On Linux (a NAS, Fedora, Arch, or any machine with Docker
+Engine 26 or later):
+
+```bash
+docker run -d --name redstonepanel --restart unless-stopped --network host \
+  -e RP_SELF=redstonepanel -e TZ=Europe/London \
+  -v redstonepanel:/var/lib/redstonepanel \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  ghcr.io/qrussell/redstonepanel:1
+docker logs redstonepanel        # the admin password, the first time
+```
+
+On a **Mac**, install Docker Desktop 4.34 or later (or OrbStack), turn on **Settings → Resources
+→ Network → Enable host networking**, then start
+[compose.mac.yaml](packaging/docker/compose.mac.yaml) with `docker compose -f compose.mac.yaml up -d`
+and open **http://localhost:8080**. It adds a socket filter between the panel and Docker. Step by
+step, updating, backups, clusters and troubleshooting:
+[Run the panel in Docker](docs/guide/guides/run-the-panel-in-docker.md).
+
 ### Supported systems
 
 | System | x86-64 (Intel, AMD) | ARM64 | Notes |
@@ -506,6 +543,8 @@ kept: [On Windows](docs/guide/guides/installation.md#on-windows).
 | Debian 13 (trixie) | ✅ tested | ✅ tested | Debian packages Java 21 and 25 only (see [Java](#what-gets-installed)). |
 | Raspberry Pi OS, 64-bit (Debian 13 based) | | ✅ Pi 4 and Pi 5 | Java servers only. See [Raspberry Pi](#raspberry-pi). |
 | Ubuntu 25.04 and 25.10 | ✅ | ✅ | Still installs, but Ubuntu no longer updates them: upgrade to 26.04. |
+| macOS (Docker Desktop 4.34+ or OrbStack) | ✅ Intel | ✅ Apple silicon, tested | From 1.41, as the Docker image with host networking. See [In Docker](#in-docker-mac-nas-and-other-linux). |
+| NAS boxes and other Linux with Docker Engine 26+ (Synology, QNAP, TrueNAS SCALE, Unraid, Fedora, Arch) | ✅ | ✅ | From 1.41, as the Docker image. Every server runs in its own container. |
 | Windows 11, Windows Server 2022 and 2025 | ✅ Server 2022 and 2025 tested | | From 1.22, with its own installer: Java and Bedrock servers on one computer (1.23), clusters with Linux machines and SFTP (1.24). See [On Windows](docs/guide/guides/installation.md#on-windows). Windows 10 installs but isn't tested. |
 
 **Bedrock servers need an x86-64 machine.** Mojang only makes Bedrock Dedicated Server for
@@ -515,7 +554,7 @@ the add-on catalog), or a cluster can keep its Bedrock servers on an x86-64 memb
 
 Not supported: **Debian 12** and the Raspberry Pi OS built on it (their Python 3.11 is older
 than the panel needs), **32-bit** Raspberry Pi OS or any other 32-bit system, and other
-distributions. `install.sh` says which of these it found and stops; `FORCE=1` makes it carry on
+distributions as a `.deb` (run the [Docker image](#in-docker-mac-nas-and-other-linux) there instead). `install.sh` says which of these it found and stops; `FORCE=1` makes it carry on
 anyway.
 
 ### Raspberry Pi

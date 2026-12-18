@@ -7,7 +7,8 @@ RedstonePanel runs on **Ubuntu 24.04, 26.04 or 26.10**, **Linux Mint 22 or 23**,
 Raspberry Pi, it runs **Java servers only**, because Mojang makes Bedrock Dedicated Server for
 x86-64 only (see [On a Raspberry Pi](#on-a-raspberry-pi)). Ubuntu 25.04 and 25.10 still work
 but no longer get updates; Debian 12, Linux Mint 21 and 32-bit systems aren't supported. From 1.22 there is also
-a Windows installer (see [On Windows](#on-windows)). On Linux, the quickest way is
+a Windows installer (see [On Windows](#on-windows)), and from 1.41 a Docker image for a Mac, a NAS or
+any other Linux with Docker (see [On a Mac, a NAS or another Linux](#on-a-mac-a-nas-or-another-linux-the-docker-image)). On Linux, the quickest way is
 the installer, which adds
 the signed qrussell-repo apt repository (checking its key) and installs the panel:
 
@@ -28,6 +29,11 @@ sudo apt install redstonepanel
 The package doesn't install Java. The first time you create a Java Edition server, the panel
 offers to install the Java that Minecraft version needs (see [Java versions](08-maintenance.md#java-versions)),
 so a machine that only runs Bedrock never gets Java.
+
+**Docker or Podman for some servers (optional).** A Java server can also run in its own Docker or
+Podman container instead of as a service (1.40), with its Java from an official image. The panel
+has **Install Docker** and **Install Podman** buttons, so there is nothing to install now. Which to
+pick: [Choosing how a server runs](guides/choosing-how-a-server-runs.md).
 
 Install `ufw` too if you want the panel to open each game server's ports in the firewall for
 you: TCP for Java, and for Bedrock (NetherNet, the default since Bedrock 1.26.50, also when
@@ -144,6 +150,36 @@ page.
 
 If the machine already runs Minecraft servers that something else set up, **New server** lists
 them under **Found on this computer** (see [section 4](04-create-or-import-a-server.md#4-create-or-import-a-server)).
+
+## On a Mac, a NAS or another Linux (the Docker image)
+
+From 1.41 the panel also comes as a Docker image, for **macOS** (Docker Desktop 4.34 or later, or
+OrbStack, on Intel and Apple silicon), **NAS boxes** (Synology, QNAP, TrueNAS SCALE, Unraid) and
+**Linux systems that can't take a `.deb`** (Fedora, Silverblue, Bazzite, Arch). Every server
+runs in its own Docker container next to the panel's, and one volume holds everything.
+
+On Linux, with Docker Engine 26 or later:
+
+```bash
+docker run -d --name redstonepanel --restart unless-stopped --network host \
+  -e RP_SELF=redstonepanel -e TZ=Europe/London \
+  -v redstonepanel:/var/lib/redstonepanel \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  ghcr.io/qrussell/redstonepanel:1
+docker logs redstonepanel
+```
+
+On a Mac:
+
+1. Install Docker Desktop and turn on **Settings → Resources → Network → Enable host
+   networking**, then **Apply & restart** (OrbStack has it on).
+2. Save [compose.mac.yaml](../../packaging/docker/compose.mac.yaml), set your time zone (`TZ`) in
+   it, and run `docker compose -f compose.mac.yaml up -d`.
+3. Open `http://localhost:8080`.
+
+The first start prints the `admin` password and a link to choose your own (`docker logs
+redstonepanel`). Updating, backups, joining a cluster, security and troubleshooting:
+[Run the panel in Docker](guides/run-the-panel-in-docker.md).
 
 ## On Windows with WSL
 

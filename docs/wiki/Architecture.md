@@ -15,6 +15,7 @@ machine reaches out, so nothing needs opening on your router. Numbers are the de
 4. [Optional layers](#4-optional-layers)
 5. [Everything outgoing, in one list](#5-everything-outgoing-in-one-list)
 6. [Everything incoming, in one list](#6-everything-incoming-in-one-list)
+7. [Containers: Docker and Podman](#7-containers-docker-and-podman)
 
 ---
 
@@ -139,6 +140,7 @@ flowchart TB
 | **Sleep mode** | A tiny listener on the game port while asleep | Players → you | Same ports as the game |
 | **Open on router (UPnP)** | SSDP UDP 1900 and the router's control port on your LAN | Machine → router | No (it makes the forwards) |
 | **Phone and PWA** | HTTPS to the panel's address | Phone → panel | No (use a VPN or tunnel) |
+| **Servers in containers** | Image downloads from Docker Hub (outgoing HTTPS) | You → registry | No (host network: same ports as a service) |
 
 ### The Discord data flow
 
@@ -193,6 +195,8 @@ unless noted. Only the ones for features you use matter.
 | Cloudflare | `api.cloudflare.com`, outgoing 7844 for the tunnel, `pkg.cloudflare.com` (cloudflared's package), `1.1.1.1` and `www.cloudflare.com` to learn your public address |
 | Router | your own LAN: UDP 1900 (SSDP), UDP 5351 (NAT-PMP) |
 | Off-site backups | your SSH server or S3 endpoint |
+| Servers in Docker or Podman | `registry-1.docker.io` and its download hosts (the `eclipse-temurin` Java images) |
+| The panel's own Docker image | `ghcr.io` and its download host (`pkg-containers.githubusercontent.com`) |
 
 A restricted network that blocks any of these makes only that feature fail, and the panel says which.
 
@@ -214,6 +218,47 @@ A restricted network that blocks any of these makes only that feature fail, and 
 
 On a cluster, each machine opens its own game ports (the panel does this in `ufw` and Windows
 Defender Firewall) and the master must reach each node's 8443.
+
+## 7. Containers: Docker and Podman
+
+On a Linux panel each Java server can run as a service (the default) or in its own Docker or
+Podman container (1.40). A container server is still a `minecraft-<name>` systemd unit: the unit
+starts the container, so the panel, backups and schedules treat it like any other server. It uses
+the host's network, so ports, the firewall and forwards are the same as for a service.
+
+```mermaid
+flowchart LR
+  P["RedstonePanel (.deb, root)"] -->|"systemctl"| U1["minecraft-survival.service"]
+  P -->|"systemctl"| U2["minecraft-creative.service"]
+  U1 --> J1["Java, as a service<br/>/opt/minecraft-survival"]
+  U2 -->|"docker start / podman run"| C2["Container: eclipse-temurin image<br/>sees only /opt/minecraft-creative"]
+  P -->|"RCON 127.0.0.1"| J1
+  P -->|"RCON 127.0.0.1 (host network)"| C2
+  Pl["Players"] -->|"game ports"| J1
+  Pl --> C2
+```
+
+**The panel in Docker** (1.41): on a Mac, a NAS or any Linux with Docker, the panel runs as the
+image `ghcr.io/qrussell/redstonepanel` with host networking. It drives Docker through the socket,
+and every server is a container next to it, made from the same Java images; one volume holds
+settings, servers and backups. On a Mac a small socket filter sits between the panel and Docker
+and refuses containers that would mount the Mac's own folders or ask for more privileges.
+
+```mermaid
+flowchart LR
+  B["Browser"] -->|"8080"| P["Panel container<br/>(volume redstonepanel)"]
+  P -->|"Docker API via the socket<br/>(through the socket filter on a Mac)"| D["Docker Engine / Docker Desktop"]
+  D --> C1["Server container 1"]
+  D --> C2["Server container 2"]
+  Pl["Players"] -->|"game ports, host network"| C1
+  Pl --> C2
+```
+
+**Containers you already run** (1.41) can be imported into a normal server (copied, the old one
+stopped and kept) or managed in place (the panel's unit starts the same container, with Undo).
+→ [Choosing how a server runs](../guide/guides/choosing-how-a-server-runs.md) ·
+[Run the panel in Docker](../guide/guides/run-the-panel-in-docker.md) ·
+[Import from a Docker or Podman container](../guide/guides/import-docker-containers.md)
 
 ---
 

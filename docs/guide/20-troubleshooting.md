@@ -20,6 +20,7 @@ Discord and so on), see the [Setup guides](guides/setup-guides.md).
 - [Clusters](#clusters-troubleshooting)
 - [Cloudflare Tunnel and server names](#cloudflare-tunnel-and-server-names-troubleshooting)
 - [Windows](#windows-troubleshooting)
+- [Docker and Podman](#docker-and-podman-troubleshooting)
 - [Backups](#backups-troubleshooting)
 - [Asking for help](#asking-for-help)
 - [Where is everything?](#where-is-everything)
@@ -395,6 +396,34 @@ bot again** in the card.
 - **The terminal doesn't exist.** It is Linux-only by design: open a command prompt on the PC.
 - **No first-sign-in page opened.** Open `first-sign-in.txt` in the panel's folder (as an
   administrator) for the first password.
+
+## Docker and Podman (troubleshooting)
+
+Servers in containers (1.40), the panel in Docker (1.41) and containers you import or manage in
+place (1.41). Each guide has a longer list.
+
+- **Run as Docker or Podman is greyed out.** It isn't installed or isn't running on that machine.
+  Use **Install Docker** / **Install Podman** on the server's Maintenance tab, or
+  `sudo systemctl enable --now docker`. Docker from the snap store isn't supported: remove it and
+  install the distribution's package. Windows panels run services only.
+- **Creating or switching says it couldn't download the image.** Docker Hub limits anonymous
+  downloads; wait a few minutes and try again. The server keeps its previous setup.
+- **A container server stopped "out of memory".** It reached its hard memory limit: raise it, or
+  lower the heap, in Maintenance → Memory and limits.
+- **The panel in Docker says it can't reach Docker.** Its container has no Docker socket: add
+  `-v /var/run/docker.sock:/var/run/docker.sock`, or use the Mac Compose file.
+- **The panel in Docker: a server won't start, "volume-subpath" unknown.** Docker is older than
+  Engine 26 (Docker Desktop 4.29): update it.
+- **The panel in Docker on a Mac: players can't join from other machines.** Turn on **Enable host
+  networking** in Docker Desktop and allow Docker in the Mac's firewall.
+- **Import was refused.** The message says why (an unknown server type, no version, no mounted
+  data, Swarm or Kubernetes); the container is started again as it was.
+- **Manage in place isn't offered.** It needs a Linux panel installed from the `.deb`, a Java
+  container, and files owned by a normal account; the row says which is missing.
+
+More: [Choosing how a server runs](guides/choosing-how-a-server-runs.md#9-troubleshooting),
+[Run the panel in Docker](guides/run-the-panel-in-docker.md#10-troubleshooting),
+[Import from a Docker or Podman container](guides/import-docker-containers.md#if-something-goes-wrong).
 
 ## Backups (troubleshooting)
 

@@ -11,18 +11,33 @@
   something goes wrong;
 - like being able to see what's going on underneath: every server is an ordinary systemd
   service, its files are in `/opt/minecraft-*`, and you can still use `systemctl` and
-  `journalctl`;
+  `journalctl`; or want a server kept apart in its own Docker or Podman container (1.40);
 - run more than one machine and want to manage them all from one page (clusters).
 
 **Probably not the right tool if you:**
 
 - want to sell game servers to customers. RedstonePanel has no billing, tenant isolation or
   resale features, and none are planned;
-- need a macOS app. It runs on Ubuntu 24.04, 26.04 and 26.10, Linux Mint 22 and 23, Debian
-  13 and 64-bit Raspberry Pi OS, and on [Windows](../guide/guides/installation.md#on-windows) (from 1.22; one
-  computer with Java and Bedrock from 1.23; clusters with Linux machines from 1.24);
-- want every server isolated in its own container. RedstonePanel deliberately uses systemd
-  instead of Docker.
+- need a native macOS app. On a Mac it runs as a [Docker image](../guide/guides/run-the-panel-in-docker.md)
+  (1.41) in Docker Desktop or OrbStack, which suits trying it out or a small server, but a Mac
+  that sleeps stops its servers.
+
+## Does it use Docker?
+
+Only if you want it to. On Linux every server is a systemd service by default, with nothing extra
+to install. Docker and Podman are options:
+
+- **A server in its own container** (1.40): pick **Run as: Docker** or **Podman** for a Java
+  server, and it sees only its own folder and brings its own Java. The panel can install Docker or
+  Podman for you. See [Choosing how a server runs](../guide/guides/choosing-how-a-server-runs.md).
+- **The panel itself in Docker** (1.41): an official image for a Mac, a NAS or any Linux with
+  Docker; every server then runs in its own container. See
+  [Run the panel in Docker](../guide/guides/run-the-panel-in-docker.md).
+- **Minecraft containers you already run** (1.41), such as `itzg/minecraft-server`: import one
+  into a normal server, or let the panel manage it where it is, with Undo. See
+  [Import from a Docker or Podman container](../guide/guides/import-docker-containers.md).
+
+Windows panels run servers as Windows services only.
 
 ## How much does it cost?
 
@@ -43,7 +58,9 @@ See [Installation](../guide/guides/installation.md) for the other ways and what 
 [installer](../guide/guides/installation.md#on-windows). On Linux: Ubuntu 24.04 LTS, 26.04 LTS and 26.10, Linux Mint 22 and 23, Debian 13, and
 Raspberry Pi OS (64-bit), on x86-64 (Intel, AMD) and ARM64 machines. Ubuntu 25.04 and 25.10
 still install, but Ubuntu no longer updates them. Debian 12, Linux Mint 21 and older, LMDE,
-32-bit systems and other distributions aren't supported. See
+32-bit systems and other distributions aren't supported as a `.deb`. Everywhere else with Docker
+(a Mac with Docker Desktop or OrbStack, a NAS, Fedora, Arch), run the panel as the
+[Docker image](../guide/guides/run-the-panel-in-docker.md) (1.41). See
 [Installation](../guide/guides/installation.md#what-you-need).
 
 ## Can I run it on a Raspberry Pi?

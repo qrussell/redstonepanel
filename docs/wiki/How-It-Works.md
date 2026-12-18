@@ -7,7 +7,8 @@ what, see [Architecture](Architecture.md). For the steps, see the
 ## The panel and the game servers are separate
 
 - **The panel** is a web page you open in a browser. It runs on one of your machines (Ubuntu,
-  Debian, a Raspberry Pi, or a Windows PC) and manages Minecraft servers on that machine.
+  Debian, a Raspberry Pi, a Windows PC, or in Docker on a Mac or a NAS) and manages Minecraft
+  servers on that machine.
 - **Every game server is a service of the operating system** (a systemd unit on Linux, a Windows
   service on Windows), running as its own limited account. If the panel is stopped, uninstalled or
   crashes, the servers keep running, and so do their scheduled backups and restarts.
@@ -16,6 +17,21 @@ what, see [Architecture](Architecture.md). For the steps, see the
   inventing its own.
 
 → Details: [Chapter 1: Install](../guide/01-install.md), [Chapter 5: Overview](../guide/05-overview.md).
+
+## Services or containers
+
+On a Linux panel, each Java server runs one of three ways, chosen per server and switchable later:
+as a **service** (the default), in its own **Docker container** or in its own **Podman
+container**. A container server sees only its own folder and gets its Java from an official
+image, and it is still started and stopped by its own systemd unit, so backups, schedules,
+limits and clusters treat all three alike. Minecraft containers made by something else can be
+**imported** into a normal server or **managed in place**. → [Choosing how a server
+runs](../guide/guides/choosing-how-a-server-runs.md), [Import from a Docker or Podman
+container](../guide/guides/import-docker-containers.md).
+
+The panel itself can also **run in Docker** (on a Mac, a NAS, or any Linux with Docker). There it
+drives Docker through its socket, every server is a container next to it, and one volume holds
+everything. → [Run the panel in Docker](../guide/guides/run-the-panel-in-docker.md).
 
 ## Java and Bedrock side by side
 
@@ -62,7 +78,8 @@ Each Discord feature (alerts, `/start`, sign-in, whitelist, server list, chat, c
 
 On Linux, its state is in `/var/lib/redstonepanel` (readable only by root), its log in
 `/var/log/redstonepanel/panel.log`, servers in `/opt/minecraft-<name>`, and backups in
-`/var/backups/redstonepanel/`. The main [README](../../README.md) lists them all and describes the
+`/var/backups/redstonepanel/`. In the Docker image, all of it is in one volume mounted at
+`/var/lib/redstonepanel`. The main [README](../../README.md) lists them all and describes the
 security model.
 
 ## Design rules
