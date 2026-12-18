@@ -62,9 +62,10 @@ Things to know:
 - Suggestions and the form are for anyone with **Console & chat** on the server, the same
   permission as the chat itself.
 
-Java servers are reached over **RCON**. The first time you open this tab on a server without
-RCON, the panel turns it on with a random password and restarts the server once; send your
-message again when it's back. The RCON port is shown top right. Bedrock servers have no RCON;
+Java servers are reached over **RCON**. Servers made from 1.41.1 on have it on from the start,
+each on its own port with a random password. On an older or imported server without RCON (or
+with a port another server also uses), the first message turns it on and restarts the server
+once; send your message again when it's back. The RCON port is shown top right. Bedrock servers have no RCON;
 the panel types into the server's own console instead.
 
 ---
