@@ -121,7 +121,7 @@ two-factor sign-in and [Sign in with Discord](discord-sign-in.md).
 | Java | Installed by the panel, or the container's | The container image's, nothing to install |
 | Scheduled backups, restarts, opening hours, map drawing | systemd timers (run while the panel is stopped) | Run by the panel: they wait while the panel's container is stopped |
 | Start at boot | systemd | Docker's restart policy (`unless-stopped`) |
-| Updating the panel | Update now | Pull the new image (below) |
+| Updating the panel | Update now | Update now (a helper swaps the image, below) |
 | Terminal, Start menu sign-in, machine accounts | Yes | No |
 | Install Docker / Podman buttons, Java runtimes page | Yes | Not needed |
 | Firewall page | Opens ports with ufw (Linux) or Windows Firewall | Shows which ports to allow; opens none |
@@ -133,7 +133,22 @@ page, Discord, sleep mode and the Port check.
 
 ## 6. Updating
 
-The panel doesn't replace itself. When a release is out:
+From 1.41.1 the panel updates itself like an installed one. When a release is out, the dashboard's
+**Host** card (and, on a cluster, the master's card for this node) shows it with **Update now**;
+**Check for updates** asks GitHub again instead of waiting for the daily check. Update now:
+
+1. downloads the new image (the same tag the container runs: `1` stays `1`; a container on an
+   exact version such as `1.41.0` moves to the new one),
+2. starts a short helper container from it, which stops the panel, makes a new container with the
+   same name, settings, volumes and network on the new image, and starts it,
+3. removes the old container once the new one has kept running for 20 seconds. If the new one
+   doesn't start or stops, the helper removes it and starts the old one again.
+
+Your servers keep running throughout, and the volume keeps everything. Docker Compose still knows
+the new container as its own. On a Mac, the socket filter's container keeps its old image until the
+next `docker compose pull`; that's fine, it changes rarely.
+
+By hand, or before 1.41.1:
 
 ```
 docker compose pull
@@ -141,9 +156,8 @@ docker compose up -d
 ```
 
 (Or `docker pull ghcr.io/qrussell/redstonepanel:1`, then remove and start the container again with
-the same `docker run` line.) Your servers keep running while the panel restarts, and the volume
-keeps everything. Tags: `1` (the newest 1.x, recommended), `1.41` (fixes only), `1.41.0` (exactly
-that release).
+the same `docker run` line.) Tags: `1` (the newest 1.x, recommended), `1.41` (fixes only),
+`1.41.0` (exactly that release).
 
 ## 7. Backups and where your files are
 

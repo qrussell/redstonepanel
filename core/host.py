@@ -409,6 +409,9 @@ def parse_apt_policy(text):
 def panel_update():
     """A newer redstonepanel apt knows about (from the last `apt update`), or None."""
     def compute():
+        if paths.CONTAINER:                     # the panel image: the newest release on GitHub (1.41.1)
+            from core.platform.container import imageupdate
+            return imageupdate.newer(panel_version())
         if not panel_settings.PACKAGED or not packages.has_catalog():
             return None
         try:
@@ -814,7 +817,7 @@ def _build():
         "generated": int(time.time()),
         "host": {"hostname": socket.gethostname(), "name": panel_settings.display_name(), "os": os_name(),
                  "kernel": system.kernel(), "uptime": _uptime(), "timezone": timezone(), "ips": _ips(),
-                 "version": panel_version(), "update": panel_update()},
+                 "version": panel_version(), "update": panel_update(), "image": paths.CONTAINER},
         "cpu": {"model": cpu_model(), "cores": os.cpu_count(), "load": load, "percent": cpu},
         "memory": memory(),
         "disks": disks(),
@@ -881,7 +884,8 @@ def summary(rep):
     servers_disk = next((d for d in rep.get("disks", []) if "Game servers" in d.get("holds", [])), None)
     srv = rep.get("servers", [])
     return {"name": rep.get("host", {}).get("name"), "version": rep.get("host", {}).get("version"),
-            "update": rep.get("host", {}).get("update"), "uptime": rep.get("host", {}).get("uptime"),
+            "update": rep.get("host", {}).get("update"), "image": bool(rep.get("host", {}).get("image")),
+            "uptime": rep.get("host", {}).get("uptime"),
             "cpu_percent": rep.get("cpu", {}).get("percent"), "cores": rep.get("cpu", {}).get("cores"),
             "load": rep.get("cpu", {}).get("load"),
             "memory": {k: rep.get("memory", {}).get(k) for k in ("total", "available", "percent")},

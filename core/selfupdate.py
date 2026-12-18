@@ -85,6 +85,13 @@ def last_upgrade():
     st = _read_state()
     if st.get("state") == "running" and st.get("installer"):
         return _windows_outcome(st)
+    if st.get("state") == "running" and st.get("helper"):
+        # The helper writes the outcome; if it's gone without one, the version running says it
+        if time.time() - (st.get("started") or 0) > 600:
+            ok = _installed_version() == st.get("to")
+            st = dict(st, state="done" if ok else "failed",
+                      error=None if ok else "The update stopped without finishing; see the log.")
+        return st
     if st.get("state") == "running" and not _unit_active() and time.time() - (st.get("started") or 0) > 60:
         # The unit is gone without writing a result (killed, or the machine restarted)
         if time.time() - (st.get("started") or 0) > STALE or _installed_version() != st.get("to"):
@@ -124,18 +131,14 @@ def status():
     from core import host
     from core.version import panel_version
     st = last_upgrade()
-    return {"packaged": PACKAGED, "version": panel_version(), "installed": _installed_version() if PACKAGED else None,
+    return {"packaged": PACKAGED, "image": paths.CONTAINER, "version": panel_version(), "installed": _installed_version() if PACKAGED else None,
             "available": host.panel_update() if PACKAGED else None,
             "upgrade": dict(st, lines=_log_tail()) if st else None}
 
 
-IMAGE_UPDATE = ("The panel runs in Docker: update it by pulling the new image and starting the container again, "
-                "e.g. docker compose pull && docker compose up -d (your servers keep running; the data volume stays).")
-
-
 def _require_package():
     if paths.CONTAINER:
-        raise UpdateError(IMAGE_UPDATE)
+        return                       # updated by swapping its image (core/platform/container/imageupdate.py)
     if not PACKAGED:
         raise UpdateError("This panel runs from a source checkout, not the redstonepanel package; update it with git.")
     if not packages.available() or not services.can_detach():
@@ -145,6 +148,15 @@ def _require_package():
 def check():
     """Refreshes apt's package lists, so a new release shows without waiting for the daily update."""
     _require_package()
+    if paths.CONTAINER:
+        from core import host
+        from core.platform.container import imageupdate
+        try:
+            imageupdate.latest(refresh=True)
+        except imageupdate.Problem as e:
+            raise UpdateError(str(e), 502)
+        host.forget_panel_update()
+        return status()
     if _unit_active():
         raise UpdateError("An update is running.", 409)
     try:
@@ -164,7 +176,7 @@ def start(actor="admin"):
     from core import host, runtimes
     from core.version import panel_version
     _require_package()
-    if _unit_active():
+    if _unit_active() or (paths.CONTAINER and (last_upgrade() or {}).get("state") == "running"):
         raise UpdateError("An update is already running.", 409)
     job = runtimes.job()
     if job and job.get("state") == "running":
@@ -177,6 +189,8 @@ def start(actor="admin"):
                   "started": int(time.time()), "finished": None, "error": None})
     with open(LOG_FILE, "w", encoding="utf-8"):
         pass
+    if paths.CONTAINER:
+        return _start_image(current, available, actor)
     try:
         r = services.run_detached(UNIT, [CLI, "upgrade"], description="RedstonePanel update", timeout=30)
     except CommandError as e:
@@ -189,6 +203,25 @@ def start(actor="admin"):
     manager.write_log(f"[UPDATE] {actor} is updating RedstonePanel {current} -> {available}. The panel restarts; "
                       + ("game servers stop while the Windows installer runs, and start again." if paths.WINDOWS
                          else "game servers keep running."))
+    return status()
+
+
+def _start_image(current, available, actor):
+    """The panel in Docker: pull the new image and hand over to the update helper."""
+    from core.platform.container import imageupdate
+    with open(LOG_FILE, "a", encoding="utf-8") as log:
+        def line(text):
+            log.write(text.rstrip("\n") + "\n")
+            log.flush()
+        try:
+            helper = imageupdate.start(available, line)
+        except (imageupdate.Problem, OSError) as e:
+            line(f"Update failed: {e}")
+            _write_state(dict(_read_state(), state="failed", finished=int(time.time()), error=str(e)))
+            raise UpdateError(f"Couldn't start the update: {e}", 500)
+    _write_state(dict(_read_state(), helper=helper))
+    manager.write_log(f"[UPDATE] {actor} is updating RedstonePanel {current} -> {available} (new image). "
+                      "The panel restarts; game servers keep running.")
     return status()
 
 

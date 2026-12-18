@@ -5,6 +5,9 @@
                                       (HTTP by default; HTTPS when an admin turned it on)
     redstonepanel container-start     the panel image's entry point (1.41): first account, then the panel
     redstonepanel socket-filter       the panel image on a Mac: pass only what the panel does to Docker
+    redstonepanel update-helper ID IMAGE VERSION
+                                      the panel image's Update now: swap the panel's container for one
+                                      on the new image (started by the panel in a container of its own)
     redstonepanel status              show the address, HTTPS/sign-in mode and panel users
     redstonepanel doctor              one report of versions, disk, services, servers and what needs attention
     redstonepanel add-user NAME [--role admin|user]
@@ -1016,6 +1019,9 @@ if __name__ == "__main__":
         main()
     elif cmd == "container-start" and not rest:
         container_start()
+    elif cmd == "update-helper" and len(rest) == 3:
+        from core.platform.container import imageupdate   # 1.41.1: Update now in the panel image
+        sys.exit(imageupdate.helper(*rest))
     elif cmd == "socket-filter" and not rest:
         from core import sockfilter               # 1.41: the Mac Compose file's guard in front of Docker
         sockfilter.serve()
