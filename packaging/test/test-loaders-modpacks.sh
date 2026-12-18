@@ -324,7 +324,7 @@ if want upload; then
     FN=$(echo "$META" | jget "d[0]['files'][0]['filename']"); SZ=$(echo "$META" | jget "d[0]['files'][0]['size']")
     dx "rm -rf /tmp/mp && mkdir -p /tmp/mp/overrides/config /tmp/mp/server-overrides /tmp/mp/client-overrides && cd /tmp/mp
         echo 'a=1' > overrides/config/test.toml; echo 'fov=90' > client-overrides/options.txt
-        printf 'motd=From the pack\nserver-port=1\nenable-rcon=true\n' > server-overrides/server.properties
+        printf 'motd=From the pack\nserver-port=1\nenable-rcon=false\nrcon.password=frompack\n' > server-overrides/server.properties
         echo 'touch /tmp/SCRIPT_RAN' > overrides/start.sh
         cat > modrinth.index.json <<EOF
 {\"formatVersion\":1,\"game\":\"minecraft\",\"versionId\":\"0.1\",\"name\":\"Upload Test\",
@@ -341,7 +341,7 @@ EOF
     info $S | grep -q '"build": "loader 0.16.9"' && ok "  the pack's Fabric loader 0.16.9" || bad "  info: $(info $S)"
     check "  overrides copied, client-overrides and scripts not" dx "test -f /opt/$S/config/test.toml && ! test -e /opt/$S/options.txt && ! test -e /opt/$S/start.sh"
     [ "$(dx "sed -n 's/^motd=//p' /opt/$S/server.properties")" = "From the pack" ] && [ "$(dx "sed -n 's/^server-port=//p' /opt/$S/server.properties")" = 25721 ] \
-        && ! dx "grep -q '^enable-rcon=true' /opt/$S/server.properties" && ok "  the pack's settings applied, but not its port or RCON" || bad "  properties: $(dx "cat /opt/$S/server.properties")"
+        && dx "grep -q '^enable-rcon=true' /opt/$S/server.properties" && ! dx "grep -q '^rcon.password=frompack' /opt/$S/server.properties" && ok "  the pack's settings applied, but not its port or RCON" || bad "  properties: $(dx "cat /opt/$S/server.properties")"
     started_ok $S "the uploaded pack's server" 450
     stop $S
     c=$(post /api/servers/modpack source=mrpack "file=@/tmp/badhash.mrpack" name=badhash)
