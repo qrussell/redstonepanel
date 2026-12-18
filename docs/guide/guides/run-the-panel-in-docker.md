@@ -6,7 +6,7 @@ RedstonePanel is installed from a `.deb` on Ubuntu, Debian and Raspberry Pi OS, 
 installer on Windows. Those stay the main way to run it. For everything else, the panel also
 comes as a Docker image:
 
-- **macOS**, with Docker Desktop (4.34 or later) or OrbStack, on Intel and Apple silicon.
+- **macOS**, with [Docker Desktop](https://www.docker.com/products/docker-desktop/) (4.34 or later) or [OrbStack](https://orbstack.dev/), on Intel and Apple silicon.
 - **NAS boxes** with Docker (Synology, QNAP, TrueNAS SCALE, Unraid) and **Linux systems that
   can't take a `.deb`** (Fedora, Fedora Silverblue, Bazzite, Arch).
 - Any Linux machine where you would rather keep everything in Docker.
@@ -31,8 +31,10 @@ without installing Java or anything else on the machine.
 
 ## 1. What you need
 
-- Docker Engine **26 or later** (the panel mounts each server's own folder out of its volume, which
-  needs Docker 26), or Docker Desktop **4.34 or later** with host networking turned on (see below).
+- [Docker Engine](https://docs.docker.com/engine/install/) **26 or later** (the panel mounts each
+  server's own folder out of its volume, which needs Docker 26), or
+  [Docker Desktop](https://www.docker.com/products/docker-desktop/) **4.34 or later** with host
+  networking turned on (see below), or [OrbStack](https://orbstack.dev/) on a Mac.
   Podman works through its Docker-compatible socket (`podman.socket`).
 - A 64-bit PC (amd64) or ARM machine (arm64, Apple silicon included).
 - Ports: **8080** for the panel (8443 once HTTPS is on) and **25565** and up for the servers.
@@ -64,7 +66,7 @@ docker run -d --name redstonepanel --restart unless-stopped --network host \
 
 ## 3. On a Mac
 
-1. Install Docker Desktop (4.34 or later) or OrbStack.
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (4.34 or later) or [OrbStack](https://orbstack.dev/).
 2. Docker Desktop only: **Settings > Resources > Network > Enable host networking**, then
    **Apply & restart** (Docker's documentation says to sign in to Docker Desktop first).
    OrbStack has it on.
