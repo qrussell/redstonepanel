@@ -34,6 +34,7 @@ import time
 import urllib.error
 
 from core import manager, portforward
+from core.platform import paths
 
 DATA_FILE = "router-forwards.json"
 LEASE = 7200                    # seconds asked for; renewed at half of it
@@ -329,7 +330,9 @@ def apply(actor="system", list_servers=None, control=None, mappings=None):
         found = control if control is not None else (portforward._upnp_control(gw, timeout=3.0) if gw else None)
         if not gw or not ip or not found:
             cfg["last"] = {"at": now, "ok": False, "router": gw, "ip": ip, "rows": {},
-                           "error": ("This machine has no default gateway, so there's no router to ask." if not gw else
+                           "error": (("The panel runs in Docker and can't see your router: set This machine on your network "
+                                      "on Port forwarding." if paths.CONTAINER else
+                                      "This machine has no default gateway, so there's no router to ask.") if not gw else
                                      f"The router at {gw} didn't answer UPnP. Turn on UPnP on the router (pfSense: "
                                      "Services > UPnP IGD & PCP) and allow this machine in its access list.")}
             _save(cfg)

@@ -53,14 +53,45 @@ def _path():
     return os.path.join(manager.DATA_DIR, DATA_FILE)
 
 
+def _private_ip(value):
+    """An IPv4 address on a home network, as text, or ""."""
+    try:
+        a = ipaddress.ip_address(str(value or "").strip())
+    except ValueError:
+        return ""
+    return str(a) if a.version == 4 and a.is_private and not a.is_loopback else ""
+
+
 def load():
+    """{"public_address", "machine_ip", "router_ip"}. machine_ip and router_ip (1.41.2) are typed
+    in for a panel in Docker on a Mac or a NAS, which sees only Docker's own network: the address
+    the router reaches this machine on, and the router."""
     try:
         with open(_path()) as f:
             data = json.load(f)
-        addr = data.get("public_address") if isinstance(data, dict) else ""
-        return {"public_address": addr if isinstance(addr, str) else ""}
     except (OSError, ValueError):
-        return {"public_address": ""}
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    addr = data.get("public_address")
+    return {"public_address": addr if isinstance(addr, str) else "",
+            "machine_ip": _private_ip(data.get("machine_ip")), "router_ip": _private_ip(data.get("router_ip"))}
+
+
+def _typed(key):
+    """machine_ip or router_ip as typed in, or "" (never raises: callers are everywhere)."""
+    try:
+        return load().get(key) or ""
+    except Exception:
+        return ""
+
+
+def _write(cfg):
+    with _lock:
+        os.makedirs(manager.DATA_DIR, exist_ok=True)
+        tmp = _path() + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(cfg, f, indent=1)
+        os.replace(tmp, _path())
 
 
 def clean_address(text):
@@ -80,13 +111,23 @@ def clean_address(text):
 
 def save(public_address, actor="?"):
     addr = clean_address(public_address)
-    with _lock:
-        os.makedirs(manager.DATA_DIR, exist_ok=True)
-        tmp = _path() + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump({"public_address": addr}, f, indent=1)
-        os.replace(tmp, _path())
+    _write(dict(load(), public_address=addr))
     manager.write_log(f"[PORTS] {actor} set the public address to {addr or '(none)'}.")
+    return load()
+
+
+def save_machine(machine_ip, router_ip, actor="?"):
+    """This machine's and the router's addresses on the home network, typed in (1.41.2). Empty
+    forgets them (the panel looks them up again)."""
+    found = {}
+    for key, value, what in (("machine_ip", machine_ip, "this machine's address"), ("router_ip", router_ip, "the router's address")):
+        value = str(value or "").strip()
+        if value and not _private_ip(value):
+            raise ForwardError(f"Enter {what} on your home network, like 192.168.1.20 or 10.0.0.5.")
+        found[key] = _private_ip(value)
+    _write(dict(load(), **found))
+    manager.write_log(f"[PORTS] {actor} set this machine's address to {found['machine_ip'] or '(found by itself)'} "
+                      f"and the router's to {found['router_ip'] or '(found by itself)'}.")
     return load()
 
 
@@ -316,13 +357,17 @@ def _from_firewall_rules(s):
 # This machine
 # ---------------------------------------------------------------------------
 def default_gateway():
-    """The IPv4 default gateway (the router), or None."""
-    return system.default_gateway()
+    """The IPv4 default gateway (the router), or None. The address typed in on Port forwarding
+    wins (a panel in Docker on a Mac only sees Docker's own network)."""
+    return _typed("router_ip") or system.default_gateway()
 
 
 def primary_ip(gateway=None):
     """The address this machine uses towards its gateway: what the router forwards to.
     connect() on a UDP socket sends nothing; it only picks the route."""
+    typed = _typed("machine_ip")
+    if typed:
+        return typed
     target = gateway or default_gateway() or "192.0.2.1"
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -335,13 +380,14 @@ def primary_ip(gateway=None):
 
 def lan_ips():
     from core import tls
-    out = []
+    typed = _typed("machine_ip")
+    out = [typed] if typed else []
     for ip in tls.identity()["ips"]:
         try:
             a = ipaddress.ip_address(ip)
         except ValueError:
             continue
-        if a.version == 4 and not a.is_loopback:
+        if a.version == 4 and not a.is_loopback and ip not in out:
             out.append(ip)
     return out
 
@@ -390,6 +436,7 @@ def local_report(list_servers=None):
     web = panel_settings.RUNTIME.get("port") or (st["https_port"] if scheme == "https" else st["http_port"])
     gw = default_gateway()
     return {"name": panel_settings.display_name(), "lan_ip": primary_ip(gw), "lan_ips": lan_ips(), "gateway": gw,
+            "image": paths.CONTAINER, "machine_ip": _typed("machine_ip"), "router_ip": _typed("router_ip"),
             "ufw": {"installed": fw.get("installed"), "active": active},
             "web": {"port": web, "scheme": scheme},
             "servers": out, "machine": machine,
@@ -440,7 +487,7 @@ def _node_report(node, actor=None):
             raise cluster_client.NodeError("error", "The answer was incomplete.")
         return dict(base, state="ok", **{k: rep.get(k) for k in
                                          ("lan_ip", "lan_ips", "gateway", "ufw", "web", "servers", "machine",
-                                          "reserved", "port_check", "router")})
+                                          "reserved", "port_check", "router", "image", "machine_ip")})
     except cluster_client.NodeError as e:
         if e.state not in ("too_old",) and e.status != 404:
             return dict(base, state=e.state, error=str(e), servers=[], machine=[])

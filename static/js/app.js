@@ -10704,6 +10704,15 @@ const ServerApp = {
 		this.renderPorts();
 	},
 
+	async saveMachineAddress() {
+		const res = await fetch('/api/port-forwarding/machine', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ machine_ip: document.getElementById('ports-machine-ip').value.trim(),
+				router_ip: document.getElementById('ports-router-ip').value.trim() }) });
+		if (!res.ok) { alert(await this.apiError(res)); return; }
+		this.portsCheck = null;
+		this.loadPorts();
+	},
+
 	async savePublicAddress() {
 		const value = document.getElementById('ports-public').value.trim();
 		const res = await fetch('/api/port-forwarding/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -11077,6 +11086,7 @@ const ServerApp = {
 			if (m.state !== 'ok') return `<li>${memberLabel(m)}: couldn't be reached (${esc(m.error || m.state)}), so its servers aren't listed.</li>`;
 			if (m.old) return `<li>${memberLabel(m)} runs an older RedstonePanel: only its game ports are listed, and its address comes from the cluster (${esc(m.url_host)}). Update it for the full list.</li>`;
 			if (!m.lan_ip) return `<li>${memberLabel(m)}: couldn't tell which address the router reaches it on.</li>`;
+			if (m.image && !m.machine_ip && !m.local) return `<li>${memberLabel(m)} runs the panel in Docker and shows Docker's own address (${esc(m.lan_ip)}). On its own dashboard, set <b>This machine on your network</b> under Port forwarding.</li>`;
 			return '';
 		}).join('');
 		const table = (list, closed = false) => { const checks = this.portsCheck && !closed; return `<div class="overflow-x-auto -mx-3 sm:mx-0"><table class="rp-cards w-full text-sm text-gray-700 dark:text-gray-300">
@@ -11179,7 +11189,21 @@ const ServerApp = {
 			<div class="text-sm text-gray-700 dark:text-gray-300">${this.portsRouter === 'generic' ? generic : pfsense}</div>
 		</div>`;
 
-		document.getElementById('ports-body').innerHTML = this.portCheckCard() + addressCard + this.portsNodesCard() + this.portsRouterCard() + clashCard + forwardCard + howCard + optionalCard + closedCard;
+		// 1.41.2: a panel in Docker (Mac, NAS) sees only Docker's own network: it is told this
+		// machine's and the router's addresses on the home network
+		const me = d.members[0] || {};
+		const input = 'w-40 p-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono';
+		const machineCard = me.image ? `<div class="${card}">
+			<h3 class="${h}">This machine on your network</h3>
+			<p class="text-sm text-gray-600 dark:text-gray-300 mb-3">The panel runs in Docker, so it only sees Docker's own network${me.machine_ip ? '' : ` (it found ${esc(me.lan_ip || 'no address')}${me.gateway ? '' : ' and no router'})`}. Type the address your router knows this computer by (on a Mac: System Settings &gt; Wi-Fi or Network &gt; Details) and your router's address. Port forwarding, join pages and <b>Open on router</b> then use them.</p>
+			<div class="flex flex-wrap items-end gap-3">
+				<label class="text-sm text-gray-700 dark:text-gray-300">This machine<br><input id="ports-machine-ip" value="${esc(me.machine_ip)}" placeholder="e.g. 10.0.0.214" class="${input}"></label>
+				<label class="text-sm text-gray-700 dark:text-gray-300">Router<br><input id="ports-router-ip" value="${esc(me.router_ip)}" placeholder="e.g. 10.0.0.1" class="${input}"></label>
+				<button onclick="ServerApp.saveMachineAddress()" class="${btn} bg-theme hover-bg-theme text-white">Save</button>
+			</div>
+			${me.machine_ip ? '' : `<div class="mt-3">${warn('Until this is set, the addresses below are Docker\'s own, which players can\'t reach.')}</div>`}
+		</div>` : '';
+		document.getElementById('ports-body').innerHTML = this.portCheckCard() + machineCard + addressCard + this.portsNodesCard() + this.portsRouterCard() + clashCard + forwardCard + howCard + optionalCard + closedCard;
 	},
 
 	openCluster() {
