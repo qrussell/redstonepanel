@@ -479,6 +479,7 @@ admin    GET     {_S}/join-info
 admin    GET     /api/port-forwarding
 admin    GET     /api/port-forwarding/local
 admin    PUT     /api/port-forwarding/settings
+admin    PUT     /api/port-forwarding/machine
 admin    POST    /api/port-forwarding/lookup
 admin    POST    /api/port-forwarding/check
 admin    GET     /api/port-forwarding/router

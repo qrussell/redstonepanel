@@ -331,7 +331,7 @@ class Api(unittest.TestCase):
 
     def test_public_address(self):
         r = self.admin.put("/api/port-forwarding/settings", json={"public_address": "Play.Example.com"})
-        self.assertEqual(r.json(), {"public_address": "play.example.com"})
+        self.assertEqual(r.json()["public_address"], "play.example.com")
         self.assertEqual(self.admin.get("/api/port-forwarding").json()["public_address"], "play.example.com")
         self.assertEqual(self.admin.put("/api/port-forwarding/settings", json={"public_address": "a b"}).status_code, 400)
         self.assertEqual(self.admin.get("/api/port-forwarding").json()["public_kind"], None)

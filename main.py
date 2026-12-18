@@ -3490,6 +3490,13 @@ def port_forwarding_settings_api(request: Request, body: dict = Body(...)):
     _require_admin(request, "change port forwarding")
     return _ports_call(portforward.save, str(body.get("public_address") or ""), request.state.user["username"])
 
+@app.put("/api/port-forwarding/machine")
+def port_forwarding_machine_api(request: Request, body: dict = Body(...)):
+    """1.41.2: this machine's and the router's addresses, typed in (a panel in Docker on a Mac or a NAS)."""
+    _require_admin(request, "change port forwarding")
+    return _ports_call(portforward.save_machine, str(body.get("machine_ip") or ""), str(body.get("router_ip") or ""),
+                      request.state.user["username"])
+
 @app.post("/api/port-forwarding/lookup")
 def port_forwarding_lookup_api(request: Request):
     """Asks the router (NAT-PMP, then UPnP) for its internet address. Nothing else is asked."""
