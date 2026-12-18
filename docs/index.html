@@ -1137,7 +1137,7 @@
                 <span class="font-pixel text-xs uppercase tracking-widest redstone-glow-text">Deploy in Seconds</span>
                 <h2 class="mt-2 font-pixel text-2xl sm:text-4xl text-white">INSTALL &amp; UPGRADE</h2>
                 <p class="mt-3 text-sm sm:text-base text-gray-400">
-                    Ubuntu 24.04, 26.04 and 26.10, Debian 13 and 64-bit Raspberry Pi OS through the GPG-signed APT repository, or Windows 11 and Windows Server 2022/2025 with the installer (preview).
+                    Ubuntu 24.04, 26.04 and 26.10, Debian 13 and 64-bit Raspberry Pi OS through the GPG-signed APT repository, or Windows 11 and Windows Server 2022/2025 with the installer (preview), or the official Docker image on a Mac, a NAS or any Linux with Docker.
                 </p>
             </div>
 
@@ -1155,6 +1155,10 @@
                     <button type="button" data-install-tab="windows"
                         class="install-tab mc-btn mc-btn-stone rounded-md px-4 py-2 font-pixel text-xs">
                         Windows (Preview)
+                    </button>
+                    <button type="button" data-install-tab="docker"
+                        class="install-tab mc-btn mc-btn-stone rounded-md px-4 py-2 font-pixel text-xs">
+                        Docker (Mac, NAS)
                     </button>
                     <button type="button" data-install-tab="gpg"
                         class="install-tab mc-btn mc-btn-stone rounded-md px-4 py-2 font-pixel text-xs">
@@ -1203,6 +1207,26 @@
                         </div>
                         <p class="text-xs font-mono text-gray-500">
                             Java and Bedrock servers with limits, off-site backups, SFTP, Windows Hello sign-in and updates from the panel, on one PC or in a cluster with Linux machines. The installer isn't signed yet: in SmartScreen choose <span class="text-gray-300">More info &rarr; Run anyway</span>.
+                        </p>
+                    </div>
+
+                    <!-- Tab: Docker -->
+                    <div id="tab-docker" class="install-pane hidden space-y-4">
+                        <p class="text-sm text-gray-300">
+                            The official image <code class="font-mono text-xs text-white">ghcr.io/qrussell/redstonepanel</code> runs the panel on a Mac, a NAS or any Linux with Docker 26 or later (x86-64 and ARM64). Every server gets its own container next to it. On Linux:
+                        </p>
+                        <div class="mc-slot rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <code id="cmdDocker" class="font-mono text-xs sm:text-sm text-emerald-400 overflow-x-auto whitespace-nowrap">docker run -d --name redstonepanel --restart unless-stopped --network host -e RP_SELF=redstonepanel -e TZ=Europe/London -v redstonepanel:/var/lib/redstonepanel -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/qrussell/redstonepanel:1</code>
+                            <button type="button" data-copy-target="cmdDocker" class="copy-btn shrink-0 mc-btn mc-btn-stone rounded px-3.5 py-2 font-pixel text-xs">COPY</button>
+                        </div>
+                        <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+                            <a href="https://github.com/qrussell/redstonepanel/blob/main/docs/guide/guides/run-the-panel-in-docker.md" target="_top" class="mc-btn mc-btn-redstone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Docker guide</a>
+                            <a href="https://www.docker.com/products/docker-desktop/" target="_top" rel="noopener" class="mc-btn mc-btn-stone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Get Docker Desktop</a>
+                            <a href="https://orbstack.dev/" target="_top" rel="noopener" class="mc-btn mc-btn-stone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Get OrbStack</a>
+                            <a href="https://docs.docker.com/engine/install/" target="_top" rel="noopener" class="mc-btn mc-btn-stone rounded-md px-5 py-2.5 font-pixel text-xs text-center">Docker on Linux</a>
+                        </div>
+                        <p class="text-xs font-mono text-gray-500">
+                            On a Mac, turn on <span class="text-gray-300">Settings &rarr; Resources &rarr; Network &rarr; Enable host networking</span> in Docker Desktop (OrbStack has it on) and use <span class="text-gray-300">compose.mac.yaml</span> from the guide. Then <span class="text-gray-300">docker logs redstonepanel</span> prints the admin password.
                         </p>
                     </div>
 
