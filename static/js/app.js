@@ -2309,8 +2309,26 @@ const ServerApp = {
             inst.innerHTML = '';
             return;
         }
+        // Another machine was picked under Where: don't leave the last machine's answer showing
+        // while this one is asked (a node answers through the master, which can take a moment)
+        const where = n ? n.name : (this.panelName || 'this panel');
+        this.deployContainers = null;
+        select.querySelectorAll('option[value="docker"], option[value="podman"]').forEach(o => {
+            o.disabled = true;
+            o.textContent = this.runAsLabel(o.value) + ' (checking…)';
+        });
+        if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = '';
+        note.innerText = `Checking what ${where} has…`;
+        inst.innerHTML = '';
         const info = await this.containerStatus(node);
         if ((this.deployNode || null) !== node) return;
+        if (!info && node) {
+            // The node didn't answer: say so instead of hiding the choice
+            wrap.classList.remove('hidden');
+            note.innerText = `Couldn't ask ${where} whether it has Docker or Podman.`;
+            inst.innerHTML = '<button class="border border-gray-300 dark:border-gray-600 px-2 py-1 rounded text-xs font-bold text-theme mt-1" onclick="ServerApp.loadAdvancedRunAs()">Try again</button>';
+            return;
+        }
         // Windows panels and 32-bit ARM run services only, the panel in Docker containers only (1.41):
         // the choice isn't shown there
         wrap.classList.toggle('hidden', !info || !info.supported || !!info.image_only);
@@ -5831,6 +5849,12 @@ const ServerApp = {
 
     async loadFoundContainers(message, ok) {
         const node = this.deployNode || null;
+        if (this.foundContainersNode !== node) {
+            // the list on screen is another machine's: clear it while this one is asked
+            this.foundContainers = null;
+            const box = document.getElementById('found-containers');
+            if (box) box.innerHTML = '';
+        }
         let d = null;
         try {
             const res = this.isAdmin() && this.foundContainersApiOk() ? await api('/api/containers/found', { node }) : { ok: false };
