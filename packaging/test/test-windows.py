@@ -379,11 +379,16 @@ def main():
     code, out = ps(f"Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object {{ $_.ExecutablePath -like '{java_home}\\*' }} | "
                    f"ForEach-Object {{ (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User }}")
     check("the panel's java.exe runs as that account, not as the system", name.lower() in out.lower() and "SYSTEM" not in out.upper().split(), out[-300:])
-    # Before Live Chat turns RCON on: the card must still load, saying what needs RCON
+    # New servers have RCON on from the start (1.41.1), so tick health is measured at once
+    # (RCON can open a few seconds after "Done", so the tick reading is polled)
     code, pf = p.get(f"/api/servers/{name}/perf", timeout=60)
-    print(f"        performance without RCON: {code} {str(pf)[:600]}")
-    check("the Performance card loads while RCON is off", code == 200 and isinstance(pf, dict) and pf.get("server") == name, f"{code} {str(pf)[:300]}")
-    check("... and says tick health needs RCON", "RCON" in str((pf or {}).get("tick", {}).get("why", "")), str((pf or {}).get("tick"))[:200])
+    print(f"        performance: {code} {str(pf)[:600]}")
+    check("the Performance card loads", code == 200 and isinstance(pf, dict) and pf.get("server") == name, f"{code} {str(pf)[:300]}")
+    def ticking():
+        c, r = p.get(f"/api/servers/{name}/perf", timeout=60)
+        return r if c == 200 and isinstance(r, dict) and r.get("tick", {}).get("available") is True else None
+    tk = wait("tick health", ticking, 90, every=5)
+    check("... and measures tick health over RCON from the start", bool(tk), str((tk or pf or {}).get("tick"))[:200])
 
     # ------------------------------------------------------------------ console
     section("Console and commands")
