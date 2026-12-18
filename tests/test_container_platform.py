@@ -58,6 +58,20 @@ class EveryFunction(unittest.TestCase):
 
 
 class Mounts(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.object(_docker, "is_podman", return_value=False)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_podman_gets_the_folder_inside_its_volume(self):
+        # Podman's Docker API ignores volume sub-paths and would mount the whole volume (1.41.1)
+        rows = [dict(VOLUME_ROWS[0], Source="/var/lib/containers/storage/volumes/redstonepanel/_data")]
+        self.assertEqual(_docker.host_mount("/var/lib/redstonepanel/servers/minecraft-java", "/data", rows=rows,
+                                            podman=True),
+                         ["-v", "/var/lib/containers/storage/volumes/redstonepanel/_data/servers/minecraft-java:/data"])
+        out = _docker.host_args(["-v", "/var/lib/redstonepanel/maptools:/m:ro", IMAGE], rows=rows, podman=True)
+        self.assertEqual(out[:2], ["-v", "/var/lib/containers/storage/volumes/redstonepanel/_data/maptools:/m:ro"])
+
     def test_a_folder_on_the_panels_volume_becomes_a_sub_path_of_it(self):
         self.assertEqual(_docker.host_mount("/var/lib/redstonepanel/servers/minecraft-java", "/data", rows=VOLUME_ROWS),
                          ["--mount", "type=volume,source=redstonepanel,target=/data,volume-subpath=servers/minecraft-java"])

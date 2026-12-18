@@ -92,6 +92,21 @@ def self_id(mountinfo=None, hostname=None):
     return hostname or socket.gethostname()
 
 
+_engine = {"podman": None}
+
+
+def is_podman():
+    """The socket is Podman's Docker-compatible one (asked once). Podman's compatible API ignores
+    volume sub-paths, so host_mount() mounts the folder inside the volume instead (1.41.1)."""
+    if _engine["podman"] is None:
+        try:
+            r = run(["version", "--format", "{{json .Server.Components}}"], timeout=15)
+            _engine["podman"] = r.returncode == 0 and "Podman Engine" in (r.stdout or "")
+        except (OSError, subprocess.SubprocessError):
+            return False
+    return _engine["podman"]
+
+
 def mounts(refresh=False):
     """The panel container's mounts: [{"Type", "Source", "Destination", "Name"}], longest
     destination first. [] when Docker can't say."""
@@ -110,9 +125,10 @@ class NotMounted(OSError):
     """A folder the panel would hand to a server isn't on anything mounted into the panel."""
 
 
-def host_mount(source, target, read_only=False, rows=None):
+def host_mount(source, target, read_only=False, rows=None, podman=None):
     """The create/run options that mount the panel's folder `source` at `target` in a sibling."""
     rows = mounts() if rows is None else rows
+    podman = is_podman() if podman is None else podman
     # The image is Linux: these are POSIX paths, also when the tests run on Windows
     source = posixpath.normpath(source)
     for m in rows:
@@ -123,6 +139,11 @@ def host_mount(source, target, read_only=False, rows=None):
         if m.get("Type") == "bind":
             host = m.get("Source") or ""
             host = host if rel == "." else host.rstrip("/") + "/" + rel
+            return ["-v", f"{host}:{target}" + (":ro" if read_only else "")]
+        if m.get("Type") == "volume" and m.get("Name") and podman and rel != "." and m.get("Source", "").startswith("/"):
+            # Podman's Docker API drops VolumeOptions.Subpath and would mount the whole volume: a
+            # local Podman volume is a folder on its machine, so mount the server's folder in it
+            host = m["Source"].rstrip("/") + "/" + rel
             return ["-v", f"{host}:{target}" + (":ro" if read_only else "")]
         if m.get("Type") == "volume" and m.get("Name"):
             opt = f"type=volume,source={m['Name']},target={target}"
@@ -135,7 +156,7 @@ def host_mount(source, target, read_only=False, rows=None):
                      "server's container can't be given it. Keep servers under the panel's data volume.")
 
 
-def host_args(args, rows=None):
+def host_args(args, rows=None, podman=None):
     """create/run options with every -v FOLDER:TARGET[:ro] made into what the daemon can mount,
     and no --cgroup-parent (no systemd slices here: limits are `docker update`'s). Stops at the
     image (the first word naming a digest); the rest is the program and its arguments."""
@@ -150,7 +171,8 @@ def host_args(args, rows=None):
         if a == "-v" and i + 1 < len(args):
             parts = args[i + 1].split(":")
             if len(parts) >= 2 and parts[0].startswith("/"):
-                out += host_mount(parts[0], parts[1], read_only=len(parts) > 2 and parts[2] == "ro", rows=rows)
+                out += host_mount(parts[0], parts[1], read_only=len(parts) > 2 and parts[2] == "ro", rows=rows,
+                                  podman=podman)
                 i += 2
                 continue
         out.append(a)

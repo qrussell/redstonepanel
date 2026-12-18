@@ -122,8 +122,12 @@ docker exec "$NAME" sh -c "test -f $D/server.jar && test -f $D/world/level.dat &
     && [ \"\$(stat -c %u $D/world/level.dat)\" = 25565 ]" || fail "the copy"
 ok "the copy: world and settings kept, the panel's server.jar, the link out of it dropped, owned by the game account"
 
-[ "$(docker inspect rp-import-mc --format '{{.State.Running}} {{.HostConfig.RestartPolicy.Name}}')" = "false no" ] \
-    || fail "the old container is stopped with restart policy no"
+# Podman before 5.1 has no `update --restart`: the container keeps its policy (the result says so)
+old_podman="$(docker version --format '{{.Server.Version}} {{json .Server.Components}}' 2>/dev/null \
+    | python3 -c 'import sys; v, _, c = sys.stdin.read().partition(" "); n = [int(x) for x in v.split(".")[:2] if x.isdigit()]; print("yes" if "Podman" in c and n < [5, 1] else "")')"
+want="false no"; [ -n "$old_podman" ] && want="false unless-stopped"
+[ "$(docker inspect rp-import-mc --format '{{.State.Running}} {{.HostConfig.RestartPolicy.Name}}')" = "$want" ] \
+    || fail "the old container is stopped with restart policy no ($want on Podman before 5.1)"
 docker volume inspect "$SRC" >/dev/null || fail "its volume is kept"
 ok "the old container is stopped, restart policy no, kept with its volume"
 
