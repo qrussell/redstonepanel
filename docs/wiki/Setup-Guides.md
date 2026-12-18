@@ -10,6 +10,9 @@ want to do.
 | Have one Java and one Bedrock server running in 15 minutes | [Quick start](../guide/guides/quick-start.md) |
 | See every way to deploy, with a diagram for each | [Deployment layouts](../guide/guides/deployment-layouts.md), [deployment reference](../guide/guides/deployments.md) |
 | Run it on one Linux machine, a Windows PC or a Raspberry Pi | Setup guides [A, Linux](../guide/guides/setup-guides.md#a-one-linux-machine-java-or-bedrock), [B, Windows](../guide/guides/setup-guides.md#b-one-windows-pc), [C, Raspberry Pi](../guide/guides/setup-guides.md#c-a-raspberry-pi) |
+| Run it on a Mac, a NAS or a Linux without `.deb` | [Run the panel in Docker](../guide/guides/run-the-panel-in-docker.md) |
+| Keep a server apart in its own Docker or Podman container | [Choosing how a server runs](../guide/guides/choosing-how-a-server-runs.md) |
+| Bring in a Minecraft container I already run (itzg and others) | [Import from a Docker or Podman container](../guide/guides/import-docker-containers.md) |
 | Let players from the internet in | [Which network setup is mine?](../guide/guides/network-setup.md) |
 | Run Bedrock for outside players behind pfSense or OPNsense | [Setup guide E](../guide/guides/setup-guides.md#e-bedrock-behind-pfsense-or-opnsense) |
 | Manage several machines from one panel | [Adding nodes](../guide/guides/adding-nodes.md), [Setup guide F](../guide/guides/setup-guides.md#f-a-cluster-master-and-nodes) |

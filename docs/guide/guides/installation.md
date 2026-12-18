@@ -1,13 +1,14 @@
 # Installing RedstonePanel
 
 RedstonePanel installs in about a minute on a **Windows PC**, a fresh **Ubuntu or Debian**
-server or a **Raspberry Pi**. Pick your system:
+server or a **Raspberry Pi**, and as a Docker image on a **Mac** or a **NAS**. Pick your system:
 
 | You have | Install with |
 | --- | --- |
 | **Windows 11** or Windows Server 2022/2025 | [The Windows installer (.msi)](#on-windows) |
 | **Ubuntu, Debian or Linux Mint** (a server, PC or VPS) | [One command](#option-1-one-command-easiest), the [apt repository](#option-2-the-apt-repository-by-hand) or a [.deb file](#option-3-a-deb-file) |
 | **A Raspberry Pi 4 or 5** | [The Linux one-liner on Raspberry Pi OS 64-bit](#on-a-raspberry-pi) |
+| **A Mac**, a **NAS**, or Linux without `.deb` (Fedora, Arch) | [The Docker image](#on-a-mac-a-nas-or-another-linux-the-docker-image) (1.41) |
 
 On Linux the panel updates with the rest of the system through `apt`; on Windows it updates
 itself with **Update now**.
@@ -24,6 +25,7 @@ itself with **Update now**.
   | Debian 13 (trixie) | ✅ | ✅ |
   | Raspberry Pi OS 64-bit, on a Raspberry Pi 4 or 5 | | ✅ |
   | Windows 11, or Windows Server 2022 or 2025 (see [On Windows](#on-windows)) | ✅ | |
+  | macOS, NAS or other Linux with Docker, as the Docker image (see [below](#on-a-mac-a-nas-or-another-linux-the-docker-image)) | ✅ | ✅ |
 
   Ubuntu 25.04 and 25.10 still install but no longer get updates from Ubuntu. Debian 12 (and
   the Raspberry Pi OS built on it), Linux Mint 21 and older, LMDE, 32-bit systems and other
@@ -41,7 +43,8 @@ itself with **Update now**.
   19132+ (TCP and UDP) plus UDP 7551 for Bedrock servers. On Windows the installer's firewall
   rules cover the panel, and the panel opens each server's ports itself.
 - Nothing else. Java is installed later, only when a Java server needs it, and only the version
-  it needs.
+  it needs. Docker or Podman, for servers you want in their own container, can be installed
+  later from the panel too ([Choosing how a server runs](choosing-how-a-server-runs.md)).
 
 ## Option 1: one command (easiest)
 
@@ -132,6 +135,36 @@ running while the panel is stopped, and start with Windows.
 - **Without the questions:** `msiexec /i RedstonePanel-x.y.z-x64.msi /qn DATAFOLDER=D:\RedstonePanel`
 - **From a prompt** (as administrator): `redstonepanel status`, `redstonepanel add-user NAME`,
   `redstonepanel reset-2fa NAME`, as on Linux.
+
+## On a Mac, a NAS or another Linux (the Docker image)
+
+From 1.41 the panel also comes as a Docker image, for **macOS** (Docker Desktop 4.34 or later, or
+OrbStack, on Intel and Apple silicon), **NAS boxes** (Synology, QNAP, TrueNAS SCALE, Unraid) and
+**Linux systems that can't take a `.deb`** (Fedora, Silverblue, Bazzite, Arch). Every server
+runs in its own Docker container next to the panel's, and one volume holds everything.
+
+On Linux, with Docker Engine 26 or later:
+
+```bash
+docker run -d --name redstonepanel --restart unless-stopped --network host \
+  -e RP_SELF=redstonepanel -e TZ=Europe/London \
+  -v redstonepanel:/var/lib/redstonepanel \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  ghcr.io/qrussell/redstonepanel:1
+docker logs redstonepanel
+```
+
+On a Mac:
+
+1. Install Docker Desktop and turn on **Settings → Resources → Network → Enable host
+   networking**, then **Apply & restart** (OrbStack has it on).
+2. Save [compose.mac.yaml](../../../packaging/docker/compose.mac.yaml), set your time zone (`TZ`) in
+   it, and run `docker compose -f compose.mac.yaml up -d`.
+3. Open `http://localhost:8080`.
+
+The first start prints the `admin` password and a link to choose your own (`docker logs
+redstonepanel`). Updating, backups, joining a cluster, security and troubleshooting:
+[Run the panel in Docker](run-the-panel-in-docker.md).
 
 ## Option 2: the apt repository, by hand
 

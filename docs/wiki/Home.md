@@ -1,9 +1,10 @@
 # RedstonePanel wiki
 
 **RedstonePanel** is a free, self-hosted web panel for Minecraft **Java** and **Bedrock**
-servers on your own Ubuntu or Debian machine, Raspberry Pi or Windows PC.
-Every game server is a plain systemd service (a Windows service on Windows); the panel
-installs with one command or an installer and updates with `apt` (or **Update now** on Windows). Latest version: see [Releases](https://github.com/qrussell/redstonepanel/releases/latest).
+servers on your own Ubuntu or Debian machine, Raspberry Pi or Windows PC, or in Docker on a Mac or
+a NAS. Every game server is a plain systemd service (a Windows service on Windows), or, if you
+choose, its own Docker or Podman container; the panel installs with one command or an installer
+and updates with `apt` (or **Update now** on Windows). Latest version: see [Releases](https://github.com/qrussell/redstonepanel/releases/latest).
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../guide/images/light/dashboard.png"><img src="../guide/images/dashboard.png" alt="The RedstonePanel dashboard"></picture>
 
@@ -36,6 +37,10 @@ Then open `http://<your-server>:8080/` and sign in with a Linux account in the `
 [latest release](https://github.com/qrussell/redstonepanel/releases/latest), open it and click
 through; the panel opens in your browser. Details in [On Windows](../guide/guides/installation.md#on-windows).
 
+**Mac, NAS or any Linux with Docker** (1.41): run the official image
+`ghcr.io/qrussell/redstonepanel`, with host networking. Steps in
+[Run the panel in Docker](../guide/guides/run-the-panel-in-docker.md).
+
 ## What it does
 
 - **Servers:** Java (Vanilla, Paper, Purpur, Fabric, Quilt, NeoForge, Forge, any version, or from a modpack) and Bedrock side by side, each with
@@ -47,6 +52,8 @@ through; the panel opens in your browser. Details in [On Windows](../guide/guide
 - **Files:** a file manager and text editor for each server's folder.
 - **Awareness:** a host dashboard, Needs attention, Discord and webhook notifications, an
   activity log, scheduled restarts that warn players.
+- **Containers (optional):** run a Java server in its own Docker or Podman container, run the
+  panel itself in Docker, or import or manage the Minecraft containers you already run.
 - **Clusters:** one master panel manages the servers on all your machines, with every tab.
 - **Security:** Linux, Windows or panel accounts with roles, passkeys, optional two-factor
   sign-in, HTTPS, optional trusted-LAN access.

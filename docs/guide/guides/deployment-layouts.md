@@ -20,6 +20,7 @@ connection is *started*. Port numbers are the defaults.
 9. [Layout 6: a cluster over the internet, with public-IP VPS nodes](#9-layout-6-a-cluster-over-the-internet-with-public-ip-vps-nodes)
 10. [Putting the panel on your own domain (Cloudflare Tunnel)](#10-putting-the-panel-on-your-own-domain-cloudflare-tunnel)
 11. [What the master can and can't do on a node](#11-what-the-master-can-and-cant-do-on-a-node)
+12. [Layout 7: the panel in Docker (Mac, NAS, other Linux)](#12-layout-7-the-panel-in-docker-mac-nas-other-linux)
 
 ---
 
@@ -33,6 +34,7 @@ connection is *started*. Port numbers are the defaults.
 | Several machines at home, some Windows, some Linux | One panel for all of them | [4. A cluster in one place](#6-layout-4-a-cluster-in-one-place-linux-and-windows-mixed) |
 | Machines in more than one place (home, a friend's house, an office) | One panel, no panel port on the internet | [5. A cluster linked by a VPN](#8-layout-5-a-cluster-over-several-places-linked-by-a-vpn) |
 | Rented VPS servers with public IP addresses | Servers near players, managed from one panel | [6. A cluster with public-IP VPS nodes](#9-layout-6-a-cluster-over-the-internet-with-public-ip-vps-nodes) |
+| A Mac, a NAS, or a Linux that can't take a `.deb` (Fedora, Arch) | The panel in Docker | [7. The panel in Docker](#12-layout-7-the-panel-in-docker-mac-nas-other-linux) |
 | Any of the above | The panel and join pages on my own web address, with no forwarded port | [Cloudflare Tunnel](#10-putting-the-panel-on-your-own-domain-cloudflare-tunnel) (an add-on to any layout) |
 
 Terms: the **master** is the panel you manage a cluster from. A **node** is another machine it
@@ -70,6 +72,11 @@ flowchart LR
 - The panel's own port is for **you**. Players only ever need the game ports (and the join page
   port if you use join pages).
 - Only your own machine's firewall (`ufw`) needs a change, and the panel does that by itself.
+- **Optional (1.40):** any Java server can run in its own **Docker or Podman container** instead
+  of as a service. It is still started by its own `minecraft-NAME.service` and uses the host's
+  network, so ports and backups are the same; it sees only its own folder and brings its own
+  Java. Services and containers mix freely on one machine. See
+  [Choosing how a server runs](choosing-how-a-server-runs.md).
 
 **Deployment guide:** [set it up step by step](deploy-1-linux.md) ·
 **More:** [Setup guides → A](setup-guides.md#a-one-linux-machine-java-or-bedrock) ·
@@ -411,6 +418,43 @@ routes (the **allowlist**, tested in the automated tests for every route).
 
 So a stolen master can control game servers but can't take over the machines. Every change is
 logged with who made it.
+
+---
+
+## 12. Layout 7: the panel in Docker (Mac, NAS, other Linux)
+
+**Who this is for:** a Mac with Docker Desktop or OrbStack, a NAS with Docker (Synology, QNAP,
+TrueNAS SCALE, Unraid), or a Linux system that can't install the `.deb` (Fedora, Silverblue,
+Bazzite, Arch). From 1.41 the panel runs there as the official image
+`ghcr.io/qrussell/redstonepanel`.
+
+```mermaid
+flowchart LR
+  B["Your browser"] -->|"HTTP 8080"| P
+  subgraph M["One machine with Docker (host network)"]
+    P["Panel container<br/>volume redstonepanel"]
+    F["Socket filter<br/>(Mac only)"]
+    D["Docker"]
+    S1["Server container<br/>minecraft-NAME, TCP 25565"]
+    S2["Server container<br/>TCP 25566"]
+    P -->|"Docker API"| F --> D
+    D --> S1
+    D --> S2
+  end
+  Pl["Players"] -->|"game ports"| S1
+  Pl --> S2
+```
+
+- Every server is its own Docker container next to the panel's, with its Java from an official
+  image. One volume holds settings, servers and backups.
+- **Host networking** (Docker Desktop 4.34+ setting, on by default in OrbStack and on Linux):
+  players join at the machine's address, exactly as with layout 1.
+- Schedules (backups, restarts) run inside the panel's container, so they pause while it is
+  stopped, and a Mac that sleeps stops its servers.
+- Java servers only for now; Bedrock needs an installed panel.
+- It can be a cluster **node** of a master on 1.41 or later.
+
+**Deployment guide:** [Run the panel in Docker](run-the-panel-in-docker.md)
 
 ---
 
