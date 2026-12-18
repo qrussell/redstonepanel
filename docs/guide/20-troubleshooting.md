@@ -288,8 +288,9 @@ chat** (installs the chat relay pack and turns on the world's Beta APIs experime
 Then **restart** the server and have someone say something. On Windows before 1.34.2, accented
 characters in Bedrock chat showed garbled; update.
 
-**Java chat to Discord works but Discord to the game doesn't.** The server needs RCON; send one
-message from **Live Chat** first (the panel sets RCON up then and restarts the server once). In
+**Java chat to Discord works but Discord to the game doesn't.** The server needs RCON. Servers made
+from 1.41.1 on have it; on an older one, send one message from **Live Chat** first (the panel sets
+RCON up then and restarts the server once). In
 Discord's Developer Portal turn on **Message Content Intent** (your application → **Bot**), then
 save the card again.
 

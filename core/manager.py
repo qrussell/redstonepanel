@@ -2294,8 +2294,14 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
             with system.game_files():
                 with open(f"{mc_dir}/eula.txt", "w") as f:
                     f.write("eula=true\n")
+                # RCON on from the start, on a port no other server claims: Minecraft's default
+                # 25575 is the first server's, so a second server's first Live Chat command used to
+                # find the clash, move it and restart the server (the command itself failed)
                 with open(f"{mc_dir}/server.properties", "w") as f:
                     f.write(f"server-port={port}\nquery.port={port}\nmotd=A Managed Java Minecraft Server\n")
+                rcon_port = _free_rcon_port(mc_dir)        # after the game port is written, so it's skipped
+                with open(f"{mc_dir}/server.properties", "a") as f:
+                    f.write(f"enable-rcon=true\nrcon.port={rcon_port}\nrcon.password={secrets.token_urlsafe(16)}\n")
         else:
             try:
                 _fetch_bedrock(mc_dir)
