@@ -35,7 +35,11 @@ without installing Java or anything else on the machine.
   server's own folder out of its volume, which needs Docker 26), or
   [Docker Desktop](https://www.docker.com/products/docker-desktop/) **4.34 or later** with host
   networking turned on (see below), or [OrbStack](https://orbstack.dev/) on a Mac.
-  Podman works through its Docker-compatible socket (`podman.socket`).
+  Podman works too, rootful, through its Docker-compatible socket: `sudo systemctl enable --now
+  podman.socket`, then mount `/run/podman/podman.sock` at `/var/run/docker.sock` instead of
+  Docker's. Tested with Podman 4.9 (Ubuntu 24.04) and 5.4 (Debian 13). Install Podman with its
+  recommended packages (`catatonit` and `nftables` come with them). On Podman before 5.1 an imported
+  container keeps its own restart policy. Rootless Podman isn't supported.
 - A 64-bit PC (amd64) or ARM machine (arm64, Apple silicon included).
 - Ports: **8080** for the panel (8443 once HTTPS is on) and **25565** and up for the servers.
 

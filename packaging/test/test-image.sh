@@ -61,7 +61,10 @@ api -d '{"edition":"Java","loader":"vanilla","version":"1.21.11","advanced":{"he
     "$B/api/servers/deploy" -m 900 | has '"name":"minecraft-java"' || fail "a Java server is made"
 ok "a vanilla Java server is made"
 mount="$(docker inspect minecraft-java --format '{{json .HostConfig.Mounts}}')"
-echo "$mount" | has '"Subpath":"servers/minecraft-java"' || fail "its folder is a sub-path of the panel's volume ($mount)"
+binds="$(docker inspect minecraft-java --format '{{json .HostConfig.Binds}}')"
+# Docker: a sub-path of the panel's volume; Podman (its API drops sub-paths): the folder inside the volume
+echo "$mount$binds" | has -E '"Subpath":"servers/minecraft-java"|/servers/minecraft-java:/data' \
+    || fail "its folder is a sub-path of the panel's volume ($mount $binds)"
 [ "$(docker inspect minecraft-java --format '{{.Config.User}}')" = "25565:25565" ] || fail "it runs as the game account"
 ok "its container mounts only its own folder, as the game account"
 
