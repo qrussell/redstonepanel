@@ -322,6 +322,16 @@ class Deploy(unittest.TestCase):
         self.assertEqual(self.props(name)["server-port"], "25565")
         self.assertRegex(self.unit(name), r"^ExecStart=/usr/lib/jvm/java-21/bin/java -Xms\S+ -Xmx\S+ -jar server.jar nogui$")
 
+    def test_rcon_on_from_the_start_on_its_own_port(self):
+        first = M.deploy_server("java", loader="paper")
+        second = M.deploy_server("java", loader="paper")
+        p1, p2 = self.props(first), self.props(second)
+        for p in (p1, p2):
+            self.assertEqual(p["enable-rcon"], "true")
+            self.assertGreaterEqual(len(p["rcon.password"]), 16)
+        self.assertNotEqual(p1["rcon.port"], p2["rcon.port"], "a second server mustn't take the first one's RCON port")
+        self.assertNotIn(p2["rcon.port"], (p1["server-port"], p2["server-port"]))
+
     def test_with_every_option(self):
         name = M.deploy_server("java", loader="paper", version="1.21.11", advanced={
             "name": "survival", "port": 25610, "build": "121", "java": 21, "heap": "3G",

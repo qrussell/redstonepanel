@@ -9546,11 +9546,12 @@ const ServerApp = {
 	async startPanelUpdate(nodeId) {
 		const node = nodeId && this.dashHosts ? this.dashHosts.nodes.find(n => n.id === nodeId) : null;
 		const s = node ? (node.summary || {}) : null;
-		const h = node ? { version: s.version, update: s.update } : ((this.dashData && this.dashData.host) || {});
+		const h = node ? { version: s.version, update: s.update, image: s.image } : ((this.dashData && this.dashData.host) || {});
 		const windows = node ? node.platform === 'windows' : this.onWindows();
 		if (!await rpConfirm(`Update ${node ? node.name + "'s " : ''}RedstonePanel ${h.version || ''} to ${h.update || 'the newest version'}?\n\n`
 			+ `The panel${node ? ' on ' + node.name : ''} restarts during the update${node ? '' : '; this page reconnects and reloads by itself, usually within a minute'}. `
 			+ (windows ? `Minecraft servers${node ? ' on ' + node.name : ''} restart: they stop for about a minute while the Windows installer runs, and the ones that were running start again. Players on them are disconnected.`
+				: h.image ? `It runs in Docker: the new image is downloaded, and the panel's container is replaced by one with the same settings and data. Game servers keep running.`
 				: `Game servers keep running.`))) return;
 		const res = await fetch(this.panelUpdateUrl(nodeId), { method: 'POST' });
 		if (!res.ok) return alert(`The update didn't start: ${await this.apiError(res)}`);

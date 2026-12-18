@@ -393,13 +393,28 @@ class TheRestOfThePanel(unittest.TestCase):
                 cluster.join(old, "admin", client)
         self.assertIn("1.41", str(e.exception))
 
-    def test_updating_the_image_shows_the_command(self):
-        from core import selfupdate
-        with mock.patch.object(selfupdate.paths, "CONTAINER", True):
-            with self.assertRaises(selfupdate.UpdateError) as e:
-                selfupdate.check()
-        self.assertIn("docker compose pull", str(e.exception))
-
+    def test_updating_the_image_checks_github_and_starts_the_helper(self):
+        # 1.41.1: Update now works in the image (core/platform/container/imageupdate.py)
+        from core import selfupdate, host
+        from core.platform.container import imageupdate
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(selfupdate.paths, "CONTAINER", True), \
+                mock.patch.object(selfupdate, "STATE_FILE", os.path.join(d, "upgrade.json")), \
+                mock.patch.object(selfupdate, "LOG_FILE", os.path.join(d, "upgrade.log")), \
+                mock.patch.object(selfupdate, "DATA_DIR", d), \
+                mock.patch.object(imageupdate, "latest", return_value="9.9.9") as latest, \
+                mock.patch.object(host, "panel_update", return_value="9.9.9"), \
+                mock.patch.object(imageupdate, "start", return_value="redstonepanel-update") as start, \
+                mock.patch.object(selfupdate.manager, "write_log"):
+            st = selfupdate.check()
+            latest.assert_called_once_with(refresh=True)
+            self.assertTrue(st["image"])
+            st = selfupdate.start("admin")
+            self.assertEqual(start.call_args[0][0], "9.9.9")
+            self.assertEqual(st["upgrade"]["state"], "running")
+            self.assertEqual(st["upgrade"]["helper"], "redstonepanel-update")
+            with self.assertRaises(selfupdate.UpdateError):          # one at a time
+                selfupdate.start("admin")
 
 if __name__ == "__main__":
     unittest.main()
