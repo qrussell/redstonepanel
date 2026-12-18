@@ -4,6 +4,13 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.41.2 (2026-12-18)
+
+Release notes: release-notes/v1.41.2.md
+
+- Port forwarding: a panel running in Docker (Docker Desktop or OrbStack on a Mac, a NAS) sees only Docker's own network, so it showed an address players can't reach and UPnP never found the router. A new "This machine on your network" card asks for this computer's and the router's addresses; Port forwarding, join pages' At home line and Open on router then use them, and the master's page points out a Docker node that hasn't set them.
+- The server list in the sidebar refreshes itself every 15 seconds, so a node that answers again shows its servers without reloading the page. Before, its heading kept the warning until the page was reloaded.
+
 ## 1.41.1 (2026-12-18)
 
 Release notes: release-notes/v1.41.1.md

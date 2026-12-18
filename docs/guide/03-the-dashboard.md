@@ -185,6 +185,27 @@ own address. A node that can't tell (its router answers neither NAT-PMP nor UPnP
 older RedstonePanel) keeps the master's address until you type one. To join such a node to the
 cluster, see [A node on another network](18-clusters.md#18-clusters).
 
+### A panel in Docker: This machine on your network *(1.41.2)*
+
+A panel [running in Docker](guides/run-the-panel-in-docker.md) on a Mac (Docker Desktop or OrbStack)
+or a NAS sees only Docker's own network, such as 192.168.65.3, with no router. Players can't reach
+that address, and UPnP can't find the router from there. On such a panel, Port forwarding starts
+with **This machine on your network**:
+
+<picture><source media="(prefers-color-scheme: light)" srcset="images/light/port-forwarding-docker.png"><img src="images/port-forwarding-docker.png" alt="This machine on your network: boxes for this machine's and the router's addresses, with a warning until they are set"></picture>
+
+- **This machine**: the address your router knows this computer by (on a Mac: System Settings >
+  Wi-Fi or Network > Details), for example 10.0.0.214. Give it a fixed address on the router
+  (a DHCP reservation) so it doesn't change.
+- **Router**: your router's address, for example 10.0.0.1.
+
+Click **Save**. **Forward these**, the join pages' **At home** line and **Open on router** then use
+them; UPnP is asked at the router's address. Servers keep their usual inside ports; with **Open on
+router**, only the router's outside port moves when another machine already has it. On a cluster
+master, a node that runs the panel in Docker and hasn't set its addresses is pointed out under
+**Forward these**: set them on that node's own dashboard. Installed panels (Linux, Windows) find
+their addresses by themselves and don't show the card.
+
 ### Port check
 
 The top of the page (since 1.23.1) compares every port the servers and the panel need with what
