@@ -9,6 +9,13 @@ the dashboard.
 
 ---
 
+## 1.41.2: This machine on your network, and a server list that refreshes itself *(December 2026)*
+
+- **A panel in Docker** (Mac, NAS) is told this computer's and the router's addresses on the **Port forwarding** page, so Port forwarding, join pages and **Open on router** use addresses players can reach. See [A panel in Docker](../03-the-dashboard.md#a-panel-in-docker-this-machine-on-your-network-1412).
+- The **server list** in the sidebar refreshes itself, so a node that comes back shows its servers without reloading the page.
+
+[Release notes](../../../release-notes/v1.41.2.md)
+
 ## 1.41.1: Update now in Docker, New server follows Where, RCON from the start *(December 2026)*
 
 - **The panel image on Podman:** each server gets only its own folder; tested on Podman 4.9 and 5.4.

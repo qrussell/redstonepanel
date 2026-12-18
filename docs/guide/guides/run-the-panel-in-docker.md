@@ -140,6 +140,7 @@ two-factor sign-in and [Sign in with Discord](discord-sign-in.md).
 | Updating the panel | Update now | Update now (a helper swaps the image, below) |
 | Terminal, Start menu sign-in, machine accounts | Yes | No |
 | Install Docker / Podman buttons, Java runtimes page | Yes | Not needed |
+| Port forwarding | Finds this machine's and the router's addresses | Type them under **This machine on your network** (1.41.2): Docker's own network isn't your home network. See [A panel in Docker](../03-the-dashboard.md#a-panel-in-docker-this-machine-on-your-network-1412) |
 | Firewall page | Opens ports with ufw (Linux) or Windows Firewall | Shows which ports to allow; opens none |
 | Cloudflare Tunnel | The panel installs cloudflared | Run cloudflared as its own container next to the panel |
 
@@ -225,6 +226,7 @@ servers get the Java images RedstonePanel pins, and only their own folder.
 | A server won't start: "volume-subpath" unknown | Docker is older than 26 (Docker Desktop older than 4.29): update Docker. |
 | Join (or anything to another machine at home) times out on a Mac | macOS asks once whether Docker Desktop or OrbStack may reach your local network: click **Allow**. If you missed it, turn it on in **System Settings > Privacy & Security > Local Network**, restart Docker Desktop or OrbStack, and try again. |
 | Players can't join from other machines (Mac) | Turn on host networking in Docker Desktop (step 2 above), and allow Docker in the Mac's firewall. |
+| Port forwarding, join pages or Open on router show a 192.168.65.x or 172.x address | That is Docker's own network. Under **Port forwarding**, fill in **This machine on your network** (1.41.2) with this computer's and the router's addresses. |
 | Scheduled backups didn't run | They run while the panel's container runs. Check `docker ps`; the Compose files restart it with Docker. |
 | Forgot the admin password | `docker exec -it redstonepanel redstonepanel reset-password admin` |
 

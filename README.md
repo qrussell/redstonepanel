@@ -115,6 +115,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.41
 
+**1.41.2** lets a panel in Docker (Mac, NAS) be told **this machine's address on your network** for port forwarding, join pages and Open on router, and the server list refreshes itself when a node comes back.
+
 **1.41.1** adds **Update now** for the panel in Docker, makes **New server** follow the machine picked under **Where** (Run as, Install Docker, Containers found) and gives new Java servers RCON from the start.
 
 **1.41.0** brings the panel to **macOS**, NAS boxes and any machine with Docker as an official Docker image, finds Minecraft containers you already run and **imports** one into a normal server, or **manages it in place** with Undo. See [Run the panel in Docker](docs/guide/guides/run-the-panel-in-docker.md) and [Import from a Docker or Podman container](docs/guide/guides/import-docker-containers.md).
