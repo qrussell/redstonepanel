@@ -133,6 +133,7 @@ const ServerApp = {
         if (sortDropdown) sortDropdown.value = this.sortOrder;
         
         await this.loadServers();
+        this.startListRefresh();
     },
 
     // A cluster member's system as people say it (1.24: members report it; older ones are Linux)
@@ -305,24 +306,11 @@ const ServerApp = {
     // master's 10-second copy of a node's list would hide it (1.24.1). The Cluster page's timer
     // uses that copy.
     async loadServers() {
-        let servers = null;
-        if (this.isMaster()) {
-            try {
-                const res = await fetch('/api/cluster/overview?fresh=1');
-                if (res.ok) {
-                    const ov = await res.json();
-                    this.clusterNodes = ov.nodes.filter(n => !n.local);
-                    this.clusterLocal = ov.nodes.find(n => n.local) || null;
-                    servers = ov.nodes.flatMap(n => (n.servers || []).map(s => n.local ? { ...s, node: null }
-                        : { ...s, node: n.id, nodeName: n.name, nodeApi: n.cluster_api || 1 }));
-                }
-            } catch (e) { servers = null; }
-        }
-        if (!servers) {
-            const res = await fetch('/api/servers');
-            servers = await res.json();
-        }
-        this.servers = servers;
+        this.listSeq++;                 // a background refresh still on its way is older: it is dropped
+        const list = await this.fetchServerList(true);
+        this.servers = list.servers;
+        this.clusterNodes = list.nodes;
+        this.clusterLocal = list.local;
                 
         this.applySort();
         this.renderSidebar();
@@ -341,6 +329,62 @@ const ServerApp = {
         }
     },
     
+    // The server list: { servers, nodes, local }. On a cluster master, every member's servers
+    // (a node's marked with it), its nodes and its own entry; else this panel's own servers.
+    // fresh asks every node now; without it the master's copy from the last 10 seconds is used.
+    async fetchServerList(fresh) {
+        if (this.isMaster()) {
+            try {
+                const res = await fetch('/api/cluster/overview' + (fresh ? '?fresh=1' : ''));
+                if (res.ok) {
+                    const ov = await res.json();
+                    return {
+                        nodes: ov.nodes.filter(n => !n.local),
+                        local: ov.nodes.find(n => n.local) || null,
+                        servers: ov.nodes.flatMap(n => (n.servers || []).map(s => n.local ? { ...s, node: null }
+                            : { ...s, node: n.id, nodeName: n.name, nodeApi: n.cluster_api || 1 })),
+                    };
+                }
+            } catch (e) { /* this panel's own list below */ }
+        }
+        const res = await fetch('/api/servers');
+        return { servers: await res.json(), nodes: this.clusterNodes, local: this.clusterLocal };
+    },
+
+    // What the sidebar shows, to tell whether a refresh changed anything
+    listShape() {
+        return JSON.stringify([this.servers, this.clusterNodes.map(n => [n.id, n.name, n.state, n.cluster_api]),
+                               this.clusterLocal && this.clusterLocal.name]);
+    },
+
+    // Keeps the server list current while the panel is open: a node that stops or starts
+    // answering, and servers that start or stop elsewhere (Discord, opening hours, a crash),
+    // show without reloading the page. Only the list is redrawn, and only when it changed;
+    // an open server's page is left as it is.
+    listTimer: null,
+    listSeq: 0,
+
+    startListRefresh() {
+        clearInterval(this.listTimer);
+        this.listTimer = setInterval(() => { if (!document.hidden) this.refreshServerList(); }, 15000);
+    },
+
+    async refreshServerList() {
+        const seq = this.listSeq;
+        let list;
+        try {
+            list = await this.fetchServerList(false);
+        } catch (e) { return; }                     // not answering now: try again next time
+        // loadServers ran meanwhile (after a change): its answer is newer than this one
+        if (seq !== this.listSeq || !list || !Array.isArray(list.servers)) return;
+        const before = this.listShape();
+        this.servers = list.servers;
+        this.clusterNodes = list.nodes;
+        this.clusterLocal = list.local;
+        this.applySort();
+        if (this.listShape() !== before) this.renderSidebar();
+    },
+
     // --- Which panel is this? (several servers may each run one) ---
     panelName: '',
 
