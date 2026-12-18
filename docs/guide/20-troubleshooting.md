@@ -203,7 +203,11 @@ no router setting fixes (see above).
    and Play). Many routers call it UPnP or NAT-PMP and have it off for security.
 2. With pfSense or OPNsense, tick **Default deny** and add one ACL line per machine, which
    **How to set it up** writes for you, for example `allow 1024-65535 192.168.1.20/32 19132-25565`.
-   A machine not in the list is refused, and the panel says so.
+   A machine not in the list is refused, and the panel says so. miniupnpd (pfSense, OPNsense)
+   refuses it with the same error it uses for a taken port (718); when every outside port the
+   panel tries is free on the router and still refused, the panel says the router refuses
+   forwards to this machine. Add the machine's line, including a Mac or NAS that runs the panel
+   in Docker (its address is the one in **This machine on your network**).
 3. The machine must be on the router's LAN. A PC with several network adapters (VMware, Hyper-V,
    WSL, Docker or a VPN) used to search for the router through the wrong one; this is fixed in
    1.34.2, so update. On older versions turn the other adapter off while you press **Ask the

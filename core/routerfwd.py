@@ -138,6 +138,8 @@ def outside_port(server, proto, inside, cfg=None):
 # ---------------------------------------------------------------------------
 # UPnP IGD calls
 # ---------------------------------------------------------------------------
+ACCESS_LIST = ("the router refuses forwards to this machine, even to free outside ports. On pfSense, add an "
+               "allow entry for this machine's address in the UPnP access list (Services > UPnP IGD & PCP)")
 FAULTS = {
     "606": "the router refused it (Action not authorized). On pfSense, allow this machine's address and ports "
            "in the UPnP access list (Services > UPnP IGD & PCP)",
@@ -219,6 +221,7 @@ def _map_one(found, w, ip, theirs, taken, prefer):
             if 1024 <= p <= 65535 and p not in tries:
                 tries.append(p)
     last = "no free outside port was found"
+    asked = refused = 0                                # 718 on ports the router lists as free
     for p in tries:
         if (proto, p) in taken:
             continue
@@ -232,10 +235,17 @@ def _map_one(found, w, ip, theirs, taken, prefer):
             lease = 0
         if ok:
             return p, lease, None
+        asked += 1
+        if str(ans) == "718" and not other:
+            refused += 1
         last = _fault_text(ans)
         if str(ans) == "718" or (str(ans) == "724" and p != inside):
             continue                                   # taken, or only the same port: try the next
         return None, None, last
+    if asked and refused == asked:
+        # miniupnpd answers 718 too when its access list doesn't allow this machine: every port
+        # was free in the router's own list, so it isn't another device's forward
+        return None, None, ACCESS_LIST
     return None, None, last
 
 

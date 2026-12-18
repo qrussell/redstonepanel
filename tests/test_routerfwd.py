@@ -26,6 +26,7 @@ ME, OTHER = "192.168.1.20", "192.168.1.21"
 class FakeRouter:
     """A miniupnpd-like router: a device may only map to itself; a taken outside port is 718."""
     def __init__(self, same_port_only=False, permanent_only=False, deny=()):
+        self.refuse_all = False    # miniupnpd whose access list leaves this machine out: 718 everywhere
         self.table = {}            # (proto, outside) -> (ip, inside, description)
         self.same_port_only, self.permanent_only, self.deny = same_port_only, permanent_only, set(deny)
         self.calls = []
@@ -43,6 +44,8 @@ class FakeRouter:
             ip, inside = get("NewInternalClient"), int(get("NewInternalPort"))
             if k[1] in self.deny:
                 raise self.fault(606)
+            if self.refuse_all:
+                raise self.fault(718)
             if self.same_port_only and inside != k[1]:
                 raise self.fault(724)
             if self.permanent_only and get("NewLeaseDuration") != "0":
@@ -159,6 +162,13 @@ class OpenOnRouter(Base):
         self.assertIn(("tcp", 25565), self.router.table)
         self.assertEqual(R.load()["made"]["tcp/25565"]["lease"], 0)
         self.assertIn("access list", out["rows"]["udp/24454"]["detail"])
+
+    def test_718_on_every_free_port_points_to_the_access_list(self):
+        self.router.refuse_all = True
+        out = self.on()
+        detail = out["rows"]["tcp/25565"]["detail"]
+        self.assertIn("access list", detail)
+        self.assertNotIn("another device", detail)
 
     def test_java_game_ports_can_be_left_to_a_proxy(self):
         self.on(java=False)
