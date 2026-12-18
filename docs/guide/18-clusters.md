@@ -121,7 +121,8 @@ later for this.
 
 **Templates between machines:** in the template manager, **Copy to node** sends one of the
 master's templates to a node. Templates a node made on its own panel are listed under its name,
-with **Copy to this panel**.
+with **Copy to this panel**. Deleting a template removes it only from the panel you're on (see
+[Managing templates](14-templates.md#templates-on-a-cluster)).
 
 ## Accounts in a cluster
 
