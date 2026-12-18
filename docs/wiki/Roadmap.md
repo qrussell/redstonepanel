@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.41.0**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.41.1**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -23,6 +23,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.41.1 | 18 Dec | **Update now in Docker, New server follows Where, RCON from the start**: the panel image updates itself with one click, Run as, Install Docker and Containers found follow the machine picked, and new Java servers have RCON on their own port. |
 | 1.41.0 | 17 Dec | **The panel in Docker, import and manage in place**: an official image for Mac, NAS and any Docker host, Minecraft containers imported into normal servers, or managed where they are with Undo. |
 | 1.40.0 | 16 Dec | **Servers in Docker or Podman containers**: Run as Service, Docker or Podman per Java server, with Java from the image, Install Docker / Podman buttons and a guide to choosing. |
 | 1.39.2 | 11 Dec | **Roll back on Windows, and Community tab fixes**: Roll back starts the server again, busy download sites are tried again, and the Community tab's style names, Save buttons and Summary address are tidied. |
