@@ -487,6 +487,7 @@ Debian 13 and 64-bit Raspberry Pi OS**, on x86-64 and ARM64 machines.
 | [Installation](docs/guide/guides/installation.md) | Requirements, the one-line installer, apt by hand, the `.deb`, upgrading and removing. |
 | [What's new](docs/guide/guides/whats-new.md) | Every release's highlights, newest first. Full notes are in [release-notes/](release-notes). |
 | [Discord setup](docs/guide/guides/discord-community.md) | A Discord for your community: a private space per Minecraft server, the panel's alerts and chat in Discord, and voice. |
+| [AI assistant skill](docs/guide/guides/ai-assistant.md) | A skill for Claude and other AI assistants, attached to every release: walks you through setup and troubleshooting, and helps you report bugs and request features. |
 | [FAQ](docs/wiki/FAQ.md) | Is RedstonePanel right for you, and common questions. |
 | [Roadmap](docs/wiki/Roadmap.md) | What's planned next, and ideas under consideration. |
 | `man redstonepanel` | Every command-line option. |

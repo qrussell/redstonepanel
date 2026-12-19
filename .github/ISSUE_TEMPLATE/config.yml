@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem (privately)
+    url: https://github.com/qrussell/redstonepanel/security/advisories/new
+    about: Never in a public issue. Only the maintainer can read these reports.
+  - name: Ask a question or share an idea
+    url: https://github.com/qrussell/redstonepanel/discussions
+    about: Setup questions, open-ended ideas and polls.
+  - name: RedstonePanel Discord
+    url: https://discord.gg/B5YkQm3zaX
+    about: Quick questions and release announcements.

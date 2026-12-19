@@ -8,7 +8,7 @@
 2. Creates the GitLab release for the tag, or updates it if it exists, with
    release-notes/vX.Y.Z.md as its description and the .deb attached as a package link.
 
-Extra files (the WordPress plugin zip, 1.39) are uploaded to the same package version and linked on
+Extra files (the WordPress plugin zip, 1.39; the AI assistant skill zip) are uploaded to the same package version and linked on
 the release too.
 
 Without a .deb path it downloads the one attached to the GitHub release of the same tag

@@ -1,7 +1,8 @@
 # Builds the .deb, runs the install tests on Ubuntu 24.04, 26.04 and 26.10 and Debian 13 (x86-64),
 # and on Ubuntu 26.04 and Debian 13 on ARM64 (GitHub's ARM runners: a Raspberry Pi's
 # architecture), runs the multi-container cluster tests (cluster, move, backup copies, off-site backups), and on
-# version tags (e.g. v1.0.0) attaches the .deb to a GitHub Release whose description is
+# version tags (e.g. v1.0.0) attaches the .deb, the WordPress plugin zip and the AI assistant skill
+# zip (packaging/build-ai-skill.py) to a GitHub Release whose description is
 # release-notes/<tag>.md (GitHub's generated notes if that file is missing).
 # Runs on every push to main (GitLab mirrors it here after each merge), so a broken install on
 # any supported system shows up at merge time instead of at release time; on every push to a
@@ -38,6 +39,8 @@ jobs:
           if grep -E '^[EW]: ' build.log; then echo "::error::lintian reported problems"; exit 1; fi
       - name: Build the WordPress plugin zip
         run: python3 packaging/build-wordpress.py dist
+      - name: Build the AI assistant skill zip
+        run: python3 packaging/build-ai-skill.py dist
       - uses: actions/upload-artifact@v7
         with:
           name: deb

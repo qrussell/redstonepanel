@@ -48,6 +48,7 @@ Find the task you want, and go straight to where it is explained.
 | See what talks to what and which ports to open | [Architecture](../wiki/Architecture.md) |
 | Follow a start-to-finish setup (home router, pfSense, cluster, Cloudflare) | [Setup guides](guides/setup-guides.md) |
 | Set up Discord from the Developer Portal to roles and Onboarding | [Discord setup guide](guides/discord-setup-guide.md) |
+| Get an AI assistant to walk me through setup, or report a bug or ask for a feature | [Get help from an AI assistant](guides/ai-assistant.md) |
 
 ---
 

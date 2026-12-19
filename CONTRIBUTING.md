@@ -8,11 +8,18 @@ are all welcome.
 
 - **Security problems:** do not open an issue or pull request. Follow the
   [security policy](SECURITY.md) and report it privately.
-- **Bugs:** open an [issue](https://github.com/qrussell/redstonepanel/issues) with your
+- **Bugs:** open an issue with the
+  [bug report form](https://github.com/qrussell/redstonepanel/issues/new?template=bug_report.yml): your
   version, your system (for example Ubuntu 24.04, Raspberry Pi OS or Windows 11) and the steps to see it.
+- **Feature requests:** something specific the panel can't do that you need? Use the
+  [feature request form](https://github.com/qrussell/redstonepanel/issues/new?template=feature_request.yml).
+  Check the [roadmap](docs/wiki/Roadmap.md) first.
 - **Ideas and questions:** use [Discussions](https://github.com/qrussell/redstonepanel/discussions).
   For a bigger change, start a discussion first so we can agree on the approach before you
   write the code.
+- **Help from an AI assistant:** every release has `redstonepanel-ai-skill.zip`, a skill that helps an
+  assistant set the panel up with you and write good bug reports and feature requests
+  ([how to use it](docs/guide/guides/ai-assistant.md)).
 - **Chat:** the [RedstonePanel Discord](https://discord.gg/B5YkQm3zaX) for quick questions and release
   announcements. Decisions and bug reports still go in Discussions and issues, so they can be
   found later.

@@ -1,0 +1,47 @@
+name: Feature request
+description: Something RedstonePanel can't do yet that you need for your servers.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Please check the
+        [roadmap](https://github.com/qrussell/redstonepanel/wiki/Roadmap) and the
+        [existing issues](https://github.com/qrussell/redstonepanel/issues?q=is%3Aissue+label%3Aenhancement)
+        first: it may be planned already, or not planned for a reason given there. For an open-ended
+        idea, or to see whether others want it, start a
+        [discussion in Ideas](https://github.com/qrussell/redstonepanel/discussions/new?category=ideas) instead.
+
+        RedstonePanel is for people running servers for themselves, friends or a small community, and
+        one developer builds it, so requests that come from a real need are the ones that get built.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today? Describe the need before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who it affects
+      description: Your setup (one machine or a cluster, Linux, Windows or Docker, Java or Bedrock), and who else would likely need it.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: Your workaround, if any, and what it costs you.
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would help
+      description: The change you'd like. A sketch of the screen or setting is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Other panels or tools
+      description: Optional. How another panel or tool handles it.

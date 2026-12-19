@@ -1,0 +1,68 @@
+name: Bug report
+description: Something in RedstonePanel is broken, shows an error, or stopped working after an update.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. **Security problem?** Don't use an issue: report it privately as
+        [SECURITY.md](https://github.com/qrussell/redstonepanel/blob/main/SECURITY.md) explains.
+
+        Please search the [existing issues](https://github.com/qrussell/redstonepanel/issues) first, and
+        update to the latest release if you can. An AI assistant with the RedstonePanel skill (attached
+        to every release) can help you write this.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: One or two sentences, with the exact error message if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Bedrock server's Configuration tab
+        2. Change the port to 19140 and save
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: RedstonePanel version
+      description: At the bottom of the panel's sidebar, or `redstonepanel status`.
+      placeholder: "1.41.2"
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System
+      description: What the panel runs on, one machine or a cluster, and the Minecraft servers involved.
+      placeholder: |
+        Ubuntu 24.04 (x86-64), one machine
+        Paper 1.21.4 as a service; Bedrock 1.26.70
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        The relevant part of `sudo redstonepanel doctor`, `/var/log/redstonepanel/panel.log` (Windows:
+        `logs\panel.log` in the panel's folder) or the server's log. Remove passwords, tokens, join codes
+        and addresses you don't want public.
+      render: text
+  - type: textarea
+    id: tried
+    attributes:
+      label: Already tried
+      description: Anything you ruled out, such as the Port check or a restart.
