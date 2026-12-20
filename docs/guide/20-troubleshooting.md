@@ -458,6 +458,13 @@ tokens, passwords and public addresses you don't want to share, then ask in the
 [RedstonePanel Discord](https://discord.gg/B5YkQm3zaX) or open an issue on GitHub. Security problems
 go to [SECURITY.md](../../SECURITY.md), never to a public issue.
 
+An AI assistant can do much of this with you: the **AI assistant skill** attached to every release
+knows this guide and how to write a good bug report or feature request. See
+[Get help from an AI assistant](guides/ai-assistant.md). GitHub's issue forms for a
+[bug report](https://github.com/qrussell/redstonepanel/issues/new?template=bug_report.yml) and a
+[feature request](https://github.com/qrussell/redstonepanel/issues/new?template=feature_request.yml)
+ask for the same things.
+
 ## Where is everything?
 
 | What | Where |
