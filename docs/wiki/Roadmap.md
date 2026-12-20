@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.41.2**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.41.3**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -23,6 +23,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.41.3 | 20 Dec | **An AI assistant skill and issue forms**: every release carries a skill that helps an AI assistant set up, troubleshoot and report issues, GitHub gets bug and feature forms, and Open on router names the UPnP access list when the router refuses this machine. |
 | 1.41.2 | 18 Dec | **This machine on your network, and a server list that refreshes itself**: a panel in Docker is told this computer's and the router's addresses for Port forwarding, join pages and Open on router, and a node that comes back shows its servers without a reload. |
 | 1.41.1 | 18 Dec | **Update now in Docker, New server follows Where, RCON from the start**: the panel image updates itself with one click, Run as, Install Docker and Containers found follow the machine picked, and new Java servers have RCON on their own port. |
 | 1.41.0 | 17 Dec | **The panel in Docker, import and manage in place**: an official image for Mac, NAS and any Docker host, Minecraft containers imported into normal servers, or managed where they are with Undo. |

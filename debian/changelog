@@ -1,3 +1,19 @@
+redstonepanel (1.41.3) noble; urgency=medium
+
+  * Open on router: pfSense and OPNsense (miniupnpd) refuse a machine
+    that isn't in their UPnP access list with the same error as a taken
+    port, so the panel said another device had the port. When every
+    outside port it tries is free on the router and still refused, it now
+    says the router refuses forwards to this machine and points to the
+    UPnP access list.
+  * Every release now has redstonepanel-ai-skill.zip next to the .deb and
+    the Windows installer: a skill for AI assistants with this version's
+    guide, to help set up and troubleshoot the panel and to write bug
+    reports and feature requests. New GitHub issue forms for bugs and
+    feature requests.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Sun, 20 Dec 2026 03:30:00 +0000
+
 redstonepanel (1.41.2) noble; urgency=medium
 
   * Port forwarding: a panel running in Docker (Docker Desktop or OrbStack

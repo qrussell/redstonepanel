@@ -9,6 +9,14 @@ the dashboard.
 
 ---
 
+## 1.41.3: An AI assistant skill, issue forms, and a clearer UPnP refusal *(December 2026)*
+
+- **`redstonepanel-ai-skill.zip`** comes with every release: give it to an AI assistant and it can walk you through the setup, troubleshoot, and help you write a bug report or feature request. See [Get help from an AI assistant](ai-assistant.md).
+- **Bug reports and feature requests** on GitHub now use short forms.
+- **Open on router** says when the router's UPnP access list leaves this machine out, instead of blaming another device. See [Troubleshooting](../20-troubleshooting.md).
+
+[Release notes](../../../release-notes/v1.41.3.md)
+
 ## 1.41.2: This machine on your network, and a server list that refreshes itself *(December 2026)*
 
 - **A panel in Docker** (Mac, NAS) is told this computer's and the router's addresses on the **Port forwarding** page, so Port forwarding, join pages and **Open on router** use addresses players can reach. See [A panel in Docker](../03-the-dashboard.md#a-panel-in-docker-this-machine-on-your-network-1412).
