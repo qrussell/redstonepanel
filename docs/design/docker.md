@@ -548,6 +548,17 @@ choice below.
 5. **Bedrock in panel-made containers: later (recommended), or in 1.40.** Bedrock's stop (typing
    `stop`, then `docker stop`) is the riskiest path. Import and take over cover Bedrock from the start
    either way.
+   *As built (1.42):* Bedrock in panel-made containers on Linux panels. The folder's own
+   `bedrock_server` runs in the newest pinned Temurin image (Ubuntu with glibc and CA certificates;
+   its Java unused), as the `minecraft` account with `-i` and `LD_LIBRARY_PATH=.`. The unit runs
+   `screen -DmS NAME docker start -ai NAME` (Podman: `screen ... podman run --rm --replace -i ...`,
+   `Type=simple`, `--log-driver none` since passthrough refuses a terminal), so the console, Live
+   Chat and server.log work as for a service; the session is root's, and `console.send()` types
+   into root's session when there is one. The stop lives in the unit: `screen -X stuff "stop\r"`,
+   `timeout 75 docker wait`, then `docker stop` (Podman `stop --ignore`, the `--rm` container is
+   gone by then); `TimeoutStopSec` 255. CLUSTER_API 16. The panel image still refuses Bedrock (its
+   servers are started without the machine's screen). Tested with a stand-in Bedrock server on
+   Docker and Podman (`packaging/test/test-bedrock-containers.sh`, 12 checks).
 6. **Where the image is published: GitHub Container Registry `ghcr.io/qrussell/redstonepanel`
    (recommended: public, free, beside the GitHub releases), with rc images in the GitLab registry; or
    Docker Hub.** Built by the release jobs, like the .deb.

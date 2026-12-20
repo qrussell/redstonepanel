@@ -14,6 +14,14 @@ the machine's Java, with only the server's own folder mounted (file isolation).
 The panel keeps a record per server, DATA_DIR/containers/<name>.json, written only by the panel
 (root): {"runtime", "edition", "user", "java" (the image's Java major), "xms", "xmx"}.
 
+Bedrock (1.42): the folder's own bedrock_server runs in the same Ubuntu-based image (its Java is
+simply not used; the image brings glibc and the CA certificates Bedrock signs in to Xbox Live
+with). Bedrock has no RCON, so as for a service its console is a `screen` session, here around
+the container's stdin (`docker start -ai`, `podman run -i`), logged to server.log. The session
+belongs to root (the unit has no User=), and the unit's own ExecStop types Bedrock's `stop` and
+waits for the container to end before `docker stop`, so the world is saved even without the
+panel's drop-in.
+
 Nothing here ever takes an image, a mount or an option from a request: images come from
 core/images/Dockerfile (pinned by digest), the only mount is the server's folder, and the
 options are fixed below. A request can only name a server and pick a runtime from RUNTIMES.
@@ -29,6 +37,7 @@ import threading
 import time
 
 from core.platform import containers as rt, paths, packages
+from core.platform.linux import console as screen_console    # the unit's own command line, Linux only
 from core.platform import CommandError
 
 DIR = os.path.join(paths.DATA_DIR, "containers")
@@ -40,6 +49,8 @@ DEFAULT_USER = "minecraft"
 STOP_WAIT = 90                       # seconds docker/podman stop waits for the save
 PIDS_LIMIT = 4096
 LOG_MAX = ("10m", "2")              # Docker's own copy of the output (the journal has the real one)
+BEDROCK_ARGV = ["./bedrock_server"]
+BEDROCK_SAVE_WAIT = 75               # seconds the unit waits for Bedrock's own `stop` to save and quit
 
 _NAME_RE = re.compile(r"^minecraft[A-Za-z0-9_.@-]*$")
 _USER_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
@@ -178,6 +189,13 @@ def image_major(required, maximum=None):
     return fit[0]
 
 
+def bedrock_major():
+    """The image a Bedrock server runs in: the newest one (Bedrock needs only its Ubuntu base)."""
+    if not images():
+        raise ContainerError("There's no container image to run Bedrock in yet; run this server as a service.")
+    return max(images())
+
+
 def image_for(major):
     img = images().get(int(major))
     if not img:
@@ -213,7 +231,8 @@ IMAGE_ONLY_WHY = "When the panel runs in Docker, every server runs in a containe
 def run_as_here(requested, edition="java"):
     """What a new or arriving server runs as on this panel: `requested` ("service", "docker",
     "podman" or None), except in the panel image, where a Java server is always "docker" and a
-    Bedrock server can't be made yet. Raises ContainerError."""
+    Bedrock server can't be made yet (its console needs the machine's screen). Raises
+    ContainerError."""
     if not image_only():
         return requested
     if edition != "java":
@@ -314,19 +333,26 @@ def _java_argv(xms, xmx, flags, launch):
     return ["java", f"-Xms{xms}", f"-Xmx{xmx}", *flags, *launch.split(" "), "nogui"]
 
 
-def container_args(runtime, server, folder, major, uid, gid):
-    """The fixed options every container server gets (the walls around it)."""
+def container_args(runtime, server, folder, major, uid, gid, edition="java"):
+    """The fixed options every container server gets (the walls around it). A Bedrock server's
+    stdin stays open (its console) and it finds its libraries in its own folder."""
+    bedrock = edition == "bedrock"
     args = ["--name", server, "--init", "--network", "host", "--user", f"{int(uid)}:{int(gid)}",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
             "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777", "-e", "HOME=/tmp",
             "--pids-limit", str(PIDS_LIMIT), "--stop-timeout", str(STOP_WAIT),
             "-v", f"{folder}:{paths.CONTAINER_DATA}", "-w", paths.CONTAINER_DATA,
             "--label", f"redstonepanel.server={server}"]
+    if bedrock:
+        args += ["-i", "-e", "LD_LIBRARY_PATH=."]
     if runtime == "docker":
         args += ["--restart", "no", "--cgroup-parent", slice_name(server),
                  "--log-driver", "json-file", "--log-opt", f"max-size={LOG_MAX[0]}", "--log-opt", f"max-file={LOG_MAX[1]}"]
     else:
-        args += ["--cgroups", "split", "--sdnotify", "conmon", "--log-driver", "passthrough"]
+        # Under screen (Bedrock) the unit is Type=simple (conmon's ready message isn't waited for),
+        # and the output reaches screen through the attached run: passthrough refuses a terminal
+        args += ["--cgroups", "split"] + (["--log-driver", "none"] if bedrock else
+                                          ["--sdnotify", "conmon", "--log-driver", "passthrough"])
     return args + [image_for(major)]
 
 
@@ -338,43 +364,54 @@ def _quote(arg):
     return '"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def unit_text(runtime, server, folder, major, xms, xmx, flags, launch, uid, gid):
-    """The minecraft-<name>.service unit of a container server."""
+def unit_text(runtime, server, folder, major, xms, xmx, flags, launch, uid, gid, edition="java"):
+    """The minecraft-<name>.service unit of a container server. A Bedrock server (1.42) ignores
+    the heap, flags and launch: it runs the folder's bedrock_server under screen (see above)."""
     if runtime not in RUNTIMES:
         raise ContainerError("Unknown runtime.")
+    if edition not in EDITIONS:
+        raise ContainerError("Unknown edition.")
+    bedrock = edition == "bedrock"
     prog = paths.DOCKER if runtime == "docker" else paths.PODMAN
-    argv = _java_argv(xms, xmx, flags, launch)
-    opts = container_args(runtime, server, folder, major, uid, gid)
+    argv = list(BEDROCK_ARGV) if bedrock else _java_argv(xms, xmx, flags, launch)
+    opts = container_args(runtime, server, folder, major, uid, gid, edition)
     line = lambda parts: " ".join(_quote(p) for p in parts)
+    screen = lambda parts: screen_console.start_command(server, folder, line(parts), paths.SCREEN)
     head = f"""[Unit]
 Description=Minecraft Server ({server}, {LABELS[runtime]} container)
 After=network.target{' ' + paths.DOCKER_SERVICE if runtime == 'docker' else ''}
 """
+    # Bedrock quits without saving on a signal: type its own `stop` (the screen session is root's,
+    # since the unit has none) and give it time to save, before the runtime's stop
+    save = (f"ExecStop=-{paths.SCREEN} -S {server} -p 0 -X stuff \"stop\\r\"\n"
+            f"ExecStop=-{paths.TIMEOUT} {BEDROCK_SAVE_WAIT} {prog} wait {server}\n") if bedrock else ""
     if runtime == "docker":
         head += f"Requires={paths.DOCKER_SERVICE}\nPartOf={paths.DOCKER_SERVICE}\n"
+        start = screen([prog, "start", "-ai", server]) if bedrock else f"{prog} start -a {server}"
         body = f"""
 [Service]
 WorkingDirectory={folder}
 ExecStartPre=-{prog} stop -t {STOP_WAIT} {server}
 ExecStartPre=-{prog} rm {server}
 ExecStartPre={line([prog, 'create', *opts, *argv])}
-ExecStart={prog} start -a {server}
-ExecStop={prog} stop -t {STOP_WAIT} {server}
+ExecStart={start}
+{save}ExecStop={prog} stop -t {STOP_WAIT} {server}
 ExecStopPost=-{prog} stop -t {STOP_WAIT} {server}
 """
     else:
+        run = [prog, "run", "--rm", "--replace", *opts, *argv]
         body = f"""
 [Service]
-Type=notify
-NotifyAccess=all
-Delegate=yes
+{'Type=simple' if bedrock else 'Type=notify'}
+{'' if bedrock else 'NotifyAccess=all' + chr(10)}Delegate=yes
 WorkingDirectory={folder}
-ExecStart={line([prog, 'run', '--rm', '--replace', *opts, *argv])}
-ExecStop={prog} stop -t {STOP_WAIT} {server}
+ExecStart={screen(run) if bedrock else line(run)}
+{save}ExecStop={prog} stop {'--ignore ' if bedrock else ''}-t {STOP_WAIT} {server}
 """
+    budget = STOP_WAIT * 2 + (BEDROCK_SAVE_WAIT if bedrock else 0)
     body += f"""SuccessExitStatus=143
 TimeoutStartSec=600
-TimeoutStopSec={STOP_WAIT * 2}
+TimeoutStopSec={budget}
 Restart=on-failure
 RestartSec=20
 

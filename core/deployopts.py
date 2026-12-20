@@ -230,13 +230,11 @@ def validate(advanced, edition, loader="vanilla", is_admin=True):
     if "port" in a:
         plan["port"] = _num(a["port"], 1024, 65535 if java else 65534, "The game port")
     if "run_as" in a:
-        # 1.40: Service (as always), or isolated in a Docker or Podman container. Whether this
-        # machine has the runtime is checked in manager.deploy_server().
+        # 1.40: Service (as always), or isolated in a Docker or Podman container (Bedrock too
+        # from 1.42). Whether this machine has the runtime is checked in manager.deploy_server().
         run_as = str(a["run_as"]).strip().lower()
         if run_as not in ("service", "docker", "podman"):
             raise OptionError("Run as is Service, Docker or Podman.")
-        if run_as != "service" and not java:
-            raise OptionError("Bedrock servers run as a service for now; containers are for Java servers.")
         if run_as != "service":
             plan["run_as"] = run_as
     if java and "build" in a:

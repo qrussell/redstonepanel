@@ -192,7 +192,8 @@ def _container_here(meta, root, actor):
             runtime = containers.run_as_here(runtime, meta.get("edition") or "java")
         except containers.ContainerError as e:
             raise TransferError(str(e))
-    if meta.get("edition") != "java" or runtime not in containers.RUNTIMES:
+    edition = meta.get("edition")
+    if edition not in ("java", "bedrock") or runtime not in containers.RUNTIMES:
         return None, None
     row = containers.available().get(runtime) or {}
     if not row.get("usable") and containers.image_only():
@@ -201,14 +202,21 @@ def _container_here(meta, root, actor):
         manager.write_log(f"[MOVE] {meta.get('name')} ran in {containers.LABELS[runtime]}, which isn't ready "
                           f"here ({row.get('why') or 'not available'}): it runs as a service on this machine.")
         return None, None
+    if edition == "bedrock" and not manager.console.available():
+        manager.write_log(f"[MOVE] {meta.get('name')} ran in {containers.LABELS[runtime]}, but this machine "
+                          "has no screen for its console: it runs as a service on this machine.")
+        return None, None
     try:
-        major = containers.image_major(manager.java_required_for_folder(root))
+        major = containers.bedrock_major() if edition == "bedrock" else \
+            containers.image_major(manager.java_required_for_folder(root))
         containers.pull(runtime, major)
     except containers.ContainerError as e:
         if containers.image_only():
             raise TransferError(str(e))
-        manager.write_log(f"[MOVE] Couldn't get the Java image ({e}): it runs as a service on this machine.")
+        manager.write_log(f"[MOVE] Couldn't get the container image ({e}): it runs as a service on this machine.")
         return None, None
+    if edition == "bedrock":
+        return runtime, None                      # 1.42: Bedrock's program is its own, in its folder
     from core import javaservers
     return runtime, f"{javaservers.IMAGE_JAVA}{major}"
 

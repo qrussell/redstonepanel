@@ -426,7 +426,7 @@ place (1.41). Each guide has a longer list.
 - **Manage in place isn't offered.** It needs a Linux panel installed from the `.deb`, a Java
   container, and files owned by a normal account; the row says which is missing.
 
-More: [Choosing how a server runs](guides/choosing-how-a-server-runs.md#9-troubleshooting),
+More: [Choosing how a server runs](guides/choosing-how-a-server-runs.md#10-troubleshooting),
 [Run the panel in Docker](guides/run-the-panel-in-docker.md#10-troubleshooting),
 [Import from a Docker or Podman container](guides/import-docker-containers.md#if-something-goes-wrong).
 
