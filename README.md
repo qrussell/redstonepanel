@@ -115,6 +115,8 @@ The [user manual](docs/guide/README.md) walks through every feature with screens
 
 ## What's new in 1.41
 
+**1.41.3** attaches an **AI assistant skill** (`redstonepanel-ai-skill.zip`) to every release, adds GitHub issue forms, and makes **Open on router** say when the router's UPnP access list refuses this machine. See [Get help from an AI assistant](docs/guide/guides/ai-assistant.md).
+
 **1.41.2** lets a panel in Docker (Mac, NAS) be told **this machine's address on your network** for port forwarding, join pages and Open on router, and the server list refreshes itself when a node comes back.
 
 **1.41.1** adds **Update now** for the panel in Docker, makes **New server** follow the machine picked under **Where** (Run as, Install Docker, Containers found) and gives new Java servers RCON from the start.

@@ -6,6 +6,7 @@ What each release added to the guide, and where it is explained. Every release's
 
 | Version | What's new | Where |
 | --- | --- | --- |
+| 1.41.3 | **AI assistant skill** attached to every release, GitHub **issue forms**, and **Open on router** naming the UPnP access list when the router refuses this machine. | [Get help from an AI assistant](guides/ai-assistant.md), [Troubleshooting](20-troubleshooting.md) |
 | 1.41.2 | **This machine on your network** on Port forwarding for a panel in Docker, and the **server list refreshes itself**. | [Port forwarding: a panel in Docker](03-the-dashboard.md#a-panel-in-docker-this-machine-on-your-network-1412), [Run the panel in Docker](guides/run-the-panel-in-docker.md#5-what-is-different-from-the-installed-panel) |
 | 1.41.1 | **Update now for the panel in Docker**, **New server follows Where** (Run as, Install Docker and Containers found ask the picked machine) and **RCON from the start** for new Java servers. | [Run the panel in Docker](guides/run-the-panel-in-docker.md#6-updating), [Create or import a server](04-create-or-import-a-server.md), [Live Chat](06-live-chat.md) |
 | 1.41.0 | **The panel in Docker** (Mac, NAS, any Docker host), **Import** a Minecraft container into a normal server, and **Manage in place** with Undo. | [Run the panel in Docker](guides/run-the-panel-in-docker.md), [Import from a Docker or Podman container](guides/import-docker-containers.md), [Create or import a server](04-create-or-import-a-server.md) |
