@@ -2112,16 +2112,6 @@ const ServerApp = {
                     <input id="adv-port" type="number" min="1024" max="65535" inputmode="numeric" placeholder="automatic" class="${input}"></div>
             </div>
 
-            <div id="adv-java-groups">
-            <h4 class="${head}">Software</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div id="adv-build-wrap"><label class="${label}" for="adv-build">Build</label>
-                    <select id="adv-build" class="${input}"><option value="">Latest stable</option></select></div>
-                <div><label class="${label}" for="adv-java">Java</label>
-                    <select id="adv-java" class="${input}"><option value="">Automatic</option></select></div>
-            </div>
-            <label id="adv-snapshot-wrap" class="flex items-center gap-2 text-sm mt-2"><input id="adv-snapshot" type="checkbox" onchange="ServerApp.loadDeployVersions()"> Show snapshots and pre-releases (Vanilla)</label>
-
             <div id="adv-run-as-wrap" class="hidden">
             <h4 class="${head}">Run as ${helpLink('run-as')}</h4>
             <select id="adv-run-as" class="${input}" aria-label="Run as" onchange="ServerApp.runAsChanged()">
@@ -2131,6 +2121,16 @@ const ServerApp = {
             <p id="adv-run-as-note" class="text-xs text-gray-500 mt-1"></p>
             <div id="adv-run-as-install" class="mt-1"></div>
             </div>
+
+            <div id="adv-java-groups">
+            <h4 class="${head}">Software</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div id="adv-build-wrap"><label class="${label}" for="adv-build">Build</label>
+                    <select id="adv-build" class="${input}"><option value="">Latest stable</option></select></div>
+                <div><label class="${label}" for="adv-java">Java</label>
+                    <select id="adv-java" class="${input}"><option value="">Automatic</option></select></div>
+            </div>
+            <label id="adv-snapshot-wrap" class="flex items-center gap-2 text-sm mt-2"><input id="adv-snapshot" type="checkbox" onchange="ServerApp.loadDeployVersions()"> Show snapshots and pre-releases (Vanilla)</label>
 
             <h4 class="${head}">Memory</h4>
             <div><label class="${label}" for="adv-heap">Heap (Java's memory)</label>
@@ -2227,7 +2227,8 @@ const ServerApp = {
         document.getElementById('adv-fields').classList.toggle('hidden', !!old);
         this.advancedTemplateHints();
         this.loadAdvancedWorlds(edition);
-        if (java) { this.loadAdvancedBuilds(); this.loadAdvancedJavas(); this.loadAdvancedRunAs(); }
+        if (java) { this.loadAdvancedBuilds(); this.loadAdvancedJavas(); }
+        this.loadAdvancedRunAs();
     },
 
     // The 1.20 server types and modpacks need a node that knows them; and a line on what the
@@ -2305,9 +2306,14 @@ const ServerApp = {
         if (majors.map(String).includes(keep)) select.value = keep;
     },
 
-    // --- Run as (1.40): Service, Docker container or Podman container, per server ---
+    // --- Run as (1.40): Service, Docker container or Podman container, per server (Bedrock from 1.42) ---
     // The short explanation beside each choice; the guide chapter has the long one (Help link)
-    runAsHint(runtime) {
+    runAsHint(runtime, edition) {
+        if (edition === 'bedrock' || edition === 'Bedrock') return {
+            service: 'An ordinary system service, as in every release so far: the simplest setup. An add-on can read what the minecraft account can, other servers\' folders included.',
+            docker: 'Runs in its own Docker container: the server sees only its own folder. Same folder, ports, console, updates and backups as a service.',
+            podman: 'Runs in its own Podman container, started by the server\'s own service (no background daemon): the same isolation as Docker.',
+        }[runtime || 'service'];
         return {
             service: 'An ordinary system service, as in every release so far: the simplest setup. It runs on the machine\'s Java, and a mod can read what the minecraft account can, other servers\' folders included.',
             docker: 'Runs in its own Docker container: a mod sees only this server\'s folder, and Java comes with the container image, so nothing to install. Same folder, ports, backups and mods as a service.',
@@ -2345,11 +2351,12 @@ const ServerApp = {
         const select = document.getElementById('adv-run-as');
         const note = document.getElementById('adv-run-as-note');
         const inst = document.getElementById('adv-run-as-install');
-        if (n && (n.cluster_api || 1) < 12) {
+        const bedrock = (document.getElementById('deploy-edition') || {}).value === 'bedrock';
+        if (n && (n.cluster_api || 1) < (bedrock ? 16 : 12)) {
             wrap.classList.remove('hidden');
             select.value = '';
             select.querySelectorAll('option[value="docker"], option[value="podman"]').forEach(o => { o.disabled = true; });
-            note.innerText = `Update RedstonePanel on ${n.name} to run servers in Docker or Podman there.`;
+            note.innerText = `Update RedstonePanel on ${n.name} to run ${bedrock ? 'Bedrock servers' : 'servers'} in Docker or Podman there.`;
             inst.innerHTML = '';
             return;
         }
@@ -2366,6 +2373,7 @@ const ServerApp = {
         inst.innerHTML = '';
         const info = await this.containerStatus(node);
         if ((this.deployNode || null) !== node) return;
+        if (bedrock !== ((document.getElementById('deploy-edition') || {}).value === 'bedrock')) return;
         if (!info && node) {
             // The node didn't answer: say so instead of hiding the choice
             wrap.classList.remove('hidden');
@@ -2395,7 +2403,8 @@ const ServerApp = {
         if (!select || !note) return;
         const info = this.deployContainers || {};
         const off = ['docker', 'podman'].filter(r => info[r] && !info[r].usable).map(r => info[r].why).filter(Boolean);
-        note.innerText = this.runAsHint(select.value) + (off.length ? ' ' + off.join(' ') : '');
+        const edition = (document.getElementById('deploy-edition') || {}).value;
+        note.innerText = this.runAsHint(select.value, edition) + (off.length ? ' ' + off.join(' ') : '');
         // A container's Java is the image's: the Java choice doesn't apply
         const javaSel = document.getElementById('adv-java');
         if (javaSel) { javaSel.disabled = !!select.value; if (select.value) javaSel.value = ''; }
@@ -2433,13 +2442,16 @@ const ServerApp = {
         }
     },
 
-    // Maintenance → Run as: switch a Java server between a service and a container (same folder)
+    // Maintenance → Run as: switch a server between a service and a container (same folder);
+    // Bedrock servers too from 1.42, on nodes that know it
     async loadRunAs() {
         const card = document.getElementById('run-as-card');
         const body = document.getElementById('run-as-body');
         const srv = this.activeServer;
         if (!card || !srv) return;
-        const show = srv.edition === 'Java' && this.isAdmin() && 'run_as' in srv;
+        const n = srv.node && this.clusterNodes.find(x => x.id === srv.node);
+        const show = (srv.edition === 'Java' || (srv.edition === 'Bedrock' && !(n && (n.cluster_api || 1) < 16)))
+            && this.isAdmin() && 'run_as' in srv;
         card.classList.toggle('hidden', !show);
         if (!show) return;
         const esc0 = t => this.escapeHtml(t == null ? '' : String(t));
@@ -2459,7 +2471,7 @@ const ServerApp = {
         const esc = t => this.escapeHtml(String(t));
         if (info && info.image_only) {
             body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs as a <b>docker container</b>.</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint('docker'))} This panel runs in Docker, so every server it makes runs in a container of the Docker engine it uses.</p>`;
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint('docker', srv.edition))} This panel runs in Docker, so every server it makes runs in a container of the Docker engine it uses.</p>`;
             return;
         }
         const input = 'bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-1 text-sm text-gray-900 dark:text-white';
@@ -2471,7 +2483,7 @@ const ServerApp = {
             return `<option value="${r}" ${r === current ? 'selected' : ''} ${ok ? '' : 'disabled'}>${this.runAsLabel(r)}${r === current ? ' (current)' : ''}${why}</option>`;
         }).join('');
         body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs as a <b>${esc(this.runAsLabel(current).toLowerCase())}</b>.</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint(current))}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint(current, srv.edition))}</p>
             <div class="mt-3 flex items-center gap-2">
                 <select id="run-as-choice" class="${input}" aria-label="Run as">${opts}</select>
                 <button onclick="ServerApp.switchRunAs(document.getElementById('run-as-choice').value)" class="${btn}">Switch</button>
@@ -2483,7 +2495,9 @@ const ServerApp = {
     async switchRunAs(to) {
         const srv = this.activeServer;
         if (!srv || to === (srv.run_as || 'service')) return;
-        const java = to === 'service'
+        const java = srv.edition === 'Bedrock'
+            ? (to === 'service' ? 'It runs as an ordinary service again.' : 'Its program, world and settings stay in its folder; the container image is downloaded first if this machine doesn\'t have it.')
+            : to === 'service'
             ? `It runs on the machine's Java again${srv.java_required ? ` (Java ${srv.java_required} or newer, installed if needed)` : ''}.`
             : `Its Java comes from the container image from now on${srv.java_required ? ` (Java ${srv.java_required})` : ''}, downloaded first if this machine doesn't have it.`;
         if (!await rpConfirm(`Run ${srv.name} as a ${this.runAsLabel(to).toLowerCase()}? ${java} ${srv.status === 'online' ? 'It stops now and starts again.' : ''} You can switch back at any time.`)) return;

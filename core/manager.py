@@ -1151,7 +1151,8 @@ def launch(server_name, exec_start=None):
     rec = containers.record(server_name)
     if rec is not None:
         out = {"edition": rec["edition"], "java": None, "runtime": rec["runtime"] or "container",
-               "exec": f"{rec['edition'] or ''} container", "java_major": rec.get("java")}
+               "exec": f"{rec['edition'] or ''} container",
+               "java_major": rec.get("java") if rec["edition"] != "bedrock" else None}
         out.update({k: rec[k] for k in ("xms", "xmx") if k in rec})
         return out
     if exec_start is None:
@@ -1498,6 +1499,22 @@ def _write_unit(svc_name, mc_dir, edition, xms=None, xmx=None, java=paths.DEFAUL
         except containers.ContainerError as e:
             raise ServerError(str(e))
         containers.write_record(svc_name, runtime, "java", major, xms, xmx)
+        with open(_unit_path(svc_name), "w") as f:
+            f.write(text)
+        services.reload()
+        return
+    if runtime and edition == "bedrock":
+        # 1.42: the folder's bedrock_server in the image, its console a root screen session
+        major = (rec or {}).get("java") if (rec or {}).get("edition") == "bedrock" else None
+        try:
+            major = major if major in containers.images() else containers.bedrock_major()
+            uid, gid = containers.game_ids()
+            text = containers.unit_text(runtime, svc_name, mc_dir, major, None, None, [], None, uid, gid,
+                                        edition="bedrock")
+        except containers.ContainerError as e:
+            raise ServerError(str(e))
+        write_screenrc(mc_dir)
+        containers.write_record(svc_name, runtime, "bedrock", major)
         with open(_unit_path(svc_name), "w") as f:
             f.write(text)
         services.reload()
@@ -2262,6 +2279,8 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
     if run_as and run_as != "service":
         try:
             containers.require(run_as)
+            if edition == "bedrock":
+                containers.pull(run_as, containers.bedrock_major())   # 1.42: before anything is made
         except containers.ContainerError as e:
             raise ServerError(str(e))
 
@@ -2361,9 +2380,10 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
 RUN_AS = ("service", "docker", "podman")
 
 def set_run_as(server_name, to, actor="admin"):
-    """Maintenance > Run as (1.40): runs a Java server as a plain service or isolated in a Docker
-    or Podman container. The folder doesn't change, so it is a stop, a new unit and a start (if
-    it was running), and it can be switched back. Returns {"run_as", "java"}."""
+    """Maintenance > Run as (1.40): runs a server as a plain service or isolated in a Docker or
+    Podman container (Java, and Bedrock from 1.42). The folder doesn't change, so it is a stop, a
+    new unit and a start (if it was running), and it can be switched back. Returns {"run_as",
+    "java"} (java is None for Bedrock)."""
     from core import containers, perf
     _check_server(server_name)
     if to not in RUN_AS:
@@ -2373,8 +2393,11 @@ def set_run_as(server_name, to, actor="admin"):
     from core import takeover
     takeover.refuse(server_name, "how it runs")
     run = launch(server_name)
-    if run["edition"] != "java":
-        raise ServerError("Bedrock servers run as a service for now; containers are for Java servers.")
+    edition = run["edition"]
+    if edition not in ("java", "bedrock"):
+        raise ServerError(f"The panel can't tell what kind of server {server_name} is.")
+    if edition == "bedrock" and to != "service":
+        require_console()                             # its console is a screen session, as for a service
     current = containers.runtime_of(server_name) or "service"
     if current == to:
         raise ServerError(f"{server_name} already runs as {'a service' if to == 'service' else containers.LABELS[to]}.")
@@ -2382,15 +2405,21 @@ def set_run_as(server_name, to, actor="admin"):
     if transfer.is_moving(server_name):
         raise ServerError(f"{server_name} is being moved; switch it once the move is done.")
     d = get_server_dir(server_name)
+    java = None
     try:
         if to == "service":
-            java = java_for_folder(d)                 # JavaMissing: the panel offers to install it
+            if edition == "java":
+                java = java_for_folder(d)             # JavaMissing: the panel offers to install it
         else:
             containers.require(to)
-            info = javaservers.read_info(d)
-            major = containers.image_major(java_required_for_folder(d), info.get("java_max"))
+            if edition == "java":
+                info = javaservers.read_info(d)
+                major = containers.image_major(java_required_for_folder(d), info.get("java_max"))
+            else:
+                major = containers.bedrock_major()
             containers.pull(to, major)                # before stopping anything
-            java = f"{javaservers.IMAGE_JAVA}{major}"
+            if edition == "java":
+                java = f"{javaservers.IMAGE_JAVA}{major}"
     except containers.ContainerError as e:
         raise ServerError(str(e))
     was_running = services.is_active(server_name)
@@ -2403,13 +2432,17 @@ def set_run_as(server_name, to, actor="admin"):
     heap = launch_heap(run)
     if current != "service":
         containers.forget_server(server_name)
-    _write_unit(server_name, d, "java", java=java, **heap, run_as=to)
+    _write_unit(server_name, d, edition, **({"java": java} if java else {}), **heap, run_as=to)
+    if edition == "bedrock" and to == "service":
+        system.give_to_game_account(d)                # server.log was written by root's screen session
     perf.on_server_restored(server_name)
     bootstart.apply(server_name)
     if was_running:
         services.start(server_name)
-    write_log(f"[CONTAINERS] {server_name} now runs as {'a service' if to == 'service' else 'a ' + containers.LABELS[to] + ' container'}"
-              f"{' on ' + java if to == 'service' else ' with Java ' + java[len(javaservers.IMAGE_JAVA):]}.")
+    how = 'a service' if to == 'service' else 'a ' + containers.LABELS[to] + ' container'
+    if java:
+        how += ' on ' + java if to == 'service' else ' with Java ' + java[len(javaservers.IMAGE_JAVA):]
+    write_log(f"[CONTAINERS] {server_name} now runs as {how}.")
     return {"run_as": to, "java": java}
 
 def read_permissions(server_name):

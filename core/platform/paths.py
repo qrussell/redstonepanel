@@ -58,6 +58,7 @@ DOCKER = "/usr/bin/docker"                           # the distribution's docker
 PODMAN = "/usr/bin/podman"
 SNAP_DOCKER = "/snap/bin/docker"                     # snap Docker: not supported (its service has another name)
 DOCKER_SERVICE = "docker.service"
+TIMEOUT = "/usr/bin/timeout"                         # coreutils: a Bedrock container unit's wait for its save
 DOCKER_SOCKET_FILE = "/var/run/docker.sock"          # the engine's socket (1.41: the Mac socket filter holds it)
 FILTER_SOCKET_FILE = "/run/rp-docker/docker.sock"   # the socket the filter gives the panel (compose.mac.yaml)
 CONTAINER_DATA = "/data"                             # where a server's folder is mounted inside its container

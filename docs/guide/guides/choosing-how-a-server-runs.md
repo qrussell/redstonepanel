@@ -1,6 +1,6 @@
 # Choosing how a server runs
 
-From 1.40, every Java server on a Linux panel can run in one of three ways: as a **service**
+From 1.40, every Java server on a Linux panel, and from 1.42 every Bedrock server too, can run in one of three ways: as a **service**
 (the way every server has run so far), in a **Docker container**, or in a **Podman container**.
 You choose under **New server → Advanced options → Run as**, and you can change it later on the
 server's **Maintenance** tab. The choice is per server, so one machine can run all three side by
@@ -12,11 +12,12 @@ side.
 2. [Service (default)](#2-service-default)
 3. [Docker container](#3-docker-container)
 4. [Podman container](#4-podman-container)
-5. [Docker or Podman?](#5-docker-or-podman)
-6. [Mixing them on one machine and on a cluster](#6-mixing-them-on-one-machine-and-on-a-cluster)
-7. [Installing Docker or Podman from the panel](#7-installing-docker-or-podman-from-the-panel)
-8. [Switching a server](#8-switching-a-server)
-9. [Troubleshooting](#9-troubleshooting)
+5. [Bedrock servers in a container](#5-bedrock-servers-in-a-container)
+6. [Docker or Podman?](#6-docker-or-podman)
+7. [Mixing them on one machine and on a cluster](#7-mixing-them-on-one-machine-and-on-a-cluster)
+8. [Installing Docker or Podman from the panel](#8-installing-docker-or-podman-from-the-panel)
+9. [Switching a server](#9-switching-a-server)
+10. [Troubleshooting](#10-troubleshooting)
 
 ---
 
@@ -67,7 +68,7 @@ you don't know, a server you run for other people), or when you already use Dock
 
 **What you need.** Docker from your distribution (`docker.io` on Ubuntu and Debian), running. The
 snap version of Docker isn't supported, because it can't reach `/opt`. The panel can install
-Docker for you (section 7).
+Docker for you (section 8).
 
 **What changes.**
 
@@ -90,12 +91,38 @@ it like a normal server.
 (Fedora, RHEL, AlmaLinux, Rocky, Silverblue, Bazzite), or you prefer not to run Docker's daemon.
 
 **What you need.** Podman from your distribution, 4.4 or later recommended (Ubuntu 24.04 has 4.9).
-The panel can install it for you (section 7).
+The panel can install it for you (section 8).
 
 **What changes.** The same as Docker, except that upgrading Podman doesn't restart your servers:
 the new version is used at each server's next start.
 
-## 5. Docker or Podman?
+## 5. Bedrock servers in a container
+
+From 1.42 a Bedrock server can run in a Docker or Podman container as well, chosen the same way
+(New server → Advanced options → Run as, or Maintenance → Run as for a server you have). It gets
+the same walls as a Java server: it sees only its own folder, runs as the `minecraft` account with
+no extra privileges, and uses the host's network, so its UDP ports, the firewall and Open on router
+work as for a service.
+
+What's different from a Java server:
+
+- **Bedrock comes from its folder, not the image.** The panel downloads Bedrock Dedicated Server
+  into the server's folder exactly as for a service (Mojang doesn't allow it to be put in an
+  image), and updates it there. The container only brings the Ubuntu system it needs, from the
+  same pinned image the Java servers use; its Java isn't used.
+- **The console works as before.** Bedrock has no RCON, so its console is held by `screen` on the
+  machine, as for a service, around the container. Live Chat, commands, the allowlist, Discord chat
+  and backups type into it as usual. `screen` must be installed (the panel's package recommends it).
+- **The world is saved on every stop.** Bedrock loses unsaved play when it's simply killed, so the
+  server's own service types Bedrock's `stop`, waits up to 75 seconds for it to save and quit, and
+  only then stops the container. That happens whatever stops it: Stop, Restart, backups, updates,
+  or the machine shutting down, even after RedstonePanel is removed.
+- **x86-64 only.** Mojang makes Bedrock Dedicated Server for 64-bit Intel and AMD machines only, so
+  a Raspberry Pi or ARM machine runs Java servers only, in a container or not.
+- **Not yet in the panel image.** When the whole panel runs in Docker (a Mac, a NAS), it makes Java
+  servers only for now.
+
+## 6. Docker or Podman?
 
 Both give the same isolation, run the same image and work the same way in the panel. The
 difference is who looks after the container:
@@ -108,7 +135,7 @@ difference is who looks after the container:
 If you already use one of them, pick that one. If you use neither, Podman is slightly simpler to
 live with; Docker is the one more guides on the internet talk about.
 
-## 6. Mixing them on one machine and on a cluster
+## 7. Mixing them on one machine and on a cluster
 
 **On one machine.** The choice is per server. A Linux machine can run some servers as services,
 some in Docker and some in Podman at the same time, as long as it has Docker and Podman
@@ -121,11 +148,12 @@ installed. Each server keeps its own port and folder whichever way it runs.
 | Linux panel (.deb) | Yes | When Docker is installed and running | When Podman is installed |
 | Windows panel (MSI) | Yes | No | No |
 | Node on RedstonePanel older than 1.40 | Yes | No (update the node) | No (update the node) |
+| Bedrock servers on a node older than 1.42 | Yes | No (update the node) | No (update the node) |
 
 A server moved to another machine keeps running in its container when the new machine has the
 same runtime ready; otherwise it becomes a service there, and the move's log says so.
 
-## 7. Installing Docker or Podman from the panel
+## 8. Installing Docker or Podman from the panel
 
 When Docker or Podman is missing, admins see **Install Docker** and **Install Podman** buttons
 under **Run as** (New server → Advanced options, and the Maintenance tab). The button installs
@@ -139,7 +167,7 @@ The button isn't offered on Windows panels, and refuses when the snap version of
 installed (remove it first with `sudo snap remove docker`). Removing Docker or Podman is a
 terminal job; don't remove a runtime that servers still use.
 
-## 8. Switching a server
+## 9. Switching a server
 
 On the server's **Maintenance** tab, **Run as** shows how it runs now. Pick another option and
 press **Switch**.
@@ -155,12 +183,12 @@ The panel:
 
 The folder, world, mods, backups and settings don't change, so you can switch back at any time.
 Switching to **Service** uses the machine's Java again; the panel offers to install it if it's
-missing.
+missing. A Bedrock server needs no Java either way.
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 **"Docker isn't installed on this machine" / the option is greyed out.** Install it with the
-button (section 7) or `sudo apt install docker.io`, then reopen New server.
+button (section 8) or `sudo apt install docker.io`, then reopen New server.
 
 **"Docker is installed but not running."** Start it: `sudo systemctl enable --now docker`.
 
@@ -181,5 +209,9 @@ right settings at every start.
 **The panel log says a container was running without its service.** Docker started the container
 on its own (for example someone ran `docker start`). The panel starts the server's service, which
 stops that container cleanly and starts it again under the panel's control.
+
+**A Bedrock server in a container doesn't take console commands.** Check that `screen` is
+installed (`sudo apt install screen`), then restart the server: its console is a `screen` session
+around the container, started with the server.
 
 More: [Chapter 8: Maintenance](../08-maintenance.md), [Chapter 20: Troubleshooting](../20-troubleshooting.md).

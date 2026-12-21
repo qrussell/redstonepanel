@@ -331,8 +331,8 @@ class DeployOptions(unittest.TestCase):
         self.assertNotIn("run_as", deployopts.validate({"run_as": "service"}, "java", "paper"))
         with self.assertRaises(deployopts.OptionError):
             deployopts.validate({"run_as": "lxc"}, "java", "paper")
-        with self.assertRaises(deployopts.OptionError):
-            deployopts.validate({"run_as": "podman"}, "bedrock")
+        # 1.42: Bedrock servers can run in a container too
+        self.assertEqual(deployopts.validate({"run_as": "podman"}, "bedrock")["run_as"], "podman")
 
 
 if __name__ == "__main__":
