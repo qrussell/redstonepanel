@@ -4,6 +4,13 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.42.0 (2026-12-22)
+
+Release notes: release-notes/v1.42.0.md
+
+- Bedrock servers in Docker or Podman containers: Run as (New server > Advanced options, and the Maintenance tab) now offers Docker and Podman for Bedrock servers on Linux panels, as for Java servers since 1.40. The server's own Bedrock Dedicated Server runs from its folder in the pinned image, sees only its own folder and runs as the minecraft account. The console, Live Chat, the allowlist, Discord chat and backups work as for a service, and every stop types Bedrock's stop and waits for it to save before the container is stopped.
+- New server: Run as now comes before Software in Advanced options.
+
 ## 1.41.3 (2026-12-20)
 
 Release notes: release-notes/v1.41.3.md

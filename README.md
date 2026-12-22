@@ -113,6 +113,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.42
+
+**1.42.0** runs **Bedrock servers in Docker or Podman containers** too: pick **Run as** under New server → Advanced options, or switch an existing Bedrock server on its Maintenance tab. See [Choosing how a server runs](docs/guide/guides/choosing-how-a-server-runs.md#5-bedrock-servers-in-a-container).
+
 ## What's new in 1.41
 
 **1.41.3** attaches an **AI assistant skill** (`redstonepanel-ai-skill.zip`) to every release, adds GitHub issue forms, and makes **Open on router** say when the router's UPnP access list refuses this machine. See [Get help from an AI assistant](docs/guide/guides/ai-assistant.md).

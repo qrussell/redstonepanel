@@ -9,6 +9,13 @@ the dashboard.
 
 ---
 
+## 1.42.0: Bedrock servers in containers *(December 2026)*
+
+- **Run as Docker or Podman for Bedrock servers** on Linux panels, as for Java servers since 1.40. Pick it under **New server → Advanced options → Run as**, or switch an existing Bedrock server on its **Maintenance** tab. The server sees only its own folder; the console, Live Chat, the allowlist, Discord chat and backups work as before, and every stop lets Bedrock save first. See [Choosing how a server runs](choosing-how-a-server-runs.md#5-bedrock-servers-in-a-container).
+- **Run as comes first** in New server's Advanced options, before Software.
+
+[Release notes](../../../release-notes/v1.42.0.md)
+
 ## 1.41.3: An AI assistant skill, issue forms, and a clearer UPnP refusal *(December 2026)*
 
 - **`redstonepanel-ai-skill.zip`** comes with every release: give it to an AI assistant and it can walk you through the setup, troubleshoot, and help you write a bug report or feature request. See [Get help from an AI assistant](ai-assistant.md).

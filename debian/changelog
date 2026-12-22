@@ -1,3 +1,17 @@
+redstonepanel (1.42.0) noble; urgency=medium
+
+  * Bedrock servers in Docker or Podman containers: Run as (New server >
+    Advanced options, and the Maintenance tab) now offers Docker and
+    Podman for Bedrock servers on Linux panels, as for Java servers since
+    1.40. The server's own Bedrock Dedicated Server runs from its folder
+    in the pinned image, sees only its own folder and runs as the
+    minecraft account. The console, Live Chat, the allowlist, Discord chat
+    and backups work as for a service, and every stop types Bedrock's
+    stop and waits for it to save before the container is stopped.
+  * New server: Run as now comes before Software in Advanced options.
+
+ -- Quentin Russell <quentin.russell@cielocloud.org>  Tue, 22 Dec 2026 02:00:00 +0000
+
 redstonepanel (1.41.3) noble; urgency=medium
 
   * Open on router: pfSense and OPNsense (miniupnpd) refuse a machine
