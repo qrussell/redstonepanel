@@ -578,10 +578,29 @@ def reload(elevate=False, quiet=False):
             if f" {TASK_FLAG} " in (cfg.get("command") or ""):
                 continue                              # setting a new server up (run_as_server)
             _win.stop_service(name, wait=120)
+            _forget_docker(name)
             _win.delete_service(name)
         except OSError as e:
             _log(f"[WARNING] Couldn't remove the Windows service {name}: {e}")
     return _done()
+
+
+def _forget_docker(name):
+    """A Docker server's service is going away: its account leaves docker-users first, while
+    Windows can still name the account (1.43). Found on a real PC: it stayed in the group."""
+    journal = paths.journal_dir(_full(name))
+    marker = os.path.join(journal, "docker.json")
+    if not os.path.exists(marker):
+        return
+    from core.platform.windows import containers
+    ok, why = containers._allow_account(_win.service_account(name), allow=False)
+    if not ok:
+        _log(f"[WARNING] Couldn't remove {name}'s account from docker-users: {why}")
+        return
+    try:
+        os.remove(marker)
+    except OSError:
+        pass
 
 
 def restart_panel():

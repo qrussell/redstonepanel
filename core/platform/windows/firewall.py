@@ -89,10 +89,11 @@ def allow(port, proto):
 def remove(port, proto):
     """Takes back a rule made by allow()."""
     port, proto = _check(port, proto)
-    if _docker_servers():
-        _win.powershell("if (Get-Command Remove-NetFirewallHyperVRule -ErrorAction SilentlyContinue) { "
-                        f"Remove-NetFirewallHyperVRule -Name {_win.ps_quote(_hyperv_name(port, proto))} "
-                        "-ErrorAction SilentlyContinue }; exit 0")
+    # Every time, not only while a server runs in Docker: removing the last one leaves none (1.43).
+    # Nothing happens where the rule or the Hyper-V firewall doesn't exist.
+    _win.powershell("if (Get-Command Remove-NetFirewallHyperVRule -ErrorAction SilentlyContinue) { "
+                    f"Remove-NetFirewallHyperVRule -Name {_win.ps_quote(_hyperv_name(port, proto))} "
+                    "-ErrorAction SilentlyContinue }; exit 0")
     r = _win.powershell(f"Get-NetFirewallRule -DisplayName {_win.ps_quote(_rule_name(port, proto))} "
                         f"-ErrorAction SilentlyContinue | Remove-NetFirewallRule")
     _log(f"[FIREWALL] Removed the rule for {port}/{proto} from {NAME}." if r.returncode == 0
