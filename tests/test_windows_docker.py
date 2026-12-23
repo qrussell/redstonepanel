@@ -296,6 +296,18 @@ class ServiceAccess(unittest.TestCase):
         acct.assert_not_called()
         share.assert_not_called()
 
+    def test_a_removed_docker_server_leaves_the_group(self):
+        """Found on Superman: deleting a Docker server left NT SERVICE\\<name> in docker-users."""
+        with mock.patch.object(WC, "_allow_account", return_value=(True, "")), \
+                mock.patch.object(WC, "_share_folder", return_value=(True, "")):
+            WS._docker_access("minecraft-java", self.folder, True, self.j)
+        with mock.patch.object(WS.paths, "journal_dir", return_value=self.j), \
+                mock.patch.object(WC, "_allow_account", return_value=(True, "")) as acct:
+            WS._forget_docker("minecraft-java")
+            WS._forget_docker("minecraft-java")
+        acct.assert_called_once_with(r"NT SERVICE\minecraft-java", allow=False)
+        self.assertFalse(os.path.exists(os.path.join(self.j, "docker.json")))
+
     def test_a_failure_is_tried_again(self):
         with mock.patch.object(WC, "_allow_account", return_value=(False, "denied")), \
                 mock.patch.object(WC, "_share_folder", return_value=(True, "")), mock.patch.object(WS, "_log"):
@@ -317,8 +329,16 @@ class HyperVFirewall(unittest.TestCase):
         with mock.patch.object(WF, "_docker_servers", return_value=False), \
                 mock.patch.object(WF._win, "powershell", return_value=done()) as ps, mock.patch.object(WF, "_log"):
             WF.allow("25565", "tcp")
-            WF.remove("25565", "tcp")
         self.assertFalse(any("HyperV" in c.args[0] for c in ps.call_args_list))
+
+    def test_the_wsl_rule_goes_after_the_last_docker_server(self):
+        """Found on Superman: by the time a deleted server's ports are closed it is no longer a
+        Docker server, so its Hyper-V rule stayed. remove() always takes it away now."""
+        with mock.patch.object(WF, "_docker_servers", return_value=False), \
+                mock.patch.object(WF._win, "powershell", return_value=done()) as ps, mock.patch.object(WF, "_log"):
+            WF.remove("25566", "tcp")
+        self.assertTrue(any("Remove-NetFirewallHyperVRule" in c.args[0] and "RedstonePanel-25566-tcp" in c.args[0]
+                            for c in ps.call_args_list))
 
 
 if __name__ == "__main__":
