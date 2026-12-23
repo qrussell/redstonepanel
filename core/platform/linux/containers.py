@@ -213,3 +213,45 @@ def security_options(runtime, timeout=20):
     if isinstance(data, dict):                    # Podman: {"rootless": false, ...}
         return [f"name={k}" for k, v in data.items() if v is True]
     return []
+
+
+CGROUP_FS = "/sys/fs/cgroup"
+
+
+def cgroup_usage(runtime, cid):
+    """(memory bytes, CPU nanoseconds) of a container from its cgroup (v2, else v1), whichever cgroup driver
+    made it: a systemd scope or Docker's and Podman's own folders (cgroupfs). None when not found."""
+    cid = str(cid)
+    if not cid.isalnum():
+        return None
+    prefix = "docker" if runtime == "docker" else "libpod"
+    for rel in (f"system.slice/{prefix}-{cid}.scope", f"machine.slice/libpod-{cid}.scope",
+                f"docker/{cid}", f"libpod_parent/libpod-{cid}", f"machine.slice/libpod-{cid}.scope/container"):
+        folder = os.path.join(CGROUP_FS, rel)
+        try:
+            with open(os.path.join(folder, "memory.current"), encoding="ascii") as f:
+                memory = int(f.read().strip())
+            cpu = None
+            with open(os.path.join(folder, "cpu.stat"), encoding="ascii") as f:
+                for line in f:
+                    k, _, v = line.partition(" ")
+                    if k == "usage_usec" and v.strip().isdigit():
+                        cpu = int(v) * 1000
+            return memory, cpu
+        except (OSError, ValueError):
+            continue
+    # cgroup v1 (older systems): memory and cpuacct controllers, each in its own tree
+    for rel in (f"system.slice/{prefix}-{cid}.scope", f"docker/{cid}", f"libpod_parent/libpod-{cid}",
+                f"machine.slice/libpod-{cid}.scope"):
+        try:
+            with open(os.path.join(CGROUP_FS, "memory", rel, "memory.usage_in_bytes"), encoding="ascii") as f:
+                memory = int(f.read().strip())
+        except (OSError, ValueError):
+            continue
+        try:
+            with open(os.path.join(CGROUP_FS, "cpuacct", rel, "cpuacct.usage"), encoding="ascii") as f:
+                cpu = int(f.read().strip())
+        except (OSError, ValueError):
+            cpu = None
+        return memory, cpu
+    return None

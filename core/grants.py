@@ -355,6 +355,7 @@ players  GET     {_S}/permissions/raw
 players  POST    {_S}/permissions/raw
 settings GET     {_S}/properties
 settings POST    {_S}/properties
+settings GET     {_S}/properties/locked
 settings GET     {_S}/properties/raw
 settings POST    {_S}/properties/raw
 settings PUT     {_S}/restarts

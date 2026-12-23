@@ -1677,8 +1677,25 @@ def _router_after_save(server_name):
     except Exception as e:
         manager.write_log(f"[ROUTER] After saving {server_name}'s properties: {e}")
 
+def _check_locked(server_name, new):
+    """1.43: a container taken over whose environment sets these properties at every start."""
+    from core import takeover
+    try:
+        takeover.check_properties(server_name, new, manager.read_properties(manager.get_server_dir(server_name)))
+    except takeover.TakeoverError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+@app.get("/api/servers/{server_name}/properties/locked")
+def get_locked_properties(server_name: str):
+    from core import takeover
+    manager.get_server_dir(server_name)
+    return {"locked": takeover.locked_properties(server_name)}
+
+
 @app.post("/api/servers/{server_name}/properties")
 def update_properties(server_name: str, update: ServerPropertiesUpdate):
+    _check_locked(server_name, update.properties)
     before = manager.server_firewall_rules(server_name)
     manager.write_properties(manager.get_server_dir(server_name), update.properties)
     manager.properties_changed(server_name, before)
@@ -1691,6 +1708,12 @@ def get_raw_properties(server_name: str):
 
 @app.post("/api/servers/{server_name}/properties/raw")
 def update_raw_properties(server_name: str, update: RawPropertiesUpdate):
+    new = {}
+    for line in update.content.splitlines():
+        k, sep, v = line.partition("=")
+        if sep and not line.lstrip().startswith(("#", "!")):
+            new[k.strip()] = v.strip()
+    _check_locked(server_name, new)
     before = manager.server_firewall_rules(server_name)
     manager.write_raw_properties(manager.get_server_dir(server_name), update.content)
     manager.properties_changed(server_name, before)

@@ -1457,7 +1457,25 @@ const ServerApp = {
         let html = '';
         for (const [key, value] of Object.entries(props)) html += this.propRowHtml(key, value, 'prop-input', `data-key="${this.escapeHtml(key)}"`);
         editor.innerHTML = html;
+        await this.markLockedProperties(serverName, editor);
         this.filterProperties();   // keep the current search applied after a reload or save
+    },
+
+    // 1.43: a container managed in place whose environment writes some properties at every start:
+    // those rows can't be changed here (the change would be lost); they say which variable sets them
+    async markLockedProperties(serverName, editor) {
+        let locked = {};
+        try {
+            const res = await api(`/api/servers/${encodeURIComponent(serverName)}/properties/locked`);
+            if (res.ok) locked = (await res.json()).locked || {};
+        } catch (e) { return; }
+        editor.querySelectorAll('.prop-row').forEach(row => {
+            const v = locked[row.dataset.key];
+            if (!v) return;
+            row.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = true; });
+            const label = row.querySelector('label');
+            if (label) label.insertAdjacentHTML('afterend', `<p class="text-xs font-normal mt-1 text-gray-500 dark:text-gray-400">Set by the container's ${this.escapeHtml(v)} variable at every start: change it where the container is defined.</p>`);
+        });
     },
 
     // Live filter for the Visual Editor. Matches the property name or its current value;
@@ -1484,11 +1502,12 @@ const ServerApp = {
         const inputs = document.querySelectorAll('.prop-input');
         const updatedProps = {};
         inputs.forEach(input => updatedProps[input.getAttribute('data-key')] = input.value);
-        await api(`/api/servers/${this.activeServer.name}/properties`, {
+        const res = await api(`/api/servers/${this.activeServer.name}/properties`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ properties: updatedProps })
         });
+        if (!res.ok) return alert(`Not saved: ${await this.apiError(res)}`);
         alert("Properties saved. Restart server to apply.");
         this.loadProperties(this.activeServer.name);     // shows what Open on router filled in
     },
@@ -1501,11 +1520,12 @@ const ServerApp = {
 
     async saveRawProperties() {
         const content = document.getElementById('raw-editor').value;
-        await api(`/api/servers/${this.activeServer.name}/properties/raw`, {
+        const res = await api(`/api/servers/${this.activeServer.name}/properties/raw`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ content })
         });
+        if (!res.ok) return alert(`Not saved: ${await this.apiError(res)}`);
         alert("Raw file saved.");
         this.loadRawProperties();
     },

@@ -707,3 +707,14 @@ gains a choice (the screenshot rule). 1.41 adds a Mac install guide and a panel-
 - Docker Desktop, [File sharing settings](https://docs.docker.com/desktop/settings-and-maintenance/settings/#file-sharing): `/Users`, `/Volumes`, `/private` and `/tmp` shared by default on a Mac.
 - Docker, [Host network driver](https://docs.docker.com/engine/network/drivers/host/): host networking on Docker Desktop from 4.34, opt-in.
 - Podman, [podman-run --sdnotify and --cgroups](https://docs.podman.io/en/latest/markdown/podman-run.1.html) and [Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) (Podman 4.4 or later).
+
+## Manage-in-place follow-ups (1.43)
+
+*As built:* `takeover.locked_from_env()` maps the itzg image's variables to server.properties keys
+(its files/property-definitions.json, 79 keys, plus `ENABLE_WHITELIST`/`WHITELIST` and
+`CUSTOM_SERVER_PROPERTIES`; none when `SKIP_SERVER_PROPERTIES` or `OVERRIDE_SERVER_PROPERTIES=false`).
+`GET /api/servers/NAME/properties/locked` lists them, the editor greys them out, and both property
+saves answer 409 when one would change. Memory and CPU fall back to the container's cgroup v2
+folder (`containers.cgroup_usage`: systemd scope, `docker/<id>`, `libpod_parent/libpod-<id>`; v1 too) when
+systemd has no scope. Still open: maps drawn as the files' owner, and Bedrock containers in place.
+
