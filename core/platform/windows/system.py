@@ -1292,10 +1292,13 @@ def listeners():
 
 def docker_ps():
     """`docker ps` as "name<TAB>ports" lines, or "" when Docker Desktop isn't installed or running."""
-    if not shutil.which("docker"):
+    # The panel runs as SYSTEM, whose PATH usually lacks Docker Desktop's bin folder (1.43)
+    from core.platform.windows import containers
+    docker = containers.program("docker")
+    if not docker:
         return ""
     try:
-        r = _win.quiet(["docker", "ps", "--format", "{{.Names}}\t{{.Ports}}"], timeout=15)
+        r = _win.quiet([docker, "ps", "--format", "{{.Names}}\t{{.Ports}}"], timeout=15)
     except (OSError, subprocess.SubprocessError):
         return ""
     return r.stdout if r.returncode == 0 else ""
