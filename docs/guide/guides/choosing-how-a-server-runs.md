@@ -54,6 +54,9 @@ are ones you trust. It needs nothing extra and uses the least memory.
 
 **What you need.** Nothing: the panel installs the Java each server needs (Panel Settings → Java).
 
+**Stopping.** From 1.43 the panel sends a Java server's own `stop` over RCON before stopping it,
+so the console shows the world being saved; without RCON it stops as before.
+
 **Isolation.** Every server runs as the same `minecraft` account, so a mod or plugin on one server
 can read and change the files of the others. If that worries you, pick a container.
 
@@ -81,6 +84,10 @@ Docker for you (section 8).
   doesn't need Java at all if all its servers are in containers.
 - When Docker itself is upgraded or restarted, its containers stop, so the server restarts. The
   panel saves the world first, as it does for any stop.
+- **Stopping shows in the console** (1.43). Before the container is stopped, the panel sends the
+  server's own `stop` over RCON and waits up to 75 seconds, so the console and log show "Saving
+  chunks" and "Stopping the server". Without RCON the container is stopped with a signal, which
+  saves the world just the same but prints nothing.
 
 ## 4. Podman container
 

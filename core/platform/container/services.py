@@ -579,6 +579,12 @@ def _start_game(unit_name, spec):
 
 def _stop_game(unit_name):
     _set_status(unit_name, requested_stop=True)
+    name = _container(unit_name)
+    try:                                         # 1.43: `stop` over RCON first, so the console shows the save
+        from core import notify
+        notify.stop_java(_name(unit_name), lambda: bool(((_docker.inspect(name) or {}).get("State") or {}).get("Running")))
+    except Exception as e:
+        _log(f"[SYSTEM] Couldn't ask {_name(unit_name)} to stop over RCON: {e}")
     r = _docker.run(["stop", "-t", str(STOP_WAIT), _container(unit_name)], timeout=STOP_WAIT + 60)
     if r.returncode != 0 and "No such container" not in (r.stderr or ""):
         raise OSError((r.stderr or r.stdout).strip()[-400:])

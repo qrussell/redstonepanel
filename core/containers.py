@@ -461,7 +461,10 @@ After=network.target{' ' + paths.DOCKER_SERVICE if runtime == 'docker' else ''}
     # Bedrock quits without saving on a signal: type its own `stop` (the screen session is root's,
     # since the unit has none) and give it time to save, before the runtime's stop
     save = (f"ExecStop=-{paths.SCREEN} -S {server} -p 0 -X stuff \"stop\\r\"\n"
-            f"ExecStop=-{paths.TIMEOUT} {BEDROCK_SAVE_WAIT} {prog} wait {server}\n") if bedrock else ""
+            f"ExecStop=-{paths.TIMEOUT} {BEDROCK_SAVE_WAIT} {prog} wait {server}\n") if bedrock else \
+        f"ExecStop=-+{paths.PANEL_CMD} stop-unit {server} $MAINPID\n"
+    # 1.43, Java: `stop` over RCON first, so the console shows the save (the drop-in's own
+    # ExecStop comes after the unit's, i.e. after `docker stop`, too late for that)
     if runtime == "docker":
         head += f"Requires={paths.DOCKER_SERVICE}\nPartOf={paths.DOCKER_SERVICE}\n"
         start = screen([prog, "start", "-ai", server]) if bedrock else f"{prog} start -a {server}"
@@ -485,7 +488,7 @@ WorkingDirectory={folder}
 ExecStart={screen(run) if bedrock else line(run)}
 {save}ExecStop={prog} stop {'--ignore ' if bedrock else ''}-t {STOP_WAIT} {server}
 """
-    budget = STOP_WAIT * 2 + (BEDROCK_SAVE_WAIT if bedrock else 0)
+    budget = STOP_WAIT * 2 + BEDROCK_SAVE_WAIT
     body += f"""SuccessExitStatus=143
 TimeoutStartSec=600
 TimeoutStopSec={budget}

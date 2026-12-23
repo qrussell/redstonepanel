@@ -300,6 +300,40 @@ def stop_bedrock(server, mainpid=None, timeout=BEDROCK_STOP_WAIT, sleep=time.sle
     _log(f"[WARNING] {server} didn't stop within {timeout} s of its stop command; systemd stops it now.")
     return "timeout"
 
+JAVA_STOP_WAIT = 75
+
+
+def stop_java(server, alive, timeout=JAVA_STOP_WAIT, sleep=time.sleep):
+    """1.43: before a Java server is stopped with a signal, its own `stop` is sent over RCON, so
+    the console and log show it saving and stopping (on SIGTERM Minecraft saves but prints
+    nothing, which looked like a kill). alive() says whether it still runs. Without RCON, or
+    when RCON doesn't answer, nothing is waited for and the signal stops it as before.
+    Returns "saved", "timeout", "no-rcon", "not-running" or None (not a panel Java server)."""
+    if not _is_panel_server(server) or bedrock_dir(server):
+        return None
+    try:
+        from core import manager, rcon, takeover
+        d = manager.get_server_dir(server)
+        props = manager.read_properties(d)
+    except Exception:
+        return None
+    password = str(props.get("rcon.password") or "")
+    port = str(props.get("rcon.port") or "25575")
+    if str(props.get("enable-rcon", "")).lower() != "true" or not password or not port.isdigit():
+        return "no-rcon"
+    try:
+        rcon.send_stop(takeover.rcon_host(d), int(port), password, timeout=5)
+    except Exception:
+        return "not-running"
+    _log(f"[SYSTEM] Asked {server} to save its world and stop (its own stop command, over RCON).")
+    for _ in range(timeout):
+        if not alive():
+            return "saved"
+        sleep(1)
+    _log(f"[WARNING] {server} didn't stop within {timeout} s of its stop command; it is stopped now.")
+    return "timeout"
+
+
 def revive(server):
     """Starts a crashed Bedrock server again in 20 s, as Restart=on-failure does for Java.
 

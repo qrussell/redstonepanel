@@ -718,3 +718,13 @@ saves answer 409 when one would change. Memory and CPU fall back to the containe
 folder (`containers.cgroup_usage`: systemd scope, `docker/<id>`, `libpod_parent/libpod-<id>`; v1 too) when
 systemd has no scope. Still open: maps drawn as the files' owner, and Bedrock containers in place.
 
+## Console shows the shutdown (1.43)
+
+*As built:* Minecraft 1.21 saves on SIGTERM but logs nothing, so a container stop looked like a
+kill (seen on the Mac, 1.41). `notify.stop_java()` sends `stop` over RCON (`rcon.send_stop`, no
+wait for the answer) and waits up to 75 s for the server to end; without RCON, or when RCON
+doesn't answer, nothing waits. Linux container units run `ExecStop=-+redstonepanel stop-unit NAME
+$MAINPID` before `docker/podman stop` (the drop-in's ExecStop would come after it); services get
+it from the drop-in's existing stop-unit; the panel image calls it in `_stop_game` before
+`docker stop`. `TimeoutStopSec` 255 for every container unit. Windows panels already type `stop`.
+

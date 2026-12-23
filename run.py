@@ -893,7 +893,9 @@ def stop_unit_cmd(name, mainpid=""):
     # Run by the minecraft-*.service drop-in's ExecStop; must never fail the unit's stop
     try:
         from core import notify
-        notify.stop_bedrock(name, int(mainpid) if mainpid.isdigit() else None)
+        pid = int(mainpid) if mainpid.isdigit() else None
+        if notify.stop_bedrock(name, pid) is None and pid:
+            notify.stop_java(name, lambda: notify._pid_alive(pid))      # 1.43: the console shows the stop
     except Exception as e:
         print(f"redstonepanel stop-unit: {e}", file=sys.stderr)
 

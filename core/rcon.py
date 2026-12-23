@@ -48,6 +48,24 @@ def _recv(sock):
     return req_id, kind, data[8:-2].decode("utf-8", errors="replace")
 
 
+def send_stop(host, port, password, timeout=5.0):
+    """1.43: logs in and sends `stop`, without waiting for an answer (the server closes the
+    connection while it shuts down). True when it was sent; raises RconError or OSError when the
+    server can't be reached or the password is wrong."""
+    with socket.create_connection((host, port), timeout=timeout) as sock:
+        _send(sock, 1, LOGIN, password)
+        req_id, _, _ = _recv(sock)
+        if req_id == -1:
+            raise RconAuthError("wrong RCON password")
+        _send(sock, 2, COMMAND, "stop")
+        try:
+            sock.settimeout(1.0)
+            _recv(sock)                       # "Stopping the server" (or the connection just ends)
+        except (OSError, RconError, struct.error):
+            pass
+    return True
+
+
 def command(host, port, password, cmd, timeout=5.0):
     """Logs in, runs one command, returns its output with colour codes removed."""
     try:
