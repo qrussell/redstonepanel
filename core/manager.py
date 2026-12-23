@@ -2396,6 +2396,11 @@ def set_run_as(server_name, to, actor="admin"):
     edition = run["edition"]
     if edition not in ("java", "bedrock"):
         raise ServerError(f"The panel can't tell what kind of server {server_name} is.")
+    if to != "service" and containers.on_windows():
+        try:
+            containers.run_as_here(to, edition)       # 1.43: Docker Desktop runs Java servers only
+        except containers.ContainerError as e:
+            raise ServerError(str(e))
     if edition == "bedrock" and to != "service":
         require_console()                             # its console is a screen session, as for a service
     current = containers.runtime_of(server_name) or "service"
@@ -2435,6 +2440,8 @@ def set_run_as(server_name, to, actor="admin"):
     _write_unit(server_name, d, edition, **({"java": java} if java else {}), **heap, run_as=to)
     if edition == "bedrock" and to == "service":
         system.give_to_game_account(d)                # server.log was written by root's screen session
+    if to != "service" and containers.on_windows():
+        open_server_firewall(server_name, edition, d)  # 1.43: its ports again, for Docker Desktop's VM too
     perf.on_server_restored(server_name)
     bootstart.apply(server_name)
     if was_running:

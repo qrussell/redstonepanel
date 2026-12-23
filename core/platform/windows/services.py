@@ -404,7 +404,45 @@ def _register(unit_name, spec=None):
                 _win.grant(folder, sid)
                 with open(marker, "w", encoding="utf-8") as f:
                     json.dump({"folder": folder}, f)
+        _docker_access(name, folder, units.get(spec, "Service", "X-RedstonePanel-Container") == "docker", journal)
     return name
+
+
+def _docker_access(name, folder, docker, journal):
+    """1.43: a Docker server's account may use Docker Desktop (docker-users) and Docker Desktop
+    may open its folder; a server that goes back to being a service loses both. Done once per
+    change (docker.json in its journal folder)."""
+    from core.platform.windows import containers
+    marker = os.path.join(journal, "docker.json")
+    try:
+        with open(marker, encoding="utf-8") as f:
+            had = json.load(f)
+    except (OSError, ValueError):
+        had = None
+    want = {"docker": True, "folder": folder} if docker else None
+    if had == want or (had is None and not docker):
+        return
+    if had and had.get("folder") and (not docker or had.get("folder") != folder) and os.path.isdir(had["folder"]):
+        containers._share_folder(had["folder"], share=False)
+    ok, why = containers._allow_account(_win.service_account(name), allow=docker)
+    if not ok:
+        _log(f"[WARNING] Couldn't {'add' if docker else 'remove'} {name}'s account "
+             f"{'to' if docker else 'from'} docker-users: {why}")
+    if docker and folder and os.path.isdir(folder):
+        shared, why2 = containers._share_folder(folder)
+        if not shared:
+            _log(f"[WARNING] Couldn't let Docker Desktop into {folder}: {why2}")
+        ok = ok and shared
+    if not ok:
+        return                                       # tried again at the next registration
+    if docker:
+        with open(marker, "w", encoding="utf-8") as f:
+            json.dump(want, f)
+    else:
+        try:
+            os.remove(marker)
+        except OSError:
+            pass
 
 
 def _is_windows_own(cfg):
@@ -540,10 +578,29 @@ def reload(elevate=False, quiet=False):
             if f" {TASK_FLAG} " in (cfg.get("command") or ""):
                 continue                              # setting a new server up (run_as_server)
             _win.stop_service(name, wait=120)
+            _forget_docker(name)
             _win.delete_service(name)
         except OSError as e:
             _log(f"[WARNING] Couldn't remove the Windows service {name}: {e}")
     return _done()
+
+
+def _forget_docker(name):
+    """A Docker server's service is going away: its account leaves docker-users first, while
+    Windows can still name the account (1.43). Found on a real PC: it stayed in the group."""
+    journal = paths.journal_dir(_full(name))
+    marker = os.path.join(journal, "docker.json")
+    if not os.path.exists(marker):
+        return
+    from core.platform.windows import containers
+    ok, why = containers._allow_account(_win.service_account(name), allow=False)
+    if not ok:
+        _log(f"[WARNING] Couldn't remove {name}'s account from docker-users: {why}")
+        return
+    try:
+        os.remove(marker)
+    except OSError:
+        pass
 
 
 def restart_panel():

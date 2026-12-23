@@ -38,9 +38,44 @@ def _log(text):
         pass
 
 
+WSL_VM = "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}"     # the Hyper-V firewall's id for WSL (Docker Desktop's VM)
+
+
+def _hyperv_name(port, proto):
+    return f"{GROUP}-{port.replace(':', '-')}-{proto}"
+
+
+def _docker_servers():
+    """1.43: True when a server here runs in Docker Desktop. With WSL's mirrored networking its
+    published ports also pass the Hyper-V firewall, which lets nothing in by default."""
+    try:
+        from core import containers
+        return any(r == "docker" for r in containers.servers().values())
+    except Exception:
+        return False
+
+
+def _hyperv_allow(port, proto):
+    """The same port allowed in the Hyper-V firewall for WSL (Windows 11 22H2 and newer; nothing
+    happens where it doesn't exist)."""
+    name = _win.ps_quote(_hyperv_name(port, proto))
+    r = _win.powershell(
+        "if (Get-Command New-NetFirewallHyperVRule -ErrorAction SilentlyContinue) { "
+        f"if (-not (Get-NetFirewallHyperVRule -Name {name} -ErrorAction SilentlyContinue)) {{ "
+        f"New-NetFirewallHyperVRule -Name {name} -DisplayName {name} -Direction Inbound -Action Allow "
+        f"-VMCreatorId {_win.ps_quote(WSL_VM)} -Protocol {proto.upper()} "
+        f"-LocalPorts {_win.ps_quote(port.replace(':', '-'))} | Out-Null }} }}")
+    if r.returncode != 0:
+        _log(f"[WARNING] Couldn't allow {port}/{proto} for Docker Desktop (Hyper-V firewall): "
+             f"{(r.stderr or r.stdout).strip()[:300]}")
+    return r.returncode
+
+
 def allow(port, proto):
     """Opens a port ("25565" or a range "21200:21300") for "tcp" or "udp"."""
     port, proto = _check(port, proto)
+    if _docker_servers():
+        _hyperv_allow(port, proto)
     name = _win.ps_quote(_rule_name(port, proto))
     r = _win.powershell(
         f"if (-not (Get-NetFirewallRule -DisplayName {name} -ErrorAction SilentlyContinue)) {{ "
@@ -54,6 +89,11 @@ def allow(port, proto):
 def remove(port, proto):
     """Takes back a rule made by allow()."""
     port, proto = _check(port, proto)
+    # Every time, not only while a server runs in Docker: removing the last one leaves none (1.43).
+    # Nothing happens where the rule or the Hyper-V firewall doesn't exist.
+    _win.powershell("if (Get-Command Remove-NetFirewallHyperVRule -ErrorAction SilentlyContinue) { "
+                    f"Remove-NetFirewallHyperVRule -Name {_win.ps_quote(_hyperv_name(port, proto))} "
+                    "-ErrorAction SilentlyContinue }; exit 0")
     r = _win.powershell(f"Get-NetFirewallRule -DisplayName {_win.ps_quote(_rule_name(port, proto))} "
                         f"-ErrorAction SilentlyContinue | Remove-NetFirewallRule")
     _log(f"[FIREWALL] Removed the rule for {port}/{proto} from {NAME}." if r.returncode == 0

@@ -316,7 +316,7 @@ with older versions are cleared the next time the dashboard loads.
 
 ## Run as
 
-*(1.40, Java servers on Linux panels; Bedrock servers from 1.42)* Shows whether the server runs as a **service**, in a
+*(1.40, Java servers on Linux panels; Bedrock servers from 1.42; Java servers on Windows panels with Docker Desktop from 1.43)* Shows whether the server runs as a **service**, in a
 **Docker container** or in a **Podman container**, and switches it: pick another option and press
 **Switch**. The folder, world, mods and backups stay; a running server stops and starts again; you
 can switch back at any time. A container server's Java comes with its image, so the **Java** card

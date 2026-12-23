@@ -410,11 +410,14 @@ place (1.41). Each guide has a longer list.
 - **Run as Docker or Podman is greyed out.** It isn't installed or isn't running on that machine.
   Use **Install Docker** / **Install Podman** on the server's Maintenance tab, or
   `sudo systemctl enable --now docker`. Docker from the snap store isn't supported: remove it and
-  install the distribution's package. Windows panels run services only.
+  install the distribution's package. On a Windows panel (1.43) only Java servers can run in Docker,
+  with Docker Desktop installed and running; it runs only while someone is signed in to Windows.
 - **Creating or switching says it couldn't download the image.** Docker Hub limits anonymous
   downloads; wait a few minutes and try again. The server keeps its previous setup.
 - **A container server stopped "out of memory".** It reached its hard memory limit: raise it, or
   lower the heap, in Maintenance → Memory and limits.
+- **Windows: a Docker server can't be reached from other machines.** The panel adds a Hyper-V
+  firewall rule for each published port (WSL's mirrored networking needs it); see the guide.
 - **The panel in Docker says it can't reach Docker.** Its container has no Docker socket: add
   `-v /var/run/docker.sock:/var/run/docker.sock`, or use the Mac Compose file.
 - **The panel in Docker: a server won't start, "volume-subpath" unknown.** Docker is older than
@@ -426,7 +429,7 @@ place (1.41). Each guide has a longer list.
 - **Manage in place isn't offered.** It needs a Linux panel installed from the `.deb`, a Java
   container, and files owned by a normal account; the row says which is missing.
 
-More: [Choosing how a server runs](guides/choosing-how-a-server-runs.md#10-troubleshooting),
+More: [Choosing how a server runs](guides/choosing-how-a-server-runs.md#11-troubleshooting),
 [Run the panel in Docker](guides/run-the-panel-in-docker.md#10-troubleshooting),
 [Import from a Docker or Podman container](guides/import-docker-containers.md#if-something-goes-wrong).
 

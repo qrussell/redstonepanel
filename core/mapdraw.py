@@ -677,8 +677,8 @@ def _container_runner(server, d):
     """1.40: a container server's map tools run in its Java image (the machine may have no Java).
     None for a service server."""
     from core import containers
-    if not containers.runtime_of(server):
-        return None
+    if not containers.runtime_of(server) or containers.on_windows():
+        return None                  # 1.43: on Windows the map tools run on the machine's Java, as for a service
 
     def run(srv, argv, cwd, writable=(), readable=(), timeout=DRAW_TIMEOUT):
         with open(log_path(srv), "a", encoding="utf-8") as f:

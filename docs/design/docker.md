@@ -329,6 +329,18 @@ a "Docker container" choice there would need the Part 2 driver (Docker supervise
 Proposed: after 1.43, reuse that driver on Windows panels that have Docker Desktop (a choice for
 Quentin below).
 
+*As built (1.43):* not the panel image's driver but the runner: a Java server stays its own
+Windows service, and its unit runs `docker run --rm -i` (no host network, no slice) under the
+runner, which adds `-p` options from server.properties and the known mods' configs at each start,
+types `stop` into stdin, removes a container left behind (`docker stop -t 90`, `rm -f`) before a
+start and after a stop that timed out, and reads memory and CPU from `docker stats`. Spike on
+Superman (Docker Desktop 4.66, WSL 2 mirrored): the pipe lets in SYSTEM, Administrators and
+docker-users, so the server's `NT SERVICE` account is added to docker-users; Docker Desktop opens
+bind mounts as the signed-in user (even when SYSTEM asks), so the folder grants docker-users
+Modify; mirrored networking needs Hyper-V firewall rules (WSL VM creator) for published ports;
+killing the docker client leaves the container running. Docker Desktop runs only after sign-in.
+Java only (Bedrock stays a Windows service), Docker only. Maps use the machine's Java.
+
 ## Part 2: the panel in Docker, for Mac and more (1.41)
 
 An official multi-arch image (amd64 and arm64, so Apple silicon runs it natively), published with each
