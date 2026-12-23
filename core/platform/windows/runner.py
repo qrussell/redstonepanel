@@ -395,7 +395,10 @@ class Program:
         same here. None for other programs."""
         argv = units.split_command(units.get(self.spec, "Service", "ExecStart", ""))
         cwd = units.get(self.spec, "Service", "WorkingDirectory")
-        if argv and cwd and os.path.basename(argv[0]).lower() == "bedrock_server.exe":
+        # 1.43: in Docker Desktop it is Linux's ./bedrock_server, the last word of `docker run`
+        bedrock = argv and (os.path.basename(argv[0]).lower() == "bedrock_server.exe"
+                            or (argv[0] == "docker" and argv[-1] == "./bedrock_server"))
+        if bedrock and cwd:
             try:
                 return open(os.path.join(cwd, "server.log"), "a", encoding="utf-8", errors="replace")
             except OSError as e:

@@ -339,7 +339,13 @@ docker-users, so the server's `NT SERVICE` account is added to docker-users; Doc
 bind mounts as the signed-in user (even when SYSTEM asks), so the folder grants docker-users
 Modify; mirrored networking needs Hyper-V firewall rules (WSL VM creator) for published ports;
 killing the docker client leaves the container running. Docker Desktop runs only after sign-in.
-Java only (Bedrock stays a Windows service), Docker only. Maps use the machine's Java.
+Docker only. Maps use the machine's Java. Bedrock (later in 1.43): Linux's `bedrock_server` in
+the folder (`manager.bedrock_program(d)`: Linux's when the record says docker), downloaded with
+`serverBedrockLinux` at deploy, at a Run as switch (same version) and at updates; the unused
+program is removed after a switch. Published: TCP server-port, UDP server-udp-ports (NetherNet) or
+UDP server-port/portv6 (RakNet); never UDP 7551 (every Bedrock server's, one container only). The
+runner keeps server.log as for Windows' program. Not yet checked on a real PC: NetherNet's
+WebRTC candidates from inside Docker Desktop's network.
 
 ## Part 2: the panel in Docker, for Mac and more (1.41)
 

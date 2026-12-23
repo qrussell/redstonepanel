@@ -25,7 +25,7 @@ panel's drop-in.
 Windows (1.43): Docker Desktop's Linux containers. The server stays its own Windows service, and
 its unit runs `docker run --rm -i` under the runner, which publishes the game's ports at every
 start, types `stop` into the container's stdin and cleans up a container left behind
-(core/platform/windows/containers.py has what Docker Desktop needs). Java only, Docker only.
+(core/platform/windows/containers.py has what Docker Desktop needs). Docker only; Bedrock runs Linux's bedrock_server (manager.bedrock_program).
 
 Nothing here ever takes an image, a mount or an option from a request: images come from
 core/images/Dockerfile (pinned by digest), the only mount is the server's folder, and the
@@ -225,13 +225,12 @@ def supported_machine():
 
 
 def on_windows():
-    """1.43: the panel runs on Windows, where container servers are Docker Desktop's (Java only)."""
+    """1.43: the panel runs on Windows, where container servers are Docker Desktop's."""
     from core import platform as _platform
     return _platform.name() == "windows"
 
 
-WINDOWS_BEDROCK_WHY = ("Bedrock servers can't run in Docker on a Windows panel: Docker Desktop runs Linux "
-                       "containers, and Windows has the Windows Bedrock server. Choose Service.")
+WINDOWS_PODMAN_WHY = "Podman isn't supported on Windows panels; choose Docker (Docker Desktop) or Service."
 
 
 def image_only():
@@ -270,8 +269,8 @@ def run_as_here(requested, edition="java"):
     "podman" or None), except in the panel image, where a Java server is always "docker" and a
     Bedrock server can't be made yet (its console needs the machine's screen). Raises
     ContainerError."""
-    if on_windows() and edition != "java" and requested in RUNTIMES:
-        raise ContainerError(WINDOWS_BEDROCK_WHY)
+    if on_windows() and requested == "podman":
+        raise ContainerError(WINDOWS_PODMAN_WHY)
     if not image_only():
         return requested
     if edition != "java":
@@ -293,7 +292,7 @@ def available(refresh=False):
     except CommandError:
         found = {r: {"installed": False, "running": False, "version": None, "snap": False} for r in RUNTIMES}
     out = {"supported": supported, "image_only": image_only(), "windows": on_windows(),
-           "published_ports": published_ports()}
+           "windows_bedrock": on_windows(), "published_ports": published_ports()}
     for r in RUNTIMES:
         row = dict(found.get(r) or {})
         why = None
@@ -388,7 +387,7 @@ def container_args(runtime, server, folder, major, uid, gid, edition="java"):
     stdin stays open (its console) and it finds its libraries in its own folder."""
     bedrock = edition == "bedrock"
     if on_windows():
-        return windows_args(server, folder, major, uid, gid)
+        return windows_args(server, folder, major, uid, gid, edition)
     args = ["--name", server, "--init", "--network", "host", "--user", f"{int(uid)}:{int(gid)}",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
             "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777", "-e", "HOME=/tmp",
@@ -408,15 +407,17 @@ def container_args(runtime, server, folder, major, uid, gid, edition="java"):
     return args + [image_for(major)]
 
 
-def windows_args(server, folder, major, uid, gid):
+def windows_args(server, folder, major, uid, gid, edition="java"):
     """1.43, Docker Desktop: the same walls, without host networking (the runner adds the -p
-    options at each start) or a slice; stdin open, since the console and `stop` are typed there."""
+    options at each start) or a slice; stdin open, since the console and `stop` are typed there.
+    Bedrock (Linux's program in the folder) finds its libraries there too."""
     return ["--name", server, "--init", "-i", "--user", f"{int(uid)}:{int(gid)}",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
             "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777", "-e", "HOME=/tmp",
             "--pids-limit", str(PIDS_LIMIT), "--stop-timeout", str(STOP_WAIT),
             "-v", f"{folder}:{paths.CONTAINER_DATA}", "-w", paths.CONTAINER_DATA,
             "--label", f"redstonepanel.server={server}",
+            *(["-e", "LD_LIBRARY_PATH=."] if edition == "bedrock" else []),
             "--log-driver", "json-file", "--log-opt", f"max-size={LOG_MAX[0]}", "--log-opt", f"max-file={LOG_MAX[1]}",
             image_for(major)]
 
@@ -446,9 +447,9 @@ def unit_text(runtime, server, folder, major, xms, xmx, flags, launch, uid, gid,
         raise ContainerError("Unknown edition.")
     bedrock = edition == "bedrock"
     if on_windows():
-        if runtime != "docker" or bedrock:
-            raise ContainerError(WINDOWS_BEDROCK_WHY if bedrock else "Podman isn't supported on Windows panels.")
-        return windows_unit_text(server, folder, major, xms, xmx, flags, launch, uid, gid)
+        if runtime != "docker":
+            raise ContainerError(WINDOWS_PODMAN_WHY)
+        return windows_unit_text(server, folder, major, xms, xmx, flags, launch, uid, gid, edition)
     prog = paths.DOCKER if runtime == "docker" else paths.PODMAN
     argv = list(BEDROCK_ARGV) if bedrock else _java_argv(xms, xmx, flags, launch)
     opts = container_args(runtime, server, folder, major, uid, gid, edition)
@@ -501,12 +502,14 @@ WantedBy=multi-user.target
     return head + body
 
 
-def windows_unit_text(server, folder, major, xms, xmx, flags, launch, uid, gid):
+def windows_unit_text(server, folder, major, xms, xmx, flags, launch, uid, gid, edition="java"):
     """1.43: the unit of a Docker server on a Windows panel, as the runner reads it. ExecStart
     starts with the word "docker" (the runner finds Docker Desktop's docker.exe and adds the -p
-    options); X-RedstonePanel-Container tells it to clean up a container left behind."""
-    argv = _java_argv(xms, xmx, flags, windows_launch(launch))
-    opts = windows_args(server, folder, major, uid, gid)
+    options); X-RedstonePanel-Container tells it to clean up a container left behind. Bedrock
+    runs Linux's program in its folder; the runner types `stop` and waits for it to save."""
+    bedrock = edition == "bedrock"
+    argv = list(BEDROCK_ARGV) if bedrock else _java_argv(xms, xmx, flags, windows_launch(launch))
+    opts = windows_args(server, folder, major, uid, gid, edition)
     line = " ".join(f'"{a}"' if " " in str(a) else str(a) for a in ["docker", "run", "--rm", *opts, *argv])
     return f"""[Unit]
 Description=Minecraft Server ({server}, Docker container)
@@ -517,7 +520,7 @@ WorkingDirectory={folder}
 ExecStart={line}
 X-RedstonePanel-Container=docker
 SuccessExitStatus=143
-TimeoutStopSec={STOP_WAIT}
+TimeoutStopSec={BEDROCK_SAVE_WAIT if bedrock else STOP_WAIT}
 Restart=on-failure
 RestartSec=20
 

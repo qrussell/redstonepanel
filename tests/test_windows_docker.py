@@ -72,17 +72,30 @@ class Units(WindowsBase):
         argv = self.argv(self.text("@libraries/net/minecraftforge/forge/1.21.1-52.0.1/win_args.txt"))
         self.assertIn("@libraries/net/minecraftforge/forge/1.21.1-52.0.1/unix_args.txt", argv)
 
-    def test_bedrock_and_podman_are_refused(self):
-        with self.assertRaises(C.ContainerError):
-            C.unit_text("docker", "minecraft-bedrock", FOLDER, 21, None, None, [], None, 1, 1, edition="bedrock")
+    def test_podman_is_refused(self):
         with self.assertRaises(C.ContainerError):
             C.unit_text("podman", "minecraft-java", FOLDER, 21, "1G", "2G", [], "-jar server.jar", 1, 1)
+        with self.assertRaises(C.ContainerError):
+            C.run_as_here("podman", "java")
+
+    def test_bedrock_runs_linux_program_and_saves_on_stop(self):
+        """1.43: Bedrock in Docker Desktop: Linux's bedrock_server from its folder, its libraries
+        beside it, the console on stdin, and time to save after the runner types `stop`."""
+        text = C.unit_text("docker", "minecraft-bedrock", FOLDER, 21, None, None, [], None, 25565, 25565,
+                           edition="bedrock")
+        line = [l for l in text.splitlines() if l.startswith("ExecStart=")][0]
+        self.assertTrue(line.startswith("ExecStart=docker run --rm --name minecraft-bedrock --init -i "), line)
+        self.assertIn("-e LD_LIBRARY_PATH=. ", line)
+        self.assertTrue(line.endswith(f"{IMAGE} ./bedrock_server"), line)
+        self.assertNotIn("screen", line)
+        self.assertNotIn("--network", line)
+        self.assertIn(f"TimeoutStopSec={C.BEDROCK_SAVE_WAIT}", text)
+        self.assertIn("X-RedstonePanel-Container=docker", text)
 
     def test_run_as_here(self):
         self.assertEqual(C.run_as_here("docker", "java"), "docker")
         self.assertEqual(C.run_as_here("service", "bedrock"), "service")
-        with self.assertRaises(C.ContainerError):
-            C.run_as_here("docker", "bedrock")
+        self.assertEqual(C.run_as_here("docker", "bedrock"), "docker")
 
     def test_tools_get_the_folder_shared_first(self):
         with mock.patch.object(C, "pull"), mock.patch.object(WC, "_share_folder", return_value=(True, "")) as share, \

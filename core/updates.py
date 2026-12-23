@@ -152,17 +152,20 @@ def parse_bedrock_links(data, kind=None):
                 return {"version": m.group(1), "url": url}
     return None
 
-def bedrock_latest():
-    """The newest Bedrock Dedicated Server release for this system (Linux or Windows): {version, url}."""
+def bedrock_latest(linux=None):
+    """The newest Bedrock Dedicated Server release for this system (Linux or Windows): {version, url}.
+    linux: the Linux server whatever this system is (1.43: Docker Desktop on a Windows panel runs it)."""
+    linux = bool(linux) or not paths.WINDOWS
     found, err = None, None
     try:
-        found = parse_bedrock_links(json.loads(_get(BEDROCK_LINKS)))
+        found = parse_bedrock_links(json.loads(_get(BEDROCK_LINKS)),
+                                    "serverBedrockLinux" if linux else "serverBedrockWindows")
     except (UpdateError, ValueError) as e:
         err = e
     if not found and not os.environ.get("RP_BEDROCK_LINKS"):
         try:
             page = _get(BEDROCK_PAGE, accept="text/html").decode("utf-8", "replace")
-            folder = "bin-win" if paths.WINDOWS else "bin-linux"
+            folder = "bin-linux" if linux else "bin-win"
             for url in re.findall(r'https://[^"\s]*/' + folder + r'/bedrock-server-[0-9.]+\.zip', page):
                 m = BEDROCK_ZIP_RE.search(url)
                 if m and _allowed_url(url):
@@ -172,7 +175,7 @@ def bedrock_latest():
             err = err or e
     if not found:
         raise UpdateError(f"Couldn't find the newest Bedrock server: "
-                          f"{err or 'Mojang listed no ' + ('Windows' if paths.WINDOWS else 'Linux') + ' download'}.")
+                          f"{err or 'Mojang listed no ' + ('Linux' if linux else 'Windows') + ' download'}.")
     return found
 
 def bedrock_installed(d):
@@ -493,7 +496,7 @@ def attention():
 # ---------------------------------------------------------------------------
 # Installing Bedrock files
 # ---------------------------------------------------------------------------
-def download_bedrock(latest, dest_dir):
+def download_bedrock(latest, dest_dir, program=None):
     """Downloads the release zip into dest_dir and checks it. Returns the zip's path."""
     url = latest["url"]
     if not _allowed_url(url):
@@ -502,7 +505,7 @@ def download_bedrock(latest, dest_dir):
     for attempt in range(1, DOWNLOAD_TRIES + 1):
         try:
             _download_once(url, latest["version"], path)
-            members(path)                             # refuses a broken or unexpected zip
+            members(path, program)                    # refuses a broken or unexpected zip
             return path
         except UpdateError as e:
             if attempt == DOWNLOAD_TRIES or "unsafe path" in str(e) or "symbolic link" in str(e):
@@ -531,7 +534,7 @@ def _download_once(url, version, path):
         manager.write_log(f"[UPDATE] {_host(url)} sent {os.path.getsize(path)} bytes ({kind}) that aren't a zip, "
                           f"starting: {re.sub(r'[^ -~]', '?', head)!r}")
 
-def members(zip_path):
+def members(zip_path, program=None):
     """The zip's files as (zip member, relative path), refusing anything that would land outside
     the server folder and a zip without bedrock_server."""
     try:
@@ -551,8 +554,9 @@ def members(zip_path):
                     out.append((info, "/".join(parts)))
     except zipfile.BadZipFile:
         raise UpdateError("The Bedrock download isn't a zip file; nothing was changed.")
-    if not any(rel == paths.BEDROCK_PROGRAM for _, rel in out):
-        raise UpdateError(f"The Bedrock download has no {paths.BEDROCK_PROGRAM}; nothing was changed.")
+    program = program or paths.BEDROCK_PROGRAM
+    if not any(rel == program for _, rel in out):
+        raise UpdateError(f"The Bedrock download has no {program}; nothing was changed.")
     return out
 
 def _safe_target(d, rel):
@@ -568,13 +572,14 @@ def _safe_target(d, rel):
         raise UpdateError(f"{rel} in the server folder is a link or a folder; move it away and try again.")
     return target
 
-def install_files(d, zip_path, stash=None):
+def install_files(d, zip_path, stash=None, program=None):
     """Puts the zip's files into d, keeping the server's own settings files. With stash, every file
     it replaces is moved there first; returns the files it created, for put_back()."""
     # As the game account: the folder is the game's, and a link it left there (for example
     # bedrock_server.rp-new -> /etc/...) must not turn into a write as root
     with system.game_files():
-        files = members(zip_path)
+        program = program or paths.BEDROCK_PROGRAM
+        files = members(zip_path, program)
         for _, rel in files:                             # check every path before changing anything
             _safe_target(d, rel)
         created = []
@@ -597,7 +602,7 @@ def install_files(d, zip_path, stash=None):
                 with z.open(info) as src, open(tmp, "wb") as out:
                     shutil.copyfileobj(src, out, 1 << 20)
                 mode = (info.external_attr >> 16) & 0o777
-                os.chmod(tmp, 0o755 if rel == paths.BEDROCK_PROGRAM or mode & 0o111 else 0o644)
+                os.chmod(tmp, 0o755 if rel == program or mode & 0o111 else 0o644)
                 os.replace(tmp, target)
     if kept:
         manager.write_log(f"[SYSTEM] Kept the server's own {', '.join(kept)}.")
@@ -632,11 +637,23 @@ def same_version(latest, version):
     return {"version": version, "url": url} if _allowed_url(url) else None
 
 
-def fetch_bedrock(d, prefer=None):
+def _latest_for(linux):
+    """bedrock_latest(), asked for Linux's server only where that isn't this system's."""
+    return bedrock_latest(True) if linux and paths.WINDOWS else bedrock_latest()
+
+
+def _program_args(program):
+    return () if program == paths.BEDROCK_PROGRAM else (program,)
+
+
+def fetch_bedrock(d, prefer=None, linux=None):
     """New or binary-less servers (deploy, restore, import): the newest release into d. prefer:
     a version to install instead while minecraft.net still has it (1.24: a server moved from the
-    other system gets this system's program of the version it ran), else the newest."""
-    latest = bedrock_latest()
+    other system gets this system's program of the version it ran), else the newest. linux: the
+    Linux server (1.43, Docker on a Windows panel); by default the one the folder's server runs."""
+    linux = manager.bedrock_linux(d) if linux is None else linux
+    program = "bedrock_server" if linux else paths.BEDROCK_PROGRAM
+    latest = _latest_for(linux)
     os.makedirs(d, exist_ok=True)
     staging = manager.game_temp_dir(d, ".redstonepanel-update-")
     try:
@@ -644,12 +661,13 @@ def fetch_bedrock(d, prefer=None):
         older = same_version(latest, prefer)
         if older:
             try:
-                zip_path = download_bedrock(older, staging)
+                zip_path = download_bedrock(older, staging, *_program_args(program))
                 chosen = older
             except UpdateError as e:
                 manager.write_log(f"[UPDATE] Bedrock {older['version']} isn't available for this system ({e}); "
                                   f"installing {latest['version']} instead.")
-        install_files(d, zip_path or download_bedrock(latest, staging))
+        extra = _program_args(program)
+        install_files(d, zip_path or download_bedrock(latest, staging, *extra), *((None, *extra) if extra else ()))
     finally:
         manager.remove_game_tree(staging)
     _write_version(d, chosen["version"])
@@ -753,7 +771,9 @@ def run_update(server, warn=0, actor="?", sleep=time.sleep, force=False):
     manager.require_bedrock_machine()
     if not os.path.isdir(d):
         raise UpdateError(f"{server}'s folder {d} is missing.")
-    latest = bedrock_latest()
+    linux = manager.bedrock_linux(d)
+    program = manager.bedrock_program(d)
+    latest = _latest_for(linux)
     before = bedrock_installed(d)
     if not force and before and version_key(latest["version"]) <= version_key(before):
         return {"ok": True, "skipped": True, "from": before, "to": latest["version"]}
@@ -766,7 +786,7 @@ def run_update(server, warn=0, actor="?", sleep=time.sleep, force=False):
     was_running = _active(server) == "active"
     try:
         try:
-            zip_path = download_bedrock(latest, staging)     # nothing is stopped if this fails
+            zip_path = download_bedrock(latest, staging, *_program_args(program))  # nothing is stopped if this fails
         except UpdateError as e:
             result["error"] = str(e)
             raise
@@ -789,7 +809,7 @@ def run_update(server, warn=0, actor="?", sleep=time.sleep, force=False):
         _prune_pre_update(server)
         offset = _log_size(d)
         try:
-            created = install_files(d, zip_path, stash=stash)
+            created = install_files(d, zip_path, stash=stash, **({"program": program} if _program_args(program) else {}))
             _write_version(d, latest["version"])
         except (UpdateError, OSError, zipfile.BadZipFile) as e:
             result["error"] = f"installing the new files failed: {e}"

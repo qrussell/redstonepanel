@@ -112,12 +112,39 @@ def _port(text, default=None):
     return int(text) if re.fullmatch(r"[0-9]{1,5}", text or "") and 0 < int(text) < 65536 else default
 
 
+def _bedrock_published(props):
+    """A Bedrock server's ports (as manager.firewall_rules): NetherNet, the default, signals on
+    TCP server-port and plays on UDP server-udp-ports (written IP:public:local, it listens on the
+    local part); RakNet (transport=raknet) is UDP server-port and server-portv6. UDP 7551, LAN
+    discovery, is every Bedrock server's and can be published for one container only: never."""
+    game = _port(props.get("server-port"), 19132)
+    if (props.get("transport") or "").strip().lower() == "raknet":
+        out = [("", game, "udp")]
+        v6 = _port(props.get("server-portv6"))
+        return out + ([("", v6, "udp")] if v6 else [])
+    out = [("", game, "tcp")]
+    value = re.sub(r"^\s*(\[[0-9A-Fa-f:.]+\]|\d{1,3}(\.\d{1,3}){3}):", "", props.get("server-udp-ports") or "")
+    for part in value.split(","):
+        local = part.strip().split(":")[-1]
+        lo, _, hi = local.partition("-")
+        lo_p, hi_p = _port(lo), _port(hi) if hi else None
+        if lo_p and (not hi or (hi_p and hi_p >= lo_p)):
+            out.append(("", lo_p if not hi else f"{lo_p}-{hi_p}", "udp"))
+    if len(out) == 1:
+        out.append(("", game, "udp"))           # no server-udp-ports: the panel writes server-port
+    return out
+
+
 def published(folder, local=True):
     """[(host address or "", port, "tcp"|"udp")] a Java server's container publishes, from its
     folder as it is now: the game port, the query port when query is on, and the ports of the
     mods in KNOWN. With local, RCON and web maps are published on 127.0.0.1 too (the panel reaches
-    them there); without it they aren't published at all (the panel reaches the container itself)."""
+    them there); without it they aren't published at all (the panel reaches the container itself).
+    A Bedrock folder (bedrock_server in it): its own ports, see _bedrock_published (1.43). A port
+    can be a range, "21200-21300"."""
     props = _properties(folder)
+    if os.path.isfile(os.path.join(folder, "bedrock_server")):
+        return _bedrock_published(props)
     game = _port(props.get("server-port"), 25565)
     out = [("", game, "tcp")]
     if props.get("enable-query", "").lower() == "true":

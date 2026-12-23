@@ -2407,9 +2407,9 @@ const ServerApp = {
             inst.innerHTML = '<button class="border border-gray-300 dark:border-gray-600 px-2 py-1 rounded text-xs font-bold text-theme mt-1" onclick="ServerApp.loadAdvancedRunAs()">Try again</button>';
             return;
         }
-        // 32-bit ARM runs services only, the panel in Docker containers only (1.41), and a Windows
-        // panel runs Java servers only in Docker Desktop (1.43): the choice isn't shown there
-        const off = !info || !info.supported || !!info.image_only || (!!info.windows && bedrock);
+        // 32-bit ARM runs services only, the panel in Docker containers only (1.41); a Windows
+        // panel runs Bedrock in Docker Desktop from 1.43 (windows_bedrock; an older node doesn't)
+        const off = !info || !info.supported || !!info.image_only || (!!info.windows && bedrock && !info.windows_bedrock);
         wrap.classList.toggle('hidden', off);
         if (off) { select.value = ''; return; }
         this.deployContainers = info;
@@ -2496,7 +2496,7 @@ const ServerApp = {
         const info = await this.containerStatus(srv.node || null);
         if (!this.activeServer || this.activeServer.name !== srv.name) return;
         const current = srv.run_as || 'service';
-        if ((!info || !info.supported || (info.windows && srv.edition === 'Bedrock')) && current === 'service') { card.classList.add('hidden'); return; }
+        if ((!info || !info.supported || (info.windows && srv.edition === 'Bedrock' && !info.windows_bedrock)) && current === 'service') { card.classList.add('hidden'); return; }
         const esc = t => this.escapeHtml(String(t));
         if (info && info.image_only) {
             body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs as a <b>docker container</b>.</p>

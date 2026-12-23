@@ -53,8 +53,23 @@ def is_bedrock_folder(d):
     return any(os.path.isfile(os.path.join(d, p)) for p in BEDROCK_PROGRAMS)
 
 def has_bedrock_program(d):
-    """True when the folder holds the Bedrock program that runs on this system."""
-    return os.path.isfile(os.path.join(d, paths.BEDROCK_PROGRAM))
+    """True when the folder holds the Bedrock program its server runs (bedrock_program)."""
+    return os.path.isfile(os.path.join(d, bedrock_program(d)))
+
+def bedrock_linux(d):
+    """1.43: the Bedrock server in folder d runs Linux's program on this machine: on Linux always,
+    and on a Windows panel when it runs in Docker Desktop (a Linux container)."""
+    if not paths.WINDOWS:
+        return True
+    from core import containers
+    try:
+        return containers.runtime_of(os.path.basename(os.path.realpath(d))) == "docker"
+    except Exception:
+        return False
+
+def bedrock_program(d):
+    """The program file the Bedrock server in folder d runs: bedrock_server or bedrock_server.exe."""
+    return "bedrock_server" if paths.WINDOWS and bedrock_linux(d) else paths.BEDROCK_PROGRAM
 
 def bedrock_unsupported_message():
     if paths.WINDOWS:
@@ -1406,14 +1421,27 @@ def _bedrock_program_for_this_system(d):
     if not has_bedrock_program(d):
         from core import updates
         ran = updates.bedrock_installed(d)
-        write_log(f"[SYSTEM] {os.path.basename(d)} has no {paths.BEDROCK_PROGRAM}; downloading "
+        write_log(f"[SYSTEM] {os.path.basename(d)} has no {bedrock_program(d)}; downloading "
                   + (f"Bedrock {ran} for this system." if ran else "the latest Bedrock release."))
         _fetch_bedrock(d, prefer=ran) if ran else _fetch_bedrock(d)
     _remove_other_bedrock_program(d)
-    system.make_executable(os.path.join(d, paths.BEDROCK_PROGRAM))
+    system.make_executable(os.path.join(d, bedrock_program(d)))
+
+def _switch_bedrock_program(d, linux):
+    """A Bedrock server on a Windows panel moves between a service and Docker Desktop (1.43): the
+    other system's program, of the version it runs while minecraft.net still has it, replaces
+    this one's. The server is stopped."""
+    from core import updates
+    want = "bedrock_server" if linux else paths.BEDROCK_PROGRAM
+    if os.path.isfile(os.path.join(d, want)):
+        return
+    ran = updates.bedrock_installed(d)
+    write_log(f"[CONTAINERS] Downloading {'Linux' if linux else 'Windows'}' Bedrock "
+              + (f"{ran} " if ran else "") + f"program for {os.path.basename(d)}.")
+    _fetch_bedrock(d, prefer=ran, linux=linux) if ran else _fetch_bedrock(d, linux=linux)
 
 def _remove_other_bedrock_program(d):
-    other = BEDROCK_PROGRAM_FILES["linux" if paths.WINDOWS else "windows"]
+    other = BEDROCK_PROGRAM_FILES["windows" if bedrock_linux(d) else "linux"]
     gone = []
     with system.game_files():
         for name in other:
@@ -1427,13 +1455,13 @@ def _remove_other_bedrock_program(d):
     if gone:
         write_log(f"[SYSTEM] Removed the other system's Bedrock program from {os.path.basename(d)}: {', '.join(gone)}.")
 
-def _fetch_bedrock(d, prefer=None):
+def _fetch_bedrock(d, prefer=None, linux=None):
     """Downloads the latest Bedrock Dedicated Server (or `prefer`, see updates.fetch_bedrock) and
     unpacks it into d, keeping the folder's own server.properties, permissions.json and
     allowlist.json (see core/updates.py)."""
     from core import updates
     try:
-        updates.fetch_bedrock(d, prefer=prefer)
+        updates.fetch_bedrock(d, prefer=prefer, **({} if linux is None else {"linux": linux}))
     except updates.UpdateError as e:
         write_log(f"[WARNING] {e}")
         raise ServerError(str(e))
@@ -1513,7 +1541,8 @@ def _write_unit(svc_name, mc_dir, edition, xms=None, xmx=None, java=paths.DEFAUL
                                         edition="bedrock")
         except containers.ContainerError as e:
             raise ServerError(str(e))
-        write_screenrc(mc_dir)
+        if not paths.WINDOWS:
+            write_screenrc(mc_dir)                     # Windows: the runner holds its console
         containers.write_record(svc_name, runtime, "bedrock", major)
         with open(_unit_path(svc_name), "w") as f:
             f.write(text)
@@ -2323,7 +2352,8 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
                     f.write(f"enable-rcon=true\nrcon.port={rcon_port}\nrcon.password={secrets.token_urlsafe(16)}\n")
         else:
             try:
-                _fetch_bedrock(mc_dir)
+                # 1.43: a Bedrock server in Docker on a Windows panel runs Linux's program
+                _fetch_bedrock(mc_dir, **({"linux": True} if paths.WINDOWS and run_as == "docker" else {}))
             except ServerError:
                 shutil.rmtree(mc_dir, ignore_errors=True)    # nothing useful in it yet
                 raise
@@ -2398,10 +2428,10 @@ def set_run_as(server_name, to, actor="admin"):
         raise ServerError(f"The panel can't tell what kind of server {server_name} is.")
     if to != "service" and containers.on_windows():
         try:
-            containers.run_as_here(to, edition)       # 1.43: Docker Desktop runs Java servers only
+            containers.run_as_here(to, edition)       # 1.43: Docker Desktop only, no Podman
         except containers.ContainerError as e:
             raise ServerError(str(e))
-    if edition == "bedrock" and to != "service":
+    if edition == "bedrock" and to != "service" and not paths.WINDOWS:
         require_console()                             # its console is a screen session, as for a service
     current = containers.runtime_of(server_name) or "service"
     if current == to:
@@ -2435,9 +2465,20 @@ def set_run_as(server_name, to, actor="admin"):
     if was_running:
         services.stop(server_name, elevate=True)
     heap = launch_heap(run)
+    if edition == "bedrock" and paths.WINDOWS:
+        # 1.43: Docker Desktop runs Linux's Bedrock program, the service Windows': the same version
+        # of the other one is downloaded (the world, packs and settings stay)
+        try:
+            _switch_bedrock_program(d, linux=to == "docker")
+        except ServerError:
+            if was_running:
+                services.start(server_name)
+            raise
     if current != "service":
         containers.forget_server(server_name)
     _write_unit(server_name, d, edition, **({"java": java} if java else {}), **heap, run_as=to)
+    if edition == "bedrock" and paths.WINDOWS:
+        _remove_other_bedrock_program(d)              # the record now says which one it runs
     if edition == "bedrock" and to == "service":
         system.give_to_game_account(d)                # server.log was written by root's screen session
     if to != "service" and containers.on_windows():
@@ -3161,7 +3202,7 @@ def refresh_bedrock_chat_pack(server_name, d=None):
     installed Bedrock, and the world has Beta APIs on. Does nothing without the pack."""
     try:
         d = d or get_server_dir(server_name)
-        if not os.path.exists(os.path.join(d, paths.BEDROCK_PROGRAM)):
+        if not os.path.exists(os.path.join(d, bedrock_program(d))):
             return
         world_dir = os.path.join(d, "worlds", read_properties(d).get("level-name", "world"))
         with system.game_files():

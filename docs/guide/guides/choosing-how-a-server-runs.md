@@ -132,11 +132,18 @@ What's different from a Java server:
 
 ## 6. Docker on a Windows panel
 
-From 1.43 a **Java** server on a Windows panel can run in a Docker container too, using
+From 1.43 a Java or Bedrock server on a Windows panel can run in a Docker container too, using
 [Docker Desktop](https://www.docker.com/products/docker-desktop/). It is the same Linux container
 as on a Linux panel: the server sees only its own folder, runs without any extra privileges, and
-its Java comes with the image. Bedrock servers stay Windows services (Docker Desktop runs Linux
-containers, and Windows has the Windows Bedrock server). Podman isn't offered on Windows.
+a Java server's Java comes with the image. Podman isn't offered on Windows.
+
+**Bedrock in Docker on Windows.** Docker Desktop runs Linux containers, so a Bedrock server in
+Docker runs **Linux's** Bedrock Dedicated Server (`bedrock_server`), not Windows'
+(`bedrock_server.exe`). The panel downloads the right one for you: when you make the server, when
+you switch it under **Run as** (the same Bedrock version, if minecraft.net still has it; the world,
+packs and settings stay) and when it updates Bedrock. Its ports are TCP and UDP on its game port
+(and the UDP ports in `server-udp-ports`). LAN discovery (UDP 7551) isn't published, so players on
+your network add the server by its address and port instead of finding it under Friends.
 
 **What you need.**
 
@@ -155,7 +162,7 @@ to save, as for a service. To make that work, the panel:
 - lets **docker-users** into the server's folder, because Docker Desktop opens the folder as the
   signed-in user;
 - publishes the server's ports at every start, read from server.properties and the mods it knows
-  (game port, query port, voice chat, Geyser). RCON and web maps are published on this PC only
+  (Java: game port, query port, voice chat, Geyser; Bedrock: its game port, TCP and UDP). RCON and web maps are published on this PC only
   (127.0.0.1). A port changed in the panel is used from the next start;
 - adds a rule to the **Hyper-V firewall** for each port, besides the usual Windows Defender Firewall
   rule. With WSL's *mirrored* networking, the published ports pass that firewall too.
@@ -200,8 +207,7 @@ installed. Each server keeps its own port and folder whichever way it runs.
 | Machine | Service | Docker | Podman |
 | --- | --- | --- | --- |
 | Linux panel (.deb) | Yes | When Docker is installed and running | When Podman is installed |
-| Windows panel (MSI), Java servers | Yes | When Docker Desktop is installed and running (section 6) | No |
-| Windows panel (MSI), Bedrock servers | Yes | No | No |
+| Windows panel (MSI) | Yes | When Docker Desktop is installed and running (section 6; Bedrock from 1.43) | No |
 | Node on RedstonePanel older than 1.40 | Yes | No (update the node) | No (update the node) |
 | Bedrock servers on a node older than 1.42 | Yes | No (update the node) | No (update the node) |
 
