@@ -22,6 +22,11 @@ belongs to root (the unit has no User=), and the unit's own ExecStop types Bedro
 waits for the container to end before `docker stop`, so the world is saved even without the
 panel's drop-in.
 
+Windows (1.43): Docker Desktop's Linux containers. The server stays its own Windows service, and
+its unit runs `docker run --rm -i` under the runner, which publishes the game's ports at every
+start, types `stop` into the container's stdin and cleans up a container left behind
+(core/platform/windows/containers.py has what Docker Desktop needs). Java only, Docker only.
+
 Nothing here ever takes an image, a mount or an option from a request: images come from
 core/images/Dockerfile (pinned by digest), the only mount is the server's folder, and the
 options are fixed below. A request can only name a server and pick a runtime from RUNTIMES.
@@ -211,11 +216,22 @@ INFO_TTL = 30
 
 
 def supported_machine():
-    """Container servers need Linux with systemd, or the panel in Docker (1.41), on amd64 or arm64."""
+    """Container servers need Linux with systemd, the panel in Docker (1.41) or Docker Desktop on
+    Windows (1.43), on amd64 or arm64."""
     import platform as _pf
     from core import platform as _platform
-    return _platform.name() in ("linux", "container", "fake") \
+    return _platform.name() in ("linux", "container", "windows", "fake") \
         and _pf.machine().lower() in ("x86_64", "amd64", "aarch64", "arm64")
+
+
+def on_windows():
+    """1.43: the panel runs on Windows, where container servers are Docker Desktop's (Java only)."""
+    from core import platform as _platform
+    return _platform.name() == "windows"
+
+
+WINDOWS_BEDROCK_WHY = ("Bedrock servers can't run in Docker on a Windows panel: Docker Desktop runs Linux "
+                       "containers, and Windows has the Windows Bedrock server. Choose Service.")
 
 
 def image_only():
@@ -233,6 +249,8 @@ def run_as_here(requested, edition="java"):
     "podman" or None), except in the panel image, where a Java server is always "docker" and a
     Bedrock server can't be made yet (its console needs the machine's screen). Raises
     ContainerError."""
+    if on_windows() and edition != "java" and requested in RUNTIMES:
+        raise ContainerError(WINDOWS_BEDROCK_WHY)
     if not image_only():
         return requested
     if edition != "java":
@@ -253,12 +271,19 @@ def available(refresh=False):
                                                           "snap": False} for r in RUNTIMES}
     except CommandError:
         found = {r: {"installed": False, "running": False, "version": None, "snap": False} for r in RUNTIMES}
-    out = {"supported": supported, "image_only": image_only()}
+    out = {"supported": supported, "image_only": image_only(), "windows": on_windows()}
     for r in RUNTIMES:
         row = dict(found.get(r) or {})
         why = None
         if not supported:
             why = "Container servers need a Linux panel on a 64-bit PC or ARM machine."
+        elif on_windows() and r == "podman":
+            why = "Podman isn't supported on Windows panels; use Docker Desktop."
+        elif on_windows() and not row.get("installed"):
+            why = "Docker Desktop isn't installed on this PC. Install it from docker.com, then sign in to Windows."
+        elif on_windows() and not row.get("running"):
+            why = ("Docker Desktop is installed but not running. It runs only while someone is signed in to "
+                   "Windows: start Docker Desktop, and turn on \"Start Docker Desktop when you sign in\".")
         elif image_only() and r == "podman":
             why = IMAGE_ONLY_WHY + " Podman works through its Docker-compatible socket (podman.socket)."
         elif image_only() and not row.get("running"):
@@ -314,7 +339,10 @@ def slice_name(server):
 
 
 def limit_unit(server):
-    """Where a server's memory and CPU are read and limited: its slice for Docker, else its service."""
+    """Where a server's memory and CPU are read and limited: its slice for Docker, else its service
+    (on Windows always the service: the runner reads the container's numbers)."""
+    if on_windows():
+        return f"{server}.service"
     from core import takeover
     scope = takeover.scope_unit(server)               # 1.43: a container taken over: its scope
     if scope:
@@ -337,6 +365,8 @@ def container_args(runtime, server, folder, major, uid, gid, edition="java"):
     """The fixed options every container server gets (the walls around it). A Bedrock server's
     stdin stays open (its console) and it finds its libraries in its own folder."""
     bedrock = edition == "bedrock"
+    if on_windows():
+        return windows_args(server, folder, major, uid, gid)
     args = ["--name", server, "--init", "--network", "host", "--user", f"{int(uid)}:{int(gid)}",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
             "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777", "-e", "HOME=/tmp",
@@ -356,6 +386,27 @@ def container_args(runtime, server, folder, major, uid, gid, edition="java"):
     return args + [image_for(major)]
 
 
+def windows_args(server, folder, major, uid, gid):
+    """1.43, Docker Desktop: the same walls, without host networking (the runner adds the -p
+    options at each start) or a slice; stdin open, since the console and `stop` are typed there."""
+    return ["--name", server, "--init", "-i", "--user", f"{int(uid)}:{int(gid)}",
+            "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
+            "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777", "-e", "HOME=/tmp",
+            "--pids-limit", str(PIDS_LIMIT), "--stop-timeout", str(STOP_WAIT),
+            "-v", f"{folder}:{paths.CONTAINER_DATA}", "-w", paths.CONTAINER_DATA,
+            "--label", f"redstonepanel.server={server}",
+            "--log-driver", "json-file", "--log-opt", f"max-size={LOG_MAX[0]}", "--log-opt", f"max-file={LOG_MAX[1]}",
+            image_for(major)]
+
+
+def windows_launch(launch):
+    """Forge and NeoForge start from win_args.txt on Windows; inside the Linux container it's
+    unix_args.txt (the installer writes both)."""
+    if launch and launch.endswith("/win_args.txt"):
+        return launch[:-len("win_args.txt")] + "unix_args.txt"
+    return launch
+
+
 def _quote(arg):
     """One argument as systemd reads it from ExecStart (no shell; quotes and % escaped)."""
     a = str(arg).replace("%", "%%")
@@ -372,6 +423,10 @@ def unit_text(runtime, server, folder, major, xms, xmx, flags, launch, uid, gid,
     if edition not in EDITIONS:
         raise ContainerError("Unknown edition.")
     bedrock = edition == "bedrock"
+    if on_windows():
+        if runtime != "docker" or bedrock:
+            raise ContainerError(WINDOWS_BEDROCK_WHY if bedrock else "Podman isn't supported on Windows panels.")
+        return windows_unit_text(server, folder, major, xms, xmx, flags, launch, uid, gid)
     prog = paths.DOCKER if runtime == "docker" else paths.PODMAN
     argv = list(BEDROCK_ARGV) if bedrock else _java_argv(xms, xmx, flags, launch)
     opts = container_args(runtime, server, folder, major, uid, gid, edition)
@@ -421,6 +476,31 @@ WantedBy=multi-user.target
     return head + body
 
 
+def windows_unit_text(server, folder, major, xms, xmx, flags, launch, uid, gid):
+    """1.43: the unit of a Docker server on a Windows panel, as the runner reads it. ExecStart
+    starts with the word "docker" (the runner finds Docker Desktop's docker.exe and adds the -p
+    options); X-RedstonePanel-Container tells it to clean up a container left behind."""
+    argv = _java_argv(xms, xmx, flags, windows_launch(launch))
+    opts = windows_args(server, folder, major, uid, gid)
+    line = " ".join(f'"{a}"' if " " in str(a) else str(a) for a in ["docker", "run", "--rm", *opts, *argv])
+    return f"""[Unit]
+Description=Minecraft Server ({server}, Docker container)
+After=network.target
+
+[Service]
+WorkingDirectory={folder}
+ExecStart={line}
+X-RedstonePanel-Container=docker
+SuccessExitStatus=143
+TimeoutStopSec={STOP_WAIT}
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
 def game_ids():
     ids = rt.game_ids()
     if not ids:
@@ -438,7 +518,8 @@ def forget_server(server):
         except (CommandError, OSError):
             pass
     import shutil
-    shutil.rmtree(os.path.join(paths.UNIT_DIR, slice_name(server) + ".d"), ignore_errors=True)
+    if not on_windows():
+        shutil.rmtree(os.path.join(paths.UNIT_DIR, slice_name(server) + ".d"), ignore_errors=True)
     delete_record(server)
 
 
@@ -473,8 +554,19 @@ def inside(path, folder):
     return paths.CONTAINER_DATA if rel == "." else f"{paths.CONTAINER_DATA}/{rel.replace(os.sep, '/')}"
 
 
+def _windows_share(folder):
+    """1.43: Docker Desktop opens a mounted folder as the signed-in user: let docker-users in
+    first (a new server's folder isn't registered yet when its loader's installer runs)."""
+    if on_windows():
+        from core.platform.windows import containers as win
+        ok, why = win._share_folder(folder)
+        if not ok:
+            raise ContainerError(f"Docker Desktop can't be given the server's folder: {why}")
+
+
 def run_tool(runtime, server, folder, major, argv, log_path=None, timeout=None, workdir=None):
     pull(runtime, major)
+    _windows_share(folder)
     return rt.run_tool(runtime, tool_args(server, folder, major, argv, workdir), log_path=log_path, timeout=timeout)
 
 

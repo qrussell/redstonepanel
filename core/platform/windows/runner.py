@@ -22,6 +22,11 @@ state to status.json next to it: that is where the panel reads "active", the pro
 start time and the memory and CPU numbers. Commands for the console arrive on a named pipe that
 only administrators and the system may open.
 
+A Docker server (1.43, X-RedstonePanel-Container=docker) is the same with `docker run --rm -i`
+as its program: the runner adds the ports to publish, removes a container left behind before
+each start and after a stop that ran out of time, and reads the game's memory and CPU from
+`docker stats` (the Job Object only holds the docker client).
+
 Standard library and ctypes only.
 """
 import ctypes
@@ -43,6 +48,7 @@ if APP_DIR not in sys.path:
 
 from core.platform import paths                      # noqa: E402
 from core.platform.windows import _win, jobs, units   # noqa: E402
+from core.platform.windows import containers as docker   # noqa: E402
 
 LOG_MAX = 8 * 1024 * 1024          # output.log is rotated at this size
 LOG_KEEP = 3                       # ... keeping this many older files
@@ -341,6 +347,7 @@ class Program:
         self.unit, self.spec, self.journal = unit, spec, journal
         self.process = self.job = None
         self.bedrock = False
+        self.container = None                    # 1.43: the Docker container's name
         self.stdin_lock = threading.Lock()
         self.memory_limit_hit = False
 
@@ -349,6 +356,8 @@ class Program:
         if not argv:
             raise OSError("The unit has no ExecStart.")
         cwd = units.get(self.spec, "Service", "WorkingDirectory") or None
+        if units.get(self.spec, "Service", "X-RedstonePanel-Container") == "docker":
+            argv = self._docker_argv(argv, cwd)
         env = dict(os.environ)
         env.update(units.environment(self.spec))
         flags = _win.CREATE_NO_WINDOW
@@ -366,6 +375,19 @@ class Program:
         threading.Thread(target=self._pump, daemon=True).start()
         threading.Thread(target=self._measure, daemon=True).start()
         return self.process.pid
+
+    def _docker_argv(self, argv, cwd):
+        """`docker run ...` made real: Docker Desktop's docker.exe, the ports to publish from the
+        folder as it is now, and no container of the same name left from an earlier run."""
+        prog = docker.program("docker")
+        if not prog:
+            raise OSError("Docker Desktop isn't installed.")
+        if len(argv) < 2 or argv[0] != "docker" or argv[1] != "run" or "--name" not in argv:
+            raise OSError("The unit's Docker command isn't one the panel wrote.")
+        self.container = argv[argv.index("--name") + 1]
+        if docker._clear(self.container):
+            self.journal.write(f"[runner] Removed the container {self.container} left from an earlier run.")
+        return [prog, "run", *docker._publish_args(cwd or "."), *argv[2:]]
 
     def _console_log(self):
         """Bedrock writes nothing to a log file of its own: on Linux screen keeps its console in
@@ -398,6 +420,8 @@ class Program:
                 log.close()
 
     def _measure(self):
+        if self.container:
+            return self._measure_container()
         while self.process.poll() is None:
             cpu, memory, count = self.job.numbers()
             limit, peak = jobs.memory_state(self.job.h) if self.job.h else (None, None)
@@ -410,6 +434,20 @@ class Program:
                                    memory_max=limit or 0, memory_peak=peak or 0,
                                    memory_limit_hits=int(self.memory_limit_hit))
             time.sleep(2)
+
+    def _measure_container(self, every=5):
+        """The game's numbers from `docker stats`: its CPU time is added up from the percentage."""
+        cpu_nsec, last = 0, time.time()
+        while self.process.poll() is None:
+            row = docker._stats(self.container)
+            now = time.time()
+            if row:
+                pct, memory, count = row
+                cpu_nsec += int(pct / 100 * (now - last) * 1e9)
+                self.journal.usage(at=now, cpu_nsec=cpu_nsec, memory=memory or 0, processes=count,
+                                   memory_max=0, memory_peak=0, memory_limit_hits=0)
+            last = now
+            time.sleep(every)
 
     def send(self, text):
         """Types a line into the program's console."""
@@ -445,6 +483,8 @@ class Program:
             self.process.wait(15)
         except subprocess.TimeoutExpired:
             self.process.kill()
+        if self.container and how != "clean":
+            docker._clear(self.container, wait=15)       # the client ended; the container may not have
         return how
 
     def close(self):

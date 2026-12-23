@@ -13,11 +13,12 @@ side.
 3. [Docker container](#3-docker-container)
 4. [Podman container](#4-podman-container)
 5. [Bedrock servers in a container](#5-bedrock-servers-in-a-container)
-6. [Docker or Podman?](#6-docker-or-podman)
-7. [Mixing them on one machine and on a cluster](#7-mixing-them-on-one-machine-and-on-a-cluster)
-8. [Installing Docker or Podman from the panel](#8-installing-docker-or-podman-from-the-panel)
-9. [Switching a server](#9-switching-a-server)
-10. [Troubleshooting](#10-troubleshooting)
+6. [Docker on a Windows panel](#6-docker-on-a-windows-panel)
+7. [Docker or Podman?](#7-docker-or-podman)
+8. [Mixing them on one machine and on a cluster](#8-mixing-them-on-one-machine-and-on-a-cluster)
+9. [Installing Docker or Podman from the panel](#9-installing-docker-or-podman-from-the-panel)
+10. [Switching a server](#10-switching-a-server)
+11. [Troubleshooting](#11-troubleshooting)
 
 ---
 
@@ -30,7 +31,7 @@ side.
 | | Service (default) | Docker container | Podman container |
 | --- | --- | --- | --- |
 | What it is | The server is an ordinary system service, as in every release so far | The server runs inside a container that Docker manages | The server runs inside a container that the server's own service starts |
-| Pick it when | You want the simplest setup, or you're on Windows | You want each server kept apart from the others and already use Docker | You want each server kept apart and use Podman (Fedora, RHEL, Silverblue, Bazzite) or prefer no background daemon |
+| Pick it when | You want the simplest setup | You want each server kept apart from the others and already use Docker | You want each server kept apart and use Podman (Fedora, RHEL, Silverblue, Bazzite) or prefer no background daemon |
 | Isolation | None: a mod can read what the `minecraft` account can, including other servers' folders | Files: a mod sees only its own server's folder | Files, the same as Docker |
 | Java | The machine's Java, installed by the panel | Comes with the container image; nothing to install | The same as Docker |
 | Needs | Nothing extra | Docker installed and running (not the snap) | Podman (4.4 or later recommended) |
@@ -45,8 +46,8 @@ sleep mode, opening hours, world maps and moves between machines.
 ## 2. Service (default)
 
 **What it is.** The server is a `minecraft-<name>.service` systemd unit that runs Java directly as
-the `minecraft` account. This is how RedstonePanel has always worked, and on Windows panels it is
-the only option (each server is a Windows service).
+the `minecraft` account. This is how RedstonePanel has always worked. On Windows panels each server
+is a Windows service, and a Java server can also run in Docker Desktop (section 6).
 
 **When to pick it.** When you run your own servers for yourself and friends, and the mods you add
 are ones you trust. It needs nothing extra and uses the least memory.
@@ -122,7 +123,53 @@ What's different from a Java server:
 - **Not yet in the panel image.** When the whole panel runs in Docker (a Mac, a NAS), it makes Java
   servers only for now.
 
-## 6. Docker or Podman?
+## 6. Docker on a Windows panel
+
+From 1.43 a **Java** server on a Windows panel can run in a Docker container too, using
+[Docker Desktop](https://www.docker.com/products/docker-desktop/). It is the same Linux container
+as on a Linux panel: the server sees only its own folder, runs without any extra privileges, and
+its Java comes with the image. Bedrock servers stay Windows services (Docker Desktop runs Linux
+containers, and Windows has the Windows Bedrock server). Podman isn't offered on Windows.
+
+**What you need.**
+
+1. Install Docker Desktop (it uses WSL 2), start it, and sign in to Windows as usual.
+2. In Docker Desktop's **Settings → General**, turn on **Start Docker Desktop when you sign in**.
+3. In RedstonePanel, pick **Docker container** under **Run as** (New server → Advanced options, or
+   Maintenance → Run as for a server you have).
+
+**How it works.** The server keeps its own Windows service (`minecraft-<name>`), so Start, Stop,
+Restart, the console, backups, opening hours and Start at boot work as for any other server. The
+service runs `docker run` and holds its console: Stop types `stop` into it and waits for the world
+to save, as for a service. To make that work, the panel:
+
+- adds the server's service account (`NT SERVICE\minecraft-<name>`) to Docker Desktop's
+  **docker-users** group, which may use Docker;
+- lets **docker-users** into the server's folder, because Docker Desktop opens the folder as the
+  signed-in user;
+- publishes the server's ports at every start, read from server.properties and the mods it knows
+  (game port, query port, voice chat, Geyser). RCON and web maps are published on this PC only
+  (127.0.0.1). A port changed in the panel is used from the next start;
+- adds a rule to the **Hyper-V firewall** for each port, besides the usual Windows Defender Firewall
+  rule. With WSL's *mirrored* networking, the published ports pass that firewall too.
+
+Switching a server back to **Service** takes the account out of docker-users and the folder rights
+away again.
+
+**What's different from a Windows service.**
+
+- **Docker Desktop only runs while someone is signed in.** It is an app, not a Windows service, so
+  after a reboot a Docker server starts once someone signs in to Windows (its service keeps trying
+  every 20 seconds until then). For servers that must come up at boot with nobody signed in, keep
+  them as services, or use a Linux machine.
+- **Memory and CPU limits** (Maintenance → Memory and limits) don't reach the container yet. The
+  dashboard shows the container's own memory and CPU use.
+- **World maps** are drawn with the machine's Java, as for a service (the panel offers to install
+  it). The map's web page is published on this PC only.
+- **Files the server writes belong to the signed-in user** on NTFS. Nothing to do about it; the
+  panel still reads and backs them up as usual.
+
+## 7. Docker or Podman?
 
 Both give the same isolation, run the same image and work the same way in the panel. The
 difference is who looks after the container:
@@ -135,7 +182,7 @@ difference is who looks after the container:
 If you already use one of them, pick that one. If you use neither, Podman is slightly simpler to
 live with; Docker is the one more guides on the internet talk about.
 
-## 7. Mixing them on one machine and on a cluster
+## 8. Mixing them on one machine and on a cluster
 
 **On one machine.** The choice is per server. A Linux machine can run some servers as services,
 some in Docker and some in Podman at the same time, as long as it has Docker and Podman
@@ -146,14 +193,15 @@ installed. Each server keeps its own port and folder whichever way it runs.
 | Machine | Service | Docker | Podman |
 | --- | --- | --- | --- |
 | Linux panel (.deb) | Yes | When Docker is installed and running | When Podman is installed |
-| Windows panel (MSI) | Yes | No | No |
+| Windows panel (MSI), Java servers | Yes | When Docker Desktop is installed and running (section 6) | No |
+| Windows panel (MSI), Bedrock servers | Yes | No | No |
 | Node on RedstonePanel older than 1.40 | Yes | No (update the node) | No (update the node) |
 | Bedrock servers on a node older than 1.42 | Yes | No (update the node) | No (update the node) |
 
 A server moved to another machine keeps running in its container when the new machine has the
 same runtime ready; otherwise it becomes a service there, and the move's log says so.
 
-## 8. Installing Docker or Podman from the panel
+## 9. Installing Docker or Podman from the panel
 
 When Docker or Podman is missing, admins see **Install Docker** and **Install Podman** buttons
 under **Run as** (New server → Advanced options, and the Maintenance tab). The button installs
@@ -163,11 +211,11 @@ to the log. On a cluster the master's admins can do this for a node from the sam
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../images/light/new-server-run-as.png"><img src="../images/new-server-run-as.png" width="620" alt="New server's Advanced options: the Run as choice of Service, Docker or Podman, with the Install buttons"></picture>
 
-The button isn't offered on Windows panels, and refuses when the snap version of Docker is
+The button isn't offered on Windows panels (install Docker Desktop yourself, see section 6), and refuses when the snap version of Docker is
 installed (remove it first with `sudo snap remove docker`). Removing Docker or Podman is a
 terminal job; don't remove a runtime that servers still use.
 
-## 9. Switching a server
+## 10. Switching a server
 
 On the server's **Maintenance** tab, **Run as** shows how it runs now. Pick another option and
 press **Switch**.
@@ -185,12 +233,24 @@ The folder, world, mods, backups and settings don't change, so you can switch ba
 Switching to **Service** uses the machine's Java again; the panel offers to install it if it's
 missing. A Bedrock server needs no Java either way.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 **"Docker isn't installed on this machine" / the option is greyed out.** Install it with the
-button (section 8) or `sudo apt install docker.io`, then reopen New server.
+button (section 9) or `sudo apt install docker.io`, then reopen New server.
 
 **"Docker is installed but not running."** Start it: `sudo systemctl enable --now docker`.
+On Windows, start Docker Desktop and turn on **Start Docker Desktop when you sign in**: it runs only
+while someone is signed in.
+
+**Windows: players can't reach a Docker server from the network, but the panel's console works.**
+With WSL's mirrored networking, the Hyper-V firewall also has to let the port in. The panel adds
+those rules (Windows 11 22H2 or newer); check them in PowerShell as administrator with
+`Get-NetFirewallHyperVRule | Where-Object Name -like 'RedstonePanel*'`.
+
+**Windows: "Access is denied" when a Docker server starts.** Docker Desktop couldn't open the
+server's folder. Switch the server to Service and back to Docker container, which gives
+**docker-users** its rights again, or run
+`icacls "<server folder>" /grant "docker-users:(OI)(CI)M"` as administrator.
 
 **"Docker from the snap store isn't supported."** Remove it (`sudo snap remove docker`) and install
 the distribution's package instead.

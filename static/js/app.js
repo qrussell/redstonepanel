@@ -2321,6 +2321,9 @@ const ServerApp = {
         }[runtime || 'service'];
     },
 
+    // 1.43: what a Docker server on a Windows panel depends on
+    windowsDockerNote: 'On Windows, Docker Desktop runs only while someone is signed in, so this server starts once someone signs in to Windows (turn on "Start Docker Desktop when you sign in").',
+
     runAsLabel(runtime) {
         return { docker: 'Docker container', podman: 'Podman container' }[runtime] || 'Service';
     },
@@ -2338,6 +2341,9 @@ const ServerApp = {
     runAsInstallHtml(info, node, after) {
         if (!info || !info.supported || info.image_only || !this.isAdmin()) return '';
         const btn = 'border border-gray-300 dark:border-gray-600 px-2 py-1 rounded text-xs font-bold text-theme mr-2 mt-1';
+        // 1.43: Windows panels use Docker Desktop, which the person installs and signs in to themselves
+        if (info.windows) return info.docker && !info.docker.installed
+            ? '<a class="text-theme underline text-xs" href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener">Get Docker Desktop</a>' : '';
         const nodeArg = node ? `'${this.escapeHtml(node)}'` : 'null';
         return ['docker', 'podman'].filter(r => info[r] && !info[r].installed && !(r === 'docker' && info[r].snap))
             .map(r => `<button class="${btn}" onclick="ServerApp.installRuntime('${r}', ${nodeArg}, '${after}')">Install ${r === 'docker' ? 'Docker' : 'Podman'}</button>`).join('');
@@ -2381,14 +2387,16 @@ const ServerApp = {
             inst.innerHTML = '<button class="border border-gray-300 dark:border-gray-600 px-2 py-1 rounded text-xs font-bold text-theme mt-1" onclick="ServerApp.loadAdvancedRunAs()">Try again</button>';
             return;
         }
-        // Windows panels and 32-bit ARM run services only, the panel in Docker containers only (1.41):
-        // the choice isn't shown there
-        wrap.classList.toggle('hidden', !info || !info.supported || !!info.image_only);
-        if (!info || !info.supported || info.image_only) { select.value = ''; return; }
+        // 32-bit ARM runs services only, the panel in Docker containers only (1.41), and a Windows
+        // panel runs Java servers only in Docker Desktop (1.43): the choice isn't shown there
+        const off = !info || !info.supported || !!info.image_only || (!!info.windows && bedrock);
+        wrap.classList.toggle('hidden', off);
+        if (off) { select.value = ''; return; }
         this.deployContainers = info;
         for (const r of ['docker', 'podman']) {
             const o = select.querySelector(`option[value="${r}"]`);
             const row = info[r] || {};
+            o.hidden = !!info.windows && r === 'podman';
             o.disabled = !row.usable;
             o.textContent = this.runAsLabel(r) + (row.usable ? '' : row.installed ? ' (not running)' : ' (not installed)');
         }
@@ -2404,7 +2412,8 @@ const ServerApp = {
         const info = this.deployContainers || {};
         const off = ['docker', 'podman'].filter(r => info[r] && !info[r].usable).map(r => info[r].why).filter(Boolean);
         const edition = (document.getElementById('deploy-edition') || {}).value;
-        note.innerText = this.runAsHint(select.value, edition) + (off.length ? ' ' + off.join(' ') : '');
+        note.innerText = this.runAsHint(select.value, edition) + (info.windows && select.value === 'docker' ? ' ' + this.windowsDockerNote : '')
+            + (off.length ? ' ' + off.join(' ') : '');
         // A container's Java is the image's: the Java choice doesn't apply
         const javaSel = document.getElementById('adv-java');
         if (javaSel) { javaSel.disabled = !!select.value; if (select.value) javaSel.value = ''; }
@@ -2467,7 +2476,7 @@ const ServerApp = {
         const info = await this.containerStatus(srv.node || null);
         if (!this.activeServer || this.activeServer.name !== srv.name) return;
         const current = srv.run_as || 'service';
-        if ((!info || !info.supported) && current === 'service') { card.classList.add('hidden'); return; }
+        if ((!info || !info.supported || (info.windows && srv.edition === 'Bedrock')) && current === 'service') { card.classList.add('hidden'); return; }
         const esc = t => this.escapeHtml(String(t));
         if (info && info.image_only) {
             body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs as a <b>docker container</b>.</p>
@@ -2476,14 +2485,14 @@ const ServerApp = {
         }
         const input = 'bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded p-1 text-sm text-gray-900 dark:text-white';
         const btn = 'bg-theme hover-bg-theme text-white px-3 py-1 rounded font-bold text-sm';
-        const opts = ['service', 'docker', 'podman'].map(r => {
+        const opts = ['service', 'docker', 'podman'].filter(r => !(info && info.windows && r === 'podman')).map(r => {
             const row = (info || {})[r];
             const ok = r === 'service' || r === current || (row && row.usable);
             const why = r !== 'service' && !ok ? (row && row.installed ? ' (not running)' : ' (not installed)') : '';
             return `<option value="${r}" ${r === current ? 'selected' : ''} ${ok ? '' : 'disabled'}>${this.runAsLabel(r)}${r === current ? ' (current)' : ''}${why}</option>`;
         }).join('');
         body.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Runs as a <b>${esc(this.runAsLabel(current).toLowerCase())}</b>.</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint(current, srv.edition))}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${esc(this.runAsHint(current, srv.edition))}${info && info.windows && current === 'docker' ? ' ' + esc(this.windowsDockerNote) : ''}</p>
             <div class="mt-3 flex items-center gap-2">
                 <select id="run-as-choice" class="${input}" aria-label="Run as">${opts}</select>
                 <button onclick="ServerApp.switchRunAs(document.getElementById('run-as-choice').value)" class="${btn}">Switch</button>
