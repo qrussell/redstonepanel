@@ -165,6 +165,10 @@ def parse_docker(text):
     return out
 
 
+DOCKER_PROXIES = {"docker-proxy", "com.docker.backend", "com.docker.backend.exe", "wslrelay", "wslrelay.exe",
+                  "vpnkit", "vpnkit.exe", "com.docker.vpnkit", "rootlessport", "rootlessport-child"}
+
+
 def listeners(fresh=False, max_age=LISTEN_CACHE):
     """system.listeners(), reused for max_age seconds, plus ports Docker publishes."""
     with _lock:
@@ -178,6 +182,14 @@ def listeners(fresh=False, max_age=LISTEN_CACHE):
         docker = parse_docker(system.docker_ps())
     except Exception:
         docker = []
+    # The program that holds a published port on the host (docker-proxy; Docker Desktop's backend
+    # or WSL relay on Windows and macOS) holds it for the container: name it, so a server's own
+    # container port isn't taken for another program's (1.43)
+    for h in found:
+        if (h.get("program") or "").lower() in DOCKER_PROXIES:
+            names = {d["container"] for d in docker if d["port"] == h["port"] and d["proto"] == h["proto"]}
+            if len(names) == 1:
+                h["published_for"] = names.pop()
     for d in docker:
         found.append({"proto": d["proto"], "address": "", "port": d["port"], "pid": None, "program": "Docker",
                       "exe": "", "command": "", "service": "", "cwd": "", "user": "",
@@ -198,9 +210,11 @@ def _asleep_on(port, proto):
 
 def owner(listener, server_names):
     """Whose a listening socket is: ("server", name), ("panel", None), ("phantom", None) or
-    ("other", None)."""
-    if listener.get("container"):
-        return ("other", None)
+    ("other", None). A port Docker publishes for a server's own container (its container is
+    named after the server) is that server's."""
+    box = listener.get("container") or listener.get("published_for")
+    if box:
+        return ("server", box) if box in server_names else ("other", None)
     svc = listener.get("service") or ""
     name = svc[:-len(services.SUFFIX)] if services.SUFFIX and svc.endswith(services.SUFFIX) else svc
     if name in server_names:
