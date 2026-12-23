@@ -196,6 +196,14 @@ def list_fields(server):
 def why_not(server):
     """Why sleep mode can't be used for this server, or None."""
     try:
+        from core import containers
+        if containers.publishes(server):
+            return ("Sleep mode answers players on the server's port while it sleeps, which needs the host's "
+                    "network; this server publishes its ports instead (Docker Desktop on Windows, or the panel "
+                    "in Docker without host networking).")
+    except Exception:
+        pass
+    try:
         from core import manager, proxies
         d = manager.get_server_dir(server)
         props = manager.read_properties(d)

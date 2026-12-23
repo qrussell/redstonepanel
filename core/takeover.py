@@ -417,7 +417,9 @@ def rcon_host(folder):
     """Where RCON answers for the server in `folder`: the container's address when it has its
     own network (looked up on every connect: it changes on each start), else 127.0.0.1."""
     _, rec = by_folder(folder)
-    if not rec or rec.get("network") == "host":
+    if not rec:
+        return _panel_made_host(folder)
+    if rec.get("network") == "host":
         return "127.0.0.1"
     try:
         data = rt.inspect(rec["runtime"], rec["id"]) or {}
@@ -429,6 +431,20 @@ def rcon_host(folder):
         if ip:
             return ip
     return (data.get("NetworkSettings") or {}).get("IPAddress") or "127.0.0.1"
+
+
+def _panel_made_host(folder):
+    """1.43: a server the panel image made, when the panel isn't on the host's network: the
+    server's container on the panel's network (it has no RCON port on 127.0.0.1)."""
+    from core import containers
+    if not containers.image_only():
+        return "127.0.0.1"
+    from core.platform.container import _docker
+    network = _docker.panel_network()
+    server = os.path.basename(os.path.normpath(folder))
+    if not network or containers.runtime_of(server) != "docker":
+        return "127.0.0.1"
+    return _docker.address_on(server, network) or "127.0.0.1"
 
 
 def scope_unit(server):

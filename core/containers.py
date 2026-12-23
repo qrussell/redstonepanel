@@ -241,6 +241,27 @@ def image_only():
     return _platform.name() == "container"
 
 
+def published_ports():
+    """1.43: servers publish their ports instead of using the host's network: on Windows panels,
+    and in the panel image when the panel's own container isn't on the host network."""
+    if on_windows():
+        return True
+    if not image_only():
+        return False
+    from core.platform.container import _docker
+    try:
+        return bool(_docker.panel_network())
+    except (OSError, CommandError):
+        return False
+
+
+def publishes(server):
+    """1.43: this server's ports are published rather than on the host's network."""
+    if on_windows():
+        return runtime_of(server) == "docker"
+    return published_ports()
+
+
 IMAGE_ONLY_WHY = "When the panel runs in Docker, every server runs in a container of the Docker engine it uses."
 
 
@@ -271,7 +292,8 @@ def available(refresh=False):
                                                           "snap": False} for r in RUNTIMES}
     except CommandError:
         found = {r: {"installed": False, "running": False, "version": None, "snap": False} for r in RUNTIMES}
-    out = {"supported": supported, "image_only": image_only(), "windows": on_windows()}
+    out = {"supported": supported, "image_only": image_only(), "windows": on_windows(),
+           "published_ports": published_ports()}
     for r in RUNTIMES:
         row = dict(found.get(r) or {})
         why = None

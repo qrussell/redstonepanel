@@ -92,6 +92,46 @@ def self_id(mountinfo=None, hostname=None):
     return hostname or socket.gethostname()
 
 
+_network = {"value": None, "at": 0}
+NETWORK_TTL = 300
+
+
+def panel_network(refresh=False, data=None):
+    """1.43: the network the panel's own container is on, which its servers join with their
+    ports published; None with host networking (servers on the host's network, as in 1.41).
+    RP_NETWORK ("host" or a network's name) decides when set; else Docker is asked once in a while.
+    The default "bridge" network has no names, so the panel finds a server by its address."""
+    if paths.NETWORK:
+        return None if paths.NETWORK == "host" else paths.NETWORK
+    with _lock:
+        if not refresh and data is None and _network["at"] and time.monotonic() - _network["at"] < NETWORK_TTL:
+            return _network["value"]
+    if data is None:
+        data = inspect(self_id()) or {}
+        if not data:
+            return None                                   # Docker didn't say: host networking, as before
+    mode = str((data.get("HostConfig") or {}).get("NetworkMode") or "host")
+    if mode == "host" or mode.startswith("container:") or mode == "none":
+        value = None
+    elif mode == "default":
+        value = "bridge"
+    else:
+        value = mode
+    with _lock:
+        _network.update(value=value, at=time.monotonic())
+    return value
+
+
+def address_on(name, network, data=None):
+    """A container's address on a network (it changes at every start), or None."""
+    data = inspect(name) if data is None else data
+    nets = ((data or {}).get("NetworkSettings") or {}).get("Networks") or {}
+    ip = (nets.get(network) or {}).get("IPAddress")
+    if not ip:
+        ip = next((n.get("IPAddress") for n in nets.values() if isinstance(n, dict) and n.get("IPAddress")), None)
+    return ip or None
+
+
 _engine = {"podman": None}
 
 

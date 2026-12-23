@@ -162,6 +162,7 @@ def container_layout(environ=os.environ):
         "RUNTIME_CONTROL": j(data, "units"),
         "DOCKER_SOCKET": environ.get("DOCKER_HOST") or "unix:///var/run/docker.sock",
         "SELF": environ.get("RP_SELF") or "",        # the panel's own container (name or id)
+        "NETWORK": environ.get("RP_NETWORK") or "",  # 1.43: "host", a network's name, or "" (ask Docker)
     }
 
 
@@ -169,6 +170,7 @@ JOURNAL_DIR = "/var/log/journal"                     # Linux: the journal is sys
 HOME = "/"
 DOCKER_SOCKET = "unix:///var/run/docker.sock"
 SELF = ""
+NETWORK = ""
 
 if WINDOWS:
     globals().update(windows_layout(windows_home()))

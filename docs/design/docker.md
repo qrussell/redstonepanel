@@ -364,6 +364,13 @@ docker run -d --name redstonepanel --restart unless-stopped --network host \
 
 Podman works through `podman.socket` (its Docker-compatible API).
 
+*As built (1.43), published-ports mode:* where the panel's own container isn't on the host
+network (HostConfig.NetworkMode, or `RP_NETWORK`), container/services.py rewrites a server's
+`--network host` into the panel's network plus `-p` options read from the folder at every start
+(`core/modconfigs.published(local=False)`: game TCP, query UDP, voice chat, Geyser). RCON goes to
+the server's address on that network (`takeover.rcon_host` -> `_docker.address_on`). Sleep mode is
+refused (`containers.publishes`). Compose file `packaging/docker/compose.ports.yaml`.
+
 **How it works inside.** There's no systemd in the container, so this edition gets its own platform
 side, `core/platform/container/` (beside `linux`, `windows` and `fake`). It is chosen by
 `RP_PLATFORM=container`, which the image sets, never by guessing. Every server is a **sibling

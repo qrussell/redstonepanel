@@ -1,0 +1,36 @@
+# RedstonePanel in Docker WITHOUT host networking (1.43): Docker Desktop on Windows, Docker Desktop
+# on a Mac with host networking off, or a NAS where you'd rather not use it.
+# Guide: docs/guide/guides/run-the-panel-in-docker.md (Without host networking)
+#
+#   docker compose -f compose.ports.yaml up -d
+#   docker logs redstonepanel        (the first account's password, the first time)
+#
+# The panel sits on its own network (redstonepanel) and each server joins it, publishing its game
+# port (and query, voice chat and Geyser ports) on this machine at every start. The panel reaches
+# a server's RCON over that network, so nothing but the game ports is published. Sleep mode needs
+# host networking and is off here. On a Mac, use compose.mac.yaml's socket filter instead of the
+# Docker socket if you'd rather the panel never hold the socket itself.
+services:
+  redstonepanel:
+    image: ghcr.io/qrussell/redstonepanel:1
+    container_name: redstonepanel
+    restart: unless-stopped
+    networks: [redstonepanel]
+    ports:
+      - "8080:8080"                     # the panel
+      - "8443:8443"                     # the panel over HTTPS, once it's on
+    environment:
+      RP_SELF: redstonepanel            # the panel finds its own volume and network through this name
+      RP_NETWORK: redstonepanel         # the network its servers join
+      TZ: Etc/UTC                       # your time zone (backups and restarts run on its clock)
+    volumes:
+      - redstonepanel:/var/lib/redstonepanel
+      - /var/run/docker.sock:/var/run/docker.sock
+
+networks:
+  redstonepanel:
+    name: redstonepanel
+
+volumes:
+  redstonepanel:
+    name: redstonepanel
