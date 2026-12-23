@@ -168,65 +168,15 @@ def security_options(runtime, timeout=20):
 # ---------------------------------------------------------------------------
 # Windows only (the runner and the services module)
 # ---------------------------------------------------------------------------
-def _properties(folder):
-    out = {}
-    try:
-        with open(os.path.join(folder, "server.properties"), encoding="utf-8", errors="replace") as f:
-            for line in f:
-                k, sep, v = line.partition("=")
-                if sep and not line.lstrip().startswith(("#", "!")):
-                    out[k.strip()] = v.strip()
-    except OSError:
-        pass
-    return out
-
-
-def _port(text, default=None):
-    return int(text) if re.fullmatch(r"[0-9]{1,5}", text or "") and 0 < int(text) < 65536 else default
-
-
 def _published(folder):
-    """[(host address or "", port, "tcp"|"udp")] a Java server's container publishes, from its
-    folder as it is now: the game port, the query port when query is on, RCON on 127.0.0.1 only
-    (the panel's console and commands), and the ports of the mods the panel knows. Web maps are
-    published on 127.0.0.1 (the panel shows them through the join site)."""
-    from core.modconfigs import KNOWN, _find, _skip
-    props = _properties(folder)
-    game = _port(props.get("server-port"), 25565)
-    out = [("", game, "tcp")]
-    if props.get("enable-query", "").lower() == "true":
-        out.append(("", _port(props.get("query.port"), game), "udp"))
-    if props.get("enable-rcon", "").lower() == "true":
-        out.append(("127.0.0.1", _port(props.get("rcon.port"), 25575), "tcp"))
-    for mod, (_name, files, fmt, key, proto, default, kind, _note) in KNOWN.items():
-        for rel in files:
-            path = os.path.join(folder, *rel.split("/"))
-            if os.path.islink(path) or not os.path.isfile(path):
-                continue
-            try:
-                with open(path, encoding="utf-8", errors="replace") as f:
-                    text = f.read(262144)
-            except OSError:
-                break
-            _, val = _find(text, fmt, key)
-            if not _skip(mod, text, val):
-                port = _port(val, default)
-                out.append(("" if kind == "forward" else "127.0.0.1", port, proto))
-            break
-    seen, ports = set(), []
-    for host, port, proto in out:
-        if (port, proto) not in seen:
-            seen.add((port, proto))
-            ports.append((host, port, proto))
-    return ports
+    """The ports the container publishes: core/modconfigs.published (RCON and web maps on 127.0.0.1)."""
+    from core.modconfigs import published
+    return published(folder)
 
 
 def _publish_args(folder):
-    """The -p options for _published()."""
-    args = []
-    for host, port, proto in _published(folder):
-        args += ["-p", f"{host + ':' if host else ''}{port}:{port}/{proto}"]
-    return args
+    from core.modconfigs import publish_args
+    return publish_args(folder)
 
 
 def _clear(name, wait=90, timeout=150):

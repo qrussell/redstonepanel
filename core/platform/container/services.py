@@ -532,6 +532,7 @@ def _create_args(unit_name, spec):
     """The unit's `docker create` options for this panel: the restart policy follows Start at
     boot, and the limits drop-in becomes --memory / --cpus."""
     argv = _create_line(spec)[2:]
+    network = _docker.panel_network()             # 1.43: None = host networking
     out, i = [], 0
     while i < len(argv):
         a = argv[i]
@@ -539,6 +540,14 @@ def _create_args(unit_name, spec):
             break
         if a == "--restart" and i + 1 < len(argv):
             out += ["--restart", _policy(unit_name)]
+            i += 2
+            continue
+        if a == "--network" and i + 1 < len(argv) and network:
+            # Without host networking the server joins the panel's network and publishes its
+            # ports, read from its folder now (a port changed in the panel is used from this start)
+            from core.modconfigs import publish_args
+            folder = unitfile.get(spec, "Service", "WorkingDirectory", "")
+            out += ["--network", network] + publish_args(folder, local=False)
             i += 2
             continue
         out.append(a)

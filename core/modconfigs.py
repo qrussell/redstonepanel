@@ -2,8 +2,9 @@
 
 Pure text in, text out: core/modports.py uses it with the rest of the panel, and the Windows
 runner reads it for a Docker server to know which ports to publish, without the panel's own
-modules. Nothing here reads a file.
+modules. Only published() reads files (a server's folder, as the panel or the runner sees it).
 """
+import os
 import re
 
 # id: (name, config files (first found is used), format, key path, protocol, default port, firewall/forward kind,
@@ -88,3 +89,66 @@ def _skip(mod, text, port_text):
         _, clone = _find(text, "yaml", ("bedrock", "clone-remote-port"))
         return (clone or "").lower() == "true"
     return False
+
+
+# ---------------------------------------------------------------------------
+# The ports a server's container publishes (1.43: Windows panels, the panel image without host
+# networking)
+# ---------------------------------------------------------------------------
+def _properties(folder):
+    out = {}
+    try:
+        with open(os.path.join(folder, "server.properties"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                k, sep, v = line.partition("=")
+                if sep and not line.lstrip().startswith(("#", "!")):
+                    out[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return out
+
+
+def _port(text, default=None):
+    return int(text) if re.fullmatch(r"[0-9]{1,5}", text or "") and 0 < int(text) < 65536 else default
+
+
+def published(folder, local=True):
+    """[(host address or "", port, "tcp"|"udp")] a Java server's container publishes, from its
+    folder as it is now: the game port, the query port when query is on, and the ports of the
+    mods in KNOWN. With local, RCON and web maps are published on 127.0.0.1 too (the panel reaches
+    them there); without it they aren't published at all (the panel reaches the container itself)."""
+    props = _properties(folder)
+    game = _port(props.get("server-port"), 25565)
+    out = [("", game, "tcp")]
+    if props.get("enable-query", "").lower() == "true":
+        out.append(("", _port(props.get("query.port"), game), "udp"))
+    if local and props.get("enable-rcon", "").lower() == "true":
+        out.append(("127.0.0.1", _port(props.get("rcon.port"), 25575), "tcp"))
+    for mod, (_name, files, fmt, key, proto, default, kind, _note) in KNOWN.items():
+        for rel in files:
+            path = os.path.join(folder, *rel.split("/"))
+            if os.path.islink(path) or not os.path.isfile(path):
+                continue
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    text = f.read(262144)
+            except OSError:
+                break
+            _, val = _find(text, fmt, key)
+            if not _skip(mod, text, val) and (kind == "forward" or local):
+                out.append(("" if kind == "forward" else "127.0.0.1", _port(val, default), proto))
+            break
+    seen, ports = set(), []
+    for host, port, proto in out:
+        if (port, proto) not in seen:
+            seen.add((port, proto))
+            ports.append((host, port, proto))
+    return ports
+
+
+def publish_args(folder, local=True):
+    """The -p options for published()."""
+    args = []
+    for host, port, proto in published(folder, local):
+        args += ["-p", f"{host + ':' if host else ''}{port}:{port}/{proto}"]
+    return args

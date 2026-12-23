@@ -34,7 +34,10 @@ without installing Java or anything else on the machine.
 - [Docker Engine](https://docs.docker.com/engine/install/) **26 or later** (the panel mounts each
   server's own folder out of its volume, which needs Docker 26), or
   [Docker Desktop](https://www.docker.com/products/docker-desktop/) **4.34 or later** with host
-  networking turned on (see below), or [OrbStack](https://orbstack.dev/) on a Mac.
+  networking turned on (see below), or [OrbStack](https://orbstack.dev/) on a Mac. From 1.43 the
+  panel also runs without host networking, with its servers' ports published
+  ([Without host networking](#without-host-networking-143)): that is how it runs on Docker
+  Desktop for Windows.
   Podman works too, rootful, through its Docker-compatible socket: `sudo systemctl enable --now
   podman.socket`, then mount `/run/podman/podman.sock` at `/var/run/docker.sock` instead of
   Docker's. Tested with Podman 4.9 (Ubuntu 24.04) and 5.4 (Debian 13). Install Podman with its
@@ -109,6 +112,39 @@ night, a machine that doesn't sleep is a better home.
 To keep it awake: System Settings > Battery (or Energy) > **Prevent automatic sleeping when
 the display is off**, and on a laptop keep it plugged in.
 
+### Without host networking (1.43)
+
+Where host networking isn't available or wanted (Docker Desktop on Windows, Docker Desktop on a
+Mac with it off, a NAS), run the panel on a network of its own with
+[packaging/docker/compose.ports.yaml](../../../packaging/docker/compose.ports.yaml):
+
+```
+docker compose -f compose.ports.yaml up -d
+docker logs redstonepanel
+```
+
+Then open `http://localhost:8080`. The panel sees that it isn't on the host's network (or reads
+`RP_NETWORK`), and every server it starts:
+
+- joins the panel's network, so the panel reaches its console (RCON) there;
+- publishes its game port on this machine, plus the query port when query is on and the ports
+  of Simple Voice Chat and Geyser, read from the server's files at every start (a port you change
+  is used from the next start).
+
+What's different from host networking:
+
+- **Sleep mode is off**: it answers players on the server's port while the server sleeps, which
+  needs the host's network.
+- **Web maps' own pages** (BlueMap, Dynmap, squaremap) aren't reachable through the join site;
+  the map pictures the panel draws still work.
+- **Open on router** can't find your router from Docker's network, and **Port forwarding** needs
+  **This machine on your network** filled in (as on a Mac).
+- **On Windows**, allow the game ports in Windows Defender Firewall if players on other machines
+  can't join (Docker Desktop usually asks the first time).
+
+To go back to host networking, use the other Compose file; the servers pick it up at their next
+start.
+
 ## 4. The first sign-in
 
 The first time it starts, the panel makes one account, `admin`, and prints its password and a
@@ -134,6 +170,7 @@ two-factor sign-in and [Sign in with Discord](discord-sign-in.md).
 | --- | --- | --- |
 | How servers run | Service, Docker or Podman, per server | Always a Docker container |
 | Bedrock servers | Yes | Not yet |
+| Network | The machine's | The host's (Linux, OrbStack, Docker Desktop with host networking), or the panel's own network with ports published (1.43) |
 | Java | Installed by the panel, or the container's | The container image's, nothing to install |
 | Scheduled backups, restarts, opening hours, map drawing | systemd timers (run while the panel is stopped) | Run by the panel: they wait while the panel's container is stopped |
 | Start at boot | systemd | Docker's restart policy (`unless-stopped`) |
@@ -225,6 +262,8 @@ servers get the Java images RedstonePanel pins, and only their own folder.
 | A server won't start: "isn't on a volume or folder mounted into the panel's container" | Keep servers under the panel's volume (the default). A servers folder elsewhere must be mounted into the panel's container too. |
 | A server won't start: "volume-subpath" unknown | Docker is older than 26 (Docker Desktop older than 4.29): update Docker. |
 | Join (or anything to another machine at home) times out on a Mac | macOS asks once whether Docker Desktop or OrbStack may reach your local network: click **Allow**. If you missed it, turn it on in **System Settings > Privacy & Security > Local Network**, restart Docker Desktop or OrbStack, and try again. |
+| Without host networking: the console says RCON isn't answering | The server must be on the panel's network: restart it from the panel (it joins at every start). Check `RP_NETWORK` names a network the panel's container is on. |
+| Without host networking: sleep mode is greyed out | It needs host networking; see [Without host networking](#without-host-networking-143). |
 | Players can't join from other machines (Mac) | Turn on host networking in Docker Desktop (step 2 above), and allow Docker in the Mac's firewall. |
 | Port forwarding, join pages or Open on router show a 192.168.65.x or 172.x address | That is Docker's own network. Under **Port forwarding**, fill in **This machine on your network** (1.41.2) with this computer's and the router's addresses. |
 | Scheduled backups didn't run | They run while the panel's container runs. Check `docker ps`; the Compose files restart it with Docker. |
