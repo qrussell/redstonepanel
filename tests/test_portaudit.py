@@ -200,6 +200,19 @@ class Finding(Fixture):
         [p] = self.problems(type="taken")
         self.assertIn("the Docker container mc-old", p["text"])
 
+    def test_a_servers_own_container(self):
+        """Found on Superman (1.43 test): a Docker server's published ports, shown by docker ps and
+        held on the host by Docker Desktop's backend, are its own. The audit called them another
+        program's and moved rcon.port while the server ran, so the console asked the wrong port."""
+        self.java("minecraft-java-2", **{"server-port": "25566", "rcon.port": "25576"})
+        self.held = [L(25566, program="Docker", container="minecraft-java-2", inside=25566),
+                     L(25576, program="Docker", container="minecraft-java-2", inside=25576),
+                     L(25566, pid=7, program="com.docker.backend.exe", published_for="minecraft-java-2"),
+                     L(25576, pid=7, program="com.docker.backend.exe", published_for="minecraft-java-2")]
+        rep = PA.report()
+        self.assertEqual(rep["problems"], [])
+        self.assertEqual(rep["unknown"], [])
+
     def test_rcon_held_elsewhere_is_fixed_by_itself(self):
         self.java("minecraft-java")
         self.held = [L(25565, pid=10, service="minecraft-java.service"), L(25575, pid=99, program="mcrcon-proxy")]
@@ -341,6 +354,23 @@ class Router(unittest.TestCase):
         got = PA.compare_router(self.MEMBERS, [dict(maps[0], inside_ip="10.0.0.193", enabled=False)])
         self.assertEqual(got[0]["level"], "warn")
         self.assertEqual(PA.compare_router(self.MEMBERS, [dict(maps[0], inside_ip="10.0.0.193")]), [])
+
+
+class DockerProxies(unittest.TestCase):
+    def test_docker_proxies_are_named_after_their_container(self):
+        ps = "minecraft-java-2\t0.0.0.0:25566->25566/tcp, 127.0.0.1:25576->25576/tcp\nweb\t0.0.0.0:80->80/tcp"
+        host = [L(25566, pid=7, program="com.docker.backend.exe"), L(25576, pid=7, program="com.docker.backend.exe"),
+                L(80, pid=8, program="docker-proxy"), L(22, pid=9, program="sshd")]
+        with mock.patch.object(PA.system, "listeners", lambda: [dict(h) for h in host]), \
+                mock.patch.object(PA.system, "docker_ps", lambda: ps):
+            got = PA.listeners(fresh=True)
+        PA._cache.update(at=0, listeners=None)
+        tagged = {(h["port"], h.get("published_for")) for h in got if not h.get("container")}
+        self.assertEqual(tagged, {(25566, "minecraft-java-2"), (25576, "minecraft-java-2"), (80, "web"), (22, None)})
+        names = {"minecraft-java-2"}
+        self.assertEqual(PA.owner(L(1, container="minecraft-java-2"), names), ("server", "minecraft-java-2"))
+        self.assertEqual(PA.owner(L(1, published_for="minecraft-java-2"), names), ("server", "minecraft-java-2"))
+        self.assertEqual(PA.owner(L(1, published_for="web"), names), ("other", None))
 
 
 if __name__ == "__main__":
