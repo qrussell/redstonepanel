@@ -102,7 +102,8 @@ before="$(level)"; sleep 2
 api -d '{"action":"stop"}' "$B/api/servers/minecraft-java/action" >/dev/null || fail "stop"
 [ "$(docker inspect minecraft-java --format '{{.State.Running}}')" = false ] || fail "the container stopped"
 [ "$(level)" != "$before" ] || fail "the world was saved on stop (level.dat unchanged: $before)"
-ok "stop saves the world and stops the container"
+docker logs minecraft-java 2>&1 | has 'Stopping the server' || fail "the console shows the stop (1.43: stop over RCON)"
+ok "stop saves the world, shows it in the console and stops the container"
 
 # the socket is shared through a volume, as compose.mac.yaml does (Docker Desktop can't hand a
 # socket made in a container to the Mac), and the docker client runs in a container beside it
