@@ -142,3 +142,8 @@ def update_limits(runtime, name, memory_max=None, cpu=None, timeout=60):
 
 def security_options(runtime, timeout=20):
     return list(fake.state.security_options)
+
+
+def cgroup_usage(runtime, cid):
+    row = (getattr(fake.state, "cgroups", None) or {}).get(cid)
+    return tuple(row) if row else None

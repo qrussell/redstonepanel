@@ -234,6 +234,20 @@ def systemctl_show(units, props=UNIT_PROPS):
             for p in wanted:
                 if p in sl:
                     row[p] = sl[p]
+        if row is not None and wanted and slice_unit.endswith(".scope") \
+                and not str((sl or {}).get("MemoryCurrent", "")).isdigit():
+            # 1.43: a container taken over under the cgroupfs driver has no systemd scope: its cgroup
+            try:
+                from core import takeover
+                got = takeover.usage(unit_name[:-len(".service")])
+            except Exception:
+                got = None
+            if got:
+                memory, cpu = got
+                if "MemoryCurrent" in wanted:
+                    row["MemoryCurrent"] = str(memory)
+                if "CPUUsageNSec" in wanted and cpu is not None:
+                    row["CPUUsageNSec"] = str(cpu)
     return shown
 
 

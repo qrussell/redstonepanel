@@ -510,3 +510,107 @@ def watch(busy=()):
         except (CommandError, OSError) as e:
             manager.write_log(f"[TAKEOVER] Checking {server}'s container failed: {e}")
     return done
+
+
+# ---------------------------------------------------------------------------
+# Properties the container's own settings write at every start
+# ---------------------------------------------------------------------------
+# The itzg/minecraft-server image writes these server.properties keys from its environment at
+# every start (files/property-definitions.json in its repository, Dec 2026), unless
+# SKIP_SERVER_PROPERTIES is true or OVERRIDE_SERVER_PROPERTIES is false. A change made in the
+# panel to one of them would be lost at the next start, so the panel shows them as set by the
+# container and refuses to change them.
+IMAGE_PROPERTIES = dict(pair.split("=") for pair in """
+    accepts-transfers=ACCEPTS_TRANSFERS allow-flight=ALLOW_FLIGHT allow-nether=ALLOW_NETHER
+    allowed-connection-ids=ALLOWED_CONNECTION_IDS
+    announce-player-achievements=ANNOUNCE_PLAYER_ACHIEVEMENTS
+    broadcast-console-to-ops=BROADCAST_CONSOLE_TO_OPS broadcast-rcon-to-ops=BROADCAST_RCON_TO_OPS
+    bug-report-link=BUG_REPORT_LINK difficulty=DIFFICULTY enable-command-block=ENABLE_COMMAND_BLOCK
+    enable-jmx-monitoring=ENABLE_JMX enable-legacy-status=ENABLE_LEGACY_STATUS enable-query=ENABLE_QUERY
+    enable-rcon=ENABLE_RCON enable-status=ENABLE_STATUS enforce-secure-profile=ENFORCE_SECURE_PROFILE
+    enforce-whitelist=ENFORCE_WHITELIST
+    entity-broadcast-range-percentage=ENTITY_BROADCAST_RANGE_PERCENTAGE force-gamemode=FORCE_GAMEMODE
+    function-permission-level=FUNCTION_PERMISSION_LEVEL gamemode=MODE
+    generate-structures=GENERATE_STRUCTURES generator-settings=GENERATOR_SETTINGS hardcore=HARDCORE
+    hide-online-players=HIDE_ONLINE_PLAYERS initial-disabled-packs=INITIAL_DISABLED_PACKS
+    initial-enabled-packs=INITIAL_ENABLED_PACKS key-rotation-period-seconds=KEY_ROTATION_PERIOD_SECONDS
+    level-name=LEVEL level-seed=SEED level-type=LEVEL_TYPE log-ips=LOG_IPS
+    management-server-allowed-origins=MANAGEMENT_SERVER_ALLOWED_ORIGINS
+    management-server-enabled=MANAGEMENT_SERVER_ENABLED management-server-host=MANAGEMENT_SERVER_HOST
+    management-server-port=MANAGEMENT_SERVER_PORT management-server-secret=MANAGEMENT_SERVER_SECRET
+    management-server-tls-enabled=MANAGEMENT_SERVER_TLS_ENABLED
+    management-server-tls-keystore=MANAGEMENT_SERVER_TLS_KEYSTORE
+    management-server-tls-keystore-password=MANAGEMENT_SERVER_TLS_KEYSTORE_PASSWORD
+    max-build-height=MAX_BUILD_HEIGHT max-chained-neighbor-updates=MAX_CHAINED_NEIGHBOR_UPDATES
+    max-players=MAX_PLAYERS max-tick-time=MAX_TICK_TIME max-world-size=MAX_WORLD_SIZE motd=MOTD
+    network-compression-threshold=NETWORK_COMPRESSION_THRESHOLD online-mode=ONLINE_MODE
+    op-permission-level=OP_PERMISSION_LEVEL pause-when-empty-seconds=PAUSE_WHEN_EMPTY_SECONDS
+    player-idle-timeout=PLAYER_IDLE_TIMEOUT prevent-proxy-connections=PREVENT_PROXY_CONNECTIONS
+    previews-chat=PREVIEWS_CHAT pvp=PVP query.port=QUERY_PORT rate-limit=RATE_LIMIT
+    rcon.password=RCON_PASSWORD rcon.port=RCON_PORT region-file-compression=REGION_FILE_COMPRESSION
+    require-resource-pack=RESOURCE_PACK_ENFORCE resource-pack-id=RESOURCE_PACK_ID
+    resource-pack-prompt=RESOURCE_PACK_PROMPT resource-pack-sha1=RESOURCE_PACK_SHA1
+    resource-pack=RESOURCE_PACK server-ip=SERVER_IP server-name=SERVER_NAME server-port=SERVER_PORT
+    simulation-distance=SIMULATION_DISTANCE snooper-enabled=SNOOPER_ENABLED spawn-animals=SPAWN_ANIMALS
+    spawn-monsters=SPAWN_MONSTERS spawn-npcs=SPAWN_NPCS spawn-protection=SPAWN_PROTECTION
+    status-contact-details=STATUS_CONTACT_DETAILS status-heartbeat-interval=STATUS_HEARTBEAT_INTERVAL
+    sync-chunk-writes=SYNC_CHUNK_WRITES use-native-transport=USE_NATIVE_TRANSPORT
+    view-distance=VIEW_DISTANCE white-list=WHITELIST_PROP
+""".split())
+_locked_cache = {}
+LOCKED_TTL = 60
+
+
+def _true(value):
+    return str(value or "").strip().lower() in ("true", "1", "yes", "on")
+
+
+def locked_from_env(env):
+    """{property: variable} the container's environment sets at every start."""
+    if _true(env.get("SKIP_SERVER_PROPERTIES")) or not _true(env.get("OVERRIDE_SERVER_PROPERTIES", "true")):
+        return {}
+    out = {prop: var for prop, var in IMAGE_PROPERTIES.items() if var in env}
+    for var in ("ENABLE_WHITELIST", "WHITELIST"):    # the image's start script sets WHITELIST_PROP from these
+        if var in env and "white-list" not in out:
+            out["white-list"] = var
+    for line in re.split(r"[\n,]", env.get("CUSTOM_SERVER_PROPERTIES") or ""):
+        key = line.split("=", 1)[0].strip()
+        if key and "=" in line:
+            out[key] = "CUSTOM_SERVER_PROPERTIES"
+    return out
+
+
+def locked_properties(server):
+    """{property: variable} for a container taken over ({} for any other server)."""
+    rec = record(server)
+    if not rec:
+        return {}
+    hit = _locked_cache.get(server)
+    if hit and hit[0] == rec["id"] and time.monotonic() - hit[1] < LOCKED_TTL:
+        return dict(hit[2])
+    try:
+        data = rt.inspect(rec["runtime"], rec["id"]) or {}
+    except (CommandError, OSError):
+        data = {}
+    out = locked_from_env(dockerimport._env(data)) if data else {}
+    _locked_cache[server] = (rec["id"], time.monotonic(), out)
+    return dict(out)
+
+
+def check_properties(server, new, current):
+    """Raises TakeoverError when `new` changes a property the container sets itself."""
+    locked = locked_properties(server)
+    changed = sorted(k for k in locked if k in new and str(new[k]) != str(current.get(k, "")))
+    if changed:
+        names = ", ".join(f"{k} ({locked[k]})" for k in changed)
+        raise TakeoverError(f"The container sets {names} at every start, so a change here would be lost. "
+                            "Change it where the container is defined (its environment), then recreate it.")
+
+
+def usage(server):
+    """(memory bytes, CPU nanoseconds or None) of a container taken over, read from its cgroup
+    when systemd has no scope for it (Docker or Podman with the cgroupfs driver). None otherwise."""
+    rec = record(server)
+    if not rec:
+        return None
+    return rt.cgroup_usage(rec["runtime"], rec["id"])

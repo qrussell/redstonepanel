@@ -270,3 +270,7 @@ def _share_folder(folder, share=True):
         args = ["icacls", folder, "/remove:g", DOCKER_USERS, "/C", "/Q"]
     r = _win.quiet(args, timeout=300)
     return r.returncode == 0, (r.stderr or r.stdout).strip()[:300]
+
+
+def cgroup_usage(runtime, cid):
+    return None                    # managing a container in place is Linux only

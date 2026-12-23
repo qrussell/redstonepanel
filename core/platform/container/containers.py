@@ -197,3 +197,7 @@ def security_options(runtime, timeout=20):
     except (OSError, subprocess.SubprocessError, ValueError):
         return []
     return [str(x) for x in data] if isinstance(data, list) else []
+
+
+def cgroup_usage(runtime, cid):
+    return None                    # the panel image reads `docker stats` for its servers (services.py)

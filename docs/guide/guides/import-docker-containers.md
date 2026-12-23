@@ -110,8 +110,15 @@ What works differently:
   up on every connect), so RCON doesn't need to be published.
 - **Update, server type, Java and memory flags** are the image's: the panel refuses them and
   says so. Change `TYPE` or `VERSION` where the container is defined and recreate it.
+- **Settings the container's environment sets** (1.43): the itzg image writes some
+  server.properties keys from its variables at every start (`MOTD`, `MODE`, `DIFFICULTY`,
+  `MAX_PLAYERS`, `CUSTOM_SERVER_PROPERTIES` and the rest), so a change in the panel would be lost.
+  The panel's properties editor shows those keys greyed out with the variable that sets them, and
+  refuses to change them; change the variable where the container is defined and recreate it.
+  With `OVERRIDE_SERVER_PROPERTIES=false` or `SKIP_SERVER_PROPERTIES=true` nothing is locked.
 - **Memory and CPU limits** are set on the container (`docker update`). Compose's own values win
-  again after `docker compose up`.
+  again after `docker compose up`. The dashboard reads its memory and CPU from systemd, or from
+  the container's own cgroup when Docker or Podman uses the cgroupfs driver (1.43).
 - **Ports** the container publishes count as taken, so the panel never gives them to another server.
 - **Firewall:** ufw doesn't apply to ports Docker publishes; Docker opens them itself.
 - **Sleep mode** is refused while the image's own `ENABLE_AUTOPAUSE` or `ENABLE_AUTOSTOP` is on.
