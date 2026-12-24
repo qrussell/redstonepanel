@@ -1427,6 +1427,36 @@ def _bedrock_program_for_this_system(d):
     _remove_other_bedrock_program(d)
     system.make_executable(os.path.join(d, bedrock_program(d)))
 
+WINDOWS_BEDROCK_SHARED_WHY = (
+    "On a Windows panel, a Bedrock server in Docker must be the only Bedrock server on this PC: every "
+    "Bedrock server takes players through UDP port 7551 on the PC itself, and Docker Desktop gives that "
+    "port to one container alone. A second Bedrock server here, in Docker or not, would quietly get "
+    "another port and nobody could join it (Terracotta or Door). Use a Linux panel or node for more.")
+
+def _bedrock_servers_here(exclude=None):
+    """{server: runtime or "service"} of this panel's Bedrock servers (with a unit), but exclude."""
+    from core import containers
+    out = {}
+    for root, name in _server_folder_names():
+        if name == exclude or not name.startswith("minecraft-") or not os.path.exists(_unit_path(name)):
+            continue
+        if is_bedrock_folder(os.path.join(root, name)):
+            out[name] = containers.runtime_of(name) or "service"
+    return out
+
+def check_windows_bedrock(server_name, run_as):
+    """1.43, Windows: a Bedrock server may run in Docker only as the PC's one Bedrock server, and no
+    Bedrock server may join one that does (see WINDOWS_BEDROCK_SHARED_WHY). Raises ServerError."""
+    if not paths.WINDOWS:
+        return
+    others = _bedrock_servers_here(exclude=server_name)
+    if run_as == "docker" and others:
+        raise ServerError(WINDOWS_BEDROCK_SHARED_WHY + f" Other Bedrock servers here: {', '.join(sorted(others))}.")
+    docker = sorted(n for n, r in others.items() if r == "docker")
+    if run_as != "docker" and docker:
+        raise ServerError(f"{docker[0]} runs Bedrock in Docker on this PC, so it must stay the only Bedrock "
+                          f"server here. " + WINDOWS_BEDROCK_SHARED_WHY)
+
 def _switch_bedrock_program(d, linux):
     """A Bedrock server on a Windows panel moves between a service and Docker Desktop (1.43): the
     other system's program, of the version it runs while minecraft.net still has it, replaces
@@ -2305,6 +2335,7 @@ def deploy_server(edition, template_id=None, loader="vanilla", version=None, adv
     if edition == "bedrock":
         require_bedrock_machine()
         require_console()
+        check_windows_bedrock(None, run_as)          # 1.43: UDP 7551 and Docker Desktop
     if run_as and run_as != "service":
         try:
             containers.require(run_as)
@@ -2431,6 +2462,8 @@ def set_run_as(server_name, to, actor="admin"):
             containers.run_as_here(to, edition)       # 1.43: Docker Desktop only, no Podman
         except containers.ContainerError as e:
             raise ServerError(str(e))
+    if edition == "bedrock" and to == "docker":
+        check_windows_bedrock(server_name, to)        # 1.43: one Bedrock server per Windows PC in Docker
     if edition == "bedrock" and to != "service" and not paths.WINDOWS:
         require_console()                             # its console is a screen session, as for a service
     current = containers.runtime_of(server_name) or "service"

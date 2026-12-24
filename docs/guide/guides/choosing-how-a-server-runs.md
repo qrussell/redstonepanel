@@ -141,9 +141,17 @@ a Java server's Java comes with the image. Podman isn't offered on Windows.
 Docker runs **Linux's** Bedrock Dedicated Server (`bedrock_server`), not Windows'
 (`bedrock_server.exe`). The panel downloads the right one for you: when you make the server, when
 you switch it under **Run as** (the same Bedrock version, if minecraft.net still has it; the world,
-packs and settings stay) and when it updates Bedrock. Its ports are TCP and UDP on its game port
-(and the UDP ports in `server-udp-ports`). LAN discovery (UDP 7551) isn't published, so players on
-your network add the server by its address and port instead of finding it under Friends.
+packs and settings stay) and when it updates Bedrock. Its ports are TCP and UDP on its game port,
+the UDP ports in `server-udp-ports`, and UDP **7551**.
+
+**One Bedrock server per PC in Docker.** Every Bedrock server takes players through UDP 7551 on
+the PC itself, even when they join by address and port, and Docker Desktop can pass that port to
+one container only. Tested with Bedrock 1.26.71: without 7551 a join ends in *Terracotta*; mapping
+another PC port to it doesn't help; and a second Bedrock server beside the one in Docker quietly
+gets another port, so joining it ends in *Door*. So the panel lets a Bedrock server run in Docker
+only when it is the only Bedrock server on that Windows panel, and makes no other Bedrock server
+beside it. Linux panels have no such limit (their containers use the machine's own network). For
+several Bedrock servers, use services on Windows, or a Linux panel or node.
 
 **What you need.**
 

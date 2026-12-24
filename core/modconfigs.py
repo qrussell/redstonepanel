@@ -115,8 +115,8 @@ def _port(text, default=None):
 def _bedrock_published(props):
     """A Bedrock server's ports (as manager.firewall_rules): NetherNet, the default, signals on
     TCP server-port and plays on UDP server-udp-ports (written IP:public:local, it listens on the
-    local part); RakNet (transport=raknet) is UDP server-port and server-portv6. UDP 7551, LAN
-    discovery, is every Bedrock server's and can be published for one container only: never."""
+    local part), and UDP 7551 too (see below); RakNet (transport=raknet) is UDP server-port and
+    server-portv6."""
     game = _port(props.get("server-port"), 19132)
     if (props.get("transport") or "").strip().lower() == "raknet":
         out = [("", game, "udp")]
@@ -132,6 +132,10 @@ def _bedrock_published(props):
             out.append(("", lo_p if not hi else f"{lo_p}-{hi_p}", "udp"))
     if len(out) == 1:
         out.append(("", game, "udp"))           # no server-udp-ports: the panel writes server-port
+    # Found on Superman (BDS 1.26.71, Dec 2026): a join by address never reaches the server unless
+    # the PC's own UDP 7551 reaches the container's (Terracotta); another PC port doesn't do. So one
+    # Bedrock server per Windows PC runs in Docker (manager.check_windows_bedrock)
+    out.append(("", 7551, "udp"))
     return out
 
 

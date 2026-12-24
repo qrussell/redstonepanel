@@ -100,19 +100,53 @@ class Ports(Folder):
 
     def test_nethernet(self):
         self.props("server-port=19140\nserver-udp-ports=203.0.113.7:19140:19140\n")
-        self.assertEqual(modconfigs.publish_args(self.d), ["-p", "19140:19140/tcp", "-p", "19140:19140/udp"])
+        self.assertEqual(modconfigs.publish_args(self.d), ["-p", "19140:19140/tcp", "-p", "19140:19140/udp",
+                                                             "-p", "7551:7551/udp"])
 
     def test_a_range(self):
         self.props("server-port=19140\nserver-udp-ports=21200-21300\n")
-        self.assertEqual(modconfigs.publish_args(self.d), ["-p", "19140:19140/tcp", "-p", "21200-21300:21200-21300/udp"])
+        self.assertEqual(modconfigs.publish_args(self.d), ["-p", "19140:19140/tcp", "-p", "21200-21300:21200-21300/udp",
+                                                             "-p", "7551:7551/udp"])
 
     def test_raknet(self):
         self.props("server-port=19140\nserver-portv6=19141\ntransport=raknet\n")
         self.assertEqual(modconfigs.publish_args(self.d), ["-p", "19140:19140/udp", "-p", "19141:19141/udp"])
 
-    def test_lan_discovery_is_never_published(self):
+    def test_7551_is_published(self):
+        """Superman, BDS 1.26.71: a join by address gets Terracotta unless the PC's UDP 7551 reaches
+        the container's; mapping another PC port (7552) to it didn't do."""
         self.props("server-port=19132\nserver-udp-ports=19132\n")
-        self.assertNotIn("7551", " ".join(modconfigs.publish_args(self.d)))
+        self.assertIn("7551:7551/udp", " ".join(modconfigs.publish_args(self.d)))
+
+
+class OnePerPC(unittest.TestCase):
+    def check(self, others, server, run_as):
+        with mock.patch.object(paths, "WINDOWS", True), \
+                mock.patch.object(manager, "_bedrock_servers_here", return_value=others):
+            manager.check_windows_bedrock(server, run_as)
+
+    def test_the_only_bedrock_server_may_use_docker(self):
+        self.check({}, "minecraft-docker", "docker")
+        self.check({}, None, "docker")
+
+    def test_not_beside_another_bedrock_server(self):
+        with self.assertRaises(manager.ServerError) as e:
+            self.check({"minecraft-bedrock": "service"}, "minecraft-docker", "docker")
+        self.assertIn("7551", str(e.exception))
+        self.assertIn("minecraft-bedrock", str(e.exception))
+
+    def test_no_new_bedrock_beside_one_in_docker(self):
+        with self.assertRaises(manager.ServerError) as e:
+            self.check({"minecraft-docker": "docker"}, None, None)
+        self.assertIn("minecraft-docker", str(e.exception))
+
+    def test_services_beside_services_are_unchanged(self):
+        self.check({"minecraft-bedrock": "service"}, None, None)
+
+    def test_linux_has_no_limit(self):
+        with mock.patch.object(paths, "WINDOWS", False), \
+                mock.patch.object(manager, "_bedrock_servers_here", return_value={"minecraft-b": "docker"}):
+            manager.check_windows_bedrock(None, "docker")
 
 
 class Runner(Folder):

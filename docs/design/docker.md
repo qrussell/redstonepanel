@@ -343,9 +343,13 @@ Docker only. Maps use the machine's Java. Bedrock (later in 1.43): Linux's `bedr
 the folder (`manager.bedrock_program(d)`: Linux's when the record says docker), downloaded with
 `serverBedrockLinux` at deploy, at a Run as switch (same version) and at updates; the unused
 program is removed after a switch. Published: TCP server-port, UDP server-udp-ports (NetherNet) or
-UDP server-port/portv6 (RakNet); never UDP 7551 (every Bedrock server's, one container only). The
-runner keeps server.log as for Windows' program. Not yet checked on a real PC: NetherNet's
-WebRTC candidates from inside Docker Desktop's network.
+UDP server-port/portv6 (RakNet), and UDP 7551. Superman test (BDS 1.26.71.1, 23-24 Dec 2026): a
+join by address got Terracotta until the PC's UDP 7551 was published to the container's (then
+joined and spawned); 7552->7551 didn't work; inside, the only UDP socket is 7551 (never
+server-udp-ports); a native Bedrock started while the container held 7551 fell back to a random
+port (Door). So one Bedrock server per Windows panel when one is in Docker
+(`manager.check_windows_bedrock`, at deploy and Run as). The runner keeps server.log as for
+Windows' program.
 
 ## Part 2: the panel in Docker, for Mac and more (1.41)
 
