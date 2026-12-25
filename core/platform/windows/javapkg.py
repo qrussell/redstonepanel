@@ -17,6 +17,7 @@ import re
 import shutil
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -68,17 +69,26 @@ def machine():
 def latest(major):
     """{"link", "sha256", "size", "release", "kind"} of the newest Temurin `major` for Windows: a
     JRE where Adoptium makes one, else the JDK."""
+    unreachable = None
     for kind in ("jre", "jdk"):
         try:
             assets = _json(f"{API}/assets/latest/{int(major)}/hotspot?architecture={machine()}&image_type={kind}"
                            f"&os=windows&vendor=eclipse")
-        except OSError:
+        except urllib.error.HTTPError as e:
+            if e.code != 404:                         # 404 = no such build; anything else = the API is down
+                unreachable = f"HTTP {e.code}"
+            assets = []
+        except (OSError, ValueError) as e:
+            unreachable = getattr(e, "reason", None) or type(e).__name__
             assets = []
         for a in assets:
             pkg = (a.get("binary") or {}).get("package") or {}
             if pkg.get("link", "").endswith(".zip") and pkg.get("checksum"):
                 return {"link": pkg["link"], "sha256": pkg["checksum"].lower(), "size": int(pkg.get("size") or 0),
                         "release": a.get("release_name") or f"temurin-{major}", "kind": kind}
+    if unreachable:
+        raise Problem(f"Couldn't reach Adoptium's download service to get Java {major} ({unreachable}). "
+                      "It may be down for a while; try again later.")
     raise Problem(f"Adoptium has no Java {major} for Windows on this kind of machine ({machine()}).")
 
 
