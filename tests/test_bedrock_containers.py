@@ -163,7 +163,9 @@ class RunAsSwitch(Base):
         from core import manager as M
         written, chowned = {}, []
         fake.state.servers[SERVER] = {"state": "active" if running else "inactive", "enabled": True}
-        patches = [mock.patch.object(M, "_check_server", lambda s: None),
+        # A Linux panel's switch (screen holds the console); Windows' is tests/test_windows_bedrock_docker.py
+        patches = [mock.patch.object(M.paths, "WINDOWS", False),
+                   mock.patch.object(M, "_check_server", lambda s: None),
                    mock.patch.object(M, "launch", lambda s: {"edition": "bedrock",
                                                               "runtime": C.runtime_of(s) or "service"}),
                    mock.patch.object(M, "get_server_dir", lambda s: FOLDER),
