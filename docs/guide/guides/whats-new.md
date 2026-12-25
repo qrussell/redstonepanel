@@ -9,6 +9,15 @@ the dashboard.
 
 ---
 
+## 1.43.0: Docker on Windows panels *(December 2026)*
+
+- **Java servers in Docker on a Windows panel.** With [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed, **Run as → Docker container** works on Windows too. The server keeps its own Windows service, its ports and firewall rules are set up for you, and Stop lets the world save. See [Docker on a Windows panel](choosing-how-a-server-runs.md#6-docker-on-a-windows-panel).
+- **The panel in Docker without host networking.** Its servers join the panel's own Docker network and publish their game ports. See [Without host networking](run-the-panel-in-docker.md#without-host-networking-143).
+- **Managed containers:** settings the container's environment sets are greyed out, and memory and CPU show even when systemd can't see them. See [Import Docker containers](import-docker-containers.md).
+- **The console shows the shutdown** of a Java server in a container: the panel sends `stop` over RCON first.
+
+[Release notes](../../../release-notes/v1.43.0.md)
+
 ## 1.42.0: Bedrock servers in containers *(December 2026)*
 
 - **Run as Docker or Podman for Bedrock servers** on Linux panels, as for Java servers since 1.40. Pick it under **New server → Advanced options → Run as**, or switch an existing Bedrock server on its **Maintenance** tab. The server sees only its own folder; the console, Live Chat, the allowlist, Discord chat and backups work as before, and every stop lets Bedrock save first. See [Choosing how a server runs](choosing-how-a-server-runs.md#5-bedrock-servers-in-a-container).
