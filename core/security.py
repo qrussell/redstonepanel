@@ -44,7 +44,8 @@ LOG4J_FIX = {   # what Mojang told server owners to do, by version
     "1.12": "add -Dlog4j.configurationFile=log4j2_112-116.xml with Mojang's file, or move to 1.18.1 or newer",
     "1.7": "add -Dlog4j.configurationFile=log4j2_17-111.xml with Mojang's file, or move to 1.18.1 or newer",
 }
-CHECK_IDS = ("whitelist", "online_mode", "rcon_password", "rcon_open", "management", "log4shell", "ops", "update")
+CHECK_IDS = ("whitelist", "online_mode", "rcon_password", "rcon_open", "management", "log4shell", "container",
+             "ops", "update")
 FIXES = ("whitelist_on", "whitelist_fill", "rcon_password", "rcon_close")
 
 _lock = threading.RLock()
@@ -393,6 +394,20 @@ def checks(s, props=None, st=None, fw=None, public=None, now=None):
                                                               "2021 are fixed already."),
                                  f"{ver}|{exp}|{loader}", open_tab="maintenance"))
 
+    # A container managed in place (1.43) that can control the machine: privileged, or with the
+    # Docker or Podman socket mounted in. A mod or plugin that goes wrong in it is root here.
+    risky = _container_risks(name)
+    if risky:
+        what = " and ".join(
+            {"privileged": "runs privileged (--privileged)",
+             "socket": "has the Docker or Podman socket (or the folder holding it) mounted in"}[r] for r in risky)
+        out.append(_item("container", _scaled(exp, home="warn"), "Its container can take over this machine",
+                         f"The container this server runs in {what}, so a mod, a plugin or a player who finds a hole "
+                         "in the server gets full control of this machine, not only of the server. Minecraft needs "
+                         "neither: remove privileged: true and the socket from the container's settings (its Compose "
+                         "file), recreate it, and the panel attaches to the new one.",
+                         f"{','.join(risky)}|{exp}", open_tab="maintenance"))
+
     if op_names:
         out.append(_item("ops", "info", f"{len(op_names)} player{'s have' if len(op_names) != 1 else ' has'} op",
                          ", ".join(op_names[:10]) + (f" and {len(op_names) - 10} more" if len(op_names) > 10 else "")
@@ -405,6 +420,16 @@ def checks(s, props=None, st=None, fw=None, public=None, now=None):
                          f"{label or 'A newer version'} is out. Updates also fix security holes.",
                          str(label), open_tab="maintenance"))
     return out
+
+
+def _container_risks(name):
+    """takeover.risks() for a container managed in place, [] for every other server or when the
+    runtime can't be asked."""
+    try:
+        from core import takeover
+        return takeover.risks(name) or []
+    except Exception:                              # noqa: BLE001  (a check never breaks the card)
+        return []
 
 
 def _fw_name():

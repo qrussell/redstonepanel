@@ -176,3 +176,40 @@ class Manage(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Risks(Base):
+    """docs/design/docker.md, Security: a privileged container, or one with the runtime's socket
+    mounted in, can be managed in place, and its Security card says so (core/security.py)."""
+
+    def test_risks_of(self):
+        sock = {"Type": "bind", "Source": "/var/run/docker.sock", "Destination": "/var/run/docker.sock"}
+        data = {"Type": "volume", "Source": "/var/lib/docker/volumes/mc/_data", "Destination": "/data"}
+        self.assertEqual(T.risks_of(itzg(mounts=[data])), [])
+        c = itzg(mounts=[data])
+        c["HostConfig"]["Privileged"] = True
+        self.assertEqual(T.risks_of(c), ["privileged"])
+        self.assertEqual(T.risks_of(itzg(mounts=[data, sock])), ["socket"])
+        for source in ("/run/podman/podman.sock", "/run", "/var/run", "/"):
+            self.assertEqual(T.risks_of(itzg(mounts=[data, {"Type": "bind", "Source": source, "Destination": "/host"}])),
+                             ["socket"], source)
+        # a named volume isn't the host's socket, whatever it is called inside
+        self.assertEqual(T.risks_of(itzg(mounts=[{"Type": "volume", "Source": "/var/lib/docker/volumes/x/_data",
+                                                   "Destination": "/var/run"}])), [])
+        c = itzg(mounts=[data])
+        c["HostConfig"].update(Privileged=True, Binds=["/var/run/docker.sock:/var/run/docker.sock:ro"])
+        self.assertEqual(T.risks_of(c), ["privileged", "socket"])
+
+    def test_recorded_at_takeover_and_read_again_live(self):
+        c = self.add()
+        c["HostConfig"]["Privileged"] = True
+        name = T.manage("docker", CID)["name"]
+        self.assertEqual(T.record(name)["risks"], ["privileged"])
+        # the runtime answers: its answer wins (the container was recreated without it)
+        live = itzg()
+        with mock.patch.object(T.rt, "inspect", lambda runtime, cid, timeout=30: live):
+            self.assertEqual(T.risks(name), [])
+        # the runtime doesn't answer: what was seen at takeover
+        with mock.patch.object(T.rt, "inspect", lambda runtime, cid, timeout=30: None):
+            self.assertEqual(T.risks(name), ["privileged"])
+        self.assertIsNone(T.risks("minecraft-other"))

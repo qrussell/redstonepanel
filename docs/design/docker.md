@@ -526,7 +526,9 @@ gets a normal service, and the move's summary says so.
   returns ""). `run_as()` has to answer with the game's account, with a test, before anything else
   is built.
 - Privileged containers, or ones that mount the Docker socket, can be taken over but are flagged on
-  the Security card.
+  the Security card. *As built:* `takeover.risks_of()` (Privileged, or a bind of a runtime socket or a
+  folder holding one), recorded at takeover and read again from the runtime for each check; the
+  card's **Its container can take over this machine** (warning, an error when the server is public).
 - Environment variables can hold passwords and API keys. The API returns only the few names the panel
   understands, never the whole list, and never a password.
 - Host networking means a container isn't cut off from the network, and the manual must say so. It

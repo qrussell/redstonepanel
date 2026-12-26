@@ -451,3 +451,27 @@ class RouterKind(unittest.TestCase):
         d = P.router_device("10.0.0.1", lookup=False)
         self.assertEqual((d["kind"], d["name"]), ("freebsd", "FreeBSD router"))
         self.assertIsNone(P.router_device("10.0.0.2", lookup=False))
+
+
+class Container(Base):
+    """A container managed in place that can control the machine (docs/design/docker.md, Security)."""
+
+    def test_privileged_or_socket_is_flagged(self):
+        with mock.patch.object(S, "_container_risks", return_value=["privileged", "socket"]):
+            got = self.run_checks(SAFE_JAVA)["container"]
+            self.assertEqual(got["level"], "warn")
+            self.assertIn("--privileged", got["text"])
+            self.assertIn("socket", got["text"])
+            self.assertEqual(self.run_checks(SAFE_JAVA, public=True)["container"]["level"], "error")
+        with mock.patch.object(S, "_container_risks", return_value=["socket"]):
+            only = self.run_checks(SAFE_JAVA)["container"]
+            self.assertNotIn("--privileged", only["text"])
+            self.assertNotEqual(only["fp"], got["fp"])          # a change shows an accepted risk again
+
+    def test_other_servers_have_no_container_item(self):
+        self.assertNotIn("container", self.run_checks(SAFE_JAVA))
+        with mock.patch("core.takeover.risks", side_effect=OSError("no docker")):
+            self.assertEqual(S._container_risks("minecraft-survival"), [])
+
+    def test_can_be_accepted(self):
+        self.assertIn("container", S.CHECK_IDS)
