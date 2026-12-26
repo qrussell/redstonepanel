@@ -4,6 +4,16 @@ Every RedstonePanel release, newest first. This file is generated from `debian/c
 `packaging/changelog.py`; edit that instead. The highlights of each release, with how to install
 it, are in `release-notes/` and on the releases page: https://github.com/qrussell/redstonepanel/releases
 
+## 1.43.0 (2026-12-25)
+
+Release notes: release-notes/v1.43.0.md
+
+- Docker on Windows panels: Run as (New server > Advanced options, and the Maintenance tab) offers Docker for Java servers on a Windows panel with Docker Desktop. The server keeps its own Windows service, which runs the same Linux container as on a Linux panel, publishes its ports at every start, adds the Hyper-V firewall rules they need, and types stop into its console so the world saves. Deleting the server or switching it back to a service takes its Docker access and firewall rules away again.
+- The panel in Docker without host networking: when the panel's own container is on a Docker network, its servers join that network and publish their game ports (packaging/docker/compose.ports.yaml).
+- Containers the panel manages in place: settings that the container's environment sets (itzg's image) are shown greyed and can't be saved over, and memory and CPU are read from the container's own cgroup when systemd can't see them.
+- The console shows a Java container server shutting down: the panel sends stop over RCON before the container is stopped.
+- Port check: a Docker server's published ports count as its own, so its RCON port is no longer moved while it runs.
+
 ## 1.42.0 (2026-12-22)
 
 Release notes: release-notes/v1.42.0.md

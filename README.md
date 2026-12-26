@@ -113,6 +113,10 @@ see them in the other theme:
 
 The [user manual](docs/guide/README.md) walks through every feature with screenshots.
 
+## What's new in 1.43
+
+**1.43.0** runs **Java servers in Docker on Windows panels** with Docker Desktop, lets **the panel in Docker** work without host networking, greys out settings a managed container's environment sets, and shows a container server's **shutdown in the console**. See [Docker on a Windows panel](docs/guide/guides/choosing-how-a-server-runs.md#6-docker-on-a-windows-panel).
+
 ## What's new in 1.42
 
 **1.42.0** runs **Bedrock servers in Docker or Podman containers** too: pick **Run as** under New server → Advanced options, or switch an existing Bedrock server on its Maintenance tab. See [Choosing how a server runs](docs/guide/guides/choosing-how-a-server-runs.md#5-bedrock-servers-in-a-container).

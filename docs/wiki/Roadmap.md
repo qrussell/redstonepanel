@@ -1,6 +1,6 @@
 # Roadmap
 
-What's being built now and what's planned after **1.42.0**, the latest release. Version numbers are targets, not promises, and your feedback
+What's being built now and what's planned after **1.43.0**, the latest release. Version numbers are targets, not promises, and your feedback
 decides the order: tell us in the
 [discussions](https://github.com/qrussell/redstonepanel/discussions) or on
 [Discord](https://discord.gg/B5YkQm3zaX) what you'd use first.
@@ -12,8 +12,9 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 ## Next up
 
 **Docker and Podman, next steps.** 1.40 runs a Java server in its own container, 1.41 brings the
-panel image, import and manage in place, and 1.42 runs Bedrock servers in containers too. Next:
-Docker Desktop on Windows panels, then a published-ports network mode for the panel image.
+panel image, import and manage in place, 1.42 runs Bedrock servers in containers, and 1.43 adds
+Docker Desktop on Windows panels and published ports for the panel image. Next: one Bedrock server
+per Windows PC in Docker, then publishing the panel image on Docker Hub.
 [The plan](../design/docker.md).
 
 ## Recently shipped
@@ -23,6 +24,7 @@ One row per release, newest first. The full notes are in
 
 | Version | Date | What it added |
 | --- | --- | --- |
+| 1.43.0 | 25 Dec | **Docker on Windows panels**: Java servers in Docker Desktop with their ports and firewall set up, the panel in Docker without host networking, greyed settings a managed container sets, and the shutdown shown in the console. |
 | 1.42.0 | 22 Dec | **Bedrock servers in containers**: Run as Docker or Podman for Bedrock servers on Linux panels, with the console, Live Chat and Discord chat as before and a save on every stop. |
 | 1.41.3 | 20 Dec | **An AI assistant skill and issue forms**: every release carries a skill that helps an AI assistant set up, troubleshoot and report issues, GitHub gets bug and feature forms, and Open on router names the UPnP access list when the router refuses this machine. |
 | 1.41.2 | 18 Dec | **This machine on your network, and a server list that refreshes itself**: a panel in Docker is told this computer's and the router's addresses for Port forwarding, join pages and Open on router, and a node that comes back shows its servers without a reload. |
