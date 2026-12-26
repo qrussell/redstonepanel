@@ -74,6 +74,11 @@ wrong people could get in or take over, and says how serious each one is for *th
   TLS.
 - **Log4Shell**: Minecraft Java 1.7 to 1.18.0 without Mojang's fix (a startup flag or config
   file), which lets a chat message run code on the machine.
+- **Its container can take over this machine**: a Docker or Podman container the panel
+  [manages in place](04-create-or-import-a-server.md) runs privileged, or has the Docker or Podman socket mounted in.
+  Minecraft needs neither, and with either one a hole in a mod or plugin gives full control of the
+  machine. Remove them from the container's settings (its Compose file) and recreate it; the panel
+  attaches to the new container.
 - Notes: who has **op**, and an **update** that's available.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="images/light/security-card.png"><img src="images/security-card.png" alt="The Security card on a server's Overview"></picture>

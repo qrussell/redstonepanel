@@ -61,6 +61,9 @@ DOCKER_SERVICE = "docker.service"
 TIMEOUT = "/usr/bin/timeout"                         # coreutils: a Bedrock container unit's wait for its save
 DOCKER_SOCKET_FILE = "/var/run/docker.sock"          # the engine's socket (1.41: the Mac socket filter holds it)
 FILTER_SOCKET_FILE = "/run/rp-docker/docker.sock"   # the socket the filter gives the panel (compose.mac.yaml)
+# Folders that hold a container runtime's socket: mounted into a container, they give it the
+# runtime, which is root here (the Security card's container check, core/takeover.risks_of)
+RUNTIME_SOCKET_FOLDERS = ("/", "/run", "/var/run", "/run/podman", "/run/containerd", "/var/lib/docker")
 CONTAINER_DATA = "/data"                             # where a server's folder is mounted inside its container
 
 # The machine
