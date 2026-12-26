@@ -18,6 +18,7 @@ words, and a few strings built at run time aren't found. Both are harmless: an e
 shown, and text that isn't found stays English (the run-time collector in i18n.js lists it).
 """
 import argparse
+import ast
 import html.parser
 import json
 import os
@@ -70,6 +71,8 @@ def looks_like_text(s):
         return False  # an id, class or path built from parts: "join-rule-{id}", "{0}px"
     if "{" in s and " " not in s and not re.search(r"[a-z]", bare):
         return False  # numbers and placeholders: an SVG path
+    if re.match(r"\[[A-Z]+\] ", s):
+        return False  # a log line: "[PORTS] ..."
     if re.search(r"^\\x|^\^|^/\*|^use strict$|^[\w{}$]*://|^mailto:|^~/|^(?:sudo|curl|redstonepanel) ", s):
         return False  # an escape, a regular expression, code, an address or a command to type
     if re.fullmatch(r"(?:[a-z0-9:/\[\].%-]+\s+)*[a-z0-9:/\[\].%-]*-[a-z0-9:/\[\].%-]*(?:\s+[a-z0-9:/\[\].%-]+)*",
@@ -151,7 +154,10 @@ def js_strings(src):
     """Every string and template literal in src, templates with ${...} turned into {name}.
     Code between // i18n-off and // i18n-on (search words, for example) is left out."""
     src = re.sub(r"//\s*i18n-off.*?//\s*i18n-on", "", src, flags=re.S)
-    out = []
+    # words the server sends (online, offline...), listed between // i18n-words and // i18n-end: text, one word or not
+    words = [_Data(w) for block in re.findall(r"//\s*i18n-words(.*?)//\s*i18n-end", src, flags=re.S)
+             for w in re.findall(r"'([^'\\]+)'", block)]
+    out = words
     i, n = 0, len(src)
     last = ""  # last significant character, to tell a regex from a division
     inner = []  # strings inside ${...}, added after the template they sit in
@@ -276,6 +282,44 @@ def py_messages(src):
     return out
 
 
+def py_attention(src):
+    """The Needs attention lines the server builds (functions named *attention*, or that say they make
+    Needs attention text): f-strings and strings joined with +, values turned into {name}."""
+    def val(n, k):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            return n.value, k, True
+        if isinstance(n, ast.JoinedStr):
+            out = ""
+            for v in n.values:
+                if isinstance(v, ast.Constant):
+                    out += v.value
+                else:
+                    out += placeholder(ast.unparse(v.value), k); k += 1
+            return out, k, True
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+            a, k, la = val(n.left, k)
+            b, k, lb = val(n.right, k)
+            return a + b, k, la or lb
+        return placeholder(ast.unparse(n), k), k + 1, False
+
+    out = []
+    for f in ast.walk(ast.parse(src)):
+        if not isinstance(f, ast.FunctionDef):
+            continue
+        if "attention" not in f.name and "Needs attention" not in (ast.get_docstring(f) or ""):
+            continue
+        doc = f.body[0].value if isinstance(f.body[0], ast.Expr) else None
+        done = set()
+        for n in ast.walk(f):
+            if n is doc or id(n) in done or not isinstance(n, (ast.Constant, ast.JoinedStr, ast.BinOp)):
+                continue
+            text, _, literal = val(n, 0)
+            if literal:
+                done.update(id(m) for m in ast.walk(n))
+                out.append(text)
+    return out
+
+
 def collect():
     """{key: [file, ...]} for every piece of text found."""
     found = {}
@@ -305,7 +349,8 @@ def collect():
     py = ["main.py"] + sorted("core/" + f for f in os.listdir(os.path.join(ROOT, "core")) if f.endswith(".py"))
     for rel in py:
         with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
-            for s in py_messages(f.read()):
+            src = f.read()
+            for s in py_messages(src) + py_attention(src):
                 add(s, rel)
     return found
 

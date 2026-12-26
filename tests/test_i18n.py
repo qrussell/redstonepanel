@@ -89,7 +89,13 @@ class Files(unittest.TestCase):
         # JS escapes are undone, and search words marked i18n-off are left out
         self.assertEqual(extract.js_strings("x = `the panel\\'s page`"), ["the panel's page"])
         self.assertEqual(extract.js_strings("// i18n-off\nk = 'host name'\n// i18n-on\nt = 'Hi there'"), ["Hi there"])
+        # Needs attention lines the server builds, and the state words it sends, are found too
+        src = 'def attention():\n    """Needs attention items."""\n    return [f"The last backup of {name} failed: " + why, "[PORTS] log"]\n'
+        self.assertEqual(extract.py_attention(src), ["The last backup of {name} failed: {why}", "[PORTS] log"])
+        self.assertIn("online", extract.js_strings("// i18n-words\nconst W = ['online', 'offline'];\n// i18n-end"))
         found = extract.collect()
+        for s in ("online", "offline", "The last backup of {0} failed: {1}", "{unit} has failed."):
+            self.assertIn(s, found)
         self.assertNotIn("host name sidebar title rename", found)
         self.assertIn("Save your internet address first", found)
 

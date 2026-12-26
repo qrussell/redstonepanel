@@ -1255,8 +1255,8 @@ def attention(now=None):
     out = []
     late = [p for _, p in waiting(cfg) if now - (p.get("waiting_since") or p.get("at") or now) > WAIT_ALERT]
     if late:
-        out.append(f"{len(late)} new member{'s' if len(late) != 1 else ''} waiting for a moderator for more than "
-                   f"{WAIT_ALERT // 3600} hours: Panel Settings, Discord, Discord access.")
+        out.append(f"New members waiting for a moderator for more than {WAIT_ALERT // 3600} hours: {len(late)}. "
+                   f"See Panel Settings, Discord, Discord access.")
     gone = [link["name"] for link in cfg["links"].values() if link.get("gone") and not link.get("personal")
             and pages_using(link["id"])]
     if gone:

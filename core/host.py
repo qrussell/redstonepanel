@@ -754,8 +754,8 @@ def _needs_attention(rep, failed, phantoms, listed=None):
         if away:
             names = ", ".join(f"{n} ({c}×)" if c > 1 else n for n, c, _ in away[:5])
             more = f" and {len(away) - 5} more" if len(away) > 5 else ""
-            out.append(_attention("info", f"{len(away)} player{'s were' if len(away) != 1 else ' was'} turned away "
-                                          f"from {s['name']} in the last 24 hours: {names}{more}. Allow them "
+            out.append(_attention("info", f"Players turned away from {s['name']} in the last 24 hours "
+                                          f"({len(away)}): {names}{more}. Allow them "
                                           f"under Configuration → Whitelist & Access.",
                                   server=s["name"], where="access"))
     if rep["services"]["screen"] is False and any(s["edition"] == "Bedrock" for s in rep["servers"]):

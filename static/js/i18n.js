@@ -70,12 +70,16 @@
                 names.push(m[1]);
                 return '([\\s\\S]*?)';
             }).join('') + '$');
-            const entry = { re, names, to };
+            const entry = { re, names, to, size: from.replace(/\{[\w$]+\}/g, '').length };
             const first = /^[^{\s]+/.exec(from);
             if (!first) { loose.push(entry); continue; }
             if (!patterns.has(first[0])) patterns.set(first[0], []);
             patterns.get(first[0]).push(entry);
         }
+        // the most specific pattern first: "The last backup of {0} failed: {1}" before "{0} failed: {1}"
+        const bySize = (a, b) => b.size - a.size;
+        loose.sort(bySize);
+        patterns.forEach(list => list.sort(bySize));
     }
 
     function fill(text, vals) {
@@ -101,6 +105,12 @@
         const hit = exact.get(s);
         if (hit !== undefined) return hit;
         if (!/[A-Za-z]/.test(s)) return null;
+        // an icon in front ("⚠️ The last backup..."): translate the text after it
+        const icon = /^([^A-Za-z0-9{("'\[<]+?)\s*(?=[A-Za-z])/.exec(s);
+        if (icon && !depth && icon[0]) {
+            const r = lookup(s.slice(icon[0].length), depth + 1);
+            if (r !== null) return icon[0] + r;
+        }
         const first = /^[^\s]+/.exec(s);
         const bucket = first && patterns.get(first[0]);
         if (bucket) for (const e of bucket) { const r = match(e, s, depth); if (r !== null) return r; }

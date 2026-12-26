@@ -93,6 +93,15 @@ test('a value that is a sentence of its own is translated too, and a value may b
     assert.equal(I.t('Deploy or Import Server'), 'Server bereitstellen oder importieren');
 });
 
+test('the most specific pattern wins, and an icon in front is kept', () => {
+    const { I } = load({ saved: 'de', strings: {
+        '{0} failed: {1}': '{0} fehlgeschlagen: {1}',
+        'The last backup of {0} failed: {1}': 'Das letzte Backup von {0} ist fehlgeschlagen: {1}',
+    } });
+    assert.equal(I.t('⚠️ The last backup of survival failed: disk full'), '⚠️ Das letzte Backup von survival ist fehlgeschlagen: disk full');
+    assert.equal(I.t('Update failed: timeout'), 'Update fehlgeschlagen: timeout');
+});
+
 test('the text English shows while collecting, for a translator', () => {
     const { I } = load({ saved: 'fr', strings: { 'Start': 'Démarrer' } });
     I.collect(true);

@@ -65,6 +65,12 @@ const HELP = {
     'discord-commands': '17-panel-settings.md#commands-from-discord-135',
     troubleshooting: '20-troubleshooting.md',
 };
+// Words the server sends and the panel shows as they are (a server's or service's state). Listed here so
+// they're in the translation files: the page translates them like any other text.
+// i18n-words
+const SERVER_WORDS = ['online', 'offline', 'asleep', 'failed', 'active', 'inactive', 'activating', 'deactivating',
+    'reloading', 'unknown', 'running', 'stopped', 'starting', 'stopping', 'exited', 'dead', 'enabled', 'disabled'];
+// i18n-end
 function helpLink(key, label = 'Help') {
     const page = HELP[key];
     if (!page) return '';
@@ -9563,7 +9569,7 @@ const ServerApp = {
 		const services = `
 			<section class="${card} p-4 text-sm">
 				<h3 class="${h3} mb-2">Supporting services</h3>
-				${row('RedstonePanel', ok(p.state === 'active', `${esc(p.state)}${p.uptime ? ', up ' + this.fmtDuration(p.uptime) : ''}${p.memory ? ' · ' + this.fmtBytes(p.memory) : ''}`))}
+				${row('RedstonePanel', ok(p.state === 'active', `<span>${esc(p.state)}</span>${p.uptime ? ', up ' + this.fmtDuration(p.uptime) : ''}${p.memory ? ' · ' + this.fmtBytes(p.memory) : ''}`))}
 				${row('Failed units', svc.failed_units && svc.failed_units.length ? ok(false, svc.failed_units.map(esc).join('<br>')) : ok(true, 'none'))}
 				${svc.java ? row('Java', this.javaRow(svc, servers, d.redacted)) : ''}
 				${row('screen', ok(svc.screen, svc.screen ? 'installed' : 'not installed (Bedrock chat and backups need it)'))}
