@@ -68,7 +68,7 @@ const HELP = {
 function helpLink(key, label = 'Help') {
     const page = HELP[key];
     if (!page) return '';
-    return `<a href="${HELP_BASE}${page}" target="_blank" rel="noopener noreferrer" title="Open the manual page for this section (needs the internet)" class="ml-2 text-xs font-normal text-theme underline whitespace-nowrap">? ${label}</a>`;
+    return `<a href="${HELP_BASE}${page}" target="_blank" rel="noopener noreferrer" title="Open the manual page for this section (needs the internet)" class="ml-2 text-xs font-normal text-theme underline whitespace-nowrap">? <span>${label}</span></a>`;
 }
 // Fill the placeholders <span data-help="key"></span> of the static page
 function applyHelpLinks(root = document) {
@@ -7678,6 +7678,7 @@ const ServerApp = {
 				<summary class="inline-flex items-center gap-1 cursor-pointer select-none text-theme font-semibold"><span class="rp-hint-caret" aria-hidden="true">▸</span>${label}</summary>
 				<div class="rp-hint-body mt-1.5 pl-3 text-gray-600 dark:text-gray-300 space-y-1.5">${html}</div>
 			</details>`;
+		// i18n-off: search words, not shown
 		// Everyday words people search with that a card's own text may not use (Find a setting)
 		const keys = {
 			name: 'host name sidebar title rename', setup: 'checklist getting started first steps guide',
@@ -7705,6 +7706,7 @@ const ServerApp = {
 			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
 			remove: 'uninstall delete remove', 
 		};
+		// i18n-on
 		// Cards shown open: the Basics tab, plus the Cluster and Remove tabs (one card each); every other card starts closed (Open on its header)
 		const basic = ['name', 'servers-folder', 'connection', 'signin', 'ports', 'backups', 'setup', 'cluster', 'remove'];
 		const card = (id, icon, title, lead, hints, body, extra = '', adv = id && !basic.includes(id) && !extra.includes('link')) => `

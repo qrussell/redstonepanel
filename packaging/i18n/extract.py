@@ -43,6 +43,9 @@ def placeholder(expr, n):
     return "{%s}" % (m.group(1) if m else n)
 
 
+_TAGS = r"(?:a|button|input|select|textarea|label|option|details|script|style|code|pre|svg|h[1-6])"
+
+
 def looks_like_text(s):
     """True for "Back up now" or "Port {port} is in use"; False for classes, ids, paths and code."""
     s = s.strip()
@@ -52,7 +55,7 @@ def looks_like_text(s):
         return False
     if re.search(r"[<>]|=>|&&|\|\||===|!==|\bfunction\b|\breturn\b|;\s*$", s):
         return False
-    if re.fullmatch(r"[\w./:#?&=%@+-]+", s) and not re.fullmatch(r"[A-Z][a-z]+[.!?]?", s):
+    if re.fullmatch(r"[\w./:#?&=%@+-]+", s) and not re.fullmatch(r"[A-Z][a-z]+(?:-[a-z]+)*(?:[.!?]|\.\.\.)?", s):
         # one token: an id, class, path, URL, key or option value; a single capitalised word
         # ("Backups", "Start") is text
         return False
@@ -63,6 +66,18 @@ def looks_like_text(s):
     if (re.fullmatch(r"[#.\[]\S*(\s+[#.\[a-z{]\S*){0,3}", s) and not re.match(r"[.#] ", s)) or \
             re.search(r"\[data-|\[name=|:checked|:not\(|\(min-width|\(max-width|\\[sdwSDW]|^[a-z]+\.[a-z]+\b|Max-Age=", s):
         return False  # a CSS selector, media query or regular expression
+    if re.fullmatch(r"[\w{}$:./~=-]+", s) and "{" in s and (re.search(r"[-:/_=]", s) or s.endswith("px")):
+        return False  # an id, class or path built from parts: "join-rule-{id}", "{0}px"
+    if "{" in s and " " not in s and not re.search(r"[a-z]", bare):
+        return False  # numbers and placeholders: an SVG path
+    if re.search(r"^\\x|^\^|^/\*|^use strict$|^[\w{}$]*://|^mailto:|^~/|^(?:sudo|curl|redstonepanel) ", s):
+        return False  # an escape, a regular expression, code, an address or a command to type
+    if re.fullmatch(r"(?:[a-z0-9:/\[\].%-]+\s+)*[a-z0-9:/\[\].%-]*-[a-z0-9:/\[\].%-]*(?:\s+[a-z0-9:/\[\].%-]+)*",
+                    re.sub(r"\$?\{[\w$]+\}", "", s).strip()):
+        return False  # CSS classes with a part filled in: "text-sm mb-2 {0}"
+    if re.search(r"[a-z-]+:[^;]+;[a-z-]+:", s) or all(re.fullmatch(_TAGS + r"(?:\[[^\]]*\])?|\[[^\]]*\]", x.strip()) for x in s.split(",")) \
+            or re.fullmatch(r"[a-z]+\[[^\]]+\]", s) or "monospace" in s:
+        return False  # inline CSS, a list of selectors or a font list
     if re.fullmatch(r"[a-z][a-zA-Z0-9]*", s):
         return False  # camelCase name
     if re.fullmatch(r"[A-Z0-9_]+", s):
@@ -72,6 +87,10 @@ def looks_like_text(s):
 
 def clean(s):
     return re.sub(r"\s+", " ", s).strip()
+
+
+class _Data(str):
+    """Text between tags: there a single word ("free", "Loading...") is text, not code."""
 
 
 class _Html(html.parser.HTMLParser):
@@ -100,7 +119,7 @@ class _Html(html.parser.HTMLParser):
 
     def handle_data(self, data):
         if not self.skip:
-            self.found.append(data)
+            self.found.append(_Data(data))
 
 
 def html_text(fragment):
@@ -117,6 +136,9 @@ def pieces(s):
     """The text in one string: the whole of it, or the text and attributes when it holds HTML."""
     if re.search(r"<[a-zA-Z/!]", s):
         return html_text(s)
+    if re.search(r"(?:^|\s)[\w-]+=[\"']", s):
+        # the attributes of a tag built in pieces ('disabled title="..."'): only their text counts
+        return html_text("<x " + s + ">")
     return [s]
 
 
@@ -126,20 +148,32 @@ _REGEX_BEFORE = set("(,=:[!&|?{};+-*%~^<>") | {""}
 
 
 def js_strings(src):
-    """Every string and template literal in src, templates with ${...} turned into {name}."""
+    """Every string and template literal in src, templates with ${...} turned into {name}.
+    Code between // i18n-off and // i18n-on (search words, for example) is left out."""
+    src = re.sub(r"//\s*i18n-off.*?//\s*i18n-on", "", src, flags=re.S)
     out = []
     i, n = 0, len(src)
     last = ""  # last significant character, to tell a regex from a division
+    inner = []  # strings inside ${...}, added after the template they sit in
+    joining, k = False, 0  # 'one ' + `two ${x}`: literals joined by + are one piece of text
 
-    def template(i):
-        """src[i] is the opening backtick; returns (text, index after the closing backtick)."""
-        buf, j, k = [], i + 1, 0
+    def add(val, e):
+        nonlocal joining
+        if joining and out:
+            out[-1] += val
+        else:
+            out.append(val)
+        joining = bool(re.match(r"\s*\+\s*['\"`]", src[e:e + 400]))
+
+    def template(i, k=0):
+        """src[i] is the opening backtick; returns (text, index after the closing backtick, next placeholder number)."""
+        buf, j = [], i + 1
         while j < n:
             c = src[j]
             if c == "\\":
                 buf.append(src[j:j + 2]); j += 2; continue
             if c == "`":
-                return "".join(buf), j + 1
+                return "".join(buf), j + 1, k
             if c == "$" and j + 1 < n and src[j + 1] == "{":
                 depth, e = 1, j + 2
                 while e < n and depth:
@@ -148,7 +182,7 @@ def js_strings(src):
                         e = skip_quoted(e)
                         continue
                     if ch == "`":
-                        _, e = template(e)
+                        e = template(e)[1]
                         continue
                     if ch == "{":
                         depth += 1
@@ -156,12 +190,12 @@ def js_strings(src):
                         depth -= 1
                     e += 1
                 expr = src[j + 2:e - 1]
-                out.extend(js_strings(expr))  # strings inside the expression count on their own
+                inner.extend(js_strings(expr))  # strings inside the expression count on their own
                 buf.append(placeholder(expr, k)); k += 1
                 j = e
                 continue
             buf.append(c); j += 1
-        return "".join(buf), n
+        return "".join(buf), n, k
 
     def skip_quoted(i):
         q, j = src[i], i + 1
@@ -188,15 +222,21 @@ def js_strings(src):
                 val = json.loads('"' + raw.replace('"', '\\"').replace("\\'", "'") + '"') if c == "'" else json.loads(src[i:e])
             except Exception:
                 val = raw
-            out.append(val)
+            add(val, e)
+            if not joining:
+                k = 0
             i, last = e, "a"; continue
         if c == "`":
-            text, i = template(i)
+            text, i, k = template(i, k if joining else 0)
             try:
-                text = json.loads('"' + text.replace('"', '\\"').replace("\\`", "`").replace("\\$", "$").replace("\n", "\\n") + '"')
+                text = json.loads('"' + text.replace('"', '\\"').replace("\\'", "'").replace("\\`", "`").replace("\\$", "$").replace("\n", "\\n") + '"')
             except Exception:
                 pass
-            out.append(text); last = "a"; continue
+            add(text, i)
+            if not joining:
+                out.extend(inner); inner.clear()
+                k = 0
+            last = "a"; continue
         if c == "/" and (last in _REGEX_BEFORE or re.search(r"\b(return|typeof|case|in|of)\s*$", src[max(0, i - 8):i])):
             j, cls = i + 1, False
             while j < n and src[j] != "\n":
@@ -215,7 +255,7 @@ def js_strings(src):
             i += m.end(); last = "a"; continue
         last = c
         i += 1
-    return out
+    return out + inner
 
 
 # --- Python error messages -------------------------------------------------------------------
@@ -242,8 +282,9 @@ def collect():
 
     def add(s, where):
         for p in pieces(s):
+            word = isinstance(p, _Data) and re.fullmatch(r"\s*(?:[A-Z][a-z]+(?:-[a-z]+)*|[a-z]{2,})(?:\.\.\.)?\s*", p)
             p = clean(p)
-            if looks_like_text(p):
+            if word or looks_like_text(p):
                 found.setdefault(p, [])
                 if where not in found[p]:
                     found[p].append(where)

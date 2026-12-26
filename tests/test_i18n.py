@@ -74,6 +74,25 @@ class Files(unittest.TestCase):
         for s in ("w-11 h-11", "rp_lang", "application/json"):
             self.assertNotIn(s, found)
 
+    def test_extract_tells_text_from_code(self):
+        text = ("Channel{1}", "Performance{0}", "use https://{1}", "below, under", "Only an http:// or https:// address.")
+        code = ("join-rule-{k}-{id}-{i}", "{0}px", "node:{id}", "text-sm mb-2 {0}", "button, a, input, select, label",
+                "details[open]", "sftp://{0}@{host}:{port}/", "sudo redstonepanel uninstall", "\\x1b[A", "use strict",
+                "position:fixed;bottom:16px;right:16px", "{seg}L{1},{base}L{3},{base}Z")
+        for s in text:
+            self.assertTrue(extract.looks_like_text(s), s)
+        for s in code:
+            self.assertFalse(extract.looks_like_text(s), s)
+        # a tag built in pieces gives its title, nothing else
+        self.assertEqual(extract.pieces('disabled title="Save your address first"'), ["Save your address first"])
+        self.assertEqual(extract.pieces('data-key="{0}"'), [])
+        # JS escapes are undone, and search words marked i18n-off are left out
+        self.assertEqual(extract.js_strings("x = `the panel\\'s page`"), ["the panel's page"])
+        self.assertEqual(extract.js_strings("// i18n-off\nk = 'host name'\n// i18n-on\nt = 'Hi there'"), ["Hi there"])
+        found = extract.collect()
+        self.assertNotIn("host name sidebar title rename", found)
+        self.assertIn("Save your internet address first", found)
+
     def test_coverage_report(self):
         found = extract.collect()
         for lang in files():

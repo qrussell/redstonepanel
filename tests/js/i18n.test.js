@@ -79,6 +79,20 @@ test('a value is never read as part of the sentence around it', () => {
     assert.equal(I.t('Saved'), 'Saved');
 });
 
+test('a value that is a sentence of its own is translated too, and a value may be empty', () => {
+    const { I } = load({ saved: 'de', strings: {
+        'players connect to TCP port {1}; {udp}.': 'Spieler verbinden sich mit TCP-Port {1}; {udp}.',
+        'gameplay uses UDP {0}': 'das Spiel nutzt UDP {0}',
+        'Deploy or Import Server{0}': 'Server bereitstellen oder importieren{0}',
+    } });
+    assert.equal(I.t('players connect to TCP port 19132; gameplay uses UDP 19133.'),
+        'Spieler verbinden sich mit TCP-Port 19132; das Spiel nutzt UDP 19133.');
+    // a server name is left as it is
+    assert.equal(I.t('players connect to TCP port 19132; my server.'), 'Spieler verbinden sich mit TCP-Port 19132; my server.');
+    // the help link after the title is its own element
+    assert.equal(I.t('Deploy or Import Server'), 'Server bereitstellen oder importieren');
+});
+
 test('the text English shows while collecting, for a translator', () => {
     const { I } = load({ saved: 'fr', strings: { 'Start': 'Démarrer' } });
     I.collect(true);

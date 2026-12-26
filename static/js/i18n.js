@@ -68,7 +68,7 @@
                 const m = /^\{([\w$]+)\}$/.exec(part);
                 if (!m) return esc(part);
                 names.push(m[1]);
-                return '([\\s\\S]+?)';
+                return '([\\s\\S]*?)';
             }).join('') + '$');
             const entry = { re, names, to };
             const first = /^[^{\s]+/.exec(from);
@@ -82,24 +82,30 @@
         return text.replace(/\{([\w$]+)\}/g, (m, k) => (vals && Object.prototype.hasOwnProperty.call(vals, k) ? String(vals[k]) : m));
     }
 
-    function match(entry, s) {
+    function match(entry, s, depth) {
         const m = entry.re.exec(s);
         if (!m) return null;
         const vals = {};
-        entry.names.forEach((n, i) => { vals[n] = m[i + 1]; });
+        entry.names.forEach((n, i) => {
+            // A value that is itself a sentence ("gameplay uses UDP 19133") is translated too
+            const v = m[i + 1];
+            const inner = depth < 2 && /[A-Za-z]{2,}\s+[A-Za-z]/.test(v) ? lookup(v.trim(), depth + 1) : null;
+            vals[n] = inner === null ? v : v.replace(v.trim(), inner);
+        });
         return fill(entry.to, vals);
     }
 
     // The translation of one piece of text (already trimmed), or null when there is none
-    function lookup(s) {
+    function lookup(s, depth) {
+        depth = depth || 0;
         const hit = exact.get(s);
         if (hit !== undefined) return hit;
         if (!/[A-Za-z]/.test(s)) return null;
         const first = /^[^\s]+/.exec(s);
         const bucket = first && patterns.get(first[0]);
-        if (bucket) for (const e of bucket) { const r = match(e, s); if (r !== null) return r; }
-        for (const e of loose) { const r = match(e, s); if (r !== null) return r; }
-        if (collecting) missing.add(s);
+        if (bucket) for (const e of bucket) { const r = match(e, s, depth); if (r !== null) return r; }
+        for (const e of loose) { const r = match(e, s, depth); if (r !== null) return r; }
+        if (collecting && !depth) missing.add(s);
         return null;
     }
 
