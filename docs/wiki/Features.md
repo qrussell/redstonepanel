@@ -145,7 +145,7 @@ roadmap; version numbers are targets, not promises.
 - **The panel in your language** *(1.44, being built)*: a language menu on the sign-in page and
   in the panel's corner, Automatic by default (your browser's language), with **Spanish,
   Portuguese (Brazil), German and French** first. Each person's choice is kept in their own
-  browser.
+  browser. [The design](../design/translations.md).
 - **Bedrock in Docker Desktop on Windows panels** *(built, being tested)*: one Bedrock server
   per Windows PC in a container.
 - **A Security card warning for risky containers** *(built, waiting for review)*: a container
