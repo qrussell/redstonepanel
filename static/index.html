@@ -32,6 +32,8 @@
         @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
         body > main { padding-bottom: var(--console-space, 0px); transition: padding-bottom .15s cubic-bezier(.4, 0, .2, 1); }
     </style>
+    <!-- 1.44: the reader's language, before anything draws (static/js/i18n.js) -->
+    <script src="/static/js/i18n.js"></script>
     <script>
         // Tailwind's dark: variants match elements inside .dark, so the class goes on <html>
         // (on <body> it missed body's own dark: colours). Set before first paint.
@@ -144,7 +146,7 @@
 
     <!-- Workspace background darkened in dark mode for better card contrast -->
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="workspace">
-        <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+        <header class="p-4 md:p-6 md:pr-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div class="min-w-0">
                 <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3 min-w-0">
                     <span id="ws-status" class="text-sm">⚫</span> <span id="ws-title" class="truncate">Select a server</span>
@@ -192,7 +194,7 @@
 				</div>
 				<div id="chat-pack" class="hidden shrink-0 mb-3 p-3 rounded text-sm bg-blue-50 dark:bg-blue-900/30 border border-blue-300 dark:border-blue-800 text-gray-900 dark:text-gray-100"></div>
 				<div id="chat-history" class="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-4 overflow-y-auto mb-4 font-mono text-sm space-y-1 shadow-inner">
-					<p class="text-gray-500 dark:text-gray-400 italic">Loading chat history...</p>
+					<p data-chat-note class="text-gray-500 dark:text-gray-400 italic">Loading chat history...</p>
 				</div>
 				<!-- 1.21.4: a form for the command picked from the Commands list (ServerApp.openChatBuilder) -->
 				<div id="chat-builder" class="hidden shrink-0 mb-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded p-3 shadow-sm max-h-[50vh] overflow-y-auto"></div>
@@ -490,7 +492,7 @@
 
     <!-- Dashboard: shown when no server is selected -->
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="dashboard">
-        <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
+        <header class="p-4 md:p-6 md:pr-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
                 <h2 id="dash-title" class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white truncate">Dashboard</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 truncate"><span id="dash-subtitle">Loading...</span> <span data-help="dashboard"></span></p>
@@ -505,7 +507,7 @@
 
     <!-- Cluster (master only): the servers of every panel in the cluster -->
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="cluster-view">
-        <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
+        <header class="p-4 md:p-6 md:pr-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
                 <h2 id="cluster-title" class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Cluster</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><span id="cluster-subtitle">Loading...</span> <span data-help="cluster"></span></p>
@@ -517,7 +519,7 @@
 
     <!-- Port forwarding (admins): what to set up on the internet router, per server and cluster member -->
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="ports-view">
-        <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
+        <header class="p-4 md:p-6 md:pr-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
                 <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Port forwarding <span data-help="ports"></span></h2>
                 <p id="ports-subtitle" class="text-sm text-gray-500 dark:text-gray-400 mt-1">What to set up on your internet router so players outside your home can join.</p>
@@ -529,7 +531,7 @@
 
     <!-- World library (admins, 1.31): saved worlds, kept apart from any server (core/worldlib.py) -->
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="worlds-view">
-        <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
+        <header class="p-4 md:p-6 md:pr-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
                 <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">World library <span data-help="worldlib"></span></h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Saved worlds, kept apart from any server and never pruned. Put one into a server, or start a new server with it.</p>
@@ -541,7 +543,7 @@
 
     <!-- Join pages (admins): a public page per server that tells players how to join -->
     <main class="flex-1 flex flex-col min-h-0 min-w-0 bg-gray-50 dark:bg-gray-900 hidden" id="join-view">
-        <header class="p-4 md:p-6 md:pr-32 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
+        <header class="p-4 md:p-6 md:pr-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center gap-4">
             <div class="min-w-0">
                 <h2 id="join-title" class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Public pages <span data-help="join"></span></h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">A public page per server that tells players how to join. Nothing is public until you turn it on.</p>
@@ -570,7 +572,7 @@
             <h3 class="text-sm font-bold text-gray-300">Live Action Console <span id="console-node" class="font-normal text-gray-400"></span> <span data-help="console"></span></h3>
             <button onclick="ServerApp.toggleConsole(false)" class="text-gray-400 hover:text-white font-bold px-2">❌ Close</button>
         </div>
-        <div class="p-4 overflow-y-auto flex-1 font-mono text-xs text-green-400 whitespace-pre-wrap" id="console-output">
+        <div class="p-4 overflow-y-auto flex-1 font-mono text-xs text-green-400 whitespace-pre-wrap" id="console-output" translate="no">
             Loading logs...
         </div>
     </div>

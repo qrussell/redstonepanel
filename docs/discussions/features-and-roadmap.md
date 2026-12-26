@@ -188,7 +188,8 @@ people's worlds first**, and use systemd rather than reinventing it.
 - A **CurseForge** browser in the panel, with your own API key.
 - Adopting a node over SSH, and finding panels on the LAN.
 - **Velocity** proxy support for networks across nodes.
-- Translations, once a contributor offers one.
+- More languages, once someone offers to check one (1.44 brings Spanish, Portuguese, German and
+  French; [translating](https://github.com/qrussell/redstonepanel/blob/main/docs/maintainers/translating.md)).
 
 ### Not planned (and why)
 - **Docker mode:** running servers as plain systemd services is the reason the panel

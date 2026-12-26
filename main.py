@@ -110,7 +110,7 @@ def _page(name):
     if not hit or hit[0] != mtime:
         with open(path, encoding="utf-8") as f:
             html = f.read()
-        for asset in ("/static/js/app.js", "/static/js/dialogs.js", "/static/js/invites.js", "/static/js/chat-commands.js", "/static/js/propfile.js",
+        for asset in ("/static/js/i18n.js", "/static/js/app.js", "/static/js/dialogs.js", "/static/js/invites.js", "/static/js/chat-commands.js", "/static/js/propfile.js",
                       "/static/css/tailwind.css"):
             # the version and the file's own content: a rebuild with the same version number (a test
             # build) still gets a new address, so no browser or Cloudflare cache keeps the old file
@@ -131,6 +131,27 @@ def index_page():
 @app.get("/static/login.html", include_in_schema=False)
 def login_page():
     return HTMLResponse(_page("login.html"), headers={"Cache-Control": "no-cache"})
+
+# 1.44: a language's strings as a script, for static/js/i18n.js to load before the page draws.
+# static/i18n/<lang>.json is the translators' file; this wraps its "strings" in a call. No sign-in
+# needed: the sign-in page is translated too, and the strings are the panel's own public text.
+_LANG_RE = re.compile(r"^[a-z]{2,3}(?:-[A-Z]{2})?$")
+_lang_cache = {}
+
+@app.get("/static/i18n/{lang}.js", include_in_schema=False)
+def language_strings(lang: str):
+    path = os.path.join(STATIC_DIR, "i18n", lang + ".json")
+    if not _LANG_RE.match(lang) or not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="No such language")
+    mtime = os.path.getmtime(path)
+    hit = _lang_cache.get(lang)
+    if not hit or hit[0] != mtime:
+        with open(path, encoding="utf-8") as f:
+            strings = json.load(f).get("strings", {})
+        # "</" can't end the script early: json.dumps leaves "/" alone, so escape it
+        body = "RP_I18N.load(" + json.dumps(strings, ensure_ascii=False).replace("</", "<\\/") + ");\n"
+        hit = _lang_cache[lang] = (mtime, body)
+    return Response(hit[1], media_type="application/javascript; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 

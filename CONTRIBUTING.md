@@ -17,6 +17,8 @@ are all welcome.
 - **Ideas and questions:** use [Discussions](https://github.com/qrussell/redstonepanel/discussions).
   For a bigger change, start a discussion first so we can agree on the approach before you
   write the code.
+- **Translations:** fix a translation or add a language by editing one file under `static/i18n/`;
+  see [translating the panel](docs/maintainers/translating.md).
 - **Help from an AI assistant:** every release has `redstonepanel-ai-skill.zip`, a skill that helps an
   assistant set the panel up with you and write good bug reports and feature requests
   ([how to use it](docs/guide/guides/ai-assistant.md)).
