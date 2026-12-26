@@ -1,6 +1,6 @@
 # Minecraft chat in Discord, and server commands from Discord
 
-Status: **1.34 built** (feature/discord-chat), **1.35 built** (feature/discord-commands) · Slots: **1.34** chat bridge, **1.35** commands from Discord ·
+Status: **released**: chat bridge in 1.34.0, commands in 1.35.0 (3 Dec 2026) · Slots: **1.34** chat bridge, **1.35** commands from Discord ·
 Written 30 Nov 2026
 
 Asked for by Quentin on 30 Nov 2026: "What about optional chat messages coming from the server in
