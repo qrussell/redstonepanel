@@ -94,7 +94,7 @@ Same rule as 1.29: the master serves join pages and only the master faces the in
 
 - A node's map web server listens on the node's `127.0.0.1` too. The master's join site passes
   `/map/<id>/...` for a node's server to a new read-only node route
-  `GET /api/servers/{name}/map/raw/{path}` through `cluster_client.open_proxy` (streams, like
+  `GET /api/servers/{name}/map/raw/{path}` (as built: `GET /api/cluster/maps/{name}/{path}`, core/mapsite.py) through `cluster_client.open_proxy` (streams, like
   player packs), and the node passes it to its local map or serves the files. The route goes on
   the node token allowlist as GET-only; `tests/test_cluster.py` covers it.
 - A node's own panel shows its own maps the same way, for people signed in to the node.
@@ -209,7 +209,7 @@ doesn't allow the panel to download it for people), bedrock-viz (behind on new v
   dropped for join visitors when players are hidden; static serving confined to the map folder and
   refusing symlinks; `Content-Encoding` on `.gz` files; schedule skipped when the world hasn't
   changed; refused when the disk is short (Bedrock); backup excludes; node allowlist GET-only.
-- **End to end** (`packaging/test/test-world-map.sh`, systemd containers): Paper with BlueMap from
+- **End to end** (`packaging/test/test-world-map.sh`, planned, not written yet; systemd containers): Paper with BlueMap from
   Modrinth, map opens through the join site, the plugin's port not reachable from outside, server
   stopped then map still served from files; vanilla world drawn by the standalone renderer; a
   cluster where the master's join site shows a node's map. Needs Modrinth, GitHub and Mojang

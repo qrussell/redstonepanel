@@ -285,6 +285,50 @@ def _published(c):
     return sorted(out)
 
 
+# Sockets that give whoever can write to them control of a container runtime, which is root on
+# this machine, and folders that hold them
+_SOCKETS = ("docker.sock", "podman.sock", "containerd.sock", "crio.sock")
+
+
+def _socket_path(path):
+    path = os.path.normpath(str(path or "")) if path else ""
+    return bool(path) and (os.path.basename(path) in _SOCKETS or path in paths.RUNTIME_SOCKET_FOLDERS)
+
+
+def risks_of(c):
+    """What lets this container control the machine it runs on, from its inspect answer:
+    "privileged" (--privileged) and "socket" (Docker's, Podman's or containerd's socket, or a
+    folder holding one, mounted in). The docker.md Security rule: such a container can be
+    managed in place, and its Security card says so."""
+    hc = c.get("HostConfig") or {}
+    out = []
+    if hc.get("Privileged"):
+        out.append("privileged")
+    paths_in = []
+    for m in c.get("Mounts") or []:
+        if isinstance(m, dict) and m.get("Type", "bind") == "bind":
+            paths_in += [m.get("Source"), m.get("Destination")]
+    for b in hc.get("Binds") or []:
+        paths_in += str(b).split(":")[:2]
+    if any(_socket_path(p) for p in paths_in):
+        out.append("socket")
+    return out
+
+
+def risks(server):
+    """risks_of() the container `server` manages in place, read again each time (a Compose `up`
+    can change it); the risks seen when it was taken over when the runtime doesn't answer.
+    None when the server isn't a container taken over."""
+    rec = record(server)
+    if not rec:
+        return None
+    try:
+        c = rt.inspect(rec["runtime"], rec["id"])
+    except (CommandError, OSError):
+        c = None
+    return risks_of(c) if c is not None else list(rec.get("risks") or [])
+
+
 def manage(runtime, cid, actor="?"):
     """Hands a found container to the panel in place. Returns {"name", "port", "folder"}."""
     c, info = dockerimport._find(runtime, cid)
@@ -310,7 +354,7 @@ def manage(runtime, cid, actor="?"):
                         "service": labels.get("com.docker.compose.service")} if info.get("compose") else None),
            "autopause": str(env.get("ENABLE_AUTOPAUSE", "")).lower() == "true"
            or str(env.get("ENABLE_AUTOSTOP", "")).lower() == "true",
-           "at": int(time.time()), "by": actor}
+           "risks": risks_of(c), "at": int(time.time()), "by": actor}
     if not _FOLDER_RE.match(folder):
         manager._release_name(name)
         raise TakeoverError(f"The servers folder {manager.servers_root()} has a character a unit can't use.")

@@ -1,6 +1,6 @@
 # Containers: Minecraft servers in Docker or Podman, and the panel in Docker for Mac
 
-Status: **plan, revised 16 Dec 2026 after review; go given 16 Dec 2026** (groundwork first, recommended choices) · Slots
+Status: **released**: 1.40.0 (Java servers in containers), 1.41.x (panel image, import, manage in place), 1.42.0 (Bedrock in containers); plan revised 16 Dec 2026 after review, go given 16 Dec 2026 (groundwork first, recommended choices) · Slots
 **1.40 to 1.43** (after 1.39.2), with groundwork first · Free core
 
 Asked for by Quentin:
@@ -223,7 +223,7 @@ same folder in `/opt`, the same downloads, updates, mods and backups. The contai
 and the walls around it:
 
 - Image: Docker's official `eclipse-temurin:<N>-jre` for the Java the version needs, amd64 and
-  arm64, pinned by digest. The pins live in `packaging/images/Dockerfile` (`FROM` lines only, never
+  arm64, pinned by digest. The pins live in `core/images/Dockerfile` (`FROM` lines only, never
   built) so Dependabot's docker updates and a CI check catch new Java security fixes between panel
   releases; the panel reads the digests from it. A failed pull (Docker Hub's rate limit, no network)
   is shown plainly and nothing is half made. 32-bit ARM (armv7) hides the container choice.
@@ -516,7 +516,7 @@ gets a normal service, and the move's summary says so.
 
 - **Nobody can pass Docker or Podman an image name, a mount or an option through the panel or its
   API.** Control of either is root on the machine. Images come from a fixed, digest-pinned list
-  (`packaging/images/Dockerfile`), and a request carries only a server name, a container ID, a runtime from a fixed list, or a
+  (`core/images/Dockerfile`), and a request carries only a server name, a container ID, a runtime from a fixed list, or a
   yes/no.
 - The `minecraft` account is never put in the `docker` group. Units talk to Docker or Podman as root,
   and the game runs as `minecraft` (or the image's own account for taken-over containers). Rootless
@@ -526,7 +526,9 @@ gets a normal service, and the move's summary says so.
   returns ""). `run_as()` has to answer with the game's account, with a test, before anything else
   is built.
 - Privileged containers, or ones that mount the Docker socket, can be taken over but are flagged on
-  the Security card.
+  the Security card. *As built:* `takeover.risks_of()` (Privileged, or a bind of a runtime socket or a
+  folder holding one), recorded at takeover and read again from the runtime for each check; the
+  card's **Its container can take over this machine** (warning, an error when the server is public).
 - Environment variables can hold passwords and API keys. The API returns only the few names the panel
   understands, never the whole list, and never a password.
 - Host networking means a container isn't cut off from the network, and the manual must say so. It
@@ -624,7 +626,7 @@ Items 2 and 3 are built in draft MR !390.
 - `core/uninstall.py`, `core/doctor.py`: container servers.
 - `core/cluster.py`: the API constants, `hello()` fields, `NODE_ROUTES`; `core/transfer.py`: the
   runtime in a move's metadata.
-- `packaging/images/Dockerfile`: the digest pins (never built; read by the panel and Dependabot).
+- `core/images/Dockerfile`: the digest pins (never built; read by the panel and Dependabot).
 - 1.41: `core/platform/container/` (services, console, firewall, packages, system, certs, terminal
   and tunnel over the Docker API through the socket: stdlib HTTP over a Unix socket, no new package),
   a container branch in `core/platform/paths.py`, the 47-place audit; `packaging/docker/Dockerfile`
@@ -685,7 +687,8 @@ gains a choice (the screenshot rule). 1.41 adds a Mac install guide and a panel-
   decisions, `launch()` giving the same answers as the old `ExecStart` readers, the socket filter
   refusing host binds and privileged creates, the `container` platform side against a fake Docker
   API.
-- `packaging/test/test-containers.sh`: Docker and Podman inside the systemd test container with
+- `packaging/test/test-containers.sh` (planned, not written yet; built instead: `test-bedrock-containers.sh`,
+  `test-takeover.sh`, `test-published-ports.sh`, `test-image.sh`, `test-import.sh`): Docker and Podman inside the systemd test container with
   stand-in images. Create, switch and switch back, import and failed import, take over and undo, stop
   while saving, the command killed, restart by hand, the runtime restarted (also with
   `live-restore`), reboot, an OOM, a Compose-style replacement, removing the panel with servers kept

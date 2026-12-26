@@ -1,6 +1,6 @@
 # Web addresses through Cloudflare Tunnel, set up by the panel
 
-Status: **built (Quentin's go 28 Nov 2026), not released**; what changed from this plan is in the roadmap's As built · Target: 1.29 (after 1.28 Sign in with Discord) ·
+Status: **released in 1.29.0 (28 Nov 2026)**; what changed from this plan is in the roadmap's As built · Target: 1.29 (after 1.28 Sign in with Discord) ·
 Written 27 Nov 2026
 
 Asked for by Quentin on 27 Nov 2026: once `cloudflared` runs on the machine, the panel should set
@@ -262,7 +262,7 @@ version works, only its sign-in limit counts the master's address. Tests: `tests
 
 ## Tests
 
-- **Unit** (`tests/test_cloudflaretunnel.py`), against a stand-in Cloudflare API: rules merged
+- **Unit** (`tests/test_cftunnel.py`), against a stand-in Cloudflare API: rules merged
   with the admin's own kept and the catch-all last; Remove takes only the panel's rules and
   records; a name outside the domain or held by someone else's record refused; missing permissions
   named; token never in any reply or log; reading account and tunnel from a token without keeping

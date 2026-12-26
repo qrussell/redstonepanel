@@ -252,7 +252,7 @@ and a person may use a different name on each server.
   renamed server's names follow it.
 - Channels: a group with one server is named after the server; an existing channel picked for a
   group is used and its permissions left alone.
-- `tests/test_discordaccess.py`: Member for all, own roles only, groups (Ages 10-16 and Adults),
+- `tests/test_discordlist.py`: Member for all, own roles only, groups (Ages 10-16 and Adults),
   and mixes give the right roles per server, channels, categories, whitelist rules and invites;
   a server with no join page is listed with the right address; **Same as Discord access** pages
   follow, Custom pages are left alone; removed, renamed and moved servers; the too-low bot role
