@@ -11,11 +11,26 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
+**The panel in your language (1.44).** A language menu on the sign-in page and in the panel's
+corner, Automatic by default (your browser's language), with **Spanish, Portuguese (Brazil),
+German and French** first. The English text stays the key, so nothing in the panel has to be
+rewritten, and each person's choice is kept in their own browser. Join pages, the Community page,
+Discord messages and the manual stay in English for now; more languages come once someone offers
+to check one.
+
 **Docker and Podman, next steps.** 1.40 runs a Java server in its own container, 1.41 brings the
 panel image, import and manage in place, 1.42 runs Bedrock servers in containers, and 1.43 adds
-Docker Desktop on Windows panels and published ports for the panel image. Next: one Bedrock server
-per Windows PC in Docker, then publishing the panel image on Docker Hub.
+Docker Desktop on Windows panels and published ports for the panel image. Next:
+
+- one Bedrock server per Windows PC in Docker Desktop (built, being tested);
+- the Security card flags a container managed in place that is privileged or can reach Docker
+  itself, since it can take over the machine (built, waiting for review);
+- manage in place for Bedrock containers, and maps drawn as the container's own account;
+- the panel image on Docker Hub, besides GitHub's registry.
+
 [The plan](../design/docker.md).
+
+Everything the panel does today, and all of the planned items in one list: [Features](Features.md).
 
 ## Recently shipped
 
@@ -48,10 +63,10 @@ One row per release, newest first. The full notes are in
 | 1.35.2 | 3 Dec | **Updates from the master**: each node's card shows whether a newer version is available, with **Check for updates** and **Update now**. |
 | 1.35.1 | 3 Dec | **`/mc` in a server's own channel** runs on that channel's server, with no server to pick. |
 | **1.35.0** | 3 Dec | **Commands from Discord.** `/mc` lets people you choose set a game rule, difficulty, time, weather, a game mode, kick, the whitelist and (only where you allow it) op, from Discord. Each server allows its own commands, who may use them follows the panel's permissions, and every command is logged. |
-| 1.34.1 | 3 Dec | **Chat in Discord on cluster nodes** works in both directions. |
 | 1.34.4 | 3 Dec | **Basics first in Panel Settings**: the first tab has only what the panel needs to host a server, and the advanced features are on other tabs, closed until opened. |
 | 1.34.3 | 3 Dec | **Setup help**: an empty allow list is flagged, Discord says why a message was refused, and a pfSense or OPNsense router gets the Bedrock tip. |
 | 1.34.2 | 3 Dec | **Nodes stay in the server list**: the listing is faster and a missed answer no longer drops a node, and Open on router works with several network adapters, and Discord chat reads properly in Bedrock on Windows. |
+| 1.34.1 | 3 Dec | **Chat in Discord on cluster nodes** works in both directions. |
 | **1.34.0** | 3 Dec | **Minecraft chat in Discord.** Each server's chat in its Discord channel, and with Both ways Discord's back into the game, on Java and Bedrock, with nothing installed on the server. Live Chat in the panel shares the conversation. On a cluster, channel names say which machine a server is on. |
 | 1.33.4 | 2 Dec | **Open on router (UPnP)** forwards each machine's ports for you, with another outside port when one is taken; a proxy switch for Java names. |
 | 1.33.3 | 2 Dec | **Bedrock chat reaches Live Chat** again, with a Set up chat button. |
@@ -85,12 +100,14 @@ close the gaps people most often notice when choosing a panel.
 | ~~**Server list in Discord**~~ *(released in 1.32)*: the panel's bot keeps a #servers channel with one message per server that has a join page (status, players, address, Join page link, Start and Register buttons), updated by itself. Members register their Java or Bedrock name right on a server's message to be whitelisted there, one name per server. Access by Discord role, with or without join pages: a **Member** role for every server, groups of servers (for example Ages 10-16 and Adults), a role per server, or a mix. Servers whose join page is for some Discord roles go in a channel only those roles can see. | Communities keep a #servers channel by hand, and it goes stale. |
 | ~~**Security checks**~~ *(released in 1.33)*: each server's Overview gets a Security card that flags the whitelist (allowlist) off, online-mode off, a weak RCON password or RCON open in the firewall, the management server open beyond the machine and Log4Shell on old Java versions. How serious each one is depends on whether the server can be reached from the internet. **Fix** buttons turn the whitelist on (adding ops and recent players first), set a strong RCON password or close RCON's port; admins can **Accept risk** with a note, and it shows again if anything changes. Errors go to Needs attention and a webhook. | A server on the internet with its whitelist off, or RCON open with a tutorial's password, is the most common way small servers get griefed. |
 | ~~**Discord two-way bridge**~~ *(released in 1.34)*: game chat to a Discord channel and back, Java and Bedrock, with nothing installed on the server. | Builds on the panel's own bot. |
-| **Invite links and Send invite:** each Discord invite gets a type: **Auto member** for friends, **Approve by hand** (a lobby until a moderator approves) or **Onboarding + approve** for a public post, or **Join only**. A join page can show a button for your Discord server, one for the server's own channel, or both, each picking one of these links (or a custom link), and **Send invite** opens your email app with the invite written. Public links can ask a few written questions first (**Apply to join**). | Communities want one public link that waits for approval and private links that let friends straight in. |
+| **Send invite for helpers** with the Players permission, on that server's own page. | Today only admins can send an invite. |
+| **Windows on ARM.** | The Windows version runs on x86-64 PCs only. |
+| ~~**Invite links and Send invite**~~ *(released in 1.36)*: each Discord invite gets a type: **Auto member** for friends, **Approve by hand** (a lobby until a moderator approves) or **Onboarding + approve** for a public post, or **Join only**. A join page can show a button for your Discord server, one for the server's own channel, or both, each picking one of these links (or a custom link), and **Send invite** opens your email app with the invite written. Public links can ask a few written questions first (**Apply to join**). | Communities want one public link that waits for approval and private links that let friends straight in. |
 
 ## Later, when someone asks for it
 
 - A **CurseForge** browser in the panel, using your own CurseForge API key.
-- Adopting a node over SSH, and finding panels on the LAN.
+- Adopting a node over SSH (finding panels on the LAN shipped in 1.16.13).
 - **Velocity** proxy support for networks across nodes.
 - More languages, once someone offers to check one (1.44 brings Spanish, Portuguese, German and
   French; [translating](https://github.com/qrussell/redstonepanel/blob/main/docs/maintainers/translating.md)).

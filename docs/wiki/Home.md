@@ -58,6 +58,8 @@ through; the panel opens in your browser. Details in [On Windows](../guide/guide
 - **Security:** Linux, Windows or panel accounts with roles, passkeys, optional two-factor
   sign-in, HTTPS, optional trusted-LAN access.
 
+The whole list, with what's planned next: [Features](Features.md).
+
 ## Help and feedback
 
 - Chat, quick questions and release announcements: the

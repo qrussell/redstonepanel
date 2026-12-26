@@ -11,7 +11,7 @@ redstonepanel-ai-skill.zip is always the newest one.
 The zip holds one folder, redstonepanel/, with:
   SKILL.md and references/*.md   from packaging/ai-skill/redstonepanel/ ({{VERSION}} = the panel's version)
   references/guide/              the user guide (docs/guide/, Markdown only; pictures stay online)
-  references/wiki/               the overview pages (How it works, Architecture, FAQ, Roadmap)
+  references/wiki/               the overview pages (How it works, Architecture, FAQ, Features, Roadmap)
 
 The version comes from debian/changelog. The zip is reproducible (fixed times, sorted names).
 Standard library only.
@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "packaging", "ai-skill", "redstonepanel")
 GUIDE = os.path.join(ROOT, "docs", "guide")
 WIKI = os.path.join(ROOT, "docs", "wiki")
-WIKI_PAGES = ("How-It-Works.md", "Architecture.md", "FAQ.md", "Roadmap.md")
+WIKI_PAGES = ("How-It-Works.md", "Architecture.md", "FAQ.md", "Features.md", "Roadmap.md")
 SLUG = "redstonepanel"
 ZIP_NAME = "redstonepanel-ai-skill.zip"
 
