@@ -485,6 +485,9 @@ and its nodes. Read the [release notes](release-notes/v1.16.0.md), or
 - a world library (1.31): save, switch, upload and reuse worlds apart from any server
 - **Open on router** (1.33.4): the panel makes the router's port forwards itself with UPnP
 
+The same list by area, with what's planned next (such as the panel in other languages in 1.44):
+[Features](docs/wiki/Features.md) and the [Roadmap](docs/wiki/Roadmap.md).
+
 The panel is a FastAPI app with a plain HTML/JavaScript front end. It ships as an
 `Architecture: all` Debian package for **Ubuntu 24.04, 26.04 and 26.10, Linux Mint 22 and 23,
 Debian 13 and 64-bit Raspberry Pi OS**, on x86-64 and ARM64 machines.

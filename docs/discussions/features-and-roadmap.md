@@ -1,5 +1,11 @@
 # RedstonePanel: what it does today, and what's coming next
 
+> **Update (26 Dec 2026):** this post was written for 1.16.1. Everything the panel does today, and
+> everything planned (including the panel in Spanish, Portuguese, German and French in 1.44), is
+> kept up to date on the wiki's
+> [Features](https://github.com/qrussell/redstonepanel/wiki/Features) and
+> [Roadmap](https://github.com/qrussell/redstonepanel/wiki/Roadmap) pages.
+
 Hi everyone 👋
 
 RedstonePanel is a web panel for running Minecraft servers on your own Ubuntu machine. Each
@@ -192,8 +198,9 @@ people's worlds first**, and use systemd rather than reinventing it.
   French; [translating](https://github.com/qrussell/redstonepanel/blob/main/docs/maintainers/translating.md)).
 
 ### Not planned (and why)
-- **Docker mode:** running servers as plain systemd services is the reason the panel
-  exists.
+- **Requiring Docker:** servers stay plain services by default. *(Since 1.40 a server can
+  run in a Docker or Podman container if you choose, and 1.41 added the panel as a Docker
+  image.)*
 - **Load balancing or auto-migration:** a Minecraft server is one stateful process.
   Moving a server by choice (1.16) covers the real need.
 - **Multi-tenant hosting or paid tiers:** it's an MIT project with one developer.

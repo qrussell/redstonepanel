@@ -1,6 +1,6 @@
 # RedstonePanel roadmap
 
-Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.43.0 (25 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) with one join pages address (1.33.1) and clearly named join page addresses (1.33.2) and Bedrock chat reaching the panel (1.33.3) and forwards made on the router with UPnP and a switch for a proxy that routes Java by name (1.33.4) and Minecraft chat in Discord (1.34) and commands from Discord (1.35) with updating nodes from the master (1.35.2) and invite links (1.36) and help links (1.37) and the Community page (1.38) with its follow-ups (1.38.4, 1.38.5, 1.38.6, 1.38.7) and one-click sign-in from the Windows Start menu (1.38.8) and opening hours (1.39) with a Windows update fix (1.39.1) and a Windows roll back fix (1.39.2) and servers in Docker or Podman containers (1.40) and the panel in Docker with importing and managing Minecraft containers (1.41) with New server and RCON fixes (1.41.1) and this machine's address for a panel in Docker with a server list that refreshes itself (1.41.2) and an AI assistant skill with every release (1.41.3) and Bedrock servers in containers (1.42) and Docker on Windows panels (1.43) shipped, with proposed additions below · Author: Quentin Russell
+Status: planning · Written after 1.5.0 (17 Nov 2026), updated for 1.43.0 (25 Dec 2026) and the 1.44 languages plan (26 Dec 2026), with the release order revised the same day: moving servers between cluster members, a first-run setup guide, kick and ban with the redstone branding, a folding server list, two-factor sign-in (1.16.7), backups on another node (1.16.8), newer Ubuntu, Debian, ARM64 and Raspberry Pi (1.16.9), a phone-friendly panel (1.16.10), backups off the machine without a cluster (1.16.11) Bedrock auto-updates and update alerts (1.16.12) pre-copy and LAN discovery (1.16.13) a port forwarding guide (1.16.14), performance (1.17), crash explanations (1.17.1), Advanced options on New server (1.17.2), per-server permissions and SFTP (1.18), changing a server's type or version (1.19) Forge, NeoForge, Quilt, Purpur and modpacks (1.20) the groundwork for Windows (1.21) a servers folder you choose (1.21.1), a one-click light/dark switch (1.21.2), finding servers set up outside the panel (1.21.3), quick commands in Live Chat (1.21.4), join pages (1.21.5), player packs (1.21.6) a Visual Editor for settings files (1.21.7) security fixes from code scanning (1.21.8) join pages through a proxy (1.21.9) a terminal in the panel (1.21.10) the Windows preview (1.22) the whole single machine on Windows (1.23) a port check (1.23.1) removing the panel safely (1.23.2) and mixed Linux and Windows clusters with Windows Hello sign-in (1.24) with its Windows cluster fixes (1.24.1), API tokens, Start at boot and Open dashboard signed in (1.25), sleep mode with Start on the join page (1.26), a Discord /start command (1.27), and Sign in with Discord, join pages by permission and Whitelist by Discord (1.28) with an Open dashboard fix (1.28.1), and web addresses through Cloudflare Tunnel set up by the panel, with node dashboards, server names and Panel Settings in tabs (1.29) with a host name per machine (1.29.1) and nodes at other places on Port forwarding (1.29.2) and whole Bedrock backups (1.29.3), and a world map for every server (1.30) with a map timer fix (1.30.1) and a world library (1.31) and a server list in Discord with Discord access (1.32) with the master's name in the server list and Whitelist by Discord turning the whitelist on (1.32.1) and security checks for each server (1.33) with one join pages address (1.33.1) and clearly named join page addresses (1.33.2) and Bedrock chat reaching the panel (1.33.3) and forwards made on the router with UPnP and a switch for a proxy that routes Java by name (1.33.4) and Minecraft chat in Discord (1.34) and commands from Discord (1.35) with updating nodes from the master (1.35.2) and invite links (1.36) and help links (1.37) and the Community page (1.38) with its follow-ups (1.38.4, 1.38.5, 1.38.6, 1.38.7) and one-click sign-in from the Windows Start menu (1.38.8) and opening hours (1.39) with a Windows update fix (1.39.1) and a Windows roll back fix (1.39.2) and servers in Docker or Podman containers (1.40) and the panel in Docker with importing and managing Minecraft containers (1.41) with New server and RCON fixes (1.41.1) and this machine's address for a panel in Docker with a server list that refreshes itself (1.41.2) and an AI assistant skill with every release (1.41.3) and Bedrock servers in containers (1.42) and Docker on Windows panels (1.43) shipped, the panel in other languages (1.44) planned, with proposed additions below · Author: Quentin Russell
 
 The public summary of this plan is [docs/wiki/Roadmap.md](../wiki/Roadmap.md); keep the two in
 step when either changes.
@@ -27,6 +27,9 @@ targets, not promises.
   for it, not because a competitor has it.
 
 ## What already exists (1.17)
+
+The current list of everything the panel does, and everything planned, is
+[Features](../wiki/Features.md). The paragraph below is the list as it stood at 1.17, kept for history.
 
 Java (vanilla, Paper, Fabric, any release, the right Java per server) and Bedrock servers
 as systemd units with `Restart=on-failure`, templates,
@@ -3279,6 +3282,20 @@ runtimes. Found on the Superman test: the port checks read only the last cgroup 
 own Java looked like another program (restart refused, RCON moved); `_cgroup_unit` now maps Podman's libpod-payload
 and Docker's rp_ slice back to the server. Bedrock stays a service (choice 5). Guide: Choosing how a server runs.
 
+### After 1.43: Docker and Podman follow-ups *(planned)*
+
+Agreed with Quentin on 18 Dec 2026 ("start on these"); what is left after 1.43.0:
+
+- **Bedrock in Docker Desktop on Windows panels** (draft !425): Linux's `bedrock_server` in the
+  container, one Bedrock server per Windows panel when one is in Docker (UDP 7551 can't be shared).
+  Built; tested on Superman, waiting for a last check.
+- **Security card for risky managed containers** (!430): a container managed in place that is
+  privileged or mounts the Docker or Podman socket is flagged, as [docker.md](docker.md)'s Security
+  section asks. Built, waiting for review.
+- **Manage in place, part 2:** map tools run as the container's owner, and Bedrock containers.
+- **Docker Hub:** publish the panel image there too, besides ghcr.io. Last, since it needs
+  Quentin's Docker Hub account and token.
+
 ### 1.43.0: Docker on Windows panels, published ports, managed-container follow-ups *(25 Dec 2026)*
 
 **!421:** Java servers in Docker Desktop on Windows panels: the server stays its own Windows service whose unit runs
@@ -3437,7 +3454,8 @@ until it's agreed.
   asking; the browser redeems it only from loopback at a `localhost` address. Two-factor is still
   asked; on by default, with a switch under Sign-in. Plan, security and tests:
   [start-menu-sign-in.md](start-menu-sign-in.md).
-- **Reach the master panel through a Cloudflare Tunnel** (opt-in). Today a panel on the
+- ~~**Reach the master panel through a Cloudflare Tunnel**~~ *(released in 1.29, set up by the
+  panel with an API token; plan: [cloudflare-tunnel.md](cloudflare-tunnel.md))* (opt-in). Today a panel on the
   internet needs a port opened or forwarded to 8443 and a certificate (1.15.0). With
   `cloudflared`, the machine makes an outbound connection to Cloudflare, and the panel is
   served at a hostname like `panel.example.com` with Cloudflare's certificate. No inbound port
@@ -3470,6 +3488,9 @@ until it's agreed.
 - ~~**Player actions:** kick, ban and unban with a ban list per server~~ *(shipped in
   1.16.2, item 14 above)*. Still proposed: on a cluster master, apply a whitelist change to
   several servers at once.
+- **Send invite for helpers:** 1.36 built **Send invite** for admins only
+  (`/api/settings/discord-access/send-invite`); its plan gave it to anyone with the Players
+  permission on that server. A per-server route would close the gap.
 - **Scheduled commands and announcements:** a list of commands per server on a schedule
   (`redstonepanel-command@.timer`), for messages, `save-all` or event toggles.
 - ~~**Version update alerts.**~~ *Scheduled with automatic Bedrock updates as 1.16.12 (item 20).*
@@ -3514,6 +3535,7 @@ until it's agreed.
   (item 23).*
 - ~~**Ubuntu 26.04 and 26.10, Debian 13 and ARM64 (Raspberry Pi)** for Java servers.~~ *Scheduled as
   1.16.9 (item 17 above).*
+- **Windows on ARM.** The Windows version is x86-64 only; 1.21 to 1.24 said it comes later.
 
 **For players**
 
@@ -3540,7 +3562,8 @@ until it's agreed.
   On a cluster the master lists every node's servers. Plan:
   [discord-server-list.md](discord-server-list.md). *Size: about three weeks. No new
   dependencies; Linux and Windows.*
-- **Minecraft chat in Discord, and server commands from Discord** (Quentin, 30 Nov 2026): a
+- ~~**Minecraft chat in Discord, and server commands from Discord**~~ *(released as 1.34 and
+  1.35)* (Quentin, 30 Nov 2026): a
   per-server chat channel, one way or both ways, through the panel's own bot (Java log and RCON,
   Bedrock with the chat relay pack, Linux and Windows), and an allowlisted `/mc` command (game
   rules, game modes, kick, whitelist, op) checked against linked panel accounts and Discord role
@@ -3549,14 +3572,16 @@ until it's agreed.
 
 **Docs and reach**
 
-- A short GIF for the README, and a GitHub Pages site built from `docs/wiki/`
-  if the wiki proves hard to find.
+- A short GIF for the README. ~~A GitHub Pages site~~ *(done: the website at
+  redstonepanel.cielocloud.org is `docs/index.html`, with demo videos)*.
+- **One features list** for people choosing a panel: [Features](../wiki/Features.md) (26 Dec
+  2026), kept up to date with each release alongside this plan.
 
 ## Later (only when asked for)
 
 - A CurseForge browser in the panel, with each admin's own API key (see 1.20 for why it isn't
   planned yet; CurseForge server packs can be uploaded from 1.20).
-- Adopting a node over SSH (fleet.md phase 4) and finding panels on the LAN.
+- Adopting a node over SSH (fleet.md phase 4). Finding panels on the LAN shipped in 1.16.13.
 - Velocity proxy support, for people running a network across nodes.
 - More languages, once someone offers to check one (1.44 brings Spanish, Portuguese, German and
   French; [translating](https://github.com/qrussell/redstonepanel/blob/main/docs/maintainers/translating.md)).

@@ -60,6 +60,7 @@ Ask only what you need, and skip what they've already told you:
 | Something is wrong | [guide/20-troubleshooting.md](references/guide/20-troubleshooting.md), [diagnostics.md](references/diagnostics.md) |
 | A task, by name | [guide/how-do-i.md](references/guide/how-do-i.md) |
 | How it works inside | [wiki/How-It-Works.md](references/wiki/How-It-Works.md), [wiki/Architecture.md](references/wiki/Architecture.md) |
+| Does it do X? Every feature, available and planned | [wiki/Features.md](references/wiki/Features.md) |
 | What's planned, and what isn't | [wiki/Roadmap.md](references/wiki/Roadmap.md) |
 
 Search the guide for the screen or setting name (`grep -ri "sleep mode" references/guide`) rather than

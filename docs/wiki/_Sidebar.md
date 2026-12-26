@@ -4,6 +4,7 @@
 - [🗺️ Architecture](Architecture.md)
 - [🧩 Deployment layouts](../guide/guides/deployment-layouts.md)
 - [❓ FAQ](FAQ.md)
+- [✅ Features](Features.md)
 - [🛣️ Roadmap](Roadmap.md)
 - [🧭 Which guide do I need?](Setup-Guides.md)
 
