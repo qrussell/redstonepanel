@@ -65,10 +65,16 @@ const HELP = {
     'discord-commands': '17-panel-settings.md#commands-from-discord-135',
     troubleshooting: '20-troubleshooting.md',
 };
+// Words the server sends and the panel shows as they are (a server's or service's state). Listed here so
+// they're in the translation files: the page translates them like any other text.
+// i18n-words
+const SERVER_WORDS = ['online', 'offline', 'asleep', 'failed', 'active', 'inactive', 'activating', 'deactivating',
+    'reloading', 'unknown', 'running', 'stopped', 'starting', 'stopping', 'exited', 'dead', 'enabled', 'disabled'];
+// i18n-end
 function helpLink(key, label = 'Help') {
     const page = HELP[key];
     if (!page) return '';
-    return `<a href="${HELP_BASE}${page}" target="_blank" rel="noopener noreferrer" title="Open the manual page for this section (needs the internet)" class="ml-2 text-xs font-normal text-theme underline whitespace-nowrap">? ${label}</a>`;
+    return `<a href="${HELP_BASE}${page}" target="_blank" rel="noopener noreferrer" title="Open the manual page for this section (needs the internet)" class="ml-2 text-xs font-normal text-theme underline whitespace-nowrap">? <span>${label}</span></a>`;
 }
 // Fill the placeholders <span data-help="key"></span> of the static page
 function applyHelpLinks(root = document) {
@@ -435,7 +441,25 @@ const ServerApp = {
                     <div class="accent-menu ${open ? '' : 'hidden'} absolute right-0 top-full mt-1 flex gap-1 p-1.5 rounded-lg shadow-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 z-30">${dots}</div>
                 </div>
                 <button onclick="ServerApp.toggleThemeMode()" title="Switch to ${to} mode" aria-label="Switch to ${to} mode" class="${btn}">${dark ? sun : moon}</button>`;
+            if (window.RP_I18N) el.insertBefore(this.languageMenu(btn), el.firstChild);
         });
+    },
+
+    // 1.44: the language button (a globe) and its menu: Automatic (the browser's language) or one of
+    // the languages the panel has, each in its own words. Choosing one reloads the page in it.
+    languageMenu(btn) {
+        const I = window.RP_I18N, saved = I.saved();
+        const globe = '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
+        const item = (code, name, on) => `<button type="button" role="menuitemradio" aria-checked="${on}" ${code === 'auto' ? '' : `lang="${code}"`} onclick="RP_I18N.setLanguage('${code}')" class="block w-full text-left whitespace-nowrap px-3 py-2 md:py-1.5 rounded text-sm ${on ? 'font-bold text-theme' : 'text-gray-800 dark:text-gray-200'} hover:bg-gray-100 dark:hover:bg-gray-700">${name}</button>`;
+        const wrap = document.createElement('div');
+        wrap.className = 'relative';
+        wrap.innerHTML = `
+            <button onclick="ServerApp.toggleAccentMenu(this)" title="Language" aria-label="Language" aria-haspopup="true" aria-expanded="false" class="${btn}">${globe}</button>
+            <div role="menu" class="accent-menu hidden absolute right-0 top-full mt-1 p-1.5 rounded-lg shadow-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 z-30">
+                ${item('auto', I.t('Automatic (browser language)'), saved === 'auto')}
+                <div translate="no">${I.languages.map(([code, name]) => item(code, name, saved === code)).join('')}</div>
+            </div>`;
+        return wrap;
     },
 
     toggleThemeMode() {
@@ -923,7 +947,7 @@ const ServerApp = {
         this.chatHistoryIndex = -1;
         // Tell the backend, otherwise the next 3-second poll just repaints the old history
         await api(`/api/servers/${this.activeServer.name}/chat/clear`, { method: 'POST' });
-        document.getElementById('chat-history').innerHTML = '<p class="text-gray-500 italic">Chat cleared...</p>';
+        document.getElementById('chat-history').innerHTML = '<p data-chat-note class="text-gray-500 italic">Chat cleared...</p>';
     },
 
     serverKey(srv) {
@@ -960,7 +984,7 @@ const ServerApp = {
         this.lastChatKey = chatKey;
 
         if (!data.messages || data.messages.length === 0) {
-            box.innerHTML = '<p class="text-gray-500 italic">No recent messages...</p>';
+            box.innerHTML = '<p data-chat-note class="text-gray-500 italic">No recent messages...</p>';
             return;
         }
         
@@ -970,12 +994,12 @@ const ServerApp = {
             let colorClass = 'text-gray-800 dark:text-gray-300';
             if (m.startsWith('[Server]')) colorClass = 'text-theme font-bold';
             else if (m.startsWith('* ')) colorClass = 'text-gray-500 dark:text-gray-400 italic';
-            return `<div class="${colorClass}">${esc(m)}</div>`;
+            return `<div translate="no" class="${colorClass}">${esc(m)}</div>`;
         }).join('');
         
         // Append RCON command outputs at the bottom of the chat box
         if (this.rconOutputs && this.rconOutputs.length > 0) {
-            htmlContent += this.rconOutputs.map(out => `<div class="text-blue-600 dark:text-blue-400 font-bold whitespace-pre-wrap mt-3 border-l-2 border-blue-500 pl-2">${esc(out)}</div>`).join('');
+            htmlContent += this.rconOutputs.map(out => `<div translate="no" class="text-blue-600 dark:text-blue-400 font-bold whitespace-pre-wrap mt-3 border-l-2 border-blue-500 pl-2">${esc(out)}</div>`).join('');
         }
         
         box.innerHTML = htmlContent;
@@ -1090,14 +1114,14 @@ const ServerApp = {
 
         // 1. Optimistic UI Update: Display the message instantly
         const box = document.getElementById('chat-history');
-        if (box.innerHTML.includes('No recent messages') || box.innerHTML.includes('Loading chat')) {
+        if (box.querySelector('[data-chat-note]')) {
             box.innerHTML = '';
         }
 
         // Update this line inside sendChat()
 		// Match the format the history endpoint returns, so the line doesn't change on the next poll
 		const displayMsg = msg.startsWith('/') ? `<span class="text-blue-400">[Console]</span> ${this.escapeHtml(msg)}` : `[Server] ${this.escapeHtml(msg)}`;
-		box.innerHTML += `<div class="text-theme font-bold">${displayMsg}</div>`;
+		box.innerHTML += `<div translate="no" class="text-theme font-bold">${displayMsg}</div>`;
         box.scrollTop = box.scrollHeight;
         if (typed) input.value = '';
 
@@ -7660,6 +7684,7 @@ const ServerApp = {
 				<summary class="inline-flex items-center gap-1 cursor-pointer select-none text-theme font-semibold"><span class="rp-hint-caret" aria-hidden="true">▸</span>${label}</summary>
 				<div class="rp-hint-body mt-1.5 pl-3 text-gray-600 dark:text-gray-300 space-y-1.5">${html}</div>
 			</details>`;
+		// i18n-off: search words, not shown
 		// Everyday words people search with that a card's own text may not use (Find a setting)
 		const keys = {
 			name: 'host name sidebar title rename', setup: 'checklist getting started first steps guide',
@@ -7687,6 +7712,7 @@ const ServerApp = {
 			cluster: 'node nodes master machines computers multiple', 'cluster-page': 'node nodes master machines all servers',
 			remove: 'uninstall delete remove', 
 		};
+		// i18n-on
 		// Cards shown open: the Basics tab, plus the Cluster and Remove tabs (one card each); every other card starts closed (Open on its header)
 		const basic = ['name', 'servers-folder', 'connection', 'signin', 'ports', 'backups', 'setup', 'cluster', 'remove'];
 		const card = (id, icon, title, lead, hints, body, extra = '', adv = id && !basic.includes(id) && !extra.includes('link')) => `
@@ -9543,7 +9569,7 @@ const ServerApp = {
 		const services = `
 			<section class="${card} p-4 text-sm">
 				<h3 class="${h3} mb-2">Supporting services</h3>
-				${row('RedstonePanel', ok(p.state === 'active', `${esc(p.state)}${p.uptime ? ', up ' + this.fmtDuration(p.uptime) : ''}${p.memory ? ' · ' + this.fmtBytes(p.memory) : ''}`))}
+				${row('RedstonePanel', ok(p.state === 'active', `<span>${esc(p.state)}</span>${p.uptime ? ', up ' + this.fmtDuration(p.uptime) : ''}${p.memory ? ' · ' + this.fmtBytes(p.memory) : ''}`))}
 				${row('Failed units', svc.failed_units && svc.failed_units.length ? ok(false, svc.failed_units.map(esc).join('<br>')) : ok(true, 'none'))}
 				${svc.java ? row('Java', this.javaRow(svc, servers, d.redacted)) : ''}
 				${row('screen', ok(svc.screen, svc.screen ? 'installed' : 'not installed (Bedrock chat and backups need it)'))}

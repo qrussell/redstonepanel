@@ -235,7 +235,7 @@ Object.assign(ServerApp, {
 		// snapshot section and the Cloudflare name have theirs next to their action buttons)
 		const cards = [...document.querySelectorAll('#join-body > div.' + card.split(' ')[0])];
 		cards.forEach(el => {
-			if (el.classList.contains('sticky') || el.querySelector('[data-save-row]') || el.textContent.includes('A website of your own')) return;
+			if (el.classList.contains('sticky') || el.querySelector('[data-save-row]') || (el.textContent.includes('A website of your own') || (window.t && el.textContent.includes(window.t('A website of your own'))))) return;
 			el.insertAdjacentHTML('beforeend', `<div data-save-row class="flex items-center gap-3 mt-3"><button onclick="ServerApp.saveCommunity(this)" class="px-3 py-2 rounded text-sm font-bold bg-theme hover-bg-theme text-white">Save</button></div>`);
 		});
 	},

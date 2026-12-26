@@ -3390,6 +3390,14 @@ mount or option is ever taken from a request. `docker.io` and `podman` are Sugge
 12 to 15, one per release. Flatpak is not planned (it sandboxes desktop apps; the panel is a root
 service).
 
+### 1.44: the panel in your language *(planned)*
+
+Asked for by Quentin (26 Dec 2026). A language menu on the sign-in page and in the panel's corner,
+Automatic by default (the browser's language), with Spanish, Portuguese (Brazil), German and
+French first. The English text is the key, so the 12,000 lines of `app.js` stay as they are: a
+small script translates whatever the panel draws. Join pages, the Community page, Discord messages
+and the manual stay English for now. Design: [translations.md](translations.md).
+
 ## Groundwork (do alongside, before promoting)
 
 - **Tests for `core/manager.py`.** Deploy, import, remove, restore and port allocation run as
@@ -3550,7 +3558,8 @@ until it's agreed.
   planned yet; CurseForge server packs can be uploaded from 1.20).
 - Adopting a node over SSH (fleet.md phase 4) and finding panels on the LAN.
 - Velocity proxy support, for people running a network across nodes.
-- Translations, once a contributor offers one.
+- More languages, once someone offers to check one (1.44 brings Spanish, Portuguese, German and
+  French; [translating](https://github.com/qrussell/redstonepanel/blob/main/docs/maintainers/translating.md)).
 
 ## Not planned
 
