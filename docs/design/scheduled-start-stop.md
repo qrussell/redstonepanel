@@ -1,6 +1,6 @@
 # Opening hours: scheduled start and stop for each server
 
-Status: **plan, written 6 Dec 2026**, not built (waits for Quentin's go) · Slot **1.39** (after
+Status: **released in 1.39.0 (7 Dec 2026)**; plan written 6 Dec 2026 · Slot **1.39** (after
 1.38.7) · Free core
 
 Asked for by Quentin on 6 Dec 2026 ("Can the Ideas for Scheduled start/stop ... be implemented?"),

@@ -13,7 +13,9 @@ B=http://127.0.0.1:8080; J="Content-Type: application/json"; O="Origin: $B"; C=/
 
 echo "== old-style install in /opt/redstonepanel (systemd unit in /etc, data next to the code)"
 apt-get update -qq
-apt-get install -y -qq python3-fastapi python3-uvicorn python3-python-multipart openssl curl >/dev/null 2>&1
+# Ubuntu 24.04 calls it python3-multipart; Debian 13 and newer Ubuntu python3-python-multipart
+MP=python3-python-multipart; apt-cache show $MP >/dev/null 2>&1 || MP=python3-multipart
+apt-get install -y -qq python3-fastapi python3-uvicorn $MP openssl curl >/dev/null 2>&1
 mkdir -p /opt/redstonepanel
 for f in main.py run.py https_redirect.py core static; do cp -r /src/$f /opt/redstonepanel/; done
 find /opt/redstonepanel -type f -exec sed -i 's/\r$//' {} +

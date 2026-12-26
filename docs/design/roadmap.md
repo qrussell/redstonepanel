@@ -762,7 +762,7 @@ refused joins, so those are Java only.
     - The screenshot demo also takes phone-sized pictures (390 x 844) for the manual.
 
     **How:** Tailwind's responsive classes in `index.html` and the markup `app.js` builds, a
-    `static/manifest.webmanifest` and icons, and a minimal service worker (required for
+    `static/manifest.json` and icons, and a minimal service worker (required for
     installing; it caches nothing). No framework, no new dependency.
 
     **Size:** one to two weeks; the tables and every dialog are most of it.
