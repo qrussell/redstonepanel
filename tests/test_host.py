@@ -220,7 +220,7 @@ class Report(unittest.TestCase):
         self.assertEqual([i["major"] for i in r["services"]["java_installable"]], [8, 11, 17, 25])
         # 19132:19133/udp is open but there's no Bedrock server: only that gets mentioned
         self.assertEqual(r["services"]["firewall"]["leftover"], ["19132:19133/udp"])
-        self.assertEqual([a["level"] for a in r["attention"]], ["info"])
+        self.assertEqual([a["level"] for a in r["attention"]], ["info"], r["attention"])   # says which item, if not
 
     def test_unused_java(self):
         self.servers = [_server("minecraft-bedrock", edition="Bedrock", port="19140", java_required=None,

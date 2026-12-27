@@ -80,7 +80,7 @@ class PhoneMenu(unittest.TestCase):
                 self.assertIn(part, css, path)
 
     def test_footer_is_marked(self):
-        with open(os.path.join(ROOT, "static", "index.html")) as f:
+        with open(os.path.join(ROOT, "static", "index.html"), encoding="utf-8") as f:
             html = f.read()
         self.assertIn('class="rp-sidebar-footer ', html)
         # it comes after the list on a phone by CSS order (the desktop rail holds it), see test_menu_scrolls_as_one

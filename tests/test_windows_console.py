@@ -13,7 +13,7 @@ except (ImportError, AttributeError, OSError):      # the runner only loads on W
 @unittest.skipIf(R is None, "Windows only")
 class BedrockLine(unittest.TestCase):
     def test_discord_chat_becomes_ascii_and_says_the_same(self):
-        sent = C.tellraw(False, "Zoë", "héllo 🎮 \"quoted\" \ back")
+        sent = C.tellraw(False, "Zoë", "héllo 🎮 \"quoted\" \\ back")
         line = R.bedrock_line(sent)
         self.assertTrue(line.isascii())
         start = line.index("{")

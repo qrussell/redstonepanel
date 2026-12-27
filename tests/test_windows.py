@@ -551,7 +551,10 @@ class Installers(unittest.TestCase):
             open(os.path.join(src, "mods", "a.jar"), "w").close()
             os.makedirs(dest)
             os.makedirs(outside)
-            os.symlink(outside, os.path.join(dest, "mods"))
+            try:
+                os.symlink(outside, os.path.join(dest, "mods"))
+            except OSError:                        # Windows without Developer Mode can't make links
+                self.skipTest("this account can't create symbolic links")
             r = system.copy_into(src, dest)
             self.assertEqual(r.returncode, 1)
             self.assertEqual(os.listdir(outside), [])

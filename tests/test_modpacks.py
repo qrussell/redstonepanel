@@ -247,8 +247,11 @@ class ServerPack(unittest.TestCase):
                      ".redstonepanel-server.json": "{}", "variables.txt": "x", "server-icon.png": "png",
                      "server.properties": "motd=Hi\nserver-port=25599\nserver-ip=10.0.0.9\nmax-players=40\n",
                      "defaultconfigs/x.toml": "x", "logs/latest.log": "x"})
-        os.symlink("/etc/passwd", os.path.join(root, "config", "link"))
-        os.symlink("/etc", os.path.join(root, "linked-dir"))
+        try:
+            os.symlink("/etc/passwd", os.path.join(root, "config", "link"))
+            os.symlink("/etc", os.path.join(root, "linked-dir"))
+        except OSError:                        # Windows without Developer Mode can't make links
+            self.skipTest("this account can't create symbolic links")
         staging = tempfile.mkdtemp(dir=TMP)
         staged = P.stage_server_pack(root, staging)
         self.assertEqual(staged["files"], ["mods/a.jar"])

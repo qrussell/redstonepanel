@@ -279,7 +279,10 @@ class Records(unittest.TestCase):
         secret = os.path.join(self.root, "secret.txt")
         with open(secret, "w") as f:
             f.write("You need to agree to the EULA\n")
-        os.symlink(secret, os.path.join(self.base, "logs", "latest.log"))
+        try:
+            os.symlink(secret, os.path.join(self.base, "logs", "latest.log"))
+        except OSError:                        # Windows without Developer Mode can't make links
+            self.skipTest("this account can't create symbolic links")
         rec = C.record("minecraft-fab", self.base)
         self.assertEqual(rec["causes"], [])
         self.assertNotIn("EULA", json.dumps(rec["lines"]))

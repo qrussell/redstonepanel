@@ -79,7 +79,10 @@ class PreCopy(Member):
             os.remove(os.path.join(d, "becomes-a-folder"))
             os.makedirs(os.path.join(d, "becomes-a-folder"))
             open(os.path.join(d, "becomes-a-folder", "x"), "w").write("x")
-            os.symlink("server.jar", os.path.join(d, "link.jar"))
+            try:
+                os.symlink("server.jar", os.path.join(d, "link.jar"))
+            except OSError:                        # Windows without Developer Mode can't make links
+                self.skipTest("this account can't create symbolic links")
             expected = tree(d)
 
             exp, imp, result = self.finish_on_b(pre, pimp)
@@ -131,7 +134,10 @@ class PreCopy(Member):
         open(os.path.join(outside, "secret"), "w").write("keep")
         staged = os.path.join(self.root, "staged")
         os.makedirs(staged)
-        os.symlink(outside, os.path.join(staged, "link"))
+        try:
+            os.symlink(outside, os.path.join(staged, "link"))
+        except OSError:                        # Windows without Developer Mode can't make links
+            self.skipTest("this account can't create symbolic links")
 
         def delta(deleted, files=()):
             path = os.path.join(self.root, "delta.tar.gz")
