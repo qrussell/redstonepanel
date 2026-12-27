@@ -195,6 +195,7 @@ class Report(unittest.TestCase):
             mock.patch.object(H, "_ips", lambda: ["10.0.0.5"]),
             mock.patch.object(H, "https", lambda: {"mode": "off", "serving": None, "error": None, "cert_expires": None}),
             mock.patch.object(H.cluster, "state", lambda: {"role": "standalone"}),
+            mock.patch.object(H.system, "machine_notes", lambda: []),   # the real PC's (Windows Update restart, sleep)
         ]
         for p in patches:
             p.start()
