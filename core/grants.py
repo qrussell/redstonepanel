@@ -353,6 +353,8 @@ players  POST    {_S}/players/ban
 players  POST    {_S}/players/unban
 players  GET     {_S}/permissions/raw
 players  POST    {_S}/permissions/raw
+players  GET     {_S}/send-invite
+players  POST    {_S}/send-invite
 settings GET     {_S}/properties
 settings POST    {_S}/properties
 settings GET     {_S}/properties/locked
@@ -498,6 +500,8 @@ proxy            DELETE  /api/cluster/nodes/{{node_id}}/proxy/{{path:path}}
 start@node_id    POST    /api/cluster/nodes/{{node_id}}/servers/{{server_name}}/action
 view@node_id     POST    /api/cluster/nodes/{{node_id}}/servers/{{server_name}}/map-ticket
 settings@node_id POST    /api/cluster/nodes/{{node_id}}/servers/{{server_name}}/template
+players@node_id  GET     /api/cluster/nodes/{{node_id}}/servers/{{server_name}}/send-invite
+players@node_id  POST    /api/cluster/nodes/{{node_id}}/servers/{{server_name}}/send-invite
 admin            POST    /api/cluster/nodes/{{node_id}}/templates
 admin            POST    /api/cluster/nodes/{{node_id}}/sign-in
 backups@member_id GET    /api/cluster/backup-copies/{{member_id}}/{{server_name}}

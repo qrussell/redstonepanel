@@ -499,7 +499,8 @@ picking one of your invite links (grouped by what they do) or a custom link. Vis
 Discord who are already in your Discord go straight to the channel; applicants see where their
 request stands.
 
-**Send invite.** On Panel Settings → **Join pages**, each server's **Send invite** writes an invite
+**Send invite.** On Panel Settings → **Join pages**, and on each server's **Whitelist & Access** tab
+(also for accounts with the server's **Players** permission), **Send invite** writes an invite
 from a message you can change (per server, or for the whole panel) and opens it in your own email
 app, sends it as a Discord message, or copies it. An Auto member link goes out as a personal copy
 that works once, for 7 days.

@@ -483,14 +483,18 @@ Object.assign(ServerApp, {
 	},
 
 	// --- Send invite ---
+	// The server's own route (admins and accounts with its Players permission); a node's server has
+	// its route on the master, where join pages and invite links live
+	sendInviteUrl(member, server) {
+		const s = encodeURIComponent(server);
+		return member && member !== 'local' ? `/api/cluster/nodes/${encodeURIComponent(member)}/servers/${s}/send-invite` : `/api/servers/${s}/send-invite`;
+	},
+
 	async sendInviteOpen(member, server) {
-		if (!this.joinData) {
-			const res = await fetch('/api/join-pages');
-			if (res.ok) this.joinData = await res.json();
-		}
-		const m = ((this.joinData || {}).members || []).find(x => x.id === member) || { servers: [] };
-		const s = m.servers.find(x => x.name === server) || {};
-		this.sendInv = { member, server, choices: ((s.discord || {}).choices || []).filter(c => !c.gone), page: s.page || {}, via: 'email', template: null };
+		const res = await fetch(this.sendInviteUrl(member, server));
+		if (!res.ok) { alert(await this.apiError(res)); return; }
+		const info = await res.json();
+		this.sendInv = { member, server, choices: info.choices || [], page: info.page || {}, via: 'email', template: null };
 		let el = document.getElementById('send-invite-overlay');
 		if (!el) {
 			el = document.createElement('div');
@@ -518,7 +522,7 @@ Object.assign(ServerApp, {
 			<label id="si-to-box" class="${note} block mt-2"><span id="si-to-label">Their email address</span><input id="si-to" maxlength="120" class="${field} w-full mt-1"></label>
 			<label class="${note} block mt-3">Subject<input id="si-subject" maxlength="120" class="${field} w-full mt-1" oninput="ServerApp.sendInvitePreviewSoon()"></label>
 			<label class="${note} block mt-2">Message (placeholders like <code>{name}</code> are filled in below)<textarea id="si-text" rows="8" maxlength="1500" class="${field} w-full mt-1 font-mono" oninput="ServerApp.sendInvitePreviewSoon()"></textarea></label>
-			<label class="inline-flex items-center gap-1 text-sm mt-1"><input type="checkbox" id="si-save"> Use this message for ${esc(st.server)} from now on</label>
+			${this.isAdmin() ? `<label class="inline-flex items-center gap-1 text-sm mt-1"><input type="checkbox" id="si-save"> Use this message for ${esc(st.server)} from now on</label>` : ''}
 			<p class="${note} mt-3">What they get:</p>
 			<pre id="si-preview" class="text-sm bg-gray-100 dark:bg-gray-900 rounded p-2 whitespace-pre-wrap break-words max-h-64 overflow-auto"></pre>
 			<p id="si-omitted" class="${note} mt-1"></p>
@@ -551,7 +555,7 @@ Object.assign(ServerApp, {
 	},
 
 	async sendInvitePreview(fresh) {
-		const res = await fetch('/api/settings/discord-access/send-invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.sendInviteBody(fresh)) });
+		const res = await fetch(this.sendInviteUrl(this.sendInv.member, this.sendInv.server), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.sendInviteBody(fresh)) });
 		const msg = document.getElementById('si-msg');
 		if (!res.ok) { msg.className = 'text-sm text-red-500 mt-2'; msg.textContent = await this.apiError(res); return; }
 		msg.className = 'hidden';
@@ -563,9 +567,9 @@ Object.assign(ServerApp, {
 
 	async sendInviteSend(button) {
 		const st = this.sendInv, msg = document.getElementById('si-msg');
-		const body = { ...this.sendInviteBody(false), send: true, via: st.via, to: document.getElementById('si-to').value.trim(), save_for_server: document.getElementById('si-save').checked };
+		const body = { ...this.sendInviteBody(false), send: true, via: st.via, to: document.getElementById('si-to').value.trim(), save_for_server: !!(document.getElementById('si-save') || {}).checked };
 		button.disabled = true;
-		const res = await fetch('/api/settings/discord-access/send-invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		const res = await fetch(this.sendInviteUrl(st.member, st.server), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 		button.disabled = false;
 		if (!res.ok) { msg.className = 'text-sm text-red-500 mt-2'; msg.textContent = await this.apiError(res); return; }
 		const d = await res.json();

@@ -7,6 +7,7 @@ through the real middleware and routes with FastAPI's TestClient; sign-in is a s
 """
 import json
 import os
+import time
 import sys
 import tempfile
 import unittest
@@ -536,3 +537,79 @@ class NodeSide(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_FASTAPI, "needs fastapi")
+class SendInvite(unittest.TestCase):
+    """Send invite on a server's own page: admins and accounts with its Players permission
+    (docs/design/discord-invite-links.md, "Who may send"), 20 sends an hour, template admin-only."""
+
+    def setUp(self):
+        import main
+        from core import discordinvites as I, joinpage as JP
+        self.main, self.I = main, I
+        self.user = alex()
+        G._cache.update(mtime=None, data=None)
+        d = tempfile.mkdtemp(dir=TMP)
+        for p in (mock.patch.object(main.auth, "read_session_token", lambda t: dict(self.user)),
+                  mock.patch.object(G, "GRANTS_FILE", os.path.join(d, "grants.json")),
+                  mock.patch.object(I, "INVITES_FILE", os.path.join(d, "discord-invites.json")),
+                  mock.patch.object(JP, "page", lambda key, pages=None: {"enabled": True, "key": key}),
+                  mock.patch.object(I, "preview", lambda key, cfg, what, actor, name="", subject=None, text=None:
+                                    {"subject": "Join us", "text": f"Hi {name} ({key})", "template": {}, "kind": "page",
+                                     "omitted": [], "personal": False}),
+                  mock.patch.object(I, "save_server_template", lambda *a: None),
+                  mock.patch.object(I, "_log", lambda m: None),
+                  mock.patch.object(main.cluster, "find_node", lambda i: dict(NODE) if i == NODE["id"] else None),
+                  mock.patch.object(main.cluster, "role", lambda: "master"),
+                  mock.patch.object(main.manager, "write_log", lambda m: None)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.client = TestClient(main.app)
+        self.client.cookies.set(main.auth.SESSION_COOKIE, "session")
+
+    def send(self, url, **extra):
+        return self.client.post(url, json=dict({"what": "page", "name": "Sam", "send": True, "via": "copy"}, **extra))
+
+    def test_players_permission_sends_for_its_server_only(self):
+        G.set_user("alex", {"minecraft": ["view", "players"]})
+        self.assertEqual(self.client.get("/api/servers/minecraft/send-invite").json()["page"], {"enabled": True})
+        r = self.send("/api/servers/minecraft/send-invite")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["text"], "Hi Sam (minecraft)")
+        self.assertEqual(self.I.load()["sent"][-1]["by"], "alex")
+        self.assertEqual(self.send("/api/servers/minecraft-2/send-invite").status_code, 403)
+        # the Panel Settings route stays admin-only
+        self.assertEqual(self.client.post("/api/settings/discord-access/send-invite",
+                                          json={"server": "minecraft", "what": "page"}).status_code, 403)
+
+    def test_without_players_it_is_refused(self):
+        G.set_user("alex", {"minecraft": ["view", "console", "power"]})
+        self.assertEqual(self.client.get("/api/servers/minecraft/send-invite").status_code, 403)
+        self.assertEqual(self.send("/api/servers/minecraft/send-invite").status_code, 403)
+
+    def test_a_nodes_server_on_the_master(self):
+        url = f"/api/cluster/nodes/{NODE['id']}/servers/minecraft-java-1/send-invite"
+        G.set_user("alex", {"minecraft-java-1": ["players"]})          # the master's own server isn't the node's
+        self.assertEqual(self.send(url).status_code, 403)
+        G.set_user("alex", {f"{NODE['id']}/minecraft-java-1": ["players"]})
+        r = self.send(url)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["text"], f"Hi Sam ({NODE['id']}/minecraft-java-1)")
+
+    def test_only_admins_change_the_servers_message(self):
+        G.set_user("alex", {"minecraft": ["players"]})
+        r = self.send("/api/servers/minecraft/send-invite", save_for_server=True)
+        self.assertEqual(r.status_code, 403)
+        self.user["role"] = "admin"
+        self.assertEqual(self.send("/api/servers/minecraft/send-invite", save_for_server=True).status_code, 200)
+
+    def test_twenty_an_hour(self):
+        G.set_user("alex", {"minecraft": ["players"]})
+        for _ in range(self.I.SEND_LIMIT):
+            self.assertEqual(self.send("/api/servers/minecraft/send-invite").status_code, 200)
+        r = self.send("/api/servers/minecraft/send-invite")
+        self.assertEqual(r.status_code, 429)
+        # previews still work, and an hour later sends do again
+        self.assertEqual(self.client.post("/api/servers/minecraft/send-invite", json={"what": "page"}).status_code, 200)
+        self.assertEqual(self.I.sends_last_hour("alex", now=time.time() + 3601), 0)
