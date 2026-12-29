@@ -687,8 +687,10 @@ gains a choice (the screenshot rule). 1.41 adds a Mac install guide and a panel-
   decisions, `launch()` giving the same answers as the old `ExecStart` readers, the socket filter
   refusing host binds and privileged creates, the `container` platform side against a fake Docker
   API.
-- `packaging/test/test-containers.sh` (planned, not written yet; built instead: `test-bedrock-containers.sh`,
-  `test-takeover.sh`, `test-published-ports.sh`, `test-image.sh`, `test-import.sh`): Docker and Podman inside the systemd test container with
+- `packaging/test/test-containers.sh` (Java in Docker on the .deb: create, console, Stop saves, killed
+  and restarted by systemd, switch to a service and back, delete; with `test-bedrock-containers.sh`,
+  `test-takeover.sh`, `test-published-ports.sh`, `test-image.sh`, `test-import.sh`; all run in CI,
+  Docker only, Podman by hand). Still not covered end to end from the plan: Docker and Podman inside the systemd test container with
   stand-in images. Create, switch and switch back, import and failed import, take over and undo, stop
   while saving, the command killed, restart by hand, the runtime restarted (also with
   `live-restore`), reboot, an OOM, a Compose-style replacement, removing the panel with servers kept

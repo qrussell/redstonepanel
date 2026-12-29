@@ -209,11 +209,12 @@ doesn't allow the panel to download it for people), bedrock-viz (behind on new v
   dropped for join visitors when players are hidden; static serving confined to the map folder and
   refusing symlinks; `Content-Encoding` on `.gz` files; schedule skipped when the world hasn't
   changed; refused when the disk is short (Bedrock); backup excludes; node allowlist GET-only.
-- **End to end** (`packaging/test/test-world-map.sh`, planned, not written yet; systemd containers): Paper with BlueMap from
-  Modrinth, map opens through the join site, the plugin's port not reachable from outside, server
-  stopped then map still served from files; vanilla world drawn by the standalone renderer; a
-  cluster where the master's join site shows a node's map. Needs Modrinth, GitHub and Mojang
-  downloads, so on GitHub `release.yml` or Superman if the cloud can't reach them.
+- **End to end** (`packaging/test/test-world-map.sh`, run in `release.yml` through
+  `test-in-systemd.sh world-map`): Paper with squaremap from Modrinth, its web server moved off the
+  panel's own port and listening on 127.0.0.1 only, the map opens through the join site with a
+  ticket and is refused without one, a join page shows it without players' positions, and a stopped
+  server's map is still served from its files. Not yet covered end to end: the standalone renderer
+  for a vanilla world and a node's map on the master's join site (unit tests only).
 - **For real, by Quentin**: a map on a real world (the live servers only with his OK) opened from the
   panel, the join page and a phone; on Windows on Superman; a Pi if one is at hand for timings.
 

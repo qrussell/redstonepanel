@@ -127,8 +127,31 @@ jobs:
           MF_DIR: ${{ matrix.script == 'test-sleep' && '/tmp/mf' || '' }}
           GITHUB_TOKEN: ${{ github.token }}      # test-upgrade looks up the last release
 
+  # Tests that run as root on a machine with the panel installed, each in a fresh systemd
+  # container (packaging/test/test-in-systemd.sh): 1.40 Java servers in Docker containers, 1.42
+  # Bedrock in a Docker container, 1.42/1.43 import and manage in place, the move from an old /opt
+  # install to the .deb, and 1.30's world map through the join site. Containers, takeover and the
+  # world map download real servers (Mojang, Paper, Modrinth) and the pinned Java image.
+  systemd:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [containers, bedrock-containers, takeover, migration, world-map]
+    name: test-${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: deb
+          path: dist
+      - name: Run ${{ matrix.test }} in a systemd container
+        run: bash packaging/test/test-in-systemd.sh ${{ matrix.test }}
+
   release:
-    needs: [test, cluster]
+    needs: [test, cluster, systemd]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
