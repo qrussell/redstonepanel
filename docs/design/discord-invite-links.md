@@ -1,6 +1,6 @@
 # Invite links in Discord access: one place for every way into your Discord
 
-Status: **released in 1.36.0 (4 Dec 2026)**; plan written up and decided 2 Dec 2026. As built, Send invite is on Panel Settings → Join pages (admins), route `POST /api/settings/discord-access/send-invite`, not the per-server route below · Slot **1.36** (after 1.34 chat in Discord and 1.35 commands
+Status: **released in 1.36.0 (4 Dec 2026)**; plan written up and decided 2 Dec 2026. Send invite for accounts with the Players permission (per-server route below, and a master route for a node's server) added for 1.44 · Slot **1.36** (after 1.34 chat in Discord and 1.35 commands
 from Discord) · Written 2 Dec 2026 · Free core (Discord is core, like 1.27 to 1.35)
 
 Asked for by Quentin on 2 Dec 2026, after testing the 1.35 commands:

@@ -48,6 +48,10 @@ Changing a role takes effect at the next restart.
   otherwise the panel edits the file and the server reads it when it starts. A Java player
   needs a UUID, which the panel takes from its access log, `usercache.json`, the offline-mode
   formula or Mojang, in that order.
+  **Send invite** beside **Allow** sends someone this server's join page or one of your
+  [invite links](17-panel-settings.md#invite-links-136), by your email app, a Discord message or
+  copied. Admins and accounts with the server's **Players** permission can use it, up to 20 invites
+  an hour each; only admins can save the message as the server's own.
 - **Banned** (Java, `banned-players.json`): each banned player with the reason, when, and who
   banned them, and **Unban**. Type a name and an optional reason to ban someone who isn't
   online. Bedrock has no ban list: keep someone out with the allowlist, or remove them now

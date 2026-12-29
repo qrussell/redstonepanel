@@ -1591,6 +1591,15 @@ def preview(key, page_cfg, what, sender, name="", subject=None, text=None):
             "personal": bool(inv and inv.get("type") == "auto")}
 
 
+SEND_LIMIT = 20                     # invites one account may send in an hour (the design's limit)
+
+
+def sends_last_hour(by, now=None):
+    """How many invites `by` sent in the last hour (from the record of sends)."""
+    since = (now or time.time()) - 3600
+    return sum(1 for s in load()["sent"] if s.get("by") == by and (s.get("at") or 0) >= since)
+
+
 def record_send(key, what, by, name, via):
     with _lock:
         cfg = load()

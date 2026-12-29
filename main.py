@@ -4946,16 +4946,58 @@ def discord_members_without_role_api():
 
 @app.post("/api/settings/discord-access/send-invite")
 def discord_send_invite_api(request: Request, body: dict = Body(...)):
-    """Send invite from a server's page: preview (send=false) or the final message. via "email"
-    (the browser opens the email app with it), "copy", or "discord" (the bot sends a DM). An Auto
-    member link is sent as a personal copy (one use, 7 days)."""
+    """Send invite from Panel Settings → Join pages (admins): see _send_invite()."""
+    return _send_invite(request, str(body.get("member") or "local"), str(body.get("server") or ""), body)
+
+# Send invite on a server's own page (Whitelist & Access), for admins and accounts with the
+# server's Players permission (docs/design/discord-invite-links.md, "Who may send"). Join pages and
+# invite links live on the master, so a node's server has its own master route, like map-ticket.
+@app.get("/api/servers/{server_name}/send-invite")
+def server_send_invite_info(server_name: str):
+    return _send_invite_info("local", server_name)
+
+@app.post("/api/servers/{server_name}/send-invite")
+def server_send_invite(request: Request, server_name: str, body: dict = Body(...)):
+    return _send_invite(request, "local", server_name, body)
+
+@app.get("/api/cluster/nodes/{node_id}/servers/{server_name}/send-invite")
+def node_server_send_invite_info(node_id: str, server_name: str):
+    _proxy_node(node_id)
+    return _send_invite_info(node_id, server_name)
+
+@app.post("/api/cluster/nodes/{node_id}/servers/{server_name}/send-invite")
+def node_server_send_invite(request: Request, node_id: str, server_name: str, body: dict = Body(...)):
+    _proxy_node(node_id)
+    return _send_invite(request, node_id, server_name, body)
+
+def _send_invite_info(member, server):
+    """What the Send invite form offers for one server: whether it has a join page, the invite
+    links it may send, and whether the Discord bot is set up."""
+    from core import discordinvites, joinpage as _jp
+    if not manager.SERVICE_NAME_RE.fullmatch(server):
+        raise HTTPException(status_code=404, detail=f"No Minecraft server called '{server}'.")
+    key = _jp.page_key(member, server)
+    cfg = _jp.page(key)
+    try:
+        choices = discordinvites.choices_for(key) if discordinvites.load()["links"] else []
+    except Exception:                                     # noqa: BLE001  (no Discord: the join page alone)
+        choices = []
+    return {"member": member, "server": server, "page": {"enabled": bool(cfg.get("enabled"))},
+            "choices": [c for c in choices if not c.get("gone")]}
+
+def _send_invite(request, member, server, body):
+    """Send invite: preview (send=false) or the final message. via "email" (the browser opens the
+    email app with it), "copy", or "discord" (the bot sends a DM). An Auto member link is sent as a
+    personal copy (one use, 7 days). Only admins may save the message as the server's template;
+    every account may send at most discordinvites.SEND_LIMIT an hour."""
     from core import discordinvites, discordbot_inv, joinpage as _jp
-    member, server = str(body.get("member") or "local"), str(body.get("server") or "")
     if not manager.SERVICE_NAME_RE.fullmatch(server):
         raise HTTPException(status_code=404, detail=f"No Minecraft server called '{server}'.")
     key = _jp.page_key(member, server)
     cfg = _jp.page(key)
     actor = request.state.user["username"]
+    if body.get("save_for_server") and request.state.user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Only admins can change a server's invite message.")
     what = str(body.get("what") or "page")
     name, via = str(body.get("name") or "")[:40], str(body.get("via") or "copy")
     subject, text = body.get("subject"), body.get("text")
@@ -4970,6 +5012,9 @@ def discord_send_invite_api(request: Request, body: dict = Body(...)):
         return got
     if via not in ("email", "copy", "discord"):
         raise HTTPException(status_code=400, detail="Send by email, copy or Discord.")
+    if discordinvites.sends_last_hour(actor) >= discordinvites.SEND_LIMIT:
+        raise HTTPException(status_code=429, detail=f"You've sent {discordinvites.SEND_LIMIT} invites in the last hour. "
+                            "Try again later.")
     to = str(body.get("to") or "").strip()[:120]
     if via == "email" and not re.fullmatch(r"[^@\s<>\"]+@[^@\s<>\"]+\.[^@\s<>\"]+", to):
         raise HTTPException(status_code=400, detail="Type their email address.")
