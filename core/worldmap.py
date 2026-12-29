@@ -359,6 +359,14 @@ def sync(server, actor="panel"):
                         changed.append("BlueMap may now download Minecraft's textures")
                     except Exception as e:
                         manager.write_log(f"[MAP] Couldn't turn on BlueMap's texture download for {server}: {e}")
+    # A tool's web server on a port another server, a mod or the panel itself uses (squaremap's
+    # default is 8080, the panel's) can't open it: move it now, before it fails at the next start
+    if any(f["config"] for f in detect(server)):
+        try:
+            for m in modports.resolve(only=[server], actor=actor):
+                changed.append(f"{m['name']} moved from port {m['old']} to {m['new']}")
+        except Exception as e:
+            manager.write_log(f"[MAP] Checking the map's port on {server} failed: {e}")
     if changed:
         manager.write_log(f"[MAP] {server}: " + "; ".join(changed) + ".")
         if _running(server) and not (any("BlueMap" in c for c in changed) and _bluemap_reload(server)):

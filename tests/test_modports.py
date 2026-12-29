@@ -135,9 +135,21 @@ class Resolve(unittest.TestCase):
                   mock.patch.object(MP, "_active", lambda s: True),
                   mock.patch.object(MP, "_failed_here", lambda s, p: s == "minecraft-java-3"),
                   mock.patch.object(files, "write_text", write),
-                  mock.patch.object(MP, "STATE", os.path.join(TMP, "mod-ports.json"))):
+                  mock.patch.object(MP, "STATE", os.path.join(TMP, "mod-ports.json")),
+                  mock.patch.object(MP, "panel_ports", lambda: set())):
             p.start()
             self.addCleanup(p.stop)
+
+    def test_off_the_panels_own_port(self):
+        # squaremap's default web port is 8080, the panel's own: it could never open it
+        # (found by packaging/test/test-world-map.sh)
+        self.tree.clear()
+        self.tree["minecraft-java-2"] = {"plugins/squaremap/config.yml":
+                                         "settings:\n  internal-webserver:\n    bind: 127.0.0.1\n    port: 8080\n"}
+        with mock.patch.object(MP, "panel_ports", lambda: {8080, 8444}):
+            done = MP.resolve()
+        self.assertEqual([(m["server"], m["old"], m["new"]) for m in done], [("minecraft-java-2", 8080, 8081)])
+        self.assertIn("port: 8081", self.tree["minecraft-java-2"]["plugins/squaremap/config.yml"])
 
     def test_moves_the_one_that_failed_and_remembers_it(self):
         done = MP.resolve()
@@ -161,6 +173,16 @@ class Resolve(unittest.TestCase):
         MP.resolve()
         self.assertEqual(self.tree["minecraft-java-3"]["plugins/voicechat/voicechat-server.properties"],
                          "bind_address=\nport=24455\n")
+
+
+class PanelPorts(unittest.TestCase):
+    def test_the_panels_own_listeners_not_phantom(self):
+        from core import portaudit
+        claims = [{"kind": "panel", "port": 8080}, {"kind": "panel", "port": 8444}, {"kind": "phantom", "port": 19132}]
+        with mock.patch.object(portaudit, "panel_claims", lambda: claims):
+            self.assertEqual(MP.panel_ports(), {8080, 8444})
+        with mock.patch.object(portaudit, "panel_claims", side_effect=OSError("no settings")):
+            self.assertEqual(MP.panel_ports(), set())
 
 
 class Firewall(unittest.TestCase):

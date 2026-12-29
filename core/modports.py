@@ -207,11 +207,23 @@ def plan(all_claims, game_ports, bindable=None, keeper=None, held=()):
     return moves
 
 
+def panel_ports():
+    """The ports the panel itself listens on (its web page, join pages and maps, SFTP): a mod set
+    to one of them can't open it (squaremap's default 8080 is the panel's own port)."""
+    try:
+        from core import portaudit
+        return {c["port"] for c in portaudit.panel_claims() if c.get("kind") == "panel"}
+    except Exception:
+        return set()
+
+
 def resolve(only=None, actor="panel", held=()):
     """Moves every clashing mod port to the next free one (see plan()). only: just the moves of
-    these servers (the others are still counted). Returns the moves made, as
-    [{server, mod, name, path, old, new, proto, at}], and remembers them for Needs attention."""
+    these servers (the others are still counted). The panel's own ports always count as held.
+    Returns the moves made, as [{server, mod, name, path, old, new, proto, at}], and remembers
+    them for Needs attention."""
     from core import files
+    held = set(held or ()) | panel_ports()
     with _lock:
         all_claims = claims()
         if not any(all_claims.values()):
