@@ -2708,7 +2708,6 @@
   "Use my default questions": "Usar minhas perguntas padrão",
   "Use the Password button to change your own two-factor sign-in.": "Use o botão Senha para mudar seu próprio login em duas etapas.",
   "Use the suggested questions": "Usar as perguntas sugeridas",
-  "Use this message for {16} from now on": "Usar esta mensagem para {16} a partir de agora",
   "Used for every join link the panel shows, and for Sign in with Discord on public pages. Empty: the address from Port forwarding with the port above.": "Usado em cada link de entrada que o painel mostra, e no Entrar com o Discord das páginas públicas. Vazio: o endereço de Redirecionamento de portas com a porta acima.",
   "User": "Usuário",
   "User name": "Nome de usuário",
@@ -3687,6 +3686,9 @@
   "{0} needs Java {1}, which isn't installed. Install it under Supporting services → Java{2}": "{0} precisa do Java {1}, que não está instalado. Instale em Serviços de apoio → Java{2}",
   "{unit} has failed.": "{unit} falhou.",
   "New members waiting for a moderator for more than {0} hours: {1}. See Panel Settings, Discord, Discord access.": "Novos membros aguardando um moderador há mais de {0} horas: {1}. Veja Configurações do painel, Discord, Acesso ao Discord.",
-  "Players turned away from {0} in the last 24 hours ({1}): {names}{more}. Allow them under Configuration → Whitelist & Access.": "Jogadores recusados em {0} nas últimas 24 horas ({1}): {names}{more}. Permita-os em Configuração → Lista branca e acesso."
+  "Players turned away from {0} in the last 24 hours ({1}): {names}{more}. Allow them under Configuration → Whitelist & Access.": "Jogadores recusados em {0} nas últimas 24 horas ({1}): {names}{more}. Permita-os em Configuração → Lista branca e acesso.",
+  "Only admins can change a server's invite message.": "Só administradores podem alterar a mensagem de convite de um servidor.",
+  "Use this message for {0} from now on": "Usar esta mensagem para {0} a partir de agora",
+  "You've sent {limit} invites in the last hour. Try again later.": "Você enviou {limit} convites na última hora. Tente novamente mais tarde."
  }
 }

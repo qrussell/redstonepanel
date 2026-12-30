@@ -96,7 +96,7 @@ it, and what to do when it doesn't work.
 The reference for every screen and setting, in order.
 
 1. [Install](01-install.md) (Linux, Raspberry Pi, Windows, WSL)
-2. [Sign in](02-sign-in.md) (accounts, two-factor, Windows Hello, phones)
+2. [Sign in](02-sign-in.md) (accounts, two-factor, Windows Hello, language, phones)
 3. [The dashboard](03-the-dashboard.md) (Port forwarding, Join pages, Terminal)
 4. [Create or import a server](04-create-or-import-a-server.md)
 5. [Overview](05-overview.md) (last crash, security, performance)

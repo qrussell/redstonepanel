@@ -11,7 +11,7 @@ with the reasoning behind each item, is in [docs/design/roadmap.md](../design/ro
 
 ## Next up
 
-**The panel in your language (1.44).** A language menu on the sign-in page and in the panel's
+**The panel in your language (1.44, on main).** A language menu on the sign-in page and in the panel's
 corner, Automatic by default (your browser's language), with **Spanish, Portuguese (Brazil),
 German and French** first. The English text stays the key, so nothing in the panel has to be
 rewritten, and each person's choice is kept in their own browser. Join pages, the Community page,

@@ -5012,9 +5012,9 @@ def _send_invite(request, member, server, body):
         return got
     if via not in ("email", "copy", "discord"):
         raise HTTPException(status_code=400, detail="Send by email, copy or Discord.")
-    if discordinvites.sends_last_hour(actor) >= discordinvites.SEND_LIMIT:
-        raise HTTPException(status_code=429, detail=f"You've sent {discordinvites.SEND_LIMIT} invites in the last hour. "
-                            "Try again later.")
+    limit = discordinvites.SEND_LIMIT
+    if discordinvites.sends_last_hour(actor) >= limit:
+        raise HTTPException(status_code=429, detail=f"You've sent {limit} invites in the last hour. Try again later.")
     to = str(body.get("to") or "").strip()[:120]
     if via == "email" and not re.fullmatch(r"[^@\s<>\"]+@[^@\s<>\"]+\.[^@\s<>\"]+", to):
         raise HTTPException(status_code=400, detail="Type their email address.")

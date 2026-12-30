@@ -142,15 +142,17 @@ roadmap; version numbers are targets, not promises.
 
 ### Next
 
-- **The panel in your language** *(1.44, being built)*: a language menu on the sign-in page and
+- **The panel in your language** *(1.44, on main)*: a language menu on the sign-in page and
   in the panel's corner, Automatic by default (your browser's language), with **Spanish,
   Portuguese (Brazil), German and French** first. Each person's choice is kept in their own
   browser. [The design](../design/translations.md).
 - **Bedrock in Docker Desktop on Windows panels** *(built, being tested)*: one Bedrock server
   per Windows PC in a container.
-- **A Security card warning for risky containers** *(built, waiting for review)*: a container
+- **A Security card warning for risky containers** *(1.44, on main)*: a container
   managed in place that is privileged or can reach Docker itself is flagged, since it can take
   over the machine.
+- **Send invite for the Players permission** *(1.44, on main)*: people who look after a server's
+  players can send its join page or an invite link from Whitelist & Access, up to 20 an hour.
 - **Manage in place, next steps:** maps drawn as the container's own account, and Bedrock
   containers managed in place.
 - **The panel image on Docker Hub**, besides GitHub's registry.

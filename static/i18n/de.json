@@ -2708,7 +2708,6 @@
   "Use my default questions": "Meine Standardfragen nutzen",
   "Use the Password button to change your own two-factor sign-in.": "Nutze die Schaltfläche Passwort, um deine eigene Zwei-Faktor-Anmeldung zu ändern.",
   "Use the suggested questions": "Vorgeschlagene Fragen nutzen",
-  "Use this message for {16} from now on": "Diese Nachricht ab jetzt für {16} nutzen",
   "Used for every join link the panel shows, and for Sign in with Discord on public pages. Empty: the address from Port forwarding with the port above.": "Wird für jeden Beitrittslink des Panels und für „Mit Discord anmelden“ auf öffentlichen Seiten genutzt. Leer: die Adresse aus Portweiterleitung mit dem Port oben.",
   "User": "Benutzer",
   "User name": "Benutzername",
@@ -3687,6 +3686,9 @@
   "{0} needs Java {1}, which isn't installed. Install it under Supporting services → Java{2}": "{0} braucht Java {1}, das nicht installiert ist. Installiere es unter Unterstützende Dienste → Java{2}",
   "{unit} has failed.": "{unit} ist fehlgeschlagen.",
   "New members waiting for a moderator for more than {0} hours: {1}. See Panel Settings, Discord, Discord access.": "Neue Mitglieder, die seit mehr als {0} Stunden auf einen Moderator warten: {1}. Siehe Panel-Einstellungen, Discord, Discord-Zugang.",
-  "Players turned away from {0} in the last 24 hours ({1}): {names}{more}. Allow them under Configuration → Whitelist & Access.": "In den letzten 24 Stunden von {0} abgewiesene Spieler ({1}): {names}{more}. Erlaube sie unter Konfiguration → Whitelist & Zugang."
+  "Players turned away from {0} in the last 24 hours ({1}): {names}{more}. Allow them under Configuration → Whitelist & Access.": "In den letzten 24 Stunden von {0} abgewiesene Spieler ({1}): {names}{more}. Erlaube sie unter Konfiguration → Whitelist & Zugang.",
+  "Only admins can change a server's invite message.": "Nur Admins können die Einladungsnachricht eines Servers ändern.",
+  "Use this message for {0} from now on": "Diese Nachricht ab jetzt für {0} nutzen",
+  "You've sent {limit} invites in the last hour. Try again later.": "Du hast in der letzten Stunde {limit} Einladungen gesendet. Versuche es später noch einmal."
  }
 }

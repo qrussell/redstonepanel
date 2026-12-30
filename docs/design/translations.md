@@ -1,6 +1,6 @@
 # Languages
 
-Status: building for 1.44 · Asked for by Quentin, 26 Dec 2026
+Status: on main, ships in 1.44 · Asked for by Quentin, 26 Dec 2026
 
 The panel in the reader's own language: the sign-in page and every page of the panel, chosen per
 browser, with English where a translation is missing.

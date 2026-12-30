@@ -8,6 +8,7 @@ Find the task you want, and go straight to where it is explained.
 | --- | --- |
 | Install or update the panel | [Install](01-install.md#1-install) |
 | Run it on a Windows PC | [On Windows](01-install.md#on-windows), or [with WSL](01-install.md#on-windows-with-wsl) |
+| Use the panel in Spanish, Portuguese, German or French | [Language](02-sign-in.md#language-144) |
 | Create a Java or Bedrock server | [Create or import a server](04-create-or-import-a-server.md#4-create-or-import-a-server) |
 | Bring in a server I already have | [Import](04-create-or-import-a-server.md#4-create-or-import-a-server) |
 | Talk to players or run a command | [Live Chat](06-live-chat.md#6-live-chat) |

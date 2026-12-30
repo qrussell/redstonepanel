@@ -48,6 +48,7 @@ Ask only what you need, and skip what they've already told you:
 | The order to set things up in | [guide/README.md](references/guide/README.md), then [setup-playbook.md](references/setup-playbook.md) |
 | Installing (Linux, Pi, Windows, WSL, Docker) | [guide/01-install.md](references/guide/01-install.md), [guides/installation.md](references/guide/guides/installation.md) |
 | Signing in, accounts, two-factor | [guide/02-sign-in.md](references/guide/02-sign-in.md), [guide/16-users.md](references/guide/16-users.md) |
+| The panel's language (English, Spanish, Portuguese, German, French) | [guide/02-sign-in.md#language-144](references/guide/02-sign-in.md#language-144) |
 | A first Java and Bedrock server | [guides/quick-start.md](references/guide/guides/quick-start.md), [guide/04-create-or-import-a-server.md](references/guide/04-create-or-import-a-server.md) |
 | Players can't join, routers, ports | [guides/network-setup.md](references/guide/guides/network-setup.md) and the network guides it names |
 | Discord (alerts, /start, sign-in, whitelist, chat) | [guides/discord-guides.md](references/guide/guides/discord-guides.md) |

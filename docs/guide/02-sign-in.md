@@ -116,6 +116,22 @@ program running as that account. If other people use the PC with an administrato
 turn it off: **⚙️ Panel Settings → Basics → Sign-in → One-click sign-in from the Start menu**.
 Then the Start menu opens the sign-in page, as before 1.38.8. Linux panels don't have it.
 
+## Language *(1.44)*
+
+The panel speaks **English**, **Español**, **Português (Brasil)**, **Deutsch** and **Français**.
+Pick one in the language menu on the sign-in page, or in the top-right corner of the panel, beside
+the light and dark switch. **Automatic**, the default, uses the first of your browser's languages
+the panel has (Portuguese from Portugal reads Brazilian Portuguese, Austrian German reads German),
+and English otherwise.
+
+- The choice is kept in this browser, not in your account: another browser or phone starts on
+  Automatic again.
+- Join pages, the Community page, Discord messages and this manual stay in English for now.
+- A piece of text that has no translation yet shows in English.
+
+Want another language, or a better word somewhere? Open a
+[feature request](https://github.com/qrussell/redstonepanel/issues/new?template=feature_request.yml).
+
 ## On a phone
 
 The panel works on a phone or a small tablet. Below 768 px wide:
